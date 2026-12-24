@@ -219,10 +219,11 @@ public partial class MainViewModel
         NotifyDrawingChanged($"Redid: {description}");
     }
 
-    private bool CanRedo() => ActiveDrawing is not null && _editJournal.CanRedo(ActiveDrawing.Id);
+    private bool CanRedo() => ActiveDrawing is not null && _editJournal.CanRedo(ActiveDrawing);
 
     private void NotifyDrawingChanged(string status)
     {
+        if (ActiveDrawing is { } drawing && drawing.Layers.Count != Layers.Count) RefreshLayers(drawing);
         MarkActiveWorkDirty();
         ViewportRevision++;
         EntityCount = ActiveDrawing?.Entities.Count ?? 0;

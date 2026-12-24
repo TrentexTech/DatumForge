@@ -24,6 +24,14 @@ The **Layers** panel shows the current layer at the top and highlights its row i
 
 Each drawing remembers its current layer and layer properties when saved.
 
+### Deleting a layer
+
+Click the **trash icon** on a layer and review the object count. Unlock a locked layer before deleting it. The last layer in a drawing cannot be deleted.
+
+- If the layer contains objects, choose a visible, unlocked destination to keep them. They retain their geometry and take on the destination layer’s appearance. To remove the objects as well, explicitly select **Delete the objects too**.
+- If you delete the current layer, the destination becomes current. Without a destination, the first visible, unlocked layer becomes current if one is available.
+- **Cancel** or **Esc** leaves the drawing unchanged. **Undo** restores the layer and its objects in one step.
+
 ## Selection
 
 - Click an entity with **Select** to replace the current selection.
@@ -173,6 +181,6 @@ Hover over a different edge to change the reference. Click to accept the project
 
 ## Undo and redo
 
-Each drawing has its own undo history for creating, erasing, transforming and moving objects between layers. Use **Ctrl+Z** to undo and **Ctrl+Y** or **Ctrl+Shift+Z** to redo while the viewport has focus. A new edit clears that drawing's redo stack.
+Each drawing has its own undo history for creating, erasing and transforming objects, moving objects between layers, and deleting layers. Use **Ctrl+Z** to undo and **Ctrl+Y** or **Ctrl+Shift+Z** to redo while the viewport has focus. A new edit clears that drawing's redo stack.
 
 The in-memory edit journal is distinct from saved project history. Saving still creates durable project and drawing snapshots under `.datumforge/history`.

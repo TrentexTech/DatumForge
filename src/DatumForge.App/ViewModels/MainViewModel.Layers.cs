@@ -10,6 +10,7 @@ public partial class MainViewModel
     public ObservableCollection<LayerItemViewModel> Layers { get; } = [];
     public LayerItemViewModel? ActiveLayer { get; private set; }
     public bool HasDrawing => ActiveDrawing is not null;
+    public bool HasMultipleLayers => Layers.Count > 1;
     [ObservableProperty] public partial int LayerStyleRevision { get; set; }
 
     internal void UpdateLayerProperties(LayerItemViewModel item, string name, string color, CadLineType lineType, double weight)
@@ -32,6 +33,7 @@ public partial class MainViewModel
                 Layers.Add(new LayerItemViewModel(layer, OnLayerChanged, ActivateLayer));
         SyncActiveLayer();
         OnPropertyChanged(nameof(HasDrawing));
+        OnPropertyChanged(nameof(HasMultipleLayers));
     }
 
     private void SyncActiveLayer()
@@ -57,7 +59,20 @@ public partial class MainViewModel
         drawing.Layers.Add(layer);
         var item = new LayerItemViewModel(layer, OnLayerChanged, ActivateLayer);
         Layers.Add(item);
+        OnPropertyChanged(nameof(HasMultipleLayers));
         ActivateLayer(item);
+    }
+
+    public bool DeleteLayer(LayerItemViewModel item, LayerItemViewModel? destination = null, bool deleteObjects = false)
+    {
+        if (ActiveDrawing is not { } drawing || !Layers.Contains(item) ||
+            (destination is not null && !Layers.Contains(destination)) ||
+            !_editJournal.DeleteLayer(drawing, item.Layer.Id, destination?.Layer.Id, deleteObjects)) return false;
+
+        ActiveTool = "Select";
+        ResetSelection();
+        NotifyDrawingChanged($"Deleted layer {item.Name}");
+        return true;
     }
 
     public void MoveSelectionToLayer(LayerItemViewModel destination)
@@ -99,6 +114,7 @@ public partial class MainViewModel
         SyncActiveLayer();
         MarkActiveWorkDirty();
         ViewportRevision++;
+        RedoCommand.NotifyCanExecuteChanged();
         if (ActiveLayer != previous)
             StatusText = ActiveLayer is null ? "Show or unlock a layer to draw" : $"Drawing on {ActiveLayer.Name}";
     }

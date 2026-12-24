@@ -284,6 +284,75 @@ public sealed class DrawingEditJournalTests
     }
 
     [Fact]
+    public void DeleteLayerRejectsUnsafeRequestsAndKeepsEarlierHistoryUsable()
+    {
+        var drawing = DrawingWithLayer(out var source);
+        var journal = new DrawingEditJournal();
+        Assert.False(journal.DeleteLayer(drawing, source.Id));
+        var target = new DrawingLayer { Name = "Walls" };
+        drawing.Layers.Add(target);
+        var line = new DrawingEntity { LayerId = source.Id, Points = [new(2, 1), new(6, 3)] };
+        drawing.Entities.Add(line);
+        Assert.False(journal.DeleteLayer(drawing, Guid.NewGuid()));
+        Assert.False(journal.DeleteLayer(drawing, source.Id));
+        Assert.False(journal.DeleteLayer(drawing, source.Id, source.Id));
+        Assert.False(journal.DeleteLayer(drawing, source.Id, Guid.NewGuid()));
+        Assert.False(journal.DeleteLayer(drawing, source.Id, target.Id, deleteObjects: true));
+        target.IsVisible = false;
+        Assert.False(journal.DeleteLayer(drawing, source.Id, target.Id));
+        target.IsVisible = true;
+        target.IsLocked = true;
+        Assert.False(journal.DeleteLayer(drawing, source.Id, target.Id));
+        target.IsLocked = false;
+        source.IsLocked = true;
+        Assert.False(journal.DeleteLayer(drawing, source.Id, deleteObjects: true));
+        Assert.False(journal.CanUndo(drawing.Id));
+        Assert.Equal(source.Id, Assert.Single(drawing.Entities).LayerId);
+
+        source.IsLocked = false;
+        Assert.Equal(1, journal.MoveToLayer(drawing, [line.Id], target.Id));
+        Assert.True(journal.DeleteLayer(drawing, source.Id));
+        Assert.Same(target, Assert.Single(drawing.Layers));
+        Assert.Equal(target.Id, drawing.ActiveLayerId);
+        Assert.NotNull(journal.Undo(drawing));
+        Assert.Equal(source.Id, drawing.ActiveLayerId);
+        Assert.NotNull(journal.Undo(drawing));
+        Assert.Equal(source.Id, line.LayerId);
+        Assert.NotNull(journal.Redo(drawing));
+        Assert.NotNull(journal.Redo(drawing));
+        Assert.Equal(target.Id, line.LayerId);
+        Assert.Same(target, Assert.Single(drawing.Layers));
+    }
+
+    [Fact]
+    public void DeleteLayerRestoresHiddenObjectsInDrawingOrderAndPreservesCurrentLayer()
+    {
+        var drawing = DrawingWithLayer(out var current);
+        var hidden = new DrawingLayer { Name = "Notes", IsVisible = false, Color = "#FF00FF", LineType = CadLineType.Dotted };
+        drawing.Layers.Add(hidden);
+        drawing.ActiveLayerId = current.Id;
+        var note = new DrawingEntity { LayerId = hidden.Id, Kind = EntityKind.Text, Text = "Note", Points = [new(1, 2)] };
+        var other = new DrawingEntity { LayerId = current.Id };
+        var circle = new DrawingEntity { LayerId = hidden.Id, Kind = EntityKind.Circle, Radius = 10, Points = [new(4, 5)] };
+        drawing.Entities.AddRange([note, other, circle]);
+        var journal = new DrawingEditJournal();
+        Assert.True(journal.DeleteLayer(drawing, hidden.Id, deleteObjects: true));
+        Assert.Same(other, Assert.Single(drawing.Entities));
+        Assert.NotNull(journal.Undo(drawing));
+        Assert.Equal(current.Id, drawing.ActiveLayerId);
+        Assert.Same(hidden, drawing.Layers[1]);
+        Assert.Equal([note.Id, other.Id, circle.Id], drawing.Entities.Select(entity => entity.Id));
+        Assert.Equal("Note", drawing.Entities[0].Text);
+        Assert.Equal(10, drawing.Entities[2].Radius);
+        Assert.Equal(circle.Points, drawing.Entities[2].Points);
+        hidden.IsLocked = true;
+        Assert.Null(journal.Redo(drawing));
+        hidden.IsLocked = false;
+        Assert.NotNull(journal.Redo(drawing));
+        Assert.Same(other, Assert.Single(drawing.Entities));
+    }
+
+    [Fact]
     public void MoveToLayerRestoresMultipleSourceLayersInOneUndoWithoutChangingGeometry()
     {
         var drawing = DrawingWithLayer(out var source);

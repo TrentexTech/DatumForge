@@ -122,6 +122,60 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task DeleteLayerDialogDefaultsToKeepingObjectsAndRequiresConfirmation() => InWorkspace((window, owner, _) =>
+    {
+        var panel = window.GetVisualDescendants().OfType<LayersPanel>().Single(p => p.IsEffectivelyVisible);
+        var viewer = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        Button Delete(string name) => panel.GetVisualDescendants().OfType<Button>()
+            .Single(button => AutomationProperties.GetName(button) == $"Delete {name}");
+        DatumForge.App.Views.DeleteLayerDialog Open()
+        {
+            window.UpdateLayout();
+            Click(window, Delete("Layer 1"));
+            Dispatcher.UIThread.RunJobs();
+            return window.OwnedWindows.OfType<DatumForge.App.Views.DeleteLayerDialog>().Single();
+        }
+
+        Assert.False(Delete("Layer 0").IsEffectivelyVisible);
+        owner.AddLayerCommand.Execute(null);
+        owner.Layers[0].IsLocked = true;
+        Assert.False(Delete("Layer 0").IsEffectivelyEnabled);
+        owner.Layers[0].IsLocked = false;
+        owner.SelectToolCommand.Execute("Line");
+        Assert.True(viewer.SubmitCoordinate("-50,0").Success);
+        Assert.True(viewer.SubmitCoordinate("50,0").Completed);
+        var line = Assert.Single(owner.ActiveDrawing!.Entities);
+        var sourceId = owner.Layers[1].Layer.Id;
+        var dialog = Open();
+        Assert.Same(owner.Layers[0], dialog.FindControl<ComboBox>("DestinationLayer")!.SelectedItem);
+        Assert.False(dialog.FindControl<CheckBox>("RemoveObjects")!.IsChecked);
+        dialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Assert.Equal(2, owner.Layers.Count);
+        Assert.Equal(sourceId, line.LayerId);
+        dialog = Open();
+        Click(dialog, dialog.FindControl<Button>("ConfirmDelete")!);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(dialog.IsVisible);
+        Assert.Equal(Assert.Single(owner.Layers).Layer.Id, line.LayerId);
+        Assert.False(Delete("Layer 0").IsEffectivelyVisible);
+        owner.UndoCommand.Execute(null);
+        Assert.Equal(sourceId, owner.ActiveLayer!.Layer.Id);
+        Assert.Equal(sourceId, line.LayerId);
+        dialog = Open();
+        Click(dialog, dialog.FindControl<CheckBox>("RemoveObjects")!);
+        Assert.False(dialog.FindControl<ComboBox>("DestinationLayer")!.IsEffectivelyEnabled);
+        Click(dialog, dialog.FindControl<Button>("ConfirmDelete")!);
+        Assert.Empty(owner.ActiveDrawing.Entities);
+        Assert.Single(owner.Layers);
+        owner.UndoCommand.Execute(null);
+        Assert.Equal(sourceId, Assert.Single(owner.ActiveDrawing.Entities).LayerId);
+        owner.RedoCommand.Execute(null);
+        Assert.Single(owner.Layers);
+        Assert.Empty(owner.ActiveDrawing.Entities);
+    });
+
+    [Fact]
     public Task LayersPanelMovesTheSelectionWithoutSwitchingTheCurrentLayer() => InWorkspace((window, owner, _) =>
     {
         var panel = window.GetVisualDescendants().OfType<LayersPanel>().Single(p => p.IsEffectivelyVisible);

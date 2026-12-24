@@ -25,7 +25,7 @@
             <Setter Property="CornerRadius" Value="4" />
         </Style>
         <Style Selector="ToggleButton.layer-action">
-            <Setter Property="Width" Value="26" />
+            <Setter Property="Width" Value="24" />
             <Setter Property="Height" Value="30" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
@@ -38,6 +38,10 @@
         <Style Selector="Button.layer-action:disabled /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Opacity" Value="0.7" />
+        </Style>
+        <Style Selector="Button.delete-layer:not(:disabled):pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#603033" />
+            <Setter Property="Foreground" Value="#FFAAA2" />
         </Style>
         <Style Selector="ToggleButton.layer-action Path">
             <Setter Property="Stroke" Value="{Binding $parent[ToggleButton].Foreground}" />
@@ -77,22 +81,21 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:LayerItemViewModel">
                         <Border Classes="layer" Classes.current="{Binding IsActive}">
-                            <Grid ColumnDefinitions="*,26,26,26" Margin="0,0,3,0">
+                            <Grid ColumnDefinitions="*,24,24,24,Auto" Margin="0,0,3,0">
                                 <Button Classes="layer-action" Command="{Binding ActivateCommand}" Padding="8,7,3,7"
                                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                         AutomationProperties.Name="{Binding Name, StringFormat='Draw on {0}'}"
                                         ToolTip.Tip="{Binding Name, StringFormat='Draw on {0}'}">
-                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="2">
                                         <Border Width="10" Height="10" CornerRadius="2" Background="{Binding Color}"
                                                 BorderThickness="1" BorderBrush="#55FFFFFF" VerticalAlignment="Center" />
-                                        <StackPanel Grid.Column="1" Spacing="2">
-                                            <TextBlock Text="{Binding Name}" Classes.current="{Binding IsActive}"
-                                                       FontSize="12" TextTrimming="CharacterEllipsis" />
-                                            <TextBlock Text="{Binding StyleSummary}" Foreground="#9BAFB9" FontSize="10" TextTrimming="CharacterEllipsis" />
-                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="{Binding Name}" Classes.current="{Binding IsActive}"
+                                                   FontSize="12" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding StyleSummary}"
+                                                   Foreground="#9BAFB9" FontSize="10" TextTrimming="CharacterEllipsis" />
                                     </Grid>
                                 </Button>
-                                <Button Grid.Column="1" Classes="layer-action" Width="26" Height="30" Click="EditLayer_OnClick"
+                                <Button Grid.Column="1" Classes="layer-action" Width="24" Height="30" Click="EditLayer_OnClick"
                                         AutomationProperties.Name="{Binding Name, StringFormat='Edit {0}'}"
                                         ToolTip.Tip="{Binding Name, StringFormat='Edit {0}'}">
                                     <Path Data="M2,14 L3,10 L12,1 L15,4 L6,13 Z M10,3 L13,6" Stroke="{Binding $parent[Button].Foreground}"
@@ -113,6 +116,15 @@
                                         <Path Data="M6,8 V5 A3,3 0 0 1 12,5" IsVisible="{Binding !IsLocked}" />
                                     </Canvas>
                                 </ToggleButton>
+                                <Button Grid.Column="4" Classes="layer-action delete-layer" Width="24" Height="30"
+                                        IsVisible="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).HasMultipleLayers}"
+                                        IsEnabled="{Binding !IsLocked}" Click="DeleteLayer_OnClick"
+                                        AutomationProperties.Name="{Binding Name, StringFormat='Delete {0}'}"
+                                        ToolTip.Tip="{Binding Name, StringFormat='Delete {0}'}" ToolTip.Placement="Top">
+                                    <Path Data="M1,4 H15 M5,4 V2 H11 V4 M3,4 L4,16 H12 L13,4 M6.5,7 V13 M9.5,7 V13"
+                                          Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4"
+                                          StrokeJoin="Round" StrokeLineCap="Round" />
+                                </Button>
                             </Grid>
                         </Border>
                     </DataTemplate>

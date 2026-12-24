@@ -18,6 +18,15 @@ public partial class LayersPanel : UserControl
         owner.MoveSelectionToLayer(item);
     }
 
+    private async void DeleteLayer_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: LayerItemViewModel item } ||
+            DataContext is not MainViewModel owner || TopLevel.GetTopLevel(this) is not Window window) return;
+
+        var dialog = new DeleteLayerDialog { DataContext = new LayerDeletionViewModel(owner, item) };
+        await dialog.ShowDialog(window);
+    }
+
     private async void EditLayer_OnClick(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: LayerItemViewModel item } ||

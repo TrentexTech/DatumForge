@@ -8,6 +8,8 @@ public sealed class DrawingEditJournal
 
     public bool CanUndo(Guid drawingId) => StateFor(drawingId).Undo.Count > 0;
     public bool CanRedo(Guid drawingId) => StateFor(drawingId).Redo.Count > 0;
+    public bool CanRedo(DrawingDocument drawing) => StateFor(drawing.Id).Redo.TryPeek(out var edit) &&
+        (edit is not DeleteLayerEdit deletion || deletion.CanRedo(drawing));
     public void Clear(Guid drawingId) => _states.Remove(drawingId);
 
     public void RecordEntityAdded(DrawingDocument drawing, DrawingEntity entity)
@@ -29,6 +31,35 @@ public sealed class DrawingEditJournal
         drawing.Entities.RemoveAll(entity => removed.Any(item => item.Entity.Id == entity.Id));
         Push(drawing, new EraseEntitiesEdit(removed));
         return removed.Length;
+    }
+
+    public bool DeleteLayer(DrawingDocument drawing, Guid layerId, Guid? moveToLayerId = null, bool deleteObjects = false)
+    {
+        var index = drawing.Layers.FindIndex(layer => layer.Id == layerId);
+        if (index < 0 || drawing.Layers.Count <= 1 || drawing.Layers[index].IsLocked) return false;
+        if (moveToLayerId is { } target && (deleteObjects || target == layerId ||
+            !drawing.Layers.Any(layer => layer.Id == target && layer.IsVisible && !layer.IsLocked))) return false;
+
+        IDrawingEdit? contents = null;
+        if (moveToLayerId is { } destination)
+        {
+            var original = drawing.Entities.Where(entity => entity.LayerId == layerId)
+                .ToDictionary(entity => entity.Id, entity => entity.LayerId);
+            contents = new ChangeLayerEdit(original, destination);
+        }
+        else if (deleteObjects)
+        {
+            var removed = drawing.Entities.Select((entity, i) => new IndexedEntity(i, entity))
+                .Where(item => item.Entity.LayerId == layerId)
+                .Select(item => new IndexedEntity(item.Index, Clone(item.Entity))).ToArray();
+            contents = new EraseEntitiesEdit(removed);
+        }
+        else if (drawing.Entities.Any(entity => entity.LayerId == layerId)) return false;
+
+        var edit = new DeleteLayerEdit(drawing.Layers[index], index, contents);
+        edit.Redo(drawing);
+        Push(drawing, edit);
+        return true;
     }
 
     public int MoveToLayer(DrawingDocument drawing, IEnumerable<Guid> entityIds, Guid destinationId)
@@ -155,7 +186,7 @@ public sealed class DrawingEditJournal
     public string? Redo(DrawingDocument drawing)
     {
         var state = StateFor(drawing.Id);
-        if (state.Redo.Count == 0) return null;
+        if (!CanRedo(drawing)) return null;
         var edit = state.Redo.Pop();
         edit.Redo(drawing);
         drawing.GeometryChanged();
@@ -251,6 +282,40 @@ public sealed class DrawingEditJournal
         }
 
         public void Redo(DrawingDocument drawing) => drawing.Entities.AddRange(Entities.Select(Clone));
+    }
+
+    private sealed record DeleteLayerEdit(DrawingLayer Layer, int Index, IDrawingEdit? Contents) : IDrawingEdit
+    {
+        private bool _wasActive;
+        public string Description => $"Delete layer {Layer.Name}";
+
+        public bool CanRedo(DrawingDocument drawing) =>
+            !Layer.IsLocked && drawing.Layers.Count > 1 && drawing.Layers.Contains(Layer) &&
+            (Contents is not ChangeLayerEdit move || drawing.Layers.Any(layer =>
+                layer.Id == move.DestinationId && layer.IsVisible && !layer.IsLocked));
+
+        public void Undo(DrawingDocument drawing)
+        {
+            // Layer creation and renaming can reuse a deleted name outside the edit journal.
+            var name = Layer.Name;
+            for (var suffix = 2; drawing.Layers.Any(other =>
+                     string.Equals(other.Name, Layer.Name, StringComparison.OrdinalIgnoreCase)); suffix++)
+                Layer.Name = $"{name} ({suffix})";
+            drawing.Layers.Insert(Index, Layer);
+            Contents?.Undo(drawing);
+            if (_wasActive && Layer.IsVisible && !Layer.IsLocked) drawing.ActiveLayerId = Layer.Id;
+        }
+
+        public void Redo(DrawingDocument drawing)
+        {
+            _wasActive = drawing.GetActiveLayer() == Layer;
+            Contents?.Redo(drawing);
+            drawing.Layers.Remove(Layer);
+            if (_wasActive && Contents is ChangeLayerEdit move)
+                drawing.ActiveLayerId = move.DestinationId;
+            else
+                drawing.ActiveLayerId = drawing.GetActiveLayer()?.Id;
+        }
     }
 
     private sealed record ChangeLayerEdit(IReadOnlyDictionary<Guid, Guid> OriginalLayers, Guid DestinationId) : IDrawingEdit

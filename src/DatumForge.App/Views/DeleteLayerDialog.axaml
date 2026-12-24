@@ -1,0 +1,53 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DatumForge.App.ViewModels"
+        x:Class="DatumForge.App.Views.DeleteLayerDialog"
+        x:DataType="vm:LayerDeletionViewModel"
+        Title="Delete layer" Width="438" SizeToContent="Height" CanResize="False"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="22" Spacing="16">
+        <StackPanel Spacing="8">
+            <TextBlock Text="Delete this layer?" FontSize="20" FontWeight="SemiBold" />
+            <Border Classes="panel" Padding="12" CornerRadius="5">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                    <Border Background="{Binding Source.Color}" Width="13" Height="13" CornerRadius="3"
+                            VerticalAlignment="Center" BorderBrush="#55FFFFFF" BorderThickness="1" />
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock Text="{Binding Source.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                   ToolTip.Tip="{Binding Source.Name}" ToolTip.Placement="Top" />
+                        <TextBlock Text="{Binding Summary}" FontSize="13" Foreground="#AEBBC3" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </StackPanel>
+        <StackPanel IsVisible="{Binding HasObjects}" Spacing="8">
+            <StackPanel IsVisible="{Binding HasDestination}" IsEnabled="{Binding !DeleteObjects}" Spacing="6">
+                <TextBlock Text="Move objects to" FontSize="13" FontWeight="SemiBold" Foreground="#CCD9E2" />
+                <ComboBox x:Name="DestinationLayer" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                          ItemsSource="{Binding Destinations}" SelectedItem="{Binding Destination, Mode=TwoWay}"
+                          AutomationProperties.Name="Move objects to">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="vm:LayerItemViewModel">
+                            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="9">
+                                <Border Background="{Binding Color}" Width="11" Height="11" CornerRadius="2" VerticalAlignment="Center"
+                                        BorderBrush="#55FFFFFF" BorderThickness="1" />
+                                <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+            <TextBlock IsVisible="{Binding !HasDestination}" TextWrapping="Wrap" Foreground="#FFCA72" FontSize="13"
+                       Text="To keep the objects, cancel and add a layer or make another layer visible and unlocked." />
+            <CheckBox x:Name="RemoveObjects" IsChecked="{Binding DeleteObjects, Mode=TwoWay}"
+                      Content="Delete the objects too" Foreground="#FFAAA2" />
+        </StackPanel>
+        <TextBlock x:Name="ErrorText" IsVisible="False" TextWrapping="Wrap" Foreground="#FF9B91"
+                   Text="The drawing changed. Close this dialog and check the layer again." />
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Content="Cancel" IsCancel="True" Click="Cancel_OnClick" Padding="16,9" />
+            <Button x:Name="ConfirmDelete" Content="{Binding ConfirmLabel}" IsEnabled="{Binding CanConfirm}"
+                    Background="#AB393C" Foreground="White" Padding="16,9" Click="Confirm_OnClick" />
+        </StackPanel>
+    </StackPanel>
+</Window>

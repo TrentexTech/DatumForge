@@ -65,6 +65,77 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task DeleteLayerWithoutADestinationRequiresExplicitObjectRemoval()
+    {
+        var owner = new MainViewModel(new ProjectStore(), new UserSettingsStore(Path.Combine(_directory, "settings")));
+        await owner.CreateProjectAsync(Path.Combine(_directory, "project"), "Layers");
+        owner.AddLayerCommand.Execute(null);
+        owner.Layers[0].IsLocked = true;
+        var source = owner.Layers[1];
+        var drawing = owner.ActiveDrawing!;
+        drawing.Entities.Add(new DrawingEntity { LayerId = source.Layer.Id });
+        var deletion = new LayerDeletionViewModel(owner, source);
+        Assert.False(deletion.CanConfirm);
+        Assert.False(deletion.TryDelete());
+        Assert.Single(drawing.Entities);
+
+        deletion.DeleteObjects = true;
+        Assert.True(deletion.TryDelete());
+        Assert.Null(owner.ActiveLayer);
+        Assert.Empty(drawing.Entities);
+        owner.AddLayerCommand.Execute(null);
+        Assert.Equal(source.Name, owner.ActiveLayer!.Name);
+        owner.UndoCommand.Execute(null);
+        Assert.Equal(3, owner.Layers.Select(layer => layer.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Equal(source.Layer.Id, Assert.Single(drawing.Entities).LayerId);
+        Assert.Equal(source.Layer.Id, owner.ActiveLayer!.Layer.Id);
+    }
+
+    [Fact]
+    public async Task DeleteLayerSavesTransferredObjectsAndRestoresTheCurrentLayerOnUndo()
+    {
+        var store = new ProjectStore();
+        var owner = new MainViewModel(store, new UserSettingsStore(Path.Combine(_directory, "settings")));
+        var path = Path.Combine(_directory, "layers.dfdraw");
+        var first = new DrawingLayer();
+        var source = new DrawingLayer { Name = "Walls" };
+        var target = new DrawingLayer { Name = "Outline" };
+        var line = new DrawingEntity { LayerId = source.Id, Points = [new(0, 0), new(10, 0)] };
+        await store.SaveDrawingAsync(path, new DrawingDocument
+        {
+            Layers = [first, source, target],
+            Entities = [line],
+            ActiveLayerId = source.Id
+        });
+        await owner.OpenDrawingAsync(path);
+        owner.UpdateSelection([line.Id]);
+        var deletion = new LayerDeletionViewModel(owner, owner.Layers[1]) { Destination = owner.Layers[2] };
+        Assert.False(owner.DeleteLayer(owner.Layers[1]));
+        Assert.False(owner.HasUnsavedWork);
+        Assert.True(deletion.TryDelete());
+        Assert.False(deletion.TryDelete());
+        Assert.True(owner.HasUnsavedWork);
+        Assert.False(owner.HasSelection);
+        Assert.Equal(target.Id, owner.ActiveLayer!.Layer.Id);
+        Assert.True(await owner.SaveAllUnsavedWorkAsync());
+        var saved = await store.LoadDrawingAsync(path);
+        Assert.Equal([first.Id, target.Id], saved.Layers.Select(layer => layer.Id));
+        Assert.Equal(target.Id, saved.ActiveLayerId);
+        Assert.Equal(target.Id, Assert.Single(saved.Entities).LayerId);
+        owner.UndoCommand.Execute(null);
+        Assert.True(owner.HasUnsavedWork);
+        Assert.Equal(source.Id, owner.Layers[1].Layer.Id);
+        Assert.Same(owner.Layers[1], owner.ActiveLayer);
+        Assert.Equal(source.Id, Assert.Single(owner.ActiveDrawing!.Entities).LayerId);
+        owner.Layers[2].IsLocked = true;
+        Assert.False(owner.RedoCommand.CanExecute(null));
+        owner.Layers[2].IsLocked = false;
+        Assert.True(owner.RedoCommand.CanExecute(null));
+        owner.RedoCommand.Execute(null);
+        Assert.Equal(target.Id, owner.ActiveLayer!.Layer.Id);
+    }
+
+    [Fact]
     public async Task MovingASelectionToALayerSavesOnlyActualChanges()
     {
         var store = new ProjectStore();
