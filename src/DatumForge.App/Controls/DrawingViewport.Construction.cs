@@ -26,7 +26,7 @@ public sealed partial class DrawingViewport
         ClearMeasurement();
         if (CommandEngine is null && ActiveTool != Engine.Tool.ToString())
             SetCurrentValue(ActiveToolProperty, Engine.Tool.ToString());
-        if (CommandEngine is null && result.Effect == CommandEffect.Drawing) RefreshFromModel();
+        if (CommandEngine is null && result.Effect is CommandEffect.Drawing or CommandEffect.Script) RefreshFromModel();
         if (Engine.IsAwaitingText && !result.Completed) TextEntryRequested?.Invoke(this, EventArgs.Empty);
         if (result.CreatedEntity is { } entity) EntityCreated?.Invoke(this, new EntityCreatedEventArgs(entity));
         if (result.Transform is { } transform)

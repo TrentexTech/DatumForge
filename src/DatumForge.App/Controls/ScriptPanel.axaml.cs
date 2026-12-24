@@ -4,6 +4,7 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using DatumForge.App.ViewModels;
 using DatumForge.App.Views;
+using DatumForge.Core.Commands;
 using DatumForge.Infrastructure.Persistence;
 
 namespace DatumForge.App.Controls;
@@ -26,6 +27,13 @@ public partial class ScriptPanel : UserControl
         InitializeComponent();
         Editor.AddHandler(KeyDownEvent, Editor_OnKeyDown, RoutingStrategies.Tunnel);
         Editor.TextChanged += (_, _) => UpdateDraft();
+        SingleUndo.IsCheckedChanged += (_, _) =>
+        {
+            Feedback.Text = Atomic
+                ? "Ctrl+Enter runs all commands. If a line fails, no changes are applied."
+                : "Line-by-line mode keeps completed edits on error. Use Resume after correcting the failed line.";
+            UpdateResume();
+        };
         PropertyChanged += (_, e) =>
         {
             if (e.Property == IsVisibleProperty && IsVisible) Editor.Focus();
@@ -33,6 +41,7 @@ public partial class ScriptPanel : UserControl
     }
 
     private string Script => Editor.Text ?? "";
+    private bool Atomic => SingleUndo.IsChecked == true;
     internal bool HasUnsavedScript => Script != _savedText;
 
     private void UpdateDraft()
@@ -50,7 +59,7 @@ public partial class ScriptPanel : UserControl
 
     private void Run_OnClick(object? sender, RoutedEventArgs e) => Run(1);
 
-    private bool CanResume => _completedPrefix is { } prefix && Script.StartsWith(prefix, StringComparison.Ordinal)
+    private bool CanResume => !Atomic && _completedPrefix is { } prefix && Script.StartsWith(prefix, StringComparison.Ordinal)
         && DataContext is MainViewModel owner && owner.ActiveDrawing?.Id == _resumeDrawing;
 
     private void UpdateResume() => ResumeScript.IsVisible = CanResume;
@@ -69,7 +78,7 @@ public partial class ScriptPanel : UserControl
     {
         if (DataContext is not MainViewModel owner) return;
         var script = Script;
-        var result = owner.RunScript(script, startLine);
+        var result = owner.RunScript(script, startLine, Atomic ? ScriptExecutionMode.Atomic : ScriptExecutionMode.LineByLine);
         Feedback.Text = result.Message;
         _completedPrefix = null;
         if (result.Error is { } error)
@@ -78,7 +87,7 @@ public partial class ScriptPanel : UserControl
             Editor.CaretIndex = error.Offset;
             Editor.SelectionStart = error.Offset;
             Editor.SelectionEnd = error.Offset + error.Line.Length;
-            if (result.CommandsCompleted > 0 || startLine > 1)
+            if (!Atomic && (result.CommandsCompleted > 0 || startLine > 1))
             {
                 _completedPrefix = script[..error.Offset];
                 _resumeLine = error.LineNumber;

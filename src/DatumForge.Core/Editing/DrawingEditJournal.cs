@@ -2,7 +2,7 @@ using DatumForge.Core.Models;
 
 namespace DatumForge.Core.Editing;
 
-public sealed class DrawingEditJournal
+public sealed partial class DrawingEditJournal
 {
     private readonly Dictionary<Guid, JournalState> _states = [];
 
@@ -173,25 +173,21 @@ public sealed class DrawingEditJournal
         });
     }
 
-    public string? Undo(DrawingDocument drawing)
-    {
-        var state = StateFor(drawing.Id);
-        if (state.Undo.Count == 0) return null;
-        var edit = state.Undo.Pop();
-        edit.Undo(drawing);
-        drawing.GeometryChanged();
-        state.Redo.Push(edit);
-        return edit.Description;
-    }
+    public string? Undo(DrawingDocument drawing) => Replay(drawing, true, out _);
+    public string? Redo(DrawingDocument drawing) => Replay(drawing, false, out _);
 
-    public string? Redo(DrawingDocument drawing)
+    internal string? Replay(DrawingDocument drawing, bool undo, out bool script)
     {
+        script = false;
         var state = StateFor(drawing.Id);
-        if (!CanRedo(drawing)) return null;
-        var edit = state.Redo.Pop();
-        edit.Redo(drawing);
+        var source = undo ? state.Undo : state.Redo;
+        if (!source.TryPeek(out var edit) || (!undo && !CanRedo(drawing))) return null;
+        if (undo) edit.Undo(drawing);
+        else edit.Redo(drawing);
+        script = edit is ScriptEdit;
         drawing.GeometryChanged();
-        state.Undo.Push(edit);
+        source.Pop();
+        (undo ? state.Redo : state.Undo).Push(edit);
         return edit.Description;
     }
 
@@ -276,7 +272,12 @@ public sealed class DrawingEditJournal
     private sealed record AddEntityEdit(DrawingEntity Entity) : IDrawingEdit
     {
         public string Description => $"Create {Entity.Kind}";
-        public void Undo(DrawingDocument drawing) => drawing.Entities.RemoveAll(item => item.Id == Entity.Id);
+        public void Undo(DrawingDocument drawing)
+        {
+            // A script can unwind thousands of consecutive appends in reverse order.
+            if (drawing.Entities.LastOrDefault()?.Id == Entity.Id) drawing.Entities.RemoveAt(drawing.Entities.Count - 1);
+            else drawing.Entities.RemoveAll(item => item.Id == Entity.Id);
+        }
         public void Redo(DrawingDocument drawing) => drawing.Entities.Add(Clone(Entity));
     }
 
@@ -293,6 +294,16 @@ public sealed class DrawingEditJournal
         public void Redo(DrawingDocument drawing) => drawing.Entities.AddRange(Entities.Select(Clone));
     }
 
+    private static void RestoreLayer(DrawingDocument drawing, DrawingLayer layer, int index)
+    {
+        // Layer creation and renaming can reuse a removed name outside the edit journal.
+        var name = layer.Name;
+        for (var suffix = 2; drawing.Layers.Any(other =>
+                 string.Equals(other.Name, layer.Name, StringComparison.OrdinalIgnoreCase)); suffix++)
+            layer.Name = $"{name} ({suffix})";
+        drawing.Layers.Insert(index, layer);
+    }
+
     private sealed record DeleteLayerEdit(DrawingLayer Layer, int Index, IDrawingEdit? Contents) : IDrawingEdit
     {
         private bool _wasActive;
@@ -305,12 +316,7 @@ public sealed class DrawingEditJournal
 
         public void Undo(DrawingDocument drawing)
         {
-            // Layer creation and renaming can reuse a deleted name outside the edit journal.
-            var name = Layer.Name;
-            for (var suffix = 2; drawing.Layers.Any(other =>
-                     string.Equals(other.Name, Layer.Name, StringComparison.OrdinalIgnoreCase)); suffix++)
-                Layer.Name = $"{name} ({suffix})";
-            drawing.Layers.Insert(Index, Layer);
+            RestoreLayer(drawing, Layer, Index);
             Contents?.Undo(drawing);
             if (_wasActive && Layer.IsVisible && !Layer.IsLocked) drawing.ActiveLayerId = Layer.Id;
         }

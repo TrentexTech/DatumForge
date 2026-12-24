@@ -56,9 +56,13 @@ A text insertion consumes the next string literally, even if it matches an alias
 
 ### Scripts
 
-`DrawingCommandEngine.ExecuteScript(source, startLine: 1)` takes text and a one-based starting line. It runs synchronously on the caller's thread. Every attempted command publishes one `Executed` result, including the first failure. Blank lines and whole-line comments produce no events. The returned `ScriptResult` counts successful commands. Its optional `ScriptError` contains the original line, its one-based number, its zero-based UTF-16 offset in the source and the diagnostic. Skipping lines keeps the original numbering.
+`DrawingCommandEngine.ExecuteScript(source, startLine: 1)` runs synchronously from a one-based line number. `ScriptResult.CommandsCompleted` counts successful commands even if the transaction was rolled back. Check `Success` and `RolledBack` before using that count. The optional `ScriptError` contains the original line, its one-based number, its zero-based UTF-16 offset and the diagnostic. Skipping lines keeps the original numbering.
 
-The runner shares command dispatch, selection, layout and journal with interactive editing. The host can resume at the failed line without replaying successful edits. The command bar retains the unexecuted suffix. `ScriptPanel` keeps the full draft and checks the drawing and previously executed text before resuming. `CommandScriptFile` reads UTF-8 and writes through a temporary file. Only the host opens or saves files, and loading text never executes commands.
+The default `ScriptExecutionMode.Atomic` stages commands in an isolated engine with its own journal, copies of the drawing entities and layers, the current selection and the layout's command-controlled aids. A failed line discards the staged state. A successful run with persistent changes adds one `ScriptEdit` to the drawing's journal. The entry retains the geometry edits, added layers, current layer IDs and changed aid settings. Undo reverses the geometry edits before removing layers. Redo restores the layers first and replays the edits in order, preserving entity IDs. Neither operation parses the text again.
+
+An atomic run publishes one `Executed` result for the entire submission. `CommandEffect.Script` tells the host to refresh the affected workspace once after commit, undo or redo. Selection-only runs can publish `CommandEffect.Selection` without creating history. Empty or comment-only runs produce no event. History commands are rejected inside a transaction.
+
+Use `ExecuteScript(source, mode: ScriptExecutionMode.LineByLine)` for the incremental behavior. Each attempted command publishes a result, including the first failure. The editor can resume at the failed line on the original drawing if the preceding text is unchanged. `CommandScriptFile` reads UTF-8 and writes through a temporary file. Only the host opens or saves files, and loading text never executes commands.
 
 ## Finding editing code
 

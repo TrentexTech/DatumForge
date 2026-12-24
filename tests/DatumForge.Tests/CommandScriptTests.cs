@@ -14,7 +14,7 @@ public sealed class CommandScriptTests
     [InlineData("\n")]
     [InlineData("\r\n")]
     [InlineData("\r")]
-    public void ScriptsUsePhysicalLinesAndPreserveColorsQuotesAndCommentsInText(string newline)
+    public void LineByLineUsesPhysicalLinesAndPreservesColorsQuotesAndCommentsInText(string newline)
     {
         var engine = CreateEngine();
         var events = new List<CommandResult>();
@@ -22,7 +22,7 @@ public sealed class CommandScriptTests
         var script = string.Join(newline,
             "\uFEFF # Title", "", "  // note", "; grid off", "layer create \"Fine lines\" color #12ab34",
             "T 1,2 \"#1 // a; \"\"B\"\"\"", "select last", "co @10,20", "GRID OFF", "");
-        var result = engine.ExecuteScript(script);
+        var result = engine.ExecuteScript(script, mode: ScriptExecutionMode.LineByLine);
 
         Assert.True(result.Success, result.Message);
         Assert.Equal(5, result.CommandsCompleted);
@@ -50,14 +50,14 @@ public sealed class CommandScriptTests
     [InlineData("1,2")]
     [InlineData("layer current Missing")]
     [InlineData("LINE 1,2 3,4 ; UNDO")]
-    public void StopsOnFirstFailureWithoutExecutingTheRest(string invalid)
+    public void LineByLineStopsOnFirstFailureWithoutExecutingTheRest(string invalid)
     {
         var engine = CreateEngine();
         var events = new List<CommandResult>();
         engine.Executed += events.Add;
         const string prefix = "   # note\r\nL 0,0 1,1\n\rSELECT LAST\r";
         var script = prefix + invalid + "\r\nERASE";
-        var result = engine.ExecuteScript(script);
+        var result = engine.ExecuteScript(script, mode: ScriptExecutionMode.LineByLine);
         Assert.False(result.Success);
         Assert.Equal(2, result.CommandsCompleted);
         Assert.Equal(5, result.Error!.LineNumber);
@@ -71,7 +71,7 @@ public sealed class CommandScriptTests
         Assert.Equal(Assert.Single(engine.Drawing!.Entities).Id, Assert.Single(engine.Selection));
         Assert.True(engine.CanUndo);
 
-        var retry = engine.ExecuteScript(prefix + "MOVE @2,0\nBAD", result.Error.LineNumber);
+        var retry = engine.ExecuteScript(prefix + "MOVE @2,0\nBAD", result.Error.LineNumber, ScriptExecutionMode.LineByLine);
         Assert.Equal(6, retry.Error!.LineNumber);
         Assert.Equal(1, retry.CommandsCompleted);
         Assert.Equal(new CadPoint(2, 0), Assert.Single(engine.Drawing.Entities).Points[0]);
@@ -112,15 +112,15 @@ public sealed class CommandScriptTests
     }
 
     [Fact]
-    public void ScriptCommandsShareTheInteractiveJournalAndRespectLayerLocks()
+    public void LineByLineSharesTheInteractiveJournalAndRespectsLayerLocks()
     {
         var engine = CreateEngine();
-        Assert.True(engine.ExecuteScript("L 0,0 1,1\nC 0,0 4\nU").Success);
+        Assert.True(engine.ExecuteScript("L 0,0 1,1\nC 0,0 4\nU", mode: ScriptExecutionMode.LineByLine).Success);
         Assert.Single(engine.Drawing!.Entities);
         Assert.True(engine.Execute("redo").Success);
         Assert.Equal(2, engine.Drawing.Entities.Count);
         engine.Drawing.Layers[0].IsLocked = true;
-        var result = engine.ExecuteScript("SELECT ALL\nERASE\nLAYER CREATE Other");
+        var result = engine.ExecuteScript("SELECT ALL\nERASE\nLAYER CREATE Other", mode: ScriptExecutionMode.LineByLine);
         Assert.Equal(2, result.Error!.LineNumber);
         Assert.Equal(2, engine.Drawing.Entities.Count);
         Assert.Single(engine.Drawing.Layers);
@@ -133,7 +133,8 @@ public sealed class CommandScriptTests
         Assert.Equal(2, engine.ExecuteScript("\nLINE 1,2 3,4").Error!.LineNumber);
         engine.SetDrawing(new DrawingDocument { Layers = [new DrawingLayer()] });
         Assert.Equal(2, engine.ExecuteScript("LINE 1,2 3,4\nGRID OFF").Error!.LineNumber);
-        Assert.Single(engine.Drawing!.Entities);
+        Assert.Empty(engine.Drawing!.Entities);
+        Assert.False(engine.CanUndo);
     }
 
     [Fact]
@@ -156,6 +157,17 @@ public sealed class CommandScriptTests
             Assert.Equal(65, double.Hypot(a.X - 360, a.Y), 9);
             Assert.Equal(side, double.Hypot(b.X - a.X, b.Y - a.Y), 9);
         }
+        var ids = entities.Select(entity => entity.Id).ToArray();
+        var layers = engine.Drawing.Layers.Select(layer => layer.Id).ToArray();
+        Assert.True(engine.Execute("undo").Success);
+        Assert.Empty(entities);
+        Assert.Single(engine.Drawing.Layers);
+        Assert.False(engine.CanUndo);
+        Assert.True(engine.Execute("redo").Success);
+        Assert.Equal(ids, entities.Select(entity => entity.Id));
+        Assert.Equal(layers, engine.Drawing.Layers.Select(layer => layer.Id));
+        Assert.Equal("Edges", engine.Drawing.GetActiveLayer()!.Name);
+        Assert.False(engine.CanRedo);
     }
 
     [Fact]

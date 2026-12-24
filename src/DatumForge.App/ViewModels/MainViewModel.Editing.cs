@@ -43,6 +43,15 @@ public partial class MainViewModel
 
     private void OnCommandExecuted(CommandResult result)
     {
+        if (result.Effect == CommandEffect.Script)
+        {
+            NotifyToolChanged();
+            SelectedEntityCount = Commands.Selection.Count;
+            if (ActiveDrawing?.Layers.Count == Layers.Count) SyncActiveLayer();
+            RefreshLayoutState();
+            NotifyDrawingChanged(result.Message);
+            return;
+        }
         if (result.Effect is CommandEffect.Tool or CommandEffect.Drawing or CommandEffect.Selection || !result.Success)
             NotifyToolChanged();
         if (result.Effect == CommandEffect.Drawing)
@@ -62,25 +71,24 @@ public partial class MainViewModel
         StatusText = result.Message;
     }
 
-    public ScriptResult RunScript(string script, int startLine = 1)
+    public ScriptResult RunScript(string script, int startLine = 1, ScriptExecutionMode mode = ScriptExecutionMode.Atomic)
     {
-        var result = Commands.ExecuteScript(script, startLine);
+        var result = Commands.ExecuteScript(script, startLine, mode);
         StatusText = result.Message;
         return result;
     }
 
-    internal bool TrySubmitScript(string? input)
+    internal ScriptResult? SubmitMultiline(string? input)
     {
-        if (input is null || input.AsSpan().IndexOfAny('\r', '\n') < 0) return false;
+        if (input is null || input.AsSpan().IndexOfAny('\r', '\n') < 0) return null;
         var result = RunScript(input);
-        // Keep only the unexecuted suffix so correcting a typo cannot replay earlier edits.
-        CoordinateInputText = result.Error is { } error ? input[error.Offset..] : string.Empty;
-        return true;
+        if (result.Success) CoordinateInputText = string.Empty;
+        return result;
     }
 
     public bool TryExecuteTextCommand(string? input)
     {
-        if (TrySubmitScript(input)) return true;
+        if (SubmitMultiline(input) is not null) return true;
         if (Commands.IsAwaitingText || !DrawingCommands.TrySplit(input, out _, out _)) return false;
         if (Commands.Execute(input).Success) CoordinateInputText = string.Empty;
         return true;

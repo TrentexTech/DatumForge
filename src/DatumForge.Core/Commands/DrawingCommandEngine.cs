@@ -171,10 +171,13 @@ public sealed partial class DrawingCommandEngine
         }
 
         var undo = command == DrawingCommand.Undo;
-        var description = Drawing is null ? null : undo ? Journal.Undo(Drawing) : Journal.Redo(Drawing);
-        return description is null
-            ? CommandResult.Failure(undo ? "Nothing to undo" : "Nothing to redo")
-            : CommandResult.Edited($"{(undo ? "Undid" : "Redid")}: {description}");
+        if (Drawing is null || Journal.Replay(Drawing, undo, out var script) is not { } description)
+            return CommandResult.Failure(undo ? "Nothing to undo" : "Nothing to redo");
+        var message = $"{(undo ? "Undid" : "Redid")}: {description}";
+        if (!script) return CommandResult.Edited(message);
+        ReturnToSelect();
+        _selection.Clear();
+        return new(true, true, message, CommandEffect.Script);
     }
 
     private CommandResult Transform(EntityTransformKind kind, IEnumerable<Guid> ids, CadPoint reference, CadPoint target)

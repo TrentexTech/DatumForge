@@ -193,10 +193,15 @@ public partial class MainWindow : Window
     private void SubmitCoordinate()
     {
         var input = ViewModel.CoordinateInputText;
-        if (ViewModel.TrySubmitScript(input))
+        if (ViewModel.SubmitMultiline(input) is { } script)
         {
             CoordinateInput.Focus();
-            CoordinateInput.CaretIndex = 0;
+            if (script.Error is { } error)
+            {
+                CoordinateInput.CaretIndex = error.Offset;
+                CoordinateInput.SelectionStart = error.Offset;
+                CoordinateInput.SelectionEnd = error.Offset + error.Line.Length;
+            }
             return;
         }
         var result = ViewportModulesHost.SubmitCoordinate(input) ?? ViewModel.Commands.Execute(input);

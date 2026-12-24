@@ -18,7 +18,7 @@
 - shared command engine for interactive and UI-independent drawing input — complete
 - complete single-line commands for geometry, transforms, selection, layers and drawing aids — complete
 - multiline command execution and [drawing scripts](editing.md#drawing-scripts) — complete
-- group script edits into one undo and redo transaction
+- group script edits into one undo and redo transaction with rollback on error — complete
 - extend the transaction journal to property edits
 - endpoint, midpoint, center, and intersection snaps for straight segments, circles, and arcs — complete
 - orthographic and polar tracking — complete

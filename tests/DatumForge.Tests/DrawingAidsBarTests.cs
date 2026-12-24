@@ -79,7 +79,7 @@ public sealed class DrawingAidsBarTests
     }
 
     [Fact]
-    public Task MultilineCommandBarRunsOnEnterAndKeepsOnlyTheFailedSuffix() => InWorkspace((window, owner, _) =>
+    public Task MultilineCommandBarRetainsTheWholeFailedScriptAndCommitsOnceOnRetry() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();
         window.UpdateLayout();
@@ -92,17 +92,26 @@ public sealed class DrawingAidsBarTests
         Assert.Contains("SELECT LAST", input.Text);
         Assert.False(owner.HasUnsavedWork);
         Press(window, PhysicalKey.Enter);
-        Assert.Equal(1, owner.EntityCount);
+        Assert.Equal(0, owner.EntityCount);
+        Assert.False(owner.HasUnsavedWork);
+        Assert.False(owner.UndoCommand.CanExecute(null));
         Assert.StartsWith("Line 3", owner.StatusText);
         Assert.False(owner.HasSelection);
-        Assert.Equal("CIRCLE 0,0 -1\nSELECT LAST", input.Text);
+        Assert.Equal("L 0,0 1,0\n# skip\nCIRCLE 0,0 -1\nSELECT LAST", input.Text);
+        Assert.Equal("CIRCLE 0,0 -1", input.SelectedText);
         input.Text = input.Text!.Replace("-1", "5");
         Press(window, PhysicalKey.Enter);
         Assert.Empty(input.Text!);
         Assert.True(owner.HasSelection);
         Assert.Equal(2, owner.EntityCount);
         owner.UndoCommand.Execute(null);
-        Assert.Equal(1, owner.EntityCount);
+        Assert.Equal(0, owner.EntityCount);
+        Assert.False(owner.HasSelection);
+        Assert.False(owner.UndoCommand.CanExecute(null));
+        Assert.True(owner.RedoCommand.CanExecute(null));
+        owner.RedoCommand.Execute(null);
+        Assert.Equal(2, owner.EntityCount);
+        Assert.False(owner.RedoCommand.CanExecute(null));
         owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true);
     });
 
@@ -130,6 +139,55 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task ScriptEditorRollsBackOnFailureThenRefreshesTheWorkspaceOncePerTransaction() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        window.UpdateLayout();
+        Click(window, window.FindControl<ToggleButton>("ScriptToggle")!);
+        var panel = window.FindControl<ScriptPanel>("Scripts")!;
+        var editor = panel.FindControl<TextBox>("Editor")!;
+        var run = panel.FindControl<Button>("RunScript")!;
+        var before = owner.ViewportRevision;
+        editor.Text = "LAYER CREATE Compass\nC 0,0 5\nGRID OFF\nLAYER CREATE Edges\nBAD\nSELECT LAST";
+        Click(window, run);
+        Assert.False(owner.HasUnsavedWork);
+        Assert.Equal(before, owner.ViewportRevision);
+        Assert.True(owner.GridVisible);
+        Assert.Single(owner.Layers);
+        Assert.False(owner.HasSelection);
+        Assert.False(owner.UndoCommand.CanExecute(null));
+        Assert.Equal("BAD", editor.SelectedText);
+        Assert.False(panel.FindControl<Button>("ResumeScript")!.IsVisible);
+
+        editor.SelectedText = "L 0,0 5,0";
+        Click(window, run);
+        Assert.True(owner.HasUnsavedWork);
+        Assert.Equal(before + 1, owner.ViewportRevision);
+        Assert.Equal(3, owner.Layers.Count);
+        Assert.Equal("Edges", owner.ActiveLayer!.Name);
+        Assert.False(owner.GridVisible);
+        Assert.Equal(2, owner.EntityCount);
+        Assert.True(owner.EraseCommand.CanExecute(null));
+        Assert.True(owner.UndoCommand.CanExecute(null));
+        owner.UndoCommand.Execute(null);
+        Assert.Equal(before + 2, owner.ViewportRevision);
+        Assert.Same(owner.ActiveLayer, Assert.Single(owner.Layers));
+        Assert.True(owner.GridVisible);
+        Assert.False(owner.HasSelection);
+        Assert.False(owner.EraseCommand.CanExecute(null));
+        Assert.Equal(0, owner.EntityCount);
+        Assert.True(owner.RedoCommand.CanExecute(null));
+        owner.RedoCommand.Execute(null);
+        Assert.Equal(before + 3, owner.ViewportRevision);
+        Assert.Equal(2, owner.EntityCount);
+        Assert.Equal("Edges", owner.ActiveLayer!.Name);
+        Assert.False(owner.GridVisible);
+        Assert.False(owner.HasSelection);
+        editor.Text = "";
+        owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true);
+    });
+
+    [Fact]
     public Task ScriptEditorSelectsErrorsAndResumesWithoutRepeatingEarlierLines() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();
@@ -141,6 +199,10 @@ public sealed class DrawingAidsBarTests
         Assert.True(panel.IsVisible);
         var editor = panel.FindControl<TextBox>("Editor")!;
         var resume = panel.FindControl<Button>("ResumeScript")!;
+        var singleUndo = panel.FindControl<CheckBox>("SingleUndo")!;
+        Assert.True(singleUndo.IsChecked);
+        Click(window, singleUndo);
+        Assert.False(singleUndo.IsChecked);
         editor.Focus();
         editor.Text = "LAYER CREATE Compass\r\nL 0,0 1,1\r\nBAD\r\nSELECT LAST\r\nCOPY @10,0";
         window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.Control);

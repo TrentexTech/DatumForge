@@ -226,9 +226,20 @@ Try [regular-pentagon.dfscript](../samples/regular-pentagon.dfscript) in a new d
 
 - Each line uses one [complete command](#complete-single-line-commands). Finish or cancel pending point or text entry first. Interactive instructions such as `LINE` followed by coordinates on other lines are rejected.
 - Blank lines and lines beginning with `#`, `;` or `//` after indentation are ignored. Put comments on their own lines. Quoted text and hexadecimal colors keep their punctuation.
-- Commands act on the current drawing, selection, layers, layout and history. Review commands such as `ERASE`, `UNDO` and `REDO` before running a file.
-- Execution stops at the first error. The line number includes blank lines and comments. Earlier edits remain in place. Each journaled edit has its usual undo step.
-- The command bar keeps the failed line and the remaining commands. Correct the error and press **Enter**. The editor selects the failed line in the full script. Use **Resume at line…** after correcting it to avoid repeating earlier commands. This option requires the same drawing and unchanged preceding lines. **Run all** always starts at the beginning.
+- Commands use the active drawing, selection and layout. Review edits such as `ERASE` before running a file.
+- Execution stops at the first error. The line number counts blank lines and comments.
+
+### One undo step
+
+Multiline command-bar submissions always run as one transaction. The script editor has **One undo step** checked by default. If a line fails, the full script stays in the input with that line selected. Correct it and run the entire script again. The failed run leaves the drawing, selection and undo/redo history unchanged.
+
+After a successful run, use the title bar's **Undo** or **Redo** once for the whole script. This includes geometry, layer creation and assignment, the current layer and drawing aids on the original layout. A run that changes only the selection or leaves the drawing and its settings unchanged keeps the existing history. Undo and redo clear the selection.
+
+### Line-by-line mode
+
+Clear **One undo step** in the script editor to keep completed edits when a later line fails. Each geometry edit has its usual undo step. Use **Resume at line…** after correcting an error to continue on the same drawing with the preceding lines unchanged. **Run all** starts at the beginning.
+
+Scripts containing `UNDO`, `U` or `REDO` require line-by-line mode. These commands can change history from before the script started.
 
 ## Grid options and snapping aids
 

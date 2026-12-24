@@ -76,7 +76,7 @@ public static class DrawingCommands
     };
 }
 
-public enum CommandEffect { None, Tool, Drawing, Layout, Selection, Layers }
+public enum CommandEffect { None, Tool, Drawing, Layout, Selection, Layers, Script }
 
 public sealed record TransformOperation(EntityTransformKind Kind, IReadOnlyCollection<Guid> EntityIds,
     CadPoint Reference, CadPoint Target);
