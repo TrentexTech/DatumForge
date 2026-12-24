@@ -7,7 +7,8 @@ public enum DrawingCommand
 {
     Select, Line, Polyline, Circle, Arc, Rectangle, Text, Dimension,
     Move, Copy, Rotate, Scale, Mirror,
-    Undo, Redo, Erase, Grid, Snap, Ortho, Polar, Osnap, Layer
+    Undo, Redo, Erase, Grid, Snap, Ortho, Polar, Osnap, Layer,
+    Let, Calc, Vars
 }
 
 public static class DrawingCommands

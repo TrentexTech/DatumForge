@@ -39,6 +39,7 @@ public sealed partial class DrawingCommandEngine
                 ? AddEntity(EntityKind.Polyline, vertices)
                 : CommandResult.Failure("A polyline needs at least two distinct vertices.");
 
+        if (!string.IsNullOrWhiteSpace(input)) input = Numbers.ResolveInput(input, Tool == DrawingCommand.Rectangle && CanMeasure);
         if (CanMeasure && IsMeasurementText(input, Tool == DrawingCommand.Rectangle))
         {
             var target = ResolveMeasurement(input!, context, out var message);

@@ -1,43 +1,59 @@
-# Run once in a new drawing. All five circles have radius 65.
-# A is the top point. M bisects the horizontal radius on the right.
+# Run in a new drawing. Change radius to scale all five stages together.
+LET radius = 65
+LET unit = radius / 65
+LET pitch = 180 * unit
+LET left = -2 * pitch
+LET right = 2 * pitch
+LET half = radius / 2
+
+# A is at the top. M bisects the horizontal radius on the right.
 LAYER CREATE Guides COLOR #899DAA WEIGHT 0.18
-CIRCLE -360,0 R65
-LINE -425,0 -295,0
-LINE -360,-65 -360,65
-CIRCLE -180,0 R65
-LINE -245,0 -115,0
-LINE -180,-65 -180,65
-CIRCLE 0,0 R65
-LINE -65,0 65,0
-LINE 0,-65 0,65
-CIRCLE 180,0 R65
-CIRCLE 360,0 R65
+CIRCLE left,0 radius
+LINE left-radius,0 left+radius,0
+LINE left,-radius left,radius
+CIRCLE -pitch,0 radius
+LINE -pitch-radius,0 -pitch+radius,0
+LINE -pitch,-radius -pitch,radius
+CIRCLE 0,0 radius
+LINE -radius,0 radius,0
+LINE 0,-radius 0,radius
+CIRCLE pitch,0 radius
+CIRCLE right,0 radius
 
-# Swing the compass from A about M to meet the left radius at P.
+# The compass opening MA gives the signed x coordinate of P on the left radius.
+LET px = half - SQRT(half^2 + radius^2)
 LAYER CREATE Compass COLOR #FFDA55
-CIRCLE -147.5,0 R1.2
-LINE -147.5,0 -180,65
-ARC CENTER -147.5,0 START -180,65 END -220.172209268743,0
-ARC CENTER 32.5,0 START 0,65 END -40.172209268743,0
-CIRCLE -40.172209268743,0 R1.2
+CIRCLE -pitch+half,0 1.2*unit
+LINE -pitch+half,0 -pitch,radius
+ARC CENTER -pitch+half,0 START -pitch,radius END -pitch+px,0
+ARC CENTER half,0 START 0,radius END px,0
+CIRCLE px,0 1.2*unit
 
-# AP is a side length. Swing that distance from A to mark both neighbors.
-ARC CENTER 180,65 START 118.181326440815,20.086104634372 END 241.818673559185,20.086104634372
+# AP is a side length. Its chord subtends the step angle at the center.
+LET side = HYPOT(px, radius)
+LET step = 2 * ASIN(side / (2 * radius))
+LET nearX = radius * SIN(step)
+LET nearY = radius * COS(step)
+LET farX = radius * SIN(2 * step)
+LET farY = radius * COS(2 * step)
+ARC CENTER pitch,radius START pitch-nearX,nearY END pitch+nearX,nearY
 LAYER CREATE Edges COLOR #46D9F0 WEIGHT 0.5
-LINE 0,65 -40.172209268743,0
-PL 118.181326440815,20.086104634372 180,65 241.818673559185,20.086104634372
-PL 360,65 421.818673559185,20.086104634372 398.206041399011,-52.586104634372 321.793958600989,-52.586104634372 298.181326440815,20.086104634372 CLOSE
+LINE 0,radius px,0
+PL pitch-nearX,nearY pitch,radius pitch+nearX,nearY
+PL right,radius right+nearX,nearY right+farX,farY right-farX,farY right-nearX,nearY CLOSE
 
 LAYER CREATE Labels COLOR #E8EDF2
-TEXT -360,70 "A" HEIGHT 7 ALIGN CENTER
-TEXT -180,70 "A" HEIGHT 7 ALIGN CENTER
-TEXT -147.5,-11 "M" HEIGHT 7 ALIGN CENTER
-TEXT -220.172209268743,-11 "P" HEIGHT 7 ALIGN CENTER
-TEXT 0,70 "A" HEIGHT 7 ALIGN CENTER
-TEXT -40.172209268743,-11 "P" HEIGHT 7 ALIGN CENTER
-TEXT -360,-85 "1. Draw two diameters" HEIGHT 9 ALIGN CENTER
-TEXT -180,-85 "2. Swing MA about M" HEIGHT 9 ALIGN CENTER
-TEXT 0,-85 "3. Set compass to AP" HEIGHT 9 ALIGN CENTER
-TEXT 180,-85 "4. Mark both neighbors" HEIGHT 9 ALIGN CENTER
-TEXT 360,-85 "5. Step AP around the circle" HEIGHT 9 ALIGN CENTER
+LET labelY = 70 * unit
+LET captionY = -85 * unit
+TEXT left,labelY "A" HEIGHT 7*unit ALIGN CENTER
+TEXT -pitch,labelY "A" HEIGHT 7*unit ALIGN CENTER
+TEXT -pitch+half,-11*unit "M" HEIGHT 7*unit ALIGN CENTER
+TEXT -pitch+px,-11*unit "P" HEIGHT 7*unit ALIGN CENTER
+TEXT 0,labelY "A" HEIGHT 7*unit ALIGN CENTER
+TEXT px,-11*unit "P" HEIGHT 7*unit ALIGN CENTER
+TEXT left,captionY "1. Draw two diameters" HEIGHT 9*unit ALIGN CENTER
+TEXT -pitch,captionY "2. Swing MA about M" HEIGHT 9*unit ALIGN CENTER
+TEXT 0,captionY "3. Set compass to AP" HEIGHT 9*unit ALIGN CENTER
+TEXT pitch,captionY "4. Mark both neighbors" HEIGHT 9*unit ALIGN CENTER
+TEXT right,captionY "5. Step AP around the circle" HEIGHT 9*unit ALIGN CENTER
 LAYER CURRENT Edges

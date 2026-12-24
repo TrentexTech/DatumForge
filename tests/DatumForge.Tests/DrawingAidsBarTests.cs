@@ -79,6 +79,43 @@ public sealed class DrawingAidsBarTests
     }
 
     [Fact]
+    public Task CommandBarCalculatesWithoutDirtyingAndAppliesExpressionsToPointerInput() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        window.UpdateLayout();
+        var input = window.FindControl<TextBox>("CoordinateInput")!;
+        void Submit(string text)
+        {
+            input.Focus();
+            input.Text = text;
+            Press(window, PhysicalKey.Enter);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        Submit("LET span = 5 * 2");
+        Submit("CALC span / 4");
+        Assert.Equal("2.5", owner.StatusText);
+        Submit("VARS");
+        Assert.Contains("span = 10", owner.StatusText);
+        Submit("LET span = 9\nCALC span * 3");
+        Assert.StartsWith("27", owner.StatusText);
+        Assert.False(owner.HasUnsavedWork);
+        Assert.False(owner.UndoCommand.CanExecute(null));
+        Submit("LINE");
+        Submit("0,0");
+        var viewer = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        window.MouseMove(viewer.TranslatePoint(new Point(viewer.Bounds.Width * .75, viewer.Bounds.Height * .5), window)!.Value);
+        Submit("span / 0");
+        Assert.Contains("Division by zero", owner.StatusText);
+        Assert.Equal("span / 0", input.Text);
+        Submit("span / 2");
+        var line = Assert.Single(owner.ActiveDrawing!.Entities);
+        Assert.Equal(5, double.Hypot(line.Points[1].X, line.Points[1].Y), 10);
+        Assert.True(owner.HasUnsavedWork);
+        owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true);
+    });
+
+    [Fact]
     public Task MultilineCommandBarRetainsTheWholeFailedScriptAndCommitsOnceOnRetry() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();
@@ -204,7 +241,7 @@ public sealed class DrawingAidsBarTests
         Click(window, singleUndo);
         Assert.False(singleUndo.IsChecked);
         editor.Focus();
-        editor.Text = "LAYER CREATE Compass\r\nL 0,0 1,1\r\nBAD\r\nSELECT LAST\r\nCOPY @10,0";
+        editor.Text = "LET offset = 5 * 2\r\nLAYER CREATE Compass\r\nL 0,0 1,1\r\nBAD\r\nSELECT LAST\r\nCOPY @offset,0";
         window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.Control);
         window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.Control);
         Dispatcher.UIThread.RunJobs();
@@ -213,7 +250,7 @@ public sealed class DrawingAidsBarTests
         Assert.Equal(1, owner.EntityCount);
         Assert.Equal("BAD", editor.SelectedText);
         Assert.True(resume.IsVisible);
-        Assert.Equal("Resume at line 3", resume.Content);
+        Assert.Equal("Resume at line 4", resume.Content);
         editor.SelectedText = "C 0,0 3";
         Dispatcher.UIThread.RunJobs();
         Click(window, resume);

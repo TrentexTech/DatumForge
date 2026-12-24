@@ -9,7 +9,7 @@ public sealed partial class DrawingViewport
 
     public CommandResult SubmitCoordinate(string? input)
     {
-        var context = Engine.CanMeasure && IsMeasurementText(input)
+        var context = Engine.CanMeasure && !DrawingCommands.TrySplit(input, out _, out _)
             ? MeasurementInput(_lastPointerPosition is { } mouse ? ToWorld(mouse) : null, out _)
             : default;
         return ProcessResult(Engine.Execute(input, context));

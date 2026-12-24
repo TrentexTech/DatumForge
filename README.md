@@ -25,6 +25,8 @@ Select an entity by clicking it with the Select tool. Hold Ctrl or Shift to togg
 
 Enter `CIRCLE 0,0 R65` in the command bar to draw a circle in one step. See [complete single-line commands](docs/editing.md#complete-single-line-commands) for examples covering geometry, selection, transforms, layers and drawing aids.
 
+Use [variables and expressions](docs/editing.md#variables-and-expressions) to reuse dimensions. Enter `LET radius = 65`, then `CALC 2 * radius * SIN(36)` to check a regular pentagon's side length. Change the radius at the top of the sample script to resize all five stages.
+
 Paste several commands into the command bar and press **Enter** to run them as one undo step. If a command fails, the drawing stays unchanged. To try a [drawing script](docs/editing.md#drawing-scripts), create a blank drawing, click **Script** beside the command bar, open [regular-pentagon.dfscript](samples/regular-pentagon.dfscript) and choose **Run all**. Use **Undo** and **Redo** to remove and restore all five construction stages together.
 
 ## Windows builds

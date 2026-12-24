@@ -10,14 +10,17 @@ public sealed record ScriptResult(int CommandsCompleted, ScriptError? Error)
 {
     public bool Success => Error is null;
     public bool RolledBack { get; init; }
+    public string? LastOutput { get; init; }
     public string Message => Error is { } error
         ? $"Line {error.LineNumber}: {error.Message} · " + (RolledBack ? "No changes applied" : $"{CommandsCompleted} completed")
-        : CommandsCompleted switch
-        {
-            0 => "No commands to run.",
-            1 => "1 command completed.",
-            _ => $"{CommandsCompleted} commands completed."
-        };
+        : LastOutput is null ? Summary : $"{LastOutput} · {Summary}";
+
+    private string Summary => CommandsCompleted switch
+    {
+        0 => "No commands to run.",
+        1 => "1 command completed.",
+        _ => $"{CommandsCompleted} commands completed."
+    };
 }
 
 public sealed partial class DrawingCommandEngine
@@ -63,6 +66,8 @@ public sealed partial class DrawingCommandEngine
 
     private ScriptResult RunLines(string script, int startLine, ScriptExecutionMode mode)
     {
+        var numbers = new NumericExpressions();
+        string? lastOutput = null;
         var completed = 0;
         var lineNumber = 0;
         var offset = 0;
@@ -74,32 +79,46 @@ public sealed partial class DrawingCommandEngine
             if (offset < script.Length && script[offset] == '\r') offset++;
             if (offset < script.Length && script[offset] == '\n') offset++;
 
-            if (++lineNumber < startLine) continue;
+            lineNumber++;
             var input = (lineNumber == 1 ? line.TrimStart('\uFEFF') : line).Trim();
             if (input.Length == 0 || input[0] is '#' or ';' || input.StartsWith("//", StringComparison.Ordinal))
                 continue;
 
-            var result = ExecuteScriptLine(input, mode);
+            // Resume rebuilds the local bindings without replaying edits or publishing them twice.
+            if (lineNumber < startLine)
+            {
+                if (DrawingCommands.TrySplit(input, out var previous, out var arguments) && previous == DrawingCommand.Let)
+                {
+                    try { numbers.Assign(arguments); }
+                    catch (ExpressionError error) { return new(0, new(lineNumber, start, line, error.Message)); }
+                }
+                continue;
+            }
+
+            var result = ExecuteScriptLine(input, mode, numbers, out var command);
             if (!result.Success)
                 return new(completed, new(lineNumber, start, line, result.Message));
+            if (command is DrawingCommand.Calc or DrawingCommand.Vars) lastOutput = result.Message;
             completed++;
         }
-        return new(completed, null);
+        return new(completed, null) { LastOutput = lastOutput };
     }
 
-    private CommandResult ExecuteScriptLine(string input, ScriptExecutionMode mode)
+    private CommandResult ExecuteScriptLine(string input, ScriptExecutionMode mode, NumericExpressions numbers,
+        out DrawingCommand command)
     {
+        var recognized = DrawingCommands.TrySplit(input, out command, out var arguments);
         if (Drawing is null)
             return Publish(CommandResult.Failure("Open a drawing first."));
         if (Anchor is not null)
             return Publish(CommandResult.Failure("Finish or cancel the current operation before running a script."));
-        if (!DrawingCommands.TrySplit(input, out var command, out var arguments))
+        if (!recognized)
             return Publish(CommandResult.Failure($"Unknown command '{input.Split((char[]?)null, 2)[0]}'."));
         if (mode == ScriptExecutionMode.Atomic && command is DrawingCommand.Undo or DrawingCommand.Redo)
             return Publish(CommandResult.Failure("UNDO and REDO require line-by-line mode."));
         if (arguments.Length == 0 && DrawingCommands.IsTool(command) && command != DrawingCommand.Select)
             return Publish(CommandResult.Failure($"Supply all arguments for {command} on one line."));
 
-        return ExecuteCommand(command, arguments);
+        return ExecuteCommand(command, arguments, numbers);
     }
 }

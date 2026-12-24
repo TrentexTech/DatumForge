@@ -7,6 +7,7 @@ namespace DatumForge.Core.Commands;
 public sealed partial class DrawingCommandEngine
 {
     private HashSet<Guid> _selection = [];
+    private NumericExpressions Numbers { get; set; } = new();
 
     public DrawingCommandEngine(DrawingDocument? drawing = null, DrawingEditJournal? journal = null)
     {
@@ -31,6 +32,7 @@ public sealed partial class DrawingCommandEngine
 
     public void SetDrawing(DrawingDocument? drawing)
     {
+        if (Drawing != drawing) Numbers = new();
         ReturnToSelect();
         _selection.Clear();
         Layout = null;
@@ -64,17 +66,29 @@ public sealed partial class DrawingCommandEngine
         if (input is not null && input.AsSpan().IndexOfAny('\r', '\n') >= 0)
             return Publish(CommandResult.Failure("Enter one command per line."));
         if (!IsAwaitingText && DrawingCommands.TrySplit(input, out var command, out var arguments))
-            return ExecuteCommand(command, arguments);
-        return Publish(SubmitInput(input, context));
+            return ExecuteCommand(command, arguments, Numbers);
+        CommandResult result;
+        try { result = SubmitInput(input, context); }
+        catch (ExpressionError error) { result = CommandResult.Failure(error.Message); }
+        return Publish(result);
     }
 
-    private CommandResult ExecuteCommand(DrawingCommand command, string arguments) =>
-        arguments.Length == 0 ? Execute(command) : Publish(ExecuteLine(command, arguments));
+    private CommandResult ExecuteCommand(DrawingCommand command, string arguments, NumericExpressions numbers)
+    {
+        if (arguments.Length == 0 && command != DrawingCommand.Vars) return Execute(command);
+        CommandResult result;
+        try { result = ExecuteLine(command, arguments, numbers); }
+        catch (ExpressionError error) { result = CommandResult.Failure(error.Message); }
+        return Publish(result);
+    }
 
     public CommandResult Execute(DrawingCommand command) => Publish(command switch
     {
         DrawingCommand.Undo or DrawingCommand.Redo or DrawingCommand.Erase => Edit(command),
         DrawingCommand.Layer => CommandResult.Failure(LayerUsage),
+        DrawingCommand.Let => CommandResult.Failure("Use LET name = expression."),
+        DrawingCommand.Calc => CommandResult.Failure("Use CALC expression."),
+        DrawingCommand.Vars => new(true, true, Numbers.Describe()),
         DrawingCommand.Grid or DrawingCommand.Ortho or DrawingCommand.Polar or DrawingCommand.Snap
             or DrawingCommand.Osnap => Toggle(command),
         _ when DrawingCommands.IsTool(command) => Activate(command),

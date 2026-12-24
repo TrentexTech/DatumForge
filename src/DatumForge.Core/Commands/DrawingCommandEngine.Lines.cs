@@ -5,22 +5,26 @@ namespace DatumForge.Core.Commands;
 
 public sealed partial class DrawingCommandEngine
 {
-    private CommandResult ExecuteLine(DrawingCommand command, string arguments)
+    private CommandResult ExecuteLine(DrawingCommand command, string arguments, NumericExpressions numbers)
     {
-        if (!CommandArguments.TryRead(arguments, out var args, out var error))
+        if (command == DrawingCommand.Let) return new(true, true, numbers.Assign(arguments));
+        if (command == DrawingCommand.Calc) return new(true, true, NumericExpressions.Format(numbers.Evaluate(arguments)));
+        if (command == DrawingCommand.Vars)
+            return arguments.Length == 0 ? new(true, true, numbers.Describe()) : CommandResult.Failure("VARS takes no arguments.");
+        if (!CommandArguments.TryRead(command, arguments, out var args, out var error))
             return CommandResult.Failure(error);
         if (command is DrawingCommand.Grid or DrawingCommand.Snap or DrawingCommand.Osnap
             or DrawingCommand.Ortho or DrawingCommand.Polar)
             return SetAid(command, args);
         if (Drawing is null) return CommandResult.Failure("Open a drawing first.");
         if (command == DrawingCommand.Select) return SelectEntities(args);
-        if (command == DrawingCommand.Layer) return LayerCommand(args);
+        if (command == DrawingCommand.Layer) return LayerCommand(args, numbers);
         if (!DrawingCommands.IsTool(command))
             return CommandResult.Failure($"{command} takes no arguments.");
 
         // Keep partially entered interactive points intact on a bad line. Each form checks
         // its full argument count before the last input can commit to the shared journal.
-        var operation = new DrawingCommandEngine(Drawing, Journal) { ArcOrder = ArcOrder };
+        var operation = new DrawingCommandEngine(Drawing, Journal) { ArcOrder = ArcOrder, Numbers = numbers };
         if (DrawingCommands.TransformKind(command) is not null) operation.SetSelection(Selection);
         var activation = operation.Activate(command);
         if (!activation.Success) return activation;
@@ -38,13 +42,11 @@ public sealed partial class DrawingCommandEngine
         {
             if (args.Length == 3 && (Is(args[1], "radius") || Is(args[1], "r")))
             {
-                if (!TryNumber(args[2], out _)) return CommandResult.Failure("Enter a positive radius.");
-                args = [args[0], args[2]];
+                args = [args[0], NumericExpressions.Format(Numbers.Evaluate(args[2]))];
             }
-            else if (args.Length == 2 && args[1].StartsWith("R", StringComparison.OrdinalIgnoreCase))
+            else if (args.Length == 2 && Numbers.HasRadiusPrefix(args[1]))
             {
-                if (!TryNumber(args[1][1..], out _)) return CommandResult.Failure("Use R followed by a positive radius.");
-                args[1] = args[1][1..];
+                args[1] = NumericExpressions.Format(Numbers.Evaluate(args[1][1..]));
             }
         }
 
@@ -74,11 +76,12 @@ public sealed partial class DrawingCommandEngine
         var reference = new CadPoint(center.X + 1, center.Y);
         if (Tool == DrawingCommand.Rotate)
         {
-            if (!TryNumber(input.TrimEnd('°'), out _)) return CommandResult.Failure("Use ROTATE degrees.");
+            var degrees = Numbers.Evaluate(input.TrimEnd('°'));
             var start = ProcessPoint(reference);
-            return start.Success ? SubmitInput(input, default) : start;
+            return start.Success ? SubmitInput(NumericExpressions.Format(degrees), default) : start;
         }
-        if (!TryNumber(input, out var factor) || factor <= 0)
+        var factor = Numbers.Evaluate(input);
+        if (factor <= 0)
             return CommandResult.Failure("Use SCALE with a positive factor.");
         return Transform(EntityTransformKind.Scale, Selection, reference, new(center.X + factor, center.Y));
     }
@@ -126,9 +129,9 @@ public sealed partial class DrawingCommandEngine
         if (args.Length is not (6 or 7) || !Is(args[2], "start") || !Is(args[4], "end")
             || args.Length == 7 && !Is(args[6], "cw") && !Is(args[6], "ccw"))
             return CommandResult.Failure("Use ARC CENTER point START point END point [CW|CCW].");
-        if (!CoordinateParser.TryResolve(args[1], null, out var center, out var error)
-            || !CoordinateParser.TryResolve(args[3], center, out var start, out error)
-            || !CoordinateParser.TryResolve(args[5], start, out var end, out error))
+        if (!CoordinateParser.TryResolve(Numbers.ResolveInput(args[1]), null, out var center, out var error)
+            || !CoordinateParser.TryResolve(Numbers.ResolveInput(args[3]), center, out var start, out error)
+            || !CoordinateParser.TryResolve(Numbers.ResolveInput(args[5]), start, out var end, out error))
             return CommandResult.Failure(error);
 
         var radius = EntityGeometry.Distance(center, start);
@@ -149,7 +152,7 @@ public sealed partial class DrawingCommandEngine
         const string usage = "Use TEXT point \"content\" [HEIGHT size] [ROTATION degrees] [ALIGN left|center|right].";
         if (args.Length < 2 || args.Length % 2 != 0 || string.IsNullOrWhiteSpace(args[1]))
             return CommandResult.Failure(usage);
-        if (!CoordinateParser.TryResolve(args[0], null, out var point, out var error))
+        if (!CoordinateParser.TryResolve(Numbers.ResolveInput(args[0]), null, out var point, out var error))
             return CommandResult.Failure(error);
         var height = TextGeometry.DefaultHeight;
         var rotation = 0d;
@@ -162,10 +165,11 @@ public sealed partial class DrawingCommandEngine
             switch (args[i].ToUpperInvariant())
             {
                 case "HEIGHT":
-                    if (!TryNumber(value, out height) || height <= 0) return CommandResult.Failure("Enter a positive text height.");
+                    height = Numbers.Evaluate(value);
+                    if (height <= 0) return CommandResult.Failure("Enter a positive text height.");
                     break;
                 case "ROTATION":
-                    if (!TryNumber(value, out rotation)) return CommandResult.Failure("Enter a text rotation in degrees.");
+                    rotation = Numbers.Evaluate(value);
                     break;
                 case "ALIGN":
                     alignment = value.ToUpperInvariant() switch { "LEFT" => 0, "CENTER" => 0.5, "RIGHT" => 1, _ => -1 };

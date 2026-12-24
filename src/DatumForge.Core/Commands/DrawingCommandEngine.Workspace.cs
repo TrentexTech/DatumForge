@@ -44,7 +44,7 @@ public sealed partial class DrawingCommandEngine
         return new(true, true, Selection.Count == 0 ? "No selection" : $"{Selection.Count} selected", CommandEffect.Selection);
     }
 
-    private CommandResult LayerCommand(string[] args)
+    private CommandResult LayerCommand(string[] args, NumericExpressions numbers)
     {
         if (args.Length < 2 || args.Length % 2 != 0 || string.IsNullOrWhiteSpace(args[1]))
             return CommandResult.Failure(LayerUsage);
@@ -65,7 +65,8 @@ public sealed partial class DrawingCommandEngine
                         layer.Color = value.ToUpperInvariant();
                         break;
                     case "WEIGHT":
-                        if (!TryNumber(value, out var weight) || weight <= 0 ||
+                        var weight = numbers.Evaluate(value);
+                        if (weight <= 0 ||
                             !float.IsFinite((float)(weight * 3 * ViewportNavigation.MaximumZoom)))
                             return CommandResult.Failure("Enter a positive line weight in millimeters.");
                         layer.LineWeightMm = weight;

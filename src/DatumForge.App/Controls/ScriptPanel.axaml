@@ -23,7 +23,7 @@
             <TextBox Grid.Row="1" x:Name="Editor" AutomationProperties.Name="Drawing script"
                      AcceptsReturn="True" TextWrapping="NoWrap" VerticalContentAlignment="Top"
                      ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"
-                     PlaceholderText="One complete command per line. Start a comment with #."
+                     PlaceholderText="LET radius = 65&#10;CIRCLE 0,0 radius&#10;LINE -radius,0 radius,0"
                      FontFamily="Cascadia Mono, Consolas, DejaVu Sans Mono, monospace" FontSize="13" Padding="8,5" />
             <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="10">
                 <TextBlock x:Name="Feedback" Text="Ctrl+Enter runs all commands. If a line fails, no changes are applied."

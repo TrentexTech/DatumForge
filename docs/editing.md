@@ -203,6 +203,48 @@ Select objects on the canvas or enter `SELECT ALL`, `SELECT LAST` or `SELECT NON
 - `LAYER MOVE "Compass arcs"` moves the editable selection to that layer in one undo step.
 - `GRID OFF`, `SNAP ON`, `OSNAP ON`, `ORTHO OFF` and `POLAR ON` set explicit states. Omit `ON` or `OFF` to toggle. Enabling Ortho or Polar disables the other.
 
+## Variables and expressions
+
+Paste this example into the command bar and press **Enter**. It draws a circle, a horizontal diameter and one side of an inscribed regular pentagon. The last line displays the side length, about 76.41 drawing units.
+
+```text
+LET radius = 65
+LET step = 360 / 5
+CIRCLE 0,0 radius
+LINE -radius,0 radius,0
+LINE 0,radius radius*SIN(step),radius*COS(step)
+CALC 2 * radius * SIN(step / 2)
+```
+
+| Input | Result |
+| --- | --- |
+| `LET width = 80` | Define a number or replace its previous value. |
+| `LET width = width + 10` | Use the previous value in a new calculation. |
+| `CALC SQRT(3^2 + 4^2)` | Display `5` without editing the drawing. |
+| `VARS` | List the current variables and their values. |
+| `RECT 0,0 (width)x(width / 2)` | Draw a rectangle half as tall as it is wide. |
+| `CIRCLE width,0 R(width / 4)` | Calculate the center and radius. |
+| `LINE 0,0 @width<360/8` | Draw a line at 45 degrees using relative polar input. |
+| `TEXT 0,width "width" HEIGHT width/10` | Calculate placement and height. The label reads **width**. |
+
+Use ASCII letters, digits and underscores for names, starting with a letter or underscore. Names ignore case. In a numeric field, `width` and `$width` mean the same thing. Use the dollar sign when a value entered alone would be a command alias, as in `$a` for a length instead of the Arc tool. Text and layer names stay literal.
+
+Use spaces freely in `LET` and `CALC`. Within a drawing command, put expressions containing spaces in parentheses, for example `LINE (width / 2),0 width,0`. Use `×` or parentheses to separate rectangle dimensions unambiguously, as in `width×height` or `(width)x(height)`. You can also use expressions for interactive point and measurement entries, transform factors and angles, text rotation and layer weights.
+
+### Math reference
+
+- Numbers use dot decimals or scientific notation such as `2.5e-3`. Constants are `PI` and `TAU` (twice pi).
+- Use `+`, `-`, `*`, `/`, `^` and parentheses. Write multiplication explicitly. Powers associate from the right, and `-2^2` means `-(2^2)`.
+- Angles use **degrees**. Use `SIN`, `COS`, `TAN`, `ASIN`, `ACOS`, `ATAN` and `ATAN2(y, x)`.
+- Other functions include `SQRT(x)`, `ABS(x)`, `ROUND(x)` (nearest integer, ties to even), `FLOOR(x)`, `CEIL(x)`, `MIN(a,b)`, `MAX(a,b)`, `HYPOT(a,b)` and `POW(base,exponent)`.
+- Unknown names, division by zero, invalid function arguments and nonfinite results stop the command. A failed assignment keeps the previous value.
+
+### Where variables live
+
+Individual command-bar submissions share variables until you switch drawings. Each multiline submission or script starts with a fresh set of variables. Define all required values inside the script. **Resume** reconstructs them from earlier assignments. A successful script displays the last `CALC` or `VARS` output alongside the completion count.
+
+Variables are temporary and do not add undo steps. Drawing files store the resulting geometry. Changing a variable affects subsequent commands only. To resize the [pentagon example](../samples/regular-pentagon.dfscript), change `LET radius = 65` at the top, then run it in a blank drawing.
+
 ## Drawing scripts
 
 Paste these lines into the command bar in a blank drawing and press **Enter**. To type several lines yourself, use **Shift+Enter** between commands.

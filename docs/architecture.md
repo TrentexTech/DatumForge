@@ -27,6 +27,7 @@ DatumForge.Tests → App + Core + Infrastructure
 | --- | --- |
 | `Execute(DrawingCommand)` | Invoke a named action directly, including tool changes, history and drawing aids. |
 | `Execute(string?, MeasurementContext)` | Submit a complete line, command name, alias, coordinate, measurement or text entry. The context is optional. |
+| `ExecuteScript(string, int, ScriptExecutionMode)` | Run complete commands with a fresh variable scope and optional starting line and execution mode. |
 | `SubmitPoint(CadPoint)` | Submit an exact world point after any host-side snapping. |
 | `SetSelection`, `ApplyTransform`, `MoveSelectionToLayer`, `DeleteLayer` | Supply entity IDs and execute edits with the same journal as interactive input. |
 | `Cancel()` | Discard pending construction points while keeping the tool active. |
@@ -53,6 +54,12 @@ Each `Execute` call returns a `CommandResult` and raises `Executed` once. `Succe
 [Complete commands](editing.md#complete-single-line-commands) use `CommandArguments` for quoting and tokenization. Drawing and transform commands use a separate set of pending points with the same document and journal. Each form checks its argument count before the final point can commit an edit. A rejected line leaves the interactive tool, selection, pending points and redo history intact. Explicit layer, selection and drawing-aid commands use the active session directly.
 
 A text insertion consumes the next string literally, even if it matches an alias. An empty entry finishes a polyline. A bare length needs an aim direction except for a circle radius. `MeasurementContext` carries a raw world pointer and optional snapped aim. Explicit coordinates bypass both. Preview and commit use the same measurement and three-point arc calculations.
+
+### Numeric expressions
+
+`NumericExpressions` evaluates a fixed arithmetic grammar with double precision and invariant decimal notation. Each command session has a case-insensitive numeric scope that resets on a drawing change. A script gets its own scope in either execution mode. When resuming, the runner rebuilds the scope from earlier `LET` lines without repeating drawing operations, incrementing the completed count or publishing those assignments again.
+
+The tokenizer keeps parentheses together across spaces. Only numeric arguments are evaluated. Point and measurement fields convert to round-trip invariant literals before entering the ordinary coordinate and measurement code. Text, layer names, colors and command names remain literal. Assignments update a binding only after successful evaluation. Expression errors become ordinary command failures with script line diagnostics. Successful scripts expose the last `CALC` or `VARS` result in `ScriptResult.LastOutput`.
 
 ### Scripts
 

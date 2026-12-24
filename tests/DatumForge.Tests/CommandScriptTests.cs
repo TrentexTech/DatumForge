@@ -137,24 +137,30 @@ public sealed class CommandScriptTests
         Assert.False(engine.CanUndo);
     }
 
-    [Fact]
-    public async Task PentagonSampleConstructsFiveStagesAndClosesWithEqualSides()
+    [Theory]
+    [InlineData(65)]
+    [InlineData(130)]
+    [InlineData(26)]
+    public async Task PentagonSampleConstructsFiveStagesAndClosesWithEqualSides(int radius)
     {
         var engine = CreateEngine();
         var source = await CommandScriptFile.ReadAsync(Path.Combine(AppContext.BaseDirectory, "regular-pentagon.dfscript"));
+        source = source.Replace("LET radius = 65", $"LET radius = {radius}");
         var result = engine.ExecuteScript(source);
         Assert.True(result.Success, result.Message);
         var entities = engine.Drawing!.Entities;
-        Assert.Equal(5, entities.Count(e => e.Kind == EntityKind.Circle && e.Radius == 65));
+        Assert.Equal(5, entities.Count(e => e.Kind == EntityKind.Circle && e.Radius == radius));
+        var unit = radius / 65d;
+        Assert.Equal(7 * unit, entities.First(e => e.Kind == EntityKind.Text).TextHeight, 9);
         var polygon = entities.Last(e => e.Kind == EntityKind.Polyline).Points;
         Assert.Equal(6, polygon.Count);
         Assert.Equal(polygon[0], polygon[^1]);
-        var side = 130 * Math.Sin(Math.PI / 5);
+        var side = 2 * radius * Math.Sin(Math.PI / 5);
         for (var i = 0; i < 5; i++)
         {
             var a = polygon[i];
             var b = polygon[i + 1];
-            Assert.Equal(65, double.Hypot(a.X - 360, a.Y), 9);
+            Assert.Equal(radius, double.Hypot(a.X - 360 * unit, a.Y), 9);
             Assert.Equal(side, double.Hypot(b.X - a.X, b.Y - a.Y), 9);
         }
         var ids = entities.Select(entity => entity.Id).ToArray();

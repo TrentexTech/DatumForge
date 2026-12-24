@@ -5,7 +5,7 @@ namespace DatumForge.Core.Commands;
 internal static class CommandArguments
 {
     // One CAD command, with double quotes for names and text. No script separators.
-    public static bool TryRead(string input, out string[] arguments, out string error)
+    public static bool TryRead(DrawingCommand command, string input, out string[] arguments, out string error)
     {
         arguments = [];
         error = "";
@@ -22,8 +22,12 @@ internal static class CommandArguments
             if (input[index] != '"')
             {
                 var start = index;
-                while (index < input.Length && !char.IsWhiteSpace(input[index]))
+                var literal = words.Count == 1 && command is DrawingCommand.Text or DrawingCommand.Layer;
+                var depth = 0;
+                while (index < input.Length && (depth > 0 || !char.IsWhiteSpace(input[index])))
                 {
+                    if (!literal && input[index] == '(') depth++;
+                    if (input[index] == ')' && depth > 0) depth--;
                     if (input[index] == '"')
                     {
                         error = "Separate quoted arguments with spaces.";
