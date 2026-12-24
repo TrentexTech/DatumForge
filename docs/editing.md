@@ -61,7 +61,9 @@ After you pick the first point, type a positive number directly on the canvas. T
 - **Polyline** — Enter a length for each segment. Press **Enter** again with no number pending to finish.
 - **Move** and **Copy** — Select geometry, choose a base point, then aim and type the displacement distance.
 
-An object snap can supply the direction. Otherwise the direction follows the mouse with **Ortho** or **Polar** applied when enabled. Grid rounding is skipped during distance entry. The **Typed** crosshair shows the resulting point, which may fall between grid lines.
+The green **Typed** crosshair marks the endpoint at the entered distance. When an object snap sets the angle, its gold symbol stays on the geometry. **Ortho** and **Polar** use a gold ring at the tracked point. The **Aim** row gives the direction source and its coordinates. A dotted guide extends to that point if it lies beyond the endpoint.
+
+With free aiming the direction follows the white mouse pointer. Grid rounding is skipped during distance entry, so the endpoint can fall between grid lines.
 
 Use **Backspace** to edit the number. **Escape** clears the number and keeps the first point. Press **Escape** again to cancel the operation. On the canvas, both a decimal point and a decimal comma work. In the command bar use a decimal point, since a comma separates coordinates. For directional distances, keep the pointer in the viewport when pressing **Enter**.
 

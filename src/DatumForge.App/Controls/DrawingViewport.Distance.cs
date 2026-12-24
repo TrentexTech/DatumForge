@@ -78,9 +78,9 @@ public sealed partial class DrawingViewport
 
         // Aim along the pointer or a tracked direction, then apply the exact
         // length once. Grid rounding would change the angle or the distance.
-        var aim = pointer is { } raw ? ResolvePointerPoint(raw, forDistance: true).Point : anchor;
-        var dx = aim.X - anchor.X;
-        var dy = aim.Y - anchor.Y;
+        var aim = pointer is { } raw ? ResolvePointerPoint(raw, forDistance: true) : new PointerTarget(anchor, "Free");
+        var dx = aim.Point.X - anchor.X;
+        var dy = aim.Point.Y - anchor.Y;
         var length = double.Hypot(dx, dy);
         if (length == 0)
         {
@@ -103,6 +103,9 @@ public sealed partial class DrawingViewport
         }
 
         error = null;
-        return new PointerTarget(point, "Typed", Distance: value);
+        DirectionSnap? direction = aim.Mode != "Free" && aim.Point != anchor
+            ? new DirectionSnap(aim.Point, aim.Mode, aim.ObjectKind)
+            : null;
+        return new PointerTarget(point, "Typed", Distance: value, Direction: direction);
     }
 }

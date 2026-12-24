@@ -589,8 +589,11 @@ public sealed partial class DrawingViewport : Control
             : CoordinateSubmissionResult.Failure("No visible, unlocked layer is available.");
     }
 
+    private readonly record struct DirectionSnap(CadPoint Point, string Mode, ObjectSnapKind? ObjectKind);
+
     private readonly record struct PointerTarget(
-        CadPoint Point, string Mode, ObjectSnapKind? ObjectKind = null, double? Distance = null);
+        CadPoint Point, string Mode, ObjectSnapKind? ObjectKind = null,
+        double? Distance = null, DirectionSnap? Direction = null);
 
     private PointerTarget ResolvePointerPoint(CadPoint point, bool forDistance = false)
     {

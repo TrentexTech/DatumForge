@@ -18,6 +18,9 @@ public sealed partial class DrawingViewport
     private static readonly ImmutablePen Guide = new(0xFFA7B9C4, 1, new ImmutableDashStyle([2, 4], 0));
 
     public string? SnapModeText => _target?.Mode;
+    public string? DirectionText => _target?.Direction is { } aim
+        ? $"Aim  ·  {aim.Mode}  ({FormatPoint(aim.Point)})"
+        : null;
 
     public string? ReferenceText
     {
@@ -127,16 +130,22 @@ public sealed partial class DrawingViewport
         var point = ToScreen(resolved.Point);
         var mouse = _lastPointerPosition ?? point;
         var accent = resolved.ObjectKind is null ? TargetColor : SnapColor;
-        var offset = mouse - point;
-        var separation = offset.X * offset.X + offset.Y * offset.Y;
-        if (separation > 18 * 18)
-            context.DrawLine(Guide, mouse, point);
+        var aim = resolved.Direction is { } direction ? ToScreen(direction.Point) : point;
+        var separation = double.Hypot(mouse.X - aim.X, mouse.Y - aim.Y);
+        if (separation > 18)
+            context.DrawLine(Guide, mouse, aim);
+        // Continue the construction line out to the point supplying the angle.
+        // When that point is inside the typed length the preview already reaches it.
+        if (resolved.Direction is { } source && _anchor is { } startPoint &&
+            EntityGeometry.Distance(startPoint, source.Point) > resolved.Distance)
+            context.DrawLine(Guide, point, aim);
 
         // A dark outline keeps the cursor legible over light backgrounds and grips.
+        var sharedTarget = resolved.Direction is not null && double.Hypot(aim.X - point.X, aim.Y - point.Y) < 3;
         void Marker(IPen pen)
         {
             const double arm = 14;
-            var gap = resolved.ObjectKind is null ? 4 : 10;
+            var gap = resolved.ObjectKind is null && !sharedTarget ? 4 : 10;
             context.DrawLine(pen, point.WithX(point.X - arm), point.WithX(point.X - gap));
             context.DrawLine(pen, point.WithX(point.X + gap), point.WithX(point.X + arm));
             context.DrawLine(pen, point.WithY(point.Y - arm), point.WithY(point.Y - gap));
@@ -148,13 +157,29 @@ public sealed partial class DrawingViewport
         context.DrawEllipse(accent, new Pen(Brushes.Black), point, 2.5, 2.5);
         var onScreen = new Rect(Bounds.Size).Contains(point);
         var mode = onScreen ? resolved.Mode : $"{resolved.Mode} (off screen)";
-        DrawReadout(context, onScreen ? point : mouse, accent, mode, ToolHint, CursorPositionText);
-        if (_lastPointerPosition is not null && (!onScreen || separation > 25))
+        DrawReadout(context, onScreen ? point : mouse, accent, mode, ToolHint, CursorPositionText,
+            resolved.Direction is null ? null : aim);
+        if (resolved.Direction is { } snap)
+            DrawDirectionSnap(context, aim, snap.ObjectKind, sharedTarget);
+        var aimVisible = new Rect(Bounds.Size).Contains(aim);
+        if (_lastPointerPosition is not null && (separation > 5 || !aimVisible))
         {
-            if (!onScreen || separation > 18 * 18)
+            if (separation > 18 || !aimVisible)
                 context.DrawEllipse(null, new Pen(Brushes.White), mouse, 6, 6);
             context.DrawEllipse(Brushes.White, new Pen(Brushes.Black, 1.5), mouse, 2.5, 2.5);
         }
+    }
+
+    private static void DrawDirectionSnap(DrawingContext context, Point aim, ObjectSnapKind? kind, bool sharedTarget)
+    {
+        void Symbol(IPen pen)
+        {
+            if (kind is { } objectKind) DrawObjectSnapMarker(context, aim, objectKind, pen);
+            else context.DrawEllipse(null, pen, aim, 7, 7);
+        }
+        Symbol(Outline);
+        Symbol(new Pen(SnapColor, 2));
+        context.DrawEllipse(sharedTarget ? TargetColor : SnapColor, new Pen(Brushes.Black), aim, 2.5, 2.5);
     }
 
     private static void DrawAnchor(DrawingContext context, Point point)
@@ -166,7 +191,8 @@ public sealed partial class DrawingViewport
         context.DrawLine(pen, point.WithY(point.Y - 9), point.WithY(point.Y + 9));
     }
 
-    private void DrawReadout(DrawingContext context, Point point, IBrush accent, string mode, string? hint, string? coordinates = null)
+    private void DrawReadout(DrawingContext context, Point point, IBrush accent, string mode, string? hint,
+        string? coordinates = null, Point? aim = null)
     {
         FormattedText Text(string text, IBrush brush, FontWeight weight = FontWeight.Normal) =>
             new(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
@@ -175,6 +201,7 @@ public sealed partial class DrawingViewport
         var title = Text(mode, accent, FontWeight.SemiBold);
         var position = coordinates is null ? null : Text(coordinates, Brushes.White);
         var measure = hint is null ? null : Text(hint, Brushes.White, FontWeight.SemiBold);
+        var direction = DirectionText is { } source ? Text(source, SnapColor) : null;
         var action = DistanceLabel switch
         {
             null => "",
@@ -186,18 +213,27 @@ public sealed partial class DrawingViewport
         var width = Math.Max(title.Width + (position is null ? 0 : 12 + position.Width),
             Math.Max(measure?.Width ?? 0, reference?.Width ?? 0)) + 20;
         var height = 12 + title.Height + (measure?.Height + 4 ?? 0) + (reference?.Height + 4 ?? 0);
+        if (direction is not null)
+        {
+            width = Math.Max(width, direction.Width + 20);
+            height += direction.Height + 4;
+        }
 
         var origin = _anchor is { } anchor ? ToScreen(anchor) : point;
         var box = new Rect(
             ReadoutOffset(point.X, origin.X, width, Bounds.Width),
             ReadoutOffset(point.Y, origin.Y, height, Bounds.Height), width, height);
-        // With a short fixed length the pointer can be beyond the endpoint,
-        // directly over the readout. Try the opposite side of the guide.
-        if (_lastPointerPosition is { } mouse && box.Inflate(8).Contains(mouse))
+        bool CoversMarker(Rect rect) =>
+            (_lastPointerPosition is { } mouse && rect.Inflate(8).Contains(mouse)) ||
+            (aim is { } marker && rect.Inflate(10).Contains(marker));
+
+        if (CoversMarker(box))
         {
-            var alternateY = ReadoutOffset(point.Y, mouse.Y, height, Bounds.Height);
-            if (alternateY != box.Y) box = box.WithY(alternateY);
-            else box = box.WithX(ReadoutOffset(point.X, mouse.X, width, Bounds.Width));
+            var aboveOrBelow = box.WithY(ReadoutOffset(point.Y, box.Center.Y, height, Bounds.Height));
+            var leftOrRight = box.WithX(ReadoutOffset(point.X, box.Center.X, width, Bounds.Width));
+            if (!CoversMarker(aboveOrBelow)) box = aboveOrBelow;
+            else if (!CoversMarker(leftOrRight)) box = leftOrRight;
+            else box = aboveOrBelow.WithX(leftOrRight.X);
         }
         context.DrawRectangle(ReadoutBackground, BorderPen, box, 5, 5);
 
@@ -209,6 +245,11 @@ public sealed partial class DrawingViewport
         {
             context.DrawText(measure, line);
             line = line.WithY(line.Y + measure.Height + 4);
+        }
+        if (direction is not null)
+        {
+            context.DrawText(direction, line);
+            line = line.WithY(line.Y + direction.Height + 4);
         }
         if (reference is not null) context.DrawText(reference, line);
     }

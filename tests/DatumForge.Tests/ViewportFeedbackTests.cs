@@ -50,6 +50,19 @@ public sealed class ViewportFeedbackTests
         window.KeyReleaseQwerty(key, RawInputModifiers.None);
     }
 
+    private static void AssertDirectionMarkers(Window window, PixelPoint aim, PixelPoint endpoint, PixelPoint mouse)
+    {
+        using var frame = window.CaptureRenderedFrame();
+        Assert.NotNull(frame);
+        using var stream = new MemoryStream();
+        frame.Save(stream, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+        using var pixels = SkiaSharp.SKBitmap.Decode(stream.ToArray());
+        // Sample the solid centers, away from antialiased glyph edges.
+        Assert.True(pixels.GetPixel(aim.X, aim.Y) is { Red: > 220, Green: > 150, Blue: < 150 }, "Missing gold direction marker");
+        Assert.True(pixels.GetPixel(endpoint.X, endpoint.Y) is { Red: < 150, Green: > 190, Blue: > 150 }, "Missing green endpoint");
+        Assert.True(pixels.GetPixel(mouse.X, mouse.Y) is { Red: > 220, Green: > 220, Blue: > 220 }, "Missing white pointer");
+    }
+
     [Fact]
     public Task RadiusCanBeTypedAtCenterAndEditedWithoutMovingTheMouse() => InViewport((window, viewport) =>
     {
@@ -58,6 +71,7 @@ public sealed class ViewportFeedbackTests
         Press(window, PhysicalKey.Backspace);
         window.KeyTextInput("0,25");
         Assert.Equal("Typed", viewport.SnapModeText);
+        Assert.Null(viewport.DirectionText);
         Assert.Equal("Radius  100.25 in", viewport.ToolHint);
         Assert.Equal("X: 100.25   Y: 0", viewport.CursorPositionText);
         Assert.Empty(viewport.Drawing!.Entities);
@@ -79,6 +93,7 @@ public sealed class ViewportFeedbackTests
         Assert.Empty(viewport.Drawing!.Entities);
         Assert.Contains("Point away", viewport.ToolHint);
         window.MouseMove(new Point(390, 80));
+        Assert.Null(viewport.DirectionText);
         Assert.Equal("X: 45   Y: 60", viewport.CursorPositionText);
         window.MouseMove(new Point(140, 320));
         Assert.Equal("X: -60   Y: -45", viewport.CursorPositionText);
@@ -104,7 +119,10 @@ public sealed class ViewportFeedbackTests
         Assert.Equal("Start  (0,0)", viewport.ReferenceText);
         window.KeyTextInput("33.5");
         Assert.Equal("X: -33.5   Y: 0", viewport.CursorPositionText);
+        Assert.Equal("Aim  ·  Ortho  (-70,0)", viewport.DirectionText);
+        AssertDirectionMarkers(window, new(230, 200), new(267, 200), new(230, 170));
         Click(window, mouse);
+        Assert.Null(viewport.DirectionText);
         var dimension = Assert.Single(viewport.Drawing.Entities);
         Assert.Equal(new CadPoint(-33.5, 0), dimension.Points[1]);
     });
@@ -117,6 +135,7 @@ public sealed class ViewportFeedbackTests
         Click(window, new Point(300, 200));
         window.MouseMove(new Point(400, 194));
         window.KeyTextInput("34");
+        Assert.Equal("Aim  ·  Polar  (100.18,0)", viewport.DirectionText);
         Press(window, PhysicalKey.Enter);
         Assert.Equal("Vertex 2  (34,0)", viewport.ReferenceText);
         window.MouseMove(new Point(334, 120));
@@ -197,10 +216,56 @@ public sealed class ViewportFeedbackTests
         viewport.TransformRequested += (_, args) => request = args;
         window.KeyTextInput("10");
         Assert.Equal("X: 6   Y: 8", viewport.CursorPositionText);
+        Assert.Equal("Aim  ·  Endpoint  (90,120)", viewport.DirectionText);
         Press(window, PhysicalKey.Enter);
         Assert.NotNull(request);
         Assert.Equal(tool, request.Kind.ToString());
         Assert.Equal(new CadPoint(6, 8), request.Target);
+    });
+
+    [Fact]
+    public Task TypedLineShowsTheIntersectionThatSetsItsDirection() => InViewport((window, viewport) =>
+    {
+        var drawing = viewport.Drawing!;
+        var layer = drawing.Layers[0].Id;
+        drawing.Entities.Add(new DrawingEntity
+        {
+            LayerId = layer,
+            Kind = EntityKind.Line,
+            Points = [new(-50, 90), new(250, 90)]
+        });
+        drawing.Entities.Add(new DrawingEntity
+        {
+            LayerId = layer,
+            Kind = EntityKind.Line,
+            Points = [new(120, -40), new(120, 150)]
+        });
+        viewport.ActiveTool = "Line";
+        Click(window, new Point(200, 275));
+        window.MouseMove(new Point(428, 103));
+        Assert.Equal("Intersection", viewport.SnapModeText);
+        window.KeyTextInput("125");
+        Assert.Equal("Typed", viewport.SnapModeText);
+        Assert.Equal("X: 0   Y: 0", viewport.CursorPositionText);
+        Assert.Equal("Aim  ·  Intersection  (120,90)", viewport.DirectionText);
+        AssertDirectionMarkers(window, new(420, 110), new(300, 200), new(428, 103));
+        viewport.CommandText = "350";
+        AssertDirectionMarkers(window, new(420, 110), new(480, 65), new(428, 103));
+        viewport.CommandText = "125";
+
+        viewport.Layout!.SnapToObjects = false;
+        viewport.LayoutRevision++;
+        Assert.Null(viewport.DirectionText);
+        viewport.Layout.SnapToObjects = true;
+        viewport.LayoutRevision++;
+        Assert.Equal("Aim  ·  Intersection  (120,90)", viewport.DirectionText);
+        Press(window, PhysicalKey.Escape);
+        Assert.Null(viewport.DirectionText);
+        Assert.Equal("Intersection", viewport.SnapModeText);
+        window.KeyTextInput("125");
+        Press(window, PhysicalKey.Enter);
+        Assert.Null(viewport.DirectionText);
+        Assert.Equal([new CadPoint(-100, -75), new CadPoint(0, 0)], drawing.Entities[^1].Points);
     });
 
     [Fact]
