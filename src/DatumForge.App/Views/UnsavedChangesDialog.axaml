@@ -11,8 +11,8 @@
     <Grid RowDefinitions="Auto,*,Auto" Margin="24">
         <Grid ColumnDefinitions="Auto,*">
             <Border Width="42" Height="42" CornerRadius="21" Background="#3B2B17" Margin="0,0,14,0">
-                <TextBlock Text="!" FontSize="24" FontWeight="Bold" Foreground="#F4B95E"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" />
+                <Path Width="4" Height="20" Data="M2,2 V12 M2,17.8 V18" Stroke="#F4B95E" StrokeThickness="3.5"
+                      StrokeLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
             </Border>
             <StackPanel Grid.Column="1" Spacing="5">
                 <TextBlock Text="Save changes before closing?" FontSize="20" FontWeight="SemiBold" />

@@ -45,7 +45,7 @@
                 <ScrollViewer>
                     <StackPanel Margin="36,28" Spacing="20" MaxWidth="650" HorizontalAlignment="Center">
                         <Border Width="88" Height="88" CornerRadius="20" Background="#27A879" HorizontalAlignment="Center">
-                            <TextBlock Text="D" FontSize="54" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Path Classes="app-mark" Width="36" Height="40" />
                         </Border>
                         <StackPanel HorizontalAlignment="Center" Spacing="4">
                             <TextBlock Text="DatumForge" FontSize="34" FontWeight="Bold" HorizontalAlignment="Center" />

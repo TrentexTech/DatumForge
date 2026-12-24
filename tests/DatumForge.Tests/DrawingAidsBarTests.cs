@@ -12,6 +12,7 @@ using DatumForge.App.ViewModels;
 using DatumForge.Core.Editing;
 using DatumForge.Core.Models;
 using DatumForge.Infrastructure.Persistence;
+using IconPath = Avalonia.Controls.Shapes.Path;
 
 namespace DatumForge.Tests;
 
@@ -223,6 +224,65 @@ public sealed class DrawingAidsBarTests
         Choose("Discard");
         Assert.Single(owner.DrawingTabs);
         Assert.False(owner.HasUnsavedWork);
+    });
+
+    [Fact]
+    public Task ModuleAndLayoutIconsStayCenteredInTheirButtons() => InWorkspace((window, _, _) =>
+    {
+        var buttons = window.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToArray();
+        foreach (var name in new[] { "Move module left", "Move module right", "Remove module", "Add layout" })
+        {
+            var matches = buttons.Where(button => AutomationProperties.GetName(button) == name).ToArray();
+            Assert.NotEmpty(matches);
+            foreach (var button in matches)
+            {
+                var icon = Assert.IsType<IconPath>(button.Content);
+                Assert.NotNull(icon.Stroke);
+                var center = icon.TranslatePoint(icon.Data!.Bounds.Center, button)!.Value;
+                var expected = new Rect(button.Bounds.Size).Center;
+                Assert.InRange(Math.Abs(center.X - expected.X), 0, 0.5);
+                Assert.InRange(Math.Abs(center.Y - expected.Y), 0, 0.5);
+            }
+        }
+    });
+
+    [Fact]
+    public Task RibbonIconsAlignWithTheirCommands() => InWorkspace((window, owner, _) =>
+    {
+        foreach (var tab in new[] { "File", "Insert", "Modify", "View" })
+        {
+            owner.SelectedRibbonTab = tab;
+            window.UpdateLayout();
+            var icons = window.GetVisualDescendants().OfType<IconPath>()
+                .Where(icon => icon.IsEffectivelyVisible && icon.Classes.Contains("ribbon-icon")).ToArray();
+            Assert.NotEmpty(icons);
+            foreach (var icon in icons)
+            {
+                var button = icon.FindAncestorOfType<Button>()!;
+                Assert.NotNull(icon.Stroke);
+                var center = icon.TranslatePoint(icon.Data!.Bounds.Center, button)!.Value;
+                Assert.InRange(Math.Abs(center.X - button.Bounds.Width / 2), 0, 1);
+                Assert.InRange(Math.Abs(icon.Data.Bounds.Center.Y - icon.Bounds.Height / 2), 0, 1);
+                Assert.True(new Rect(icon.Bounds.Size).Contains(icon.Data.Bounds));
+            }
+        }
+    });
+
+    [Fact]
+    public Task ProjectWarningIconStaysOnTheDrawingTabAfterDismissingTheBanner() => InWorkspace((window, owner, _) =>
+    {
+        var drawing = new DrawingDocument { Name = "Plan", ProjectId = Guid.NewGuid(), Layers = [new DrawingLayer()] };
+        var tab = new DrawingTabViewModel(drawing, "Plan.dfdraw", true);
+        owner.DrawingTabs.Add(tab);
+        owner.SelectedDrawingTab = tab;
+        window.UpdateLayout();
+        IconPath[] Warnings() => window.GetVisualDescendants().OfType<IconPath>()
+            .Where(icon => icon.IsEffectivelyVisible && icon.Classes.Contains("project-warning")).ToArray();
+        Assert.Equal(2, Warnings().Length);
+        Assert.Equal("Plan", tab.Title);
+        owner.DismissWarningCommand.Execute(null);
+        window.UpdateLayout();
+        Assert.Same(tab, Assert.Single(Warnings()).DataContext);
     });
 
     [Fact]

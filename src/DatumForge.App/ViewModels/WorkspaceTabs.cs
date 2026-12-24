@@ -50,7 +50,8 @@ public sealed class DrawingTabViewModel : ViewModelBase
     internal int RecoveryVersion { get; set; }
     internal bool IsSaving { get; set; }
     internal LayoutDefinition? LastLayout { get; set; }
-    public string Title => Name + (IsDirty ? " *" : "") + (IsStandalone && Document.ProjectId is not null ? "  ⚠" : "");
+    public string Title => Name + (IsDirty ? " *" : "");
+    public bool HasProjectWarning => IsStandalone && Document.ProjectId is not null;
 
     internal void MarkDirty()
     {

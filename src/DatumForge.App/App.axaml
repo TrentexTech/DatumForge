@@ -116,11 +116,30 @@
             <Setter Property="BorderBrush" Value="#27A879" />
             <Setter Property="BorderThickness" Value="0,0,0,3" />
         </Style>
-        <Style Selector="TextBlock.ribbon-icon">
-            <Setter Property="FontSize" Value="22" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="#D8E3E8" />
+        <Style Selector="Path.ribbon-icon">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Stroke" Value="#D8E3E8" />
+            <Setter Property="StrokeThickness" Value="1.6" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
             <Setter Property="HorizontalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Path.project-warning">
+            <Setter Property="Data" Value="M10,1 L19,17 H1 Z M10,7 V11 M10,14 V14.2" />
+            <Setter Property="Stroke" Value="#F4B95E" />
+            <Setter Property="StrokeThickness" Value="1.5" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Path.app-mark">
+            <Setter Property="Data" Value="F0 M0,0 H4 C10.6,0 10.6,10 4,10 H0 Z M2.2,2 V8 H4 C7.7,8 7.7,2 4,2 Z" />
+            <Setter Property="Fill" Value="White" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="TextBlock.ribbon-command-label">
             <Setter Property="FontSize" Value="11" />
@@ -169,11 +188,21 @@
         <Style Selector="Button.module-action">
             <Setter Property="Width" Value="25" />
             <Setter Property="Height" Value="24" />
-            <Setter Property="Padding" Value="3" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Foreground" Value="#AAB8C0" />
             <Setter Property="CornerRadius" Value="3" />
+        </Style>
+        <Style Selector="Button.module-action Path">
+            <Setter Property="Width" Value="15" />
+            <Setter Property="Height" Value="14" />
+            <Setter Property="Stroke" Value="{Binding $parent[Button].Foreground}" />
+            <Setter Property="StrokeThickness" Value="1.5" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
         </Style>
         <Style Selector="Button.module-action:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="#2B3740" />
