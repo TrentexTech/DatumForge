@@ -14,6 +14,26 @@ public readonly record struct CadSelectionBounds(double Left, double Bottom, dou
         point.X >= Left - tolerance && point.X <= Right + tolerance &&
         point.Y >= Bottom - tolerance && point.Y <= Top + tolerance;
 
+    public CadSelectionBounds Inflate(double distance) =>
+        new(Left - distance, Bottom - distance, Right + distance, Top + distance);
+
+    public static CadSelectionBounds Around(CadPoint point, double radius) =>
+        new(point.X - radius, point.Y - radius, point.X + radius, point.Y + radius);
+
+    public CadSelectionBounds Include(CadPoint point) => new(
+        Math.Min(Left, point.X), Math.Min(Bottom, point.Y),
+        Math.Max(Right, point.X), Math.Max(Top, point.Y));
+
+    public CadSelectionBounds Union(CadSelectionBounds other) => new(
+        Math.Min(Left, other.Left), Math.Min(Bottom, other.Bottom),
+        Math.Max(Right, other.Right), Math.Max(Top, other.Top));
+
+    public bool Intersects(CadSelectionBounds other) =>
+        Left <= other.Right && Right >= other.Left && Bottom <= other.Top && Top >= other.Bottom;
+
+    // Segment intersections tolerate parameters just past either endpoint.
+    internal double SegmentMargin => Math.Max(Right - Left, Top - Bottom) * EntityRectangleSelector.SegmentTolerance;
+
     public CadPoint[] Corners() =>
     [
         new(Left, Bottom),
@@ -25,11 +45,14 @@ public readonly record struct CadSelectionBounds(double Left, double Bottom, dou
 
 public static class EntityRectangleSelector
 {
+    internal const double SegmentTolerance = 1e-9;
+
     public static IReadOnlyList<Guid> Select(
         DrawingDocument drawing,
         CadPoint first,
         CadPoint second,
-        bool crossing)
+        bool crossing,
+        DrawingSpatialIndex? index = null)
     {
         var bounds = CadSelectionBounds.FromPoints(first, second);
         var visibleLayerIds = drawing.Layers
@@ -37,7 +60,11 @@ public static class EntityRectangleSelector
             .Select(layer => layer.Id)
             .ToHashSet();
 
-        return drawing.Entities
+        // The circle test uses a squared-distance tolerance and segment intersections
+        // allow a small extension of each edge.
+        var margin = Math.Sqrt(1e-9) + bounds.SegmentMargin;
+        var candidates = index?.Query(drawing, bounds.Inflate(margin)) ?? drawing.Entities;
+        return candidates
             .Where(entity => visibleLayerIds.Contains(entity.LayerId))
             .Where(entity => crossing ? Intersects(entity, bounds) : IsContained(entity, bounds))
             .Select(entity => entity.Id)
@@ -144,9 +171,8 @@ public static class EntityRectangleSelector
         var deltaY = secondStart.Y - firstStart.Y;
         var firstPosition = (deltaX * secondDy - deltaY * secondDx) / denominator;
         var secondPosition = (deltaX * firstDy - deltaY * firstDx) / denominator;
-        const double tolerance = 1e-9;
-        return firstPosition is >= -tolerance and <= 1 + tolerance &&
-               secondPosition is >= -tolerance and <= 1 + tolerance;
+        return firstPosition is >= -SegmentTolerance and <= 1 + SegmentTolerance &&
+               secondPosition is >= -SegmentTolerance and <= 1 + SegmentTolerance;
     }
 
     private static bool TryGetArc(DrawingEntity entity, out CadArc arc)

@@ -12,7 +12,7 @@ public sealed class DrawingEditJournal
 
     public void RecordEntityAdded(DrawingDocument drawing, DrawingEntity entity)
     {
-        Push(drawing.Id, new AddEntityEdit(Clone(entity)));
+        Push(drawing, new AddEntityEdit(Clone(entity)), drawing.Entities.LastOrDefault() == entity ? 1 : 0);
     }
 
     public int Erase(DrawingDocument drawing, IEnumerable<Guid> entityIds)
@@ -27,7 +27,7 @@ public sealed class DrawingEditJournal
 
         if (removed.Length == 0) return 0;
         drawing.Entities.RemoveAll(entity => removed.Any(item => item.Entity.Id == entity.Id));
-        Push(drawing.Id, new EraseEntitiesEdit(removed));
+        Push(drawing, new EraseEntitiesEdit(removed));
         return removed.Length;
     }
 
@@ -57,7 +57,7 @@ public sealed class DrawingEditJournal
             return copy;
         }).ToArray();
         drawing.Entities.AddRange(copies);
-        Push(drawing.Id, new AddEntitiesEdit("Copy", copies.Select(Clone).ToArray()));
+        Push(drawing, new AddEntitiesEdit("Copy", copies.Select(Clone).ToArray()), copies.Length);
         return copies.Length;
     }
 
@@ -127,6 +127,7 @@ public sealed class DrawingEditJournal
         if (state.Undo.Count == 0) return null;
         var edit = state.Undo.Pop();
         edit.Undo(drawing);
+        drawing.GeometryChanged();
         state.Redo.Push(edit);
         return edit.Description;
     }
@@ -137,13 +138,15 @@ public sealed class DrawingEditJournal
         if (state.Redo.Count == 0) return null;
         var edit = state.Redo.Pop();
         edit.Redo(drawing);
+        drawing.GeometryChanged();
         state.Undo.Push(edit);
         return edit.Description;
     }
 
-    private void Push(Guid drawingId, IDrawingEdit edit)
+    private void Push(DrawingDocument drawing, IDrawingEdit edit, int appended = 0)
     {
-        var state = StateFor(drawingId);
+        drawing.GeometryChanged(appended);
+        var state = StateFor(drawing.Id);
         state.Undo.Push(edit);
         state.Redo.Clear();
     }
@@ -159,7 +162,7 @@ public sealed class DrawingEditJournal
             transform(entity);
         }
         var after = entities.Select(Clone).ToArray();
-        Push(drawing.Id, new TransformEntitiesEdit(description, before, after));
+        Push(drawing, new TransformEntitiesEdit(description, before, after));
         return entities.Length;
     }
 

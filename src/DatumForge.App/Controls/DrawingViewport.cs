@@ -48,6 +48,12 @@ public sealed partial class DrawingViewport : Control
     private Point? _lastPanPosition;
     private bool _panChangeReported;
     private string _cursorPositionText = ViewportCoordinateDisplay.Format(null);
+    private DrawingSpatialIndex? _spatialIndex;
+
+    // Keep the direct scan for small drawings. All viewport queries share the same tree.
+    private DrawingSpatialIndex? SpatialIndex => Drawing is { Entities.Count: >= 128 }
+        ? _spatialIndex ??= new DrawingSpatialIndex(RenderPadding)
+        : null;
 
     static DrawingViewport()
     {
@@ -314,6 +320,7 @@ public sealed partial class DrawingViewport : Control
 
     private void RefreshFromModel()
     {
+        _spatialIndex?.OnDrawingChanged(Drawing);
         ClearSelection();
         RefreshPointerFeedback();
     }
@@ -365,7 +372,8 @@ public sealed partial class DrawingViewport : Control
                 Drawing,
                 point,
                 12 / EffectiveZoom,
-                Layout.ObjectSnaps)
+                Layout.ObjectSnaps,
+                SpatialIndex)
             : null;
         if (snap is not null && (!forDistance || snap.Point != _anchor))
             return new(snap.Point, snap.Kind.ToString(), snap.Kind);

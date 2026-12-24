@@ -131,7 +131,8 @@ public sealed partial class DrawingViewport
         foreach (var layer in drawing.Layers)
             if (layer.IsVisible) pens.TryAdd(layer.Id, CreateLayerPen(layer));
 
-        foreach (var entity in drawing.Entities)
+        var candidates = VisibleCandidates(drawing, pens);
+        foreach (var entity in candidates)
         {
             if (entity.Points.Count == 0 || !pens.TryGetValue(entity.LayerId, out var pen)) continue;
             if (!MayBeVisible(entity, pen.Thickness)) continue;
@@ -146,6 +147,15 @@ public sealed partial class DrawingViewport
 
             DrawEntity(context, entity, pen, selected);
         }
+    }
+
+    private IReadOnlyList<DrawingEntity> VisibleCandidates(DrawingDocument drawing, Dictionary<Guid, Pen> pens)
+    {
+        if (pens.Count == 0) return [];
+        if (SpatialIndex is not { } index) return drawing.Entities;
+        var viewport = CadSelectionBounds.FromPoints(ToWorld(default), ToWorld(new Point(Bounds.Width, Bounds.Height)));
+        var margin = (pens.Values.Max(pen => pen.Thickness) / 2 + 5) / EffectiveZoom;
+        return index.Query(drawing, viewport.Inflate(margin), worldUnitsPerPixel: 1 / EffectiveZoom);
     }
 
     private Pen CreateLayerPen(DrawingLayer layer)
@@ -218,9 +228,12 @@ public sealed partial class DrawingViewport
         if (closed) DrawSegment(context, pen, previous, start);
     }
 
+    private static string TextContent(DrawingEntity entity) =>
+        string.IsNullOrWhiteSpace(entity.Text) ? "Text" : entity.Text;
+
     private void DrawTextEntity(DrawingContext context, IBrush brush, DrawingEntity entity)
     {
-        var content = string.IsNullOrWhiteSpace(entity.Text) ? "Text" : entity.Text;
+        var content = TextContent(entity);
         var fontSize = Math.Min(2048, TextGeometry.Height(entity) * EffectiveZoom);
         var insertion = ToScreen(entity.Points[0]);
         if (fontSize < 0.5 || !MayShowText(insertion, content, fontSize)) return;
@@ -240,6 +253,14 @@ public sealed partial class DrawingViewport
         using (context.PushTransform(rotation))
             context.DrawText(text, origin);
     }
+
+    private const double LabelOffset = 12;
+    private const double LabelFontSize = 11;
+
+    private string DimensionLabel(CadDimension dimension, string? textOverride) =>
+        string.IsNullOrWhiteSpace(textOverride)
+            ? DimensionGeometry.Label(dimension, Drawing?.Units ?? DrawingUnits.Millimeters)
+            : textOverride;
 
     private void DrawDimension(
         DrawingContext context,
@@ -269,9 +290,7 @@ public sealed partial class DrawingViewport
         DrawArrowhead(context, pen, first, direction, normal, arrowLength, arrowWidth);
         DrawArrowhead(context, pen, second, new Point(-direction.X, -direction.Y), normal, arrowLength, arrowWidth);
 
-        var label = string.IsNullOrWhiteSpace(textOverride)
-            ? DimensionGeometry.Label(dimension, Drawing?.Units ?? DrawingUnits.Millimeters)
-            : textOverride;
+        var label = DimensionLabel(dimension, textOverride);
         DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, first, second, normal);
     }
 
@@ -313,14 +332,14 @@ public sealed partial class DrawingViewport
             normal = new Point(-normal.X, -normal.Y);
 
         var midpoint = new Point(first.X / 2 + second.X / 2, first.Y / 2 + second.Y / 2);
-        var center = new Point(midpoint.X + normal.X * 12, midpoint.Y + normal.Y * 12);
-        if (!MayShowText(center, label, 11)) return;
+        var center = new Point(midpoint.X + normal.X * LabelOffset, midpoint.Y + normal.Y * LabelOffset);
+        if (!MayShowText(center, label, LabelFontSize)) return;
         var text = new FormattedText(
             label,
             CultureInfo.InvariantCulture,
             FlowDirection.LeftToRight,
             new Typeface("Inter", FontStyle.Normal, FontWeight.SemiBold, FontStretch.Normal),
-            11,
+            LabelFontSize,
             brush);
         var origin = new Point(center.X - text.Width / 2, center.Y - text.Height / 2);
         var box = new Rect(origin.X - 3, origin.Y - 1, text.Width + 6, text.Height + 2);

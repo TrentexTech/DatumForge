@@ -13,8 +13,21 @@ public sealed partial class DrawingViewport
     private bool MarkerVisible(Point point, double size) => new Rect(Bounds.Size).Inflate(size).Contains(point);
 
     // A generous envelope avoids shaping distant labels. Use measured bounds near the viewport.
+    private static double TextEnvelope(string text, double fontSize) => 8 * fontSize * (text.Length + 1);
+
     private bool MayShowText(Point point, string text, double fontSize) =>
-        MarkerVisible(point, 8 * fontSize * (text.Length + 1));
+        MarkerVisible(point, TextEnvelope(text, fontSize));
+
+    private (double World, double Pixels) RenderPadding(DrawingEntity entity)
+    {
+        // Text scales with the drawing. Dimension labels, witnesses and arrows stay
+        // the same size on screen, so their margin must follow zoom at query time.
+        if (entity.Kind == EntityKind.Text)
+            return (TextEnvelope(TextContent(entity), TextGeometry.Height(entity)), 0);
+        if (entity.Kind == EntityKind.Dimension && DimensionGeometry.TryCreate(entity.Points, out var dimension))
+            return (0, LabelOffset + TextEnvelope(DimensionLabel(dimension, entity.Text), LabelFontSize));
+        return default;
+    }
 
     private bool MayBeVisible(DrawingEntity entity, double thickness)
     {

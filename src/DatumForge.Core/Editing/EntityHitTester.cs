@@ -4,7 +4,8 @@ namespace DatumForge.Core.Editing;
 
 public static class EntityHitTester
 {
-    public static DrawingEntity? HitTest(DrawingDocument drawing, CadPoint point, double tolerance)
+    public static DrawingEntity? HitTest(DrawingDocument drawing, CadPoint point, double tolerance,
+        DrawingSpatialIndex? index = null)
     {
         if (tolerance < 0) throw new ArgumentOutOfRangeException(nameof(tolerance));
 
@@ -13,10 +14,14 @@ public static class EntityHitTester
             .Select(layer => layer.Id)
             .ToHashSet();
 
-        return drawing.Entities
-            .AsEnumerable()
-            .Reverse()
-            .FirstOrDefault(entity => visibleLayerIds.Contains(entity.LayerId) && IsHit(entity, point, tolerance));
+        // Text hit tolerance extends along both rotated local axes.
+        var candidates = index?.Query(drawing, CadSelectionBounds.Around(point, tolerance * Math.Sqrt(2))) ?? drawing.Entities;
+        for (var i = candidates.Count - 1; i >= 0; i--)
+        {
+            var entity = candidates[i];
+            if (visibleLayerIds.Contains(entity.LayerId) && IsHit(entity, point, tolerance)) return entity;
+        }
+        return null;
     }
 
     private static bool IsHit(DrawingEntity entity, CadPoint point, double tolerance)

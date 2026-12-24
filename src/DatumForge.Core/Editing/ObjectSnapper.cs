@@ -12,7 +12,8 @@ public static class ObjectSnapper
         DrawingDocument drawing,
         CadPoint pointer,
         double tolerance,
-        ObjectSnapMode modes)
+        ObjectSnapMode modes,
+        DrawingSpatialIndex? index = null)
     {
         if (tolerance < 0) throw new ArgumentOutOfRangeException(nameof(tolerance));
         if (modes == ObjectSnapMode.None) return null;
@@ -21,7 +22,9 @@ public static class ObjectSnapper
             .Where(layer => layer.IsVisible)
             .Select(layer => layer.Id)
             .ToHashSet();
-        var entities = drawing.Entities.Where(entity => visibleLayerIds.Contains(entity.LayerId)).ToArray();
+        var nearby = index?.Query(drawing, CadSelectionBounds.Around(pointer, tolerance),
+            includeArcCenters: modes.HasFlag(ObjectSnapMode.Center)) ?? drawing.Entities;
+        var entities = nearby.Where(entity => visibleLayerIds.Contains(entity.LayerId)).ToArray();
         var candidates = entities.SelectMany(entity => EntityCandidates(entity, modes, pointer));
 
         if (modes.HasFlag(ObjectSnapMode.Intersection))

@@ -49,7 +49,7 @@ public static class EntityGeometry
         return new CadPoint(2 * projectedX - point.X, 2 * projectedY - point.Y);
     }
 
-    private static IEnumerable<CadPoint> BoundsPoints(DrawingEntity entity)
+    internal static IEnumerable<CadPoint> BoundsPoints(DrawingEntity entity)
     {
         if (entity.Kind == EntityKind.Circle && entity.Points.Count > 0)
         {

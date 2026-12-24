@@ -39,7 +39,7 @@ public sealed partial class DrawingViewport
     }
 
     private Guid? HitEntity(CadPoint point) => Drawing is { } drawing
-        ? EntityHitTester.HitTest(drawing, point, 8 / EffectiveZoom)?.Id
+        ? EntityHitTester.HitTest(drawing, point, 8 / EffectiveZoom, SpatialIndex)?.Id
         : null;
 
     private void UpdateSelectionPreview(CadPoint point)
@@ -59,7 +59,7 @@ public sealed partial class DrawingViewport
     }
 
     private IReadOnlyList<Guid> WindowMatches(SelectionDrag drag) => Drawing is { } drawing
-        ? EntityRectangleSelector.Select(drawing, ToWorld(drag.Start), ToWorld(drag.Current), drag.IsCrossing)
+        ? EntityRectangleSelector.Select(drawing, ToWorld(drag.Start), ToWorld(drag.Current), drag.IsCrossing, SpatialIndex)
         : [];
 
     private void UpdateSelectionWindowPreview(SelectionDrag drag, Point current)

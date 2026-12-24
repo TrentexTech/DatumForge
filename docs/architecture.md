@@ -36,6 +36,14 @@ Mouse picks and typed coordinates both reach `ProcessInputPoint`. The viewport a
 
 Rendering uses screen coordinates for clipping. Preview and finished geometry share the same stroke helpers. The viewport creates pens from the current layers once per frame so edits to a layer appear on the next redraw.
 
+## Spatial queries
+
+For drawings with at least 128 entities, each viewport shares one `DrawingSpatialIndex` across rendering, snapping, pointer hit tests and selection windows. Smaller drawings use direct scans. The index lives in memory and uses a packed R-tree of world-coordinate bounds. Pan and zoom change the query rectangle. Rendering expands bounds for strokes and labels, while arc centers have separate entries for center snaps when they lie outside the sweep bounds.
+
+Queries return candidates in drawing order. The original geometry checks still decide which strokes, snaps and selections qualify. A polyline has one entry for the whole entity, so a long polyline that overlaps the query still needs segment checks.
+
+The edit journal tracks geometry changes separately from the saved revision. Small additions and copies are searched alongside the tree until the next rebuild. Other edits, undo and redo trigger a lazy rebuild. Code that modifies geometry directly must advance the viewport's `RevisionToken` or call `Invalidate()` on a standalone index. Layer visibility is checked against the current drawing.
+
 ## Important boundaries
 
 - A project owns layout configuration—including viewport module order, presence, and sizes—and relative drawing references.
