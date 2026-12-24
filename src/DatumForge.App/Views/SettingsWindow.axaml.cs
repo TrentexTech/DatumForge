@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using DatumForge.App.Mcp;
 using DatumForge.App.ViewModels;
 
 namespace DatumForge.App.Views;
@@ -12,6 +14,17 @@ public partial class SettingsWindow : Window
     public SettingsWindow()
     {
         InitializeComponent();
+        McpConfiguration.Text = LocalMcpHost.ClientConfiguration();
+        Opened += (_, _) =>
+        {
+            McpControls.DataContext = (Owner as MainWindow)?.McpSession;
+            McpControls.IsEnabled = McpControls.DataContext is not null;
+        };
+        Closed += (_, _) =>
+        {
+            (McpControls.DataContext as LocalMcpSession)?.ClearUnusedPermissions();
+            McpControls.DataContext = null;
+        };
         AddHandler(KeyDownEvent, SettingsWindow_OnKeyDown, RoutingStrategies.Tunnel);
         Deactivated += (_, _) => StopCapturing();
         Closing += (_, e) =>
@@ -33,6 +46,30 @@ public partial class SettingsWindow : Window
     }
 
     private SettingsViewModel ViewModel => (SettingsViewModel)DataContext!;
+
+    private void McpToggle_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (Owner is not MainWindow window) return;
+        if (window.McpSession.IsRunning) window.McpSession.Stop();
+        else _ = window.McpSession.StartAsync(window);
+    }
+
+    private async void CopyMcpConfiguration_OnClick(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (Clipboard is not null)
+            {
+                await Clipboard.SetTextAsync(McpConfiguration.Text!);
+                CopyMcpConfiguration.Content = "Copied";
+                return;
+            }
+        }
+        catch (Exception) { /* The system clipboard can be unavailable or busy. */ }
+        McpConfiguration.Focus();
+        McpConfiguration.SelectAll();
+        CopyMcpConfiguration.Content = "Retry copy";
+    }
 
     private void Shortcut_OnClick(object? sender, RoutedEventArgs e)
     {

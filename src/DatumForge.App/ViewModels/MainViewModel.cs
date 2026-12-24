@@ -346,29 +346,29 @@ public partial class MainViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private async Task SaveAsync()
+    private Task SaveAsync() => SaveActiveAsync();
+
+    internal async Task<bool> SaveActiveAsync()
     {
         if (SelectedDrawingTab is { IsStandalone: true } standaloneTab)
-        {
-            await SaveStandaloneDrawingAsync(standaloneTab);
-            return;
-        }
+            return await SaveStandaloneDrawingAsync(standaloneTab);
 
         if (SelectedProjectTab?.Workspace is not { } workspace)
         {
             StatusText = "Open a project before saving";
-            return;
+            return false;
         }
 
         try { await SaveProjectAsync(workspace); }
         catch (Exception exception)
         {
             StatusText = $"Could not save {workspace.Project.Name}: {exception.Message}";
-            return;
+            return false;
         }
         NotifyUnsavedWorkChanged();
         StatusText = $"Saved revision {workspace.Project.Revision} at {DateTime.Now:t}";
         if (SelectedProjectTab?.Workspace == workspace) ProjectSummary = BuildSummary(workspace);
+        return true;
     }
 
     [RelayCommand]

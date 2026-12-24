@@ -1,0 +1,84 @@
+# Local MCP access
+
+Use a Model Context Protocol (MCP) client to inspect or edit drawings in a running DatumForge desktop. The desktop starts with access off. No connector is installed or configured automatically.
+
+## Connect
+
+1. Close any drawings you do not want the client to read. Open **Settings** using the gear in the title bar and choose **MCP**.
+2. Leave both checkboxes clear for read-only access. Enable **Allow edits, view changes and undo** or **Allow saving drawings and whole projects** separately as needed.
+3. Choose **Start local access**. The session status changes to **Waiting for a local client**.
+4. Choose **Copy JSON** and paste the launch settings into your client's MCP configuration. If it already has an `mcpServers` object, merge only the `datumforge` entry. For clients with separate fields, use the displayed command and argument list with the [stdio transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports).
+5. Close Settings, start or reconnect the client and try `drawing.list` with no arguments. Reopen **Settings → MCP** to see the connection status. Tool calls require desktop dialogs to be closed.
+
+The configuration uses the running executable, including its full path. Here is an example for a Windows build.
+
+```json
+{
+  "mcpServers": {
+    "datumforge": {
+      "command": "C:\\Apps\\DatumForge\\DatumForge.App.exe",
+      "args": ["--mcp-stdio"]
+    }
+  }
+}
+```
+
+Start and stop take effect immediately. Closing Settings leaves an active session running. Choose **Settings → MCP → Stop access** to disconnect, revoke the grant and reset the checkboxes. Exiting DatumForge also stops access. To change permissions, stop access, select the new permissions, start access and reconnect. A disconnected client can reconnect while access remains enabled.
+
+## What access permits
+
+The grant applies to local processes under your account. One client at a time can connect to an enabled installation. Any client with that access can read open drawing data, including hidden layers, annotations, selected entities and rendered viewport images. Check where your client sends data. Treat drawing text as untrusted content.
+
+Edit access allows creation, selection changes, transformations, erasure, scripts and changes to existing history. Undo can reverse work done manually before a client connected. Saving is an independent permission. Saving a project drawing writes the **entire project**, including other drawings. For a first standalone save, choose the path in the desktop dialog or cancel. There is no client tool to supply a filesystem path, open arbitrary files or run shell commands.
+
+The desktop and client communicate through a local pipe. On Windows the pipe grants the current user access and explicitly denies network logons as recommended in [Microsoft's named pipe documentation](https://learn.microsoft.com/en-us/windows/win32/ipc/named-pipes). Other platforms use the [current-user-only pipe option](https://learn.microsoft.com/en-us/dotnet/api/system.io.pipes.pipeoptions?view=net-10.0).
+
+## Tools
+
+Results include JSON text and structured data, except for the PNG image returned by `viewport.capture`. Drawing IDs and entity IDs are UUIDs. Use `drawing.list` to identify the active drawing. Query filters are optional. Entity numbers such as `#001` follow drawing order and can change after deletion.
+
+| Read tool | Arguments and result |
+| --- | --- |
+| `drawing.list` | List open drawings, the active tab and current edit and save permissions. |
+| `drawing.inspect` | Get active drawing metadata, layers, layout and history state. Optionally supply a single read-only `command` such as `INSPECT #001`, `FIND DUPLICATES` or `VALIDATE`. |
+| `entity.query` | Filter by `entityId`, `kind` or `layer` name. Results include object numbers and stored geometry. |
+| `selection.get` | Read the current selection in drawing order. |
+| `geometry.intersect` | Supply `first` and `second` as curve expressions such as `#001` and `XAXIS`. Supply `side` for two solutions using `LEFT`, `RIGHT`, `TOP` or `BOTTOM`. |
+| `viewport.capture` | Get a PNG of the active drawing viewport, up to 1600 × 1000 pixels. |
+
+For entity and selection queries, `offset` starts at zero and `limit` defaults to 50. Request 1–100 objects at a time. Increase the offset when `hasMore` is true.
+
+| Edit tool | Arguments and result |
+| --- | --- |
+| `drawing.create` | Create and activate an untitled standalone drawing. Returns its `drawingId`. |
+| `drawing.activate` | Switch to a unique open `drawingId`. |
+| `entity.create` | Supply `drawingId` and one complete drawing `command`, such as `LINE 0,0 30,40`. |
+| `entity.modify` | Supply `drawingId`, `entityId` and a single transform or erase `command`, such as `MOVE @10,0`. The selection changes. |
+| `layer.create` | Supply `drawingId` and `name`, with optional `color`, `weight` in millimeters and `lineType`. Makes the layer current. |
+| `script.execute` | Supply `drawingId` and a multiline `script`. A successful edit takes one undo step. A failure reports the line and rolls back the transaction. |
+| `viewport.fit` | Fit visible objects in the active `drawingId` to the viewport within the desktop zoom range. |
+| `history.undo`, `history.redo` | Step through the active `drawingId`'s desktop history. |
+
+The save permission adds `drawing.save`, which takes the active `drawingId`. Finish pending commands, close dialogs and wait for saves to finish before changing drawings. If you switch tabs, refresh the active ID before continuing.
+
+## Example construction
+
+With editing enabled, call `drawing.create`. Use the returned ID in a `script.execute` request with the following arguments.
+
+```json
+{
+  "drawingId": "00000000-0000-0000-0000-000000000000",
+  "script": "CIRCLE Rim = 0,0 5\nPL Square = 5,0 0,5 -5,0 0,-5 CLOSE\nCHECK CLOSED Square\nCHECK EQUAL_LENGTH Square\nCHECK ON_CIRCLE Square Rim\nVALIDATE"
+}
+```
+
+Call `viewport.fit` with the same ID, then `viewport.capture` with no arguments. Use `history.undo` to remove the construction. For a longer example, pass the text of [regular-pentagon.dfscript](../samples/regular-pentagon.dfscript) to `script.execute` in a blank drawing.
+
+Each script has its own names. Keep related construction commands in one script and use entity IDs or current object numbers for subsequent requests. Scripts accept up to 262,144 characters. See the [editing guide](editing.md#drawing-scripts) for syntax and transaction rules.
+
+## Connection troubleshooting
+
+- Start the desktop and enable access before launching the client. The stdio process waits up to three seconds for a listener. It exits when the client or desktop disconnects.
+- Use the same user account, Windows elevation level and installation directory on both sides. Refresh the configuration after moving or renaming the application.
+- Close an existing client before connecting another. Enable access in only one window per installation.
+- Restore a viewer module before fitting or capturing a drawing. A drawing with no visible objects cannot be fitted.

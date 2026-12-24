@@ -1,6 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:DatumForge.App.ViewModels"
+        xmlns:mcp="using:DatumForge.App.Mcp"
         x:Class="DatumForge.App.Views.SettingsWindow"
         x:DataType="vm:SettingsViewModel"
         Title="DatumForge settings" Width="920" Height="660" MinWidth="760" MinHeight="540"
@@ -183,6 +184,12 @@
                             <TextBlock Text="Workspace" VerticalAlignment="Center" />
                         </StackPanel>
                     </ListBoxItem>
+                    <ListBoxItem x:Name="McpPage" AutomationProperties.Name="MCP">
+                        <StackPanel Orientation="Horizontal" Spacing="11">
+                            <Path Data="M6,2 V7 M14,2 V7 M3,7 H17 M5,7 V10 A5,5 0 0 0 15,10 V7 M10,15 V19" />
+                            <TextBlock Text="MCP" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ListBoxItem>
                     <ListBoxItem x:Name="AboutPage" AutomationProperties.Name="About">
                         <StackPanel Orientation="Horizontal" Spacing="11">
                             <Path Data="M2,10 A8,8 0 1 1 18,10 A8,8 0 1 1 2,10 Z M10,6 V6.2 M9,9 H10 V14 M8.5,14 H11.5" />
@@ -326,6 +333,42 @@
             </StackPanel>
         </ScrollViewer>
 
+        <ScrollViewer Grid.Column="1" IsVisible="{Binding IsSelected, ElementName=McpPage}">
+            <StackPanel Margin="26,24" Spacing="16">
+                <TextBlock Classes="heading" Text="Local MCP access" />
+                <TextBlock Classes="muted" Text="A local client running under your account can read open drawings, selections and viewport images while access is on." />
+                <Border Classes="panel" CornerRadius="7" Padding="16">
+                    <StackPanel x:Name="McpControls" DataContext="{x:Null}" x:DataType="mcp:LocalMcpSession" Spacing="12">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                            <StackPanel VerticalAlignment="Center" Spacing="4">
+                                <TextBlock Classes="caption" Text="SESSION" />
+                                <TextBlock x:Name="McpStatus" Text="{Binding Status}" TextWrapping="Wrap" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource DfAccentText}" />
+                            </StackPanel>
+                            <Button Grid.Column="1" x:Name="McpToggle" Classes="action primary" Content="{Binding ActionLabel}"
+                                    Click="McpToggle_OnClick" IsEnabled="{Binding !IsStopping}" VerticalAlignment="Center" />
+                        </Grid>
+                        <Border Height="1" Background="{DynamicResource DfDivider}" />
+                        <StackPanel x:Name="McpPermissions" IsEnabled="{Binding !IsRunning}">
+                            <CheckBox x:Name="McpEdit" IsChecked="{Binding AllowEdit, Mode=TwoWay}" Content="Allow edits, view changes and undo" />
+                            <CheckBox x:Name="McpSave" IsChecked="{Binding AllowSave, Mode=TwoWay}" Content="Allow saving drawings and whole projects" />
+                        </StackPanel>
+                        <TextBlock Classes="muted" Text="Access starts immediately and lasts until you stop it or exit DatumForge. Close Settings to use the client. Stop access before changing permissions." />
+                    </StackPanel>
+                </Border>
+                <StackPanel Spacing="8">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <TextBlock Classes="caption" Text="CLIENT CONFIGURATION (JSON)" VerticalAlignment="Center" />
+                        <Button Grid.Column="1" x:Name="CopyMcpConfiguration" Classes="action" Content="Copy JSON"
+                                Click="CopyMcpConfiguration_OnClick" MinWidth="100" />
+                    </Grid>
+                    <TextBox x:Name="McpConfiguration" IsReadOnly="True" AcceptsReturn="True" Height="155"
+                             TextWrapping="Wrap" FontSize="12" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             AutomationProperties.Name="MCP client configuration" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
         <ScrollViewer Grid.Column="1" IsVisible="{Binding IsSelected, ElementName=AboutPage}">
             <StackPanel Margin="26,24" Spacing="20">
                 <TextBlock Classes="heading" Text="About" />
@@ -364,9 +407,20 @@
                     <TextBlock Text="{Binding SaveError}" IsVisible="{Binding SaveError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                Foreground="{DynamicResource DfError}" FontSize="13" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
-                <Button Grid.Column="1" Classes="action quiet" Content="Cancel" Width="84" Click="Cancel_OnClick" IsCancel="True" />
+                <Button Grid.Column="1" Grid.ColumnSpan="2" x:Name="CloseMcpSettings" Classes="action primary" Content="Close"
+                        Width="94" HorizontalAlignment="Right" Click="Cancel_OnClick" IsCancel="True">
+                    <Button.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding ElementName="McpPage" Path="IsSelected" />
+                            <Binding Path="!HasChanges" />
+                        </MultiBinding>
+                    </Button.IsVisible>
+                </Button>
+                <Button Grid.Column="1" Classes="action quiet" Content="Cancel" Width="84" Click="Cancel_OnClick" IsCancel="True"
+                        IsVisible="{Binding !#CloseMcpSettings.IsVisible}" />
                 <Button Grid.Column="2" Classes="action primary" Content="Save" Width="94" x:Name="SaveSettings"
-                        Click="Save_OnClick" IsDefault="True" IsEnabled="{Binding !HasValidationMessage}" />
+                        Click="Save_OnClick" IsDefault="True" IsEnabled="{Binding !HasValidationMessage}"
+                        IsVisible="{Binding !#CloseMcpSettings.IsVisible}" />
             </Grid>
         </Border>
     </Grid>

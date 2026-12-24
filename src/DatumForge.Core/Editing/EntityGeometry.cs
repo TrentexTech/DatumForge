@@ -6,6 +6,19 @@ public enum EntityTransformKind { Move, Copy, Rotate, Scale, Mirror }
 
 public static class EntityGeometry
 {
+    public static CadSelectionBounds? VisibleBounds(DrawingDocument drawing)
+    {
+        var visible = drawing.Layers.Where(layer => layer.IsVisible).Select(layer => layer.Id).ToHashSet();
+        CadSelectionBounds? bounds = null;
+        foreach (var entity in drawing.Entities)
+        {
+            if (!visible.Contains(entity.LayerId)) continue;
+            foreach (var point in BoundsPoints(entity))
+                bounds = bounds?.Include(point) ?? CadSelectionBounds.Around(point, 0);
+        }
+        return bounds;
+    }
+
     public static CadPoint? SelectionCenter(DrawingDocument drawing, IEnumerable<Guid> entityIds)
     {
         var ids = entityIds.ToHashSet();

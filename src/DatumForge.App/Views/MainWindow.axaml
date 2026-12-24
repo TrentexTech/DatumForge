@@ -52,7 +52,7 @@
                 </StackPanel>
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="2">
-                    <Button Classes="title-action"
+                    <Button x:Name="SettingsButton" Classes="title-action"
                             Click="Settings_OnClick"
                             ToolTip.Tip="Settings"
                             AutomationProperties.Name="Settings"

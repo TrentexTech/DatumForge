@@ -36,6 +36,7 @@
 
 ## Extensibility and production readiness
 
+- optional [local MCP server](mcp.md) with read, edit and save permissions — complete
 - plugin API and command discovery
 - large-drawing performance benchmarks
 - accessibility, localization, signing, installers, and crash recovery

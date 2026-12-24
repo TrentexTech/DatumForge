@@ -1,0 +1,247 @@
+using System.Text.Json;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input.Platform;
+using Avalonia.Interactivity;
+using DatumForge.App.ViewModels;
+using DatumForge.App.Views;
+using DatumForge.Core.Models;
+using DatumForge.Infrastructure.Persistence;
+using ModelContextProtocol;
+using ModelContextProtocol.Client;
+using ModelContextProtocol.Protocol;
+
+namespace DatumForge.Tests;
+
+[Collection("Viewport input")]
+public sealed class McpServerTests
+{
+    private static async Task<McpClient> Connect(CancellationToken token)
+    {
+        var app = Path.Combine(AppContext.BaseDirectory, "DatumForge.App");
+        return await McpClient.CreateAsync(new StdioClientTransport(new()
+        {
+            Name = "DatumForge integration test",
+            Command = OperatingSystem.IsWindows() ? app + ".exe" : "dotnet",
+            Arguments = OperatingSystem.IsWindows() ? ["--mcp-stdio"] : [app + ".dll", "--mcp-stdio"]
+        }), cancellationToken: token);
+    }
+
+    private static async Task InDesktop(bool edit, bool save,
+        Func<McpClient, MainViewModel, string, CancellationToken, Task> test)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(35));
+        using var session = HeadlessUnitTestSession.StartNew(typeof(DrawingAidsBarTests));
+        await session.Dispatch<bool>(async () =>
+        {
+            var directory = Directory.CreateTempSubdirectory("DatumForge.Mcp.");
+            var owner = new MainViewModel(new ProjectStore(), new UserSettingsStore(directory.FullName));
+            var window = new MainWindow { DataContext = owner };
+            window.Show();
+            window.UpdateLayout();
+            static void Click(Window target, string name) =>
+                target.FindControl<Button>(name)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            SettingsWindow OpenMcp()
+            {
+                Click(window, "SettingsButton");
+                var dialog = Assert.Single(window.OwnedWindows.OfType<SettingsWindow>());
+                dialog.FindControl<ListBoxItem>("McpPage")!.IsSelected = true;
+                dialog.UpdateLayout();
+                Assert.True(dialog.FindControl<Button>("CloseMcpSettings")!.IsEffectivelyVisible);
+                Assert.False(dialog.FindControl<Button>("SaveSettings")!.IsVisible);
+                return dialog;
+            }
+
+            Assert.Null(window.FindControl<Button>("McpButton"));
+            var settings = OpenMcp();
+            var allowEdit = settings.FindControl<CheckBox>("McpEdit")!;
+            var allowSave = settings.FindControl<CheckBox>("McpSave")!;
+            Assert.Equal("Off", settings.FindControl<TextBlock>("McpStatus")!.Text);
+            var configuration = settings.FindControl<TextBox>("McpConfiguration")!;
+            Click(settings, "CopyMcpConfiguration");
+            Assert.Equal(configuration.Text, await settings.Clipboard!.TryGetTextAsync());
+            var json = JsonSerializer.Deserialize<JsonElement>(configuration.Text!);
+            Assert.Contains("--mcp-stdio", json.GetProperty("mcpServers").GetProperty("datumforge").GetProperty("args").ToString());
+            Assert.False(allowEdit.IsChecked);
+            Assert.False(allowSave.IsChecked);
+            allowEdit.IsChecked = edit;
+            allowSave.IsChecked = save;
+            Click(settings, "McpToggle");
+            Assert.False(allowEdit.IsEffectivelyEnabled);
+            Click(settings, "CloseMcpSettings");
+            try
+            {
+                await using var client = await Connect(timeout.Token);
+                await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => { }, Avalonia.Threading.DispatcherPriority.Background);
+                settings = OpenMcp();
+                Assert.Equal("Local client connected", settings.FindControl<TextBlock>("McpStatus")!.Text);
+                Assert.Equal(edit, settings.FindControl<CheckBox>("McpEdit")!.IsChecked);
+                Assert.Equal(save, settings.FindControl<CheckBox>("McpSave")!.IsChecked);
+                Assert.Equal("Stop access", settings.FindControl<Button>("McpToggle")!.Content);
+                Click(settings, "CloseMcpSettings");
+                await test(client, owner, directory.FullName, timeout.Token);
+                settings = OpenMcp();
+                var toggle = settings.FindControl<Button>("McpToggle")!;
+                Click(settings, "McpToggle");
+                while (!toggle.IsEnabled) await Task.Delay(10, timeout.Token);
+                Assert.Equal("Off", settings.FindControl<TextBlock>("McpStatus")!.Text);
+                Assert.False(settings.FindControl<CheckBox>("McpEdit")!.IsChecked);
+                Assert.False(settings.FindControl<CheckBox>("McpSave")!.IsChecked);
+                Click(settings, "CloseMcpSettings");
+            }
+            finally
+            {
+                owner.DiscardRecoveryCopies();
+                foreach (var tab in owner.DrawingTabs.ToArray()) owner.CloseStandaloneDrawing(tab, discard: true);
+                window.Close();
+                directory.Delete(true);
+            }
+            return true;
+        }, timeout.Token);
+    }
+
+    private static async Task<JsonElement> Call(McpClient client, CancellationToken token, string name,
+        Dictionary<string, object?>? args = null, bool error = false)
+    {
+        var result = await client.CallToolAsync(name, args, cancellationToken: token);
+        var text = Assert.IsType<TextContentBlock>(Assert.Single(result.Content)).Text;
+        Assert.True(error == (result.IsError == true), name + " · " + text);
+        Assert.NotNull(result.StructuredContent);
+        return JsonSerializer.Deserialize<JsonElement>(text);
+    }
+
+    [Fact]
+    public Task ReadOnlySessionExposesNoEditsAndCannotConsumePendingInput() =>
+        InDesktop(false, false, async (client, owner, _, token) =>
+        {
+            var tools = await client.ListToolsAsync(cancellationToken: token);
+            Assert.Equal(new[] { "drawing.inspect", "drawing.list", "entity.query", "geometry.intersect", "selection.get", "viewport.capture" },
+                tools.Select(t => t.Name).Order());
+            var list = await Call(client, token, "drawing.list");
+            Assert.Equal(0, list.GetProperty("drawings").GetArrayLength());
+            await Call(client, token, "drawing.inspect", error: true);
+            owner.NewTemporaryDrawing();
+            owner.RunScript("CIRCLE 0,0 5\nLINE 0,1 0,3\nSELECT #001");
+            var tab = owner.SelectedDrawingTab!;
+            try
+            {
+                var denied = await client.CallToolAsync("script.execute", new Dictionary<string, object?>
+                {
+                    ["drawingId"] = tab.Document.Id,
+                    ["script"] = "SELECT ALL\nERASE"
+                }, cancellationToken: token);
+                Assert.True(denied.IsError);
+            }
+            catch (McpProtocolException) { /* Unregistered tools can return a protocol error. */ }
+            var circle = tab.Document.Entities[0];
+            var selection = await Call(client, token, "selection.get");
+            Assert.Equal(circle.Id, selection.GetProperty("entities")[0].GetProperty("entity").GetProperty("id").GetGuid());
+            var page = await Call(client, token, "entity.query", new() { ["limit"] = 1 });
+            Assert.True(page.GetProperty("hasMore").GetBoolean());
+            var intersection = await Call(client, token, "geometry.intersect",
+                new() { ["first"] = "#001", ["second"] = "XAXIS", ["side"] = "LEFT" });
+            Assert.Equal("(-5,0)", intersection.GetProperty("point").GetString());
+            owner.Commands.Execute("TEXT");
+            owner.Commands.Execute("1,2");
+            foreach (var command in new[] { "ERASE", "VALIDATE\nERASE", "LINE 0,0 3,4" })
+                await Call(client, token, "drawing.inspect", new() { ["command"] = command }, error: true);
+            var report = await Call(client, token, "drawing.inspect", new() { ["command"] = "INSPECT #001" });
+            Assert.Contains("Radius 5", report.GetProperty("report").GetString());
+            Assert.True(owner.Commands.IsAwaitingText);
+            Assert.Equal(2, tab.Document.Entities.Count);
+        });
+
+    [Fact]
+    public Task SavingCanBeGrantedWithoutEditsAndClientsCanReconnect() =>
+        InDesktop(false, true, async (client, owner, directory, token) =>
+        {
+            owner.NewTemporaryDrawing();
+            var tools = await client.ListToolsAsync(cancellationToken: token);
+            Assert.Contains(tools, item => item.Name == "drawing.save");
+            Assert.DoesNotContain(tools, item => item.Name == "script.execute");
+            await client.DisposeAsync();
+            await using var reconnected = await Connect(token);
+            var info = await Call(reconnected, token, "drawing.inspect");
+            Assert.Equal(owner.ActiveDrawing!.Id, info.GetProperty("drawing").GetProperty("drawingId").GetGuid());
+            var path = Path.Combine(directory, "saved.dfdraw");
+            owner.RequestSavePathAsync = _ => Task.FromResult<string?>(path);
+            await Call(reconnected, token, "drawing.save", new() { ["drawingId"] = owner.ActiveDrawing.Id });
+            Assert.True(File.Exists(path));
+        });
+
+    [Fact]
+    public Task LiveEditsShareTheDesktopJournalAndProduceAPng() =>
+        InDesktop(true, false, async (client, owner, _, token) =>
+        {
+            var tools = await client.ListToolsAsync(cancellationToken: token);
+            Assert.DoesNotContain(tools, item => item.Name == "drawing.save");
+            var created = await Call(client, token, "drawing.create");
+            var id = created.GetProperty("drawingId").GetGuid();
+            Assert.Equal(id, owner.ActiveDrawing!.Id);
+            Dictionary<string, object?> Args() => new() { ["drawingId"] = id };
+            var script = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "regular-pentagon.dfscript"), token);
+            var args = Args();
+            args["script"] = script;
+            var result = await Call(client, token, "script.execute", args);
+            Assert.Contains("CHECK ANGLES Pentagon passed", result.GetProperty("report").GetString());
+            var count = owner.EntityCount;
+            Assert.True(owner.HasUnsavedWork);
+            await Call(client, token, "viewport.fit", Args());
+            Assert.True(owner.SelectedLayout!.Zoom > 0);
+            var capture = await client.CallToolAsync("viewport.capture", cancellationToken: token);
+            var image = Assert.IsType<ImageContentBlock>(Assert.Single(capture.Content));
+            Assert.Equal("image/png", image.MimeType);
+            Assert.True(image.DecodedData.Span.StartsWith(new byte[] { 137, 80, 78, 71 }));
+            await Call(client, token, "history.undo", Args());
+            Assert.Empty(owner.ActiveDrawing.Entities);
+            args["script"] = "LINE 0,0 1,1\nCHECK CLOSED #001";
+            var failed = await Call(client, token, "script.execute", args, error: true);
+            Assert.True(failed.GetProperty("rolledBack").GetBoolean());
+            Assert.Equal(2, failed.GetProperty("error").GetProperty("lineNumber").GetInt32());
+            Assert.True(owner.RedoCommand.CanExecute(null));
+            await Call(client, token, "history.redo", Args());
+            Assert.Equal(count, owner.EntityCount);
+            owner.UndoCommand.Execute(null);
+            Assert.Empty(owner.ActiveDrawing.Entities);
+        });
+
+    [Fact]
+    public Task EditingTargetsTheActiveDrawingAndEnforcesSingleCommandBoundaries() =>
+        InDesktop(true, true, async (client, owner, directory, token) =>
+        {
+            owner.NewTemporaryDrawing();
+            var original = owner.ActiveDrawing!;
+            var id = original.Id;
+            var args = new Dictionary<string, object?> { ["drawingId"] = id, ["command"] = "LINE 0,0 3,4" };
+            await Call(client, token, "drawing.create");
+            await Call(client, token, "entity.create", args, error: true);
+            Assert.Empty(owner.ActiveDrawing!.Entities);
+            await Call(client, token, "drawing.activate", new() { ["drawingId"] = id });
+            var layer = new Dictionary<string, object?> { ["drawingId"] = id, ["name"] = "MCP\nERASE" };
+            await Call(client, token, "layer.create", layer, error: true);
+            layer["name"] = "MCP layer";
+            layer["color"] = "#123456";
+            layer["weight"] = .3;
+            await Call(client, token, "layer.create", layer);
+            Assert.Equal("MCP layer", original.GetActiveLayer()!.Name);
+            await Call(client, token, "entity.create", args);
+            var entity = Assert.Single(original.Entities);
+            args["command"] = "LINE 1,1 2,2\nERASE";
+            await Call(client, token, "entity.create", args, error: true);
+            args["entityId"] = entity.Id;
+            args["command"] = "MOVE @2,1";
+            original.GetActiveLayer()!.IsLocked = true;
+            await Call(client, token, "entity.modify", args, error: true);
+            original.Layers[^1].IsLocked = false;
+            await Call(client, token, "entity.modify", args);
+            Assert.Equal(new CadPoint(2, 1), Assert.Single(original.Entities).Points[0]);
+            var path = Path.Combine(directory, "approved.dfdraw");
+            owner.RequestSavePathAsync = _ => Task.FromResult<string?>(null);
+            await Call(client, token, "drawing.save", new() { ["drawingId"] = id }, error: true);
+            Assert.False(File.Exists(path));
+            owner.RequestSavePathAsync = _ => Task.FromResult<string?>(path);
+            await Call(client, token, "drawing.save", new() { ["drawingId"] = id });
+            Assert.True(File.Exists(path));
+            Assert.False(owner.SelectedDrawingTab!.IsDirty);
+        });
+}

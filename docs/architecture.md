@@ -19,6 +19,12 @@ DatumForge.Tests → App + Core + Infrastructure
 
 `App` uses MVVM for workspace state. The partial classes below group related code while keeping the same control and view model for Avalonia bindings.
 
+## Local MCP integration
+
+The desktop owns the [MCP session](mcp.md). `LocalMcpHost` runs the [C# SDK](https://www.nuget.org/packages/ModelContextProtocol.Core) over a duplex pipe. A second invocation with `--mcp-stdio` relays bytes between that pipe and the client's [standard streams](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports). This entry point exits before Avalonia startup. The pipe name derives from the user and application directory, so each client must launch the same installation.
+
+Only the desktop can grant access. `McpWorkspace` registers the permitted tools for one session, serializes calls and rechecks the grant lifetime and drawing identity on the UI thread. Stopping access cancels the listener and pending requests. Read commands use an isolated command session over the current document so pending interactive input stays intact. Edits use the desktop's script transactions, journal and save workflow. The viewport capture renders the active `DrawingViewport` into a PNG.
+
 ## Drawing commands
 
 `DatumForge.Core.Commands.DrawingCommandEngine` owns the current tool, selection, pending points, arc order and edit journal. Each workspace uses one session for the ribbon, shortcuts, command bar and active viewport. A standalone viewport creates its own session. Call the engine from one thread at a time.

@@ -11,6 +11,7 @@ DatumForge is an open-source, cross-platform 2D CAD workspace built with C#, .NE
 - multiple named drawings per project, with separate drawing tabs, layouts, layers and undo histories
 - interactive 2D viewport with a crosshair at the snap target, live coordinates and tool measurements, grid snapping, endpoint, midpoint, center, intersection, quadrant, perpendicular, tangent, extension, parallel and nearest object snaps, zoom-aware rendering, and line, polyline, circle, three-point arc, rectangle, model-space text, and aligned dimension entities
 - direct radius and distance entry on the canvas, plus a command bar supporting absolute, relative Cartesian, and relative polar points
+- optional [local MCP access](docs/mcp.md) for assistants working with the running desktop, with separate editing and saving permissions
 - per-project layouts with an Excel-like bottom switcher and layout-specific display options
 - a current layer per drawing, visibility and lock controls, undoable layer deletion and moves between layers, and a layer editor for names, colors, line types and line weights. The file model also stores opacity, printability and grouping
 - portable `.dfproj` project manifests and `.dfdraw` drawing documents
@@ -32,6 +33,10 @@ Use [named geometry and construction functions](docs/editing.md#named-geometry-a
 Use [inspection and validation](docs/editing.md#inspection-and-validation) to check a drawing. Select an object and enter `INSPECT`, or run `FIND DUPLICATES` across the drawing. Click **Report** beside the command bar to read or copy the results.
 
 Paste several commands into the command bar and press **Enter** to run them as one undo step. If a command fails, the drawing stays unchanged. To try a [drawing script](docs/editing.md#drawing-scripts), create a blank drawing, click **Script** beside the command bar, open [regular-pentagon.dfscript](samples/regular-pentagon.dfscript) and choose **Run all**. Use **Undo** and **Redo** to remove and restore all five construction stages together.
+
+## Connect an MCP client
+
+Open **Settings → MCP** and select **Start local access**. The default session allows reading. Enable editing or saving before starting if your task needs either. Copy the client configuration from the same page, then close Settings to use the client. See [local MCP access](docs/mcp.md) for the tool list, permissions and a worked example.
 
 ## Windows builds
 

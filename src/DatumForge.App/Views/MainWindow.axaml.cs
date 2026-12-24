@@ -34,6 +34,7 @@ public partial class MainWindow : Window
         };
         Closed += (_, _) =>
         {
+            McpSession.Stop();
             _recoveryTimer.Stop();
             ViewModel.Dispose();
         };
@@ -41,6 +42,7 @@ public partial class MainWindow : Window
         Closing += MainWindow_OnClosing;
     }
 
+    internal Mcp.LocalMcpSession McpSession { get; } = new();
     private MainViewModel ViewModel => (MainViewModel)DataContext!;
 
     private void Minimize_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>

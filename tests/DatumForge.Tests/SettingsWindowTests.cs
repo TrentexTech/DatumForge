@@ -164,6 +164,23 @@ public sealed class SettingsWindowTests
     });
 
     [Fact]
+    public Task McpPagePreservesSaveAndCancelForPendingWorkspaceChanges() => InSettings((window, _, settings) =>
+    {
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        Click(window, window.FindControl<ListBoxItem>("McpPage")!);
+        var close = window.FindControl<Button>("CloseMcpSettings")!;
+        var save = window.FindControl<Button>("SaveSettings")!;
+        Assert.True(window.FindControl<TextBox>("McpConfiguration")!.IsEffectivelyVisible);
+        Assert.True(close.IsEffectivelyVisible);
+        Assert.False(save.IsVisible);
+        settings.RecentItemLimit++;
+        Assert.False(close.IsVisible);
+        Assert.True(save.IsEffectivelyVisible);
+        Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && b.Content as string == "Cancel");
+    });
+
+    [Fact]
     public Task SettingsNavigationStopsCaptureAndKeepsWorkspaceEditsLocalUntilSave() => InSettings((window, owner, settings) =>
     {
         window.Width = window.MinWidth;
