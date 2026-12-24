@@ -29,6 +29,8 @@ public sealed partial class DrawingViewport : Control
         AvaloniaProperty.Register<DrawingViewport, LayoutDefinition?>(nameof(Layout));
     public static readonly StyledProperty<string> ActiveToolProperty =
         AvaloniaProperty.Register<DrawingViewport, string>(nameof(ActiveTool), "Select");
+    public static readonly StyledProperty<ArcPointOrder> ArcOrderProperty =
+        AvaloniaProperty.Register<DrawingViewport, ArcPointOrder>(nameof(ArcOrder), ArcPointOrder.StartEndMid);
     public static readonly StyledProperty<int> RevisionTokenProperty =
         AvaloniaProperty.Register<DrawingViewport, int>(nameof(RevisionToken));
     public static readonly StyledProperty<int> LayoutRevisionProperty =
@@ -42,7 +44,6 @@ public sealed partial class DrawingViewport : Control
 
     private CadPoint? _anchor;
     private CadPoint? _arcStart;
-    private CadPoint? _arcThrough;
     private readonly PolylineConstruction _polyline = new();
     private PointerTarget? _target;
     private CadPoint? _pivot;
@@ -60,7 +61,7 @@ public sealed partial class DrawingViewport : Control
 
     static DrawingViewport()
     {
-        AffectsRender<DrawingViewport>(DrawingProperty, LayoutProperty, ActiveToolProperty, RevisionTokenProperty, LayoutRevisionProperty);
+        AffectsRender<DrawingViewport>(DrawingProperty, LayoutProperty, ActiveToolProperty, ArcOrderProperty, RevisionTokenProperty, LayoutRevisionProperty);
         DrawingProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshDrawing());
         LayoutProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshPointerFeedback());
         LayoutRevisionProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshPointerFeedback());
@@ -78,6 +79,7 @@ public sealed partial class DrawingViewport : Control
     public DrawingDocument? Drawing { get => GetValue(DrawingProperty); set => SetValue(DrawingProperty, value); }
     public LayoutDefinition? Layout { get => GetValue(LayoutProperty); set => SetValue(LayoutProperty, value); }
     public string ActiveTool { get => GetValue(ActiveToolProperty); set => SetValue(ActiveToolProperty, value); }
+    public ArcPointOrder ArcOrder { get => GetValue(ArcOrderProperty); set => SetValue(ArcOrderProperty, value); }
     public int RevisionToken { get => GetValue(RevisionTokenProperty); set => SetValue(RevisionTokenProperty, value); }
     public int LayoutRevision { get => GetValue(LayoutRevisionProperty); set => SetValue(LayoutRevisionProperty, value); }
     public bool IsAwaitingTextEntry => ActiveTool == "Text" && _anchor is not null;
@@ -386,7 +388,6 @@ public sealed partial class DrawingViewport : Control
         ClearMeasurement(previousTool);
         _anchor = null;
         _arcStart = null;
-        _arcThrough = null;
         _polyline.Reset();
         _hoveredEntityId = null;
         InvalidateVisual();
@@ -565,33 +566,45 @@ public sealed partial class DrawingViewport : Control
             : CoordinateSubmissionResult.Failure("No visible, unlocked layer is available.");
     }
 
+    private string ArcPointPrompt => (ArcOrder, _arcStart) switch
+    {
+        (ArcPointOrder.StartEndMid, null) or (ArcPointOrder.StartMidEnd, not null) => "Pick end point",
+        _ => "Pick a point on the arc"
+    };
+
+    private bool TryPendingArc(CadPoint candidate, out CadArc arc, out (CadPoint Start, CadPoint Mid, CadPoint End) points)
+    {
+        arc = default;
+        points = default;
+        if (_arcStart is not { } start || _anchor is not { } second) return false;
+        points = ArcOrder == ArcPointOrder.StartEndMid ? (start, candidate, second) : (start, second, candidate);
+        return ArcGeometry.TryCreate(points.Start, points.Mid, points.End, out arc);
+    }
+
     private CoordinateSubmissionResult ProcessArcPoint(CadPoint point)
     {
+        if (_anchor is not { } previous)
+        {
+            _anchor = point;
+            InvalidateVisual();
+            return CoordinateSubmissionResult.Accepted($"Arc start set to {FormatPoint(point)}. {ArcPointPrompt}.");
+        }
+
         if (_arcStart is null)
         {
-            _arcStart = point;
+            if (point == previous) return CoordinateSubmissionResult.Failure("Choose a point different from the arc start.");
+            _arcStart = previous;
             _anchor = point;
             InvalidateVisual();
-            return CoordinateSubmissionResult.Accepted($"Arc start set to {FormatPoint(point)}; enter a point on the arc.");
+            return CoordinateSubmissionResult.Accepted($"Second point set to {FormatPoint(point)}. {ArcPointPrompt}.");
         }
 
-        if (_arcThrough is null)
-        {
-            _arcThrough = point;
-            _anchor = point;
-            InvalidateVisual();
-            return CoordinateSubmissionResult.Accepted($"Arc point set to {FormatPoint(point)}; enter the end point.");
-        }
-
-        var start = _arcStart.Value;
-        var through = _arcThrough.Value;
-        if (!ArcGeometry.TryCreate(start, through, point, out var arc))
+        if (!TryPendingArc(point, out var arc, out var points))
             return CoordinateSubmissionResult.Failure("An arc needs three distinct, non-collinear points.");
 
         _anchor = null;
         _arcStart = null;
-        _arcThrough = null;
-        return AddEntity(EntityKind.Arc, [start, through, point], arc.Radius, null)
+        return AddEntity(EntityKind.Arc, [points.Start, points.Mid, points.End], arc.Radius, null)
             ? CoordinateSubmissionResult.CompletedInput("Arc created.")
             : CoordinateSubmissionResult.Failure("No visible, unlocked layer is available.");
     }
@@ -802,12 +815,11 @@ public sealed partial class DrawingViewport : Control
         switch (ActiveTool)
         {
             case "Arc":
-                if (_arcStart is { } arcStart && _arcThrough is { } arcThrough &&
-                    ArcGeometry.TryCreate(arcStart, arcThrough, target, out var arc))
+                if (TryPendingArc(target, out var arc, out _))
                     DrawArc(context, pen, arc);
-                else if (_arcStart is { } start)
+                else
                 {
-                    context.DrawLine(pen, ToScreen(start), first);
+                    if (_arcStart is { } start) context.DrawLine(pen, ToScreen(start), first);
                     context.DrawLine(pen, first, second);
                 }
                 break;

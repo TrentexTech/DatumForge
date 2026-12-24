@@ -92,15 +92,24 @@ public sealed class ViewportFeedbackTests
         }
     });
 
-    [Fact]
-    public Task ArcPreviewDashesFollowTheLongClockwiseSweep() => InViewport((window, viewport) =>
+    [Theory]
+    [InlineData(ArcPointOrder.StartEndMid)]
+    [InlineData(ArcPointOrder.StartMidEnd)]
+    public Task ArcPreviewDashesFollowTheLongClockwiseSweep(ArcPointOrder order) => InViewport((window, viewport) =>
     {
         viewport.Drawing!.Layers[0].LineWeightMm = 2;
         viewport.Layout = new LayoutDefinition { ShowGrid = false };
         viewport.ActiveTool = "Arc";
+        viewport.ArcOrder = order;
+        var endSecond = order == ArcPointOrder.StartEndMid;
+        var third = new Point(300, endSecond ? 350 : 50);
         Click(window, new Point(450, 200));
-        Click(window, new Point(300, 350));
-        window.MouseMove(new Point(300, 50));
+        window.MouseMove(new Point(300, 200));
+        Assert.Equal(endSecond ? "Pick end point" : "Pick a point on the arc", viewport.ToolHint);
+        Click(window, new Point(300, endSecond ? 50 : 350));
+        window.MouseMove(third);
+        Assert.Equal(endSecond ? "End  (0,150)" : "Mid  (0,-150)", viewport.ReferenceText);
+        Assert.Equal("Radius  150 in    -270°", viewport.ToolHint);
         using var preview = CapturePixels(window);
         // Follow the lower left quadrant, away from guides and the readout.
         var gaps = 0;
@@ -114,7 +123,7 @@ public sealed class ViewportFeedbackTests
         }
         Assert.True(gaps >= 6 && strokes >= 10, $"Expected a dashed curve, found {strokes} strokes and {gaps} gaps");
 
-        Click(window, new Point(300, 50));
+        Click(window, third);
         viewport.ActiveTool = "Select";
         window.MouseMove(new Point(20, 20));
         using var finished = CapturePixels(window);
@@ -813,6 +822,7 @@ public sealed class ViewportFeedbackTests
         Assert.Equal("Vertex 2  (-30,0)", viewport.ReferenceText);
         Assert.Equal("Length  40 in    90°", viewport.ToolHint);
         viewport.ActiveTool = "Arc";
+        viewport.ArcOrder = ArcPointOrder.StartMidEnd;
         viewport.SubmitCoordinate("-50,0");
         viewport.SubmitCoordinate("0,50");
         window.MouseMove(new Point(350, 200));

@@ -1,0 +1,82 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ControlTheme x:Key="ArcOrderMenu" TargetType="MenuFlyoutPresenter">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="#151D23" BorderBrush="#354650" BorderThickness="1" CornerRadius="8" Padding="6">
+                    <StackPanel>
+                        <TextBlock Text="ARC POINT ORDER" Foreground="#A1B5BF" FontSize="10" FontWeight="SemiBold"
+                                   LetterSpacing="1" Margin="10,5,0,7" />
+                        <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                    </StackPanel>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </ControlTheme>
+
+    <ControlTheme x:Key="ArcOrderOption" TargetType="MenuItem">
+        <Setter Property="Foreground" Value="#DCE5EA" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="1" CornerRadius="5" Margin="0,1" Padding="11,10">
+                    <Grid ColumnDefinitions="68,*,16" ColumnSpacing="14">
+                        <Canvas Width="68" Height="42" VerticalAlignment="Center">
+                            <Path Data="M9,33 A25,25 0 0 1 59,33" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5" />
+                            <Border Classes="point" Canvas.Top="24"><TextBlock Text="1" /></Border>
+                            <Border Classes="point" Canvas.Left="25"><TextBlock Name="Mid" /></Border>
+                            <Border Classes="point" Canvas.Left="50" Canvas.Top="24"><TextBlock Name="End" /></Border>
+                        </Canvas>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                            <ContentPresenter Name="PART_HeaderPresenter" Content="{TemplateBinding Header}"
+                                              FontSize="14" FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}" />
+                            <ContentPresenter Content="{TemplateBinding Tag}" Foreground="#B4C3CC" FontSize="12" />
+                        </StackPanel>
+                        <Path Grid.Column="2" Data="M1,8 L6,13 L15,3" Stroke="#86EBC5" StrokeThickness="2"
+                              StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center"
+                              IsVisible="{TemplateBinding IsChecked}" />
+                    </Grid>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^ /template/ Border.point">
+            <Setter Property="Width" Value="18" />
+            <Setter Property="Height" Value="18" />
+            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="Background" Value="{Binding $parent[MenuItem].Foreground}" />
+        </Style>
+        <Style Selector="^ /template/ Border.point > TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="#10191E" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="^ /template/ TextBlock#Mid">
+            <Setter Property="Text" Value="3" />
+        </Style>
+        <Style Selector="^ /template/ TextBlock#End">
+            <Setter Property="Text" Value="2" />
+        </Style>
+        <Style Selector="^.mid-second /template/ TextBlock#Mid">
+            <Setter Property="Text" Value="2" />
+        </Style>
+        <Style Selector="^.mid-second /template/ TextBlock#End">
+            <Setter Property="Text" Value="3" />
+        </Style>
+        <Style Selector="^:selected">
+            <Setter Property="Background" Value="#283640" />
+            <Setter Property="BorderBrush" Value="#425762" />
+        </Style>
+        <Style Selector="^:checked">
+            <Setter Property="Background" Value="#143C34" />
+            <Setter Property="BorderBrush" Value="#28755E" />
+            <Setter Property="Foreground" Value="#86EBC5" />
+        </Style>
+        <Style Selector="^:checked:selected">
+            <Setter Property="BorderBrush" Value="#46B48E" />
+        </Style>
+    </ControlTheme>
+</ResourceDictionary>

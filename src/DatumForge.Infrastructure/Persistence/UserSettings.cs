@@ -70,6 +70,7 @@ public sealed class UserSettings
         foreach (var key in KeyBindings.Keys.ToArray())
             KeyBindings[key] = KeyBindings[key]?.Trim() ?? string.Empty;
         Preferences.RecentItemLimit = Math.Clamp(Preferences.RecentItemLimit, 1, 50);
+        if (!Enum.IsDefined(Preferences.ArcOrder)) Preferences.ArcOrder = ArcPointOrder.StartEndMid;
         NormalizeRecents(RecentProjects, Preferences.RecentItemLimit);
         NormalizeRecents(RecentDrawings, Preferences.RecentItemLimit);
         foreach (var projectId in ProjectViews.Keys.ToArray())
@@ -210,6 +211,7 @@ public sealed class UserPreferences
 {
     public string Theme { get; set; } = "Dark";
     public int RecentItemLimit { get; set; } = 10;
+    public ArcPointOrder ArcOrder { get; set; } = ArcPointOrder.StartEndMid;
 }
 
 public sealed class WindowSettings

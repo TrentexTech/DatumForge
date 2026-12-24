@@ -58,6 +58,7 @@
                                           Drawing="{Binding Owner.ActiveDrawing}"
                                           Layout="{Binding Owner.SelectedLayout}"
                                           ActiveTool="{Binding Owner.ActiveTool}"
+                                          ArcOrder="{Binding Owner.ArcOrder}"
                                           CommandText="{Binding Owner.CoordinateInputText, Mode=TwoWay}"
                                           RevisionToken="{Binding Owner.ViewportRevision}"
                                           LayoutRevision="{Binding Owner.LayoutRevision}"

@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:DatumForge.App.ViewModels"
         xmlns:controls="using:DatumForge.App.Controls"
+        xmlns:editing="clr-namespace:DatumForge.Core.Editing;assembly=DatumForge.Core"
         xmlns:persistence="using:DatumForge.Infrastructure.Persistence"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -15,6 +16,14 @@
         WindowDecorations="None"
         WindowStartupLocation="CenterScreen"
         KeyDown="MainWindow_OnKeyDown">
+
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="ArcOrderMenu.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
 
     <Grid RowDefinitions="36,*">
         <!-- Integrated title bar with native window-behavior roles. -->
@@ -162,7 +171,37 @@
                                     <Button Classes="ribbon-command" Width="52" Command="{Binding SelectToolCommand}" CommandParameter="Line" ToolTip.Tip="Draw a line" AutomationProperties.Name="Line"><StackPanel Spacing="2"><TextBlock Classes="ribbon-icon" Text="╱" /><TextBlock Classes="ribbon-command-label" Text="Line" /></StackPanel></Button>
                                     <Button Classes="ribbon-command" Width="62" Command="{Binding SelectToolCommand}" CommandParameter="Polyline" ToolTip.Tip="Draw a polyline" AutomationProperties.Name="Polyline"><StackPanel Spacing="2"><TextBlock Classes="ribbon-icon" Text="⌁" /><TextBlock Classes="ribbon-command-label" Text="Polyline" /></StackPanel></Button>
                                     <Button Classes="ribbon-command" Width="52" Command="{Binding SelectToolCommand}" CommandParameter="Circle" ToolTip.Tip="Draw a circle" AutomationProperties.Name="Circle"><StackPanel Spacing="2"><TextBlock Classes="ribbon-icon" Text="○" /><TextBlock Classes="ribbon-command-label" Text="Circle" /></StackPanel></Button>
-                                    <Button Classes="ribbon-command" Width="48" Command="{Binding SelectToolCommand}" CommandParameter="Arc" ToolTip.Tip="Draw a three-point arc" AutomationProperties.Name="Arc"><StackPanel Spacing="2"><TextBlock Classes="ribbon-icon" Text="⌒" /><TextBlock Classes="ribbon-command-label" Text="Arc" /></StackPanel></Button>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button x:Name="ArcTool" Classes="ribbon-command" Width="40" Command="{Binding SelectToolCommand}" CommandParameter="Arc"
+                                                ToolTip.Tip="{Binding ArcToolTip}" ToolTip.Placement="Bottom" AutomationProperties.Name="Arc">
+                                            <StackPanel Spacing="2">
+                                                <Canvas Width="24" Height="29">
+                                                    <Path Data="M2,19 A10,10 0 0 1 22,19" Stroke="#D8E3E8" StrokeThickness="1.5" />
+                                                    <Ellipse Canvas.Top="17" Width="4" Height="4" Fill="#D8E3E8" />
+                                                    <Ellipse Canvas.Left="10" Canvas.Top="7" Width="4" Height="4" Fill="#D8E3E8" />
+                                                    <Ellipse Canvas.Left="20" Canvas.Top="17" Width="4" Height="4" Fill="#D8E3E8" />
+                                                </Canvas>
+                                                <TextBlock Classes="ribbon-command-label" Text="Arc" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="ArcOrderButton" Classes="ribbon-command" Width="22" Padding="4,0"
+                                                ToolTip.Tip="Choose arc point order" ToolTip.Placement="Bottom" AutomationProperties.Name="Arc point order">
+                                            <Path Data="M1,2 L5,6 L9,2" Stroke="#D8E3E8" StrokeThickness="1.5" />
+                                            <Button.Flyout>
+                                                <MenuFlyout Placement="BottomEdgeAlignedLeft" VerticalOffset="4" HorizontalOffset="-40"
+                                                            FlyoutPresenterTheme="{StaticResource ArcOrderMenu}" ItemContainerTheme="{StaticResource ArcOrderOption}">
+                                                    <MenuItem Header="Start → End → Mid" Tag="Set both ends, then shape the arc."
+                                                              ToggleType="Radio" GroupName="ArcOrder"
+                                                              IsChecked="{Binding IsArcEndSecond, Mode=OneWay}" Command="{Binding ChooseArcOrderCommand}"
+                                                              CommandParameter="{x:Static editing:ArcPointOrder.StartEndMid}" />
+                                                    <MenuItem Header="Start → Mid → End" Tag="Pick a point on the arc, then its end."
+                                                              Classes="mid-second" ToggleType="Radio" GroupName="ArcOrder"
+                                                              IsChecked="{Binding !IsArcEndSecond, Mode=OneWay}" Command="{Binding ChooseArcOrderCommand}"
+                                                              CommandParameter="{x:Static editing:ArcPointOrder.StartMidEnd}" />
+                                                </MenuFlyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                    </StackPanel>
                                     <Button Classes="ribbon-command" Width="66" Command="{Binding SelectToolCommand}" CommandParameter="Rectangle" ToolTip.Tip="Draw a rectangle" AutomationProperties.Name="Rectangle"><StackPanel Spacing="2"><TextBlock Classes="ribbon-icon" Text="▭" /><TextBlock Classes="ribbon-command-label" Text="Rectangle" /></StackPanel></Button>
                                     <Button Classes="ribbon-command" Width="48" Command="{Binding SelectToolCommand}" CommandParameter="Text" ToolTip.Tip="Place model-space text" AutomationProperties.Name="Text"><StackPanel Spacing="2"><TextBlock Classes="ribbon-icon" Text="T" /><TextBlock Classes="ribbon-command-label" Text="Text" /></StackPanel></Button>
                                     <Button Classes="ribbon-command" Width="68" Command="{Binding SelectToolCommand}" CommandParameter="Dimension" ToolTip.Tip="Measure the aligned distance between two points" AutomationProperties.Name="Dimension"><StackPanel Spacing="2"><TextBlock Classes="ribbon-icon" Text="↔" /><TextBlock Classes="ribbon-command-label" Text="Dimension" /></StackPanel></Button>

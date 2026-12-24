@@ -36,7 +36,7 @@ public sealed partial class DrawingViewport
                 "Move" or "Copy" => "Base",
                 "Rotate" or "Scale" => "Reference",
                 "Mirror" => "Axis start",
-                "Arc" when _arcThrough is not null => "Through",
+                "Arc" when _arcStart is not null => ArcOrder == ArcPointOrder.StartEndMid ? "End" : "Mid",
                 _ => "Start"
             };
             return $"{label}  ({FormatPoint(anchor)})";
@@ -107,12 +107,12 @@ public sealed partial class DrawingViewport
                         return $"W  {Side(width, dx)}    H  {Side(height, dy)}";
                     }
                     return $"W  {Length(Math.Abs(dx))}    H  {Length(Math.Abs(dy))}";
-                case "Arc" when _arcThrough is null:
-                    return "Pick a point on the arc";
+                case "Arc" when _arcStart is null:
+                    return ArcPointPrompt;
                 case "Arc":
-                    return _arcStart is { } start && ArcGeometry.TryCreate(start, anchor, point, out var arc)
+                    return TryPendingArc(point, out var arc, out _)
                         ? $"Radius  {Length(arc.Radius)}    {Degrees(arc.SweepAngle)}"
-                        : "Pick a non-collinear end point";
+                        : "Move off the line between the points";
                 case "Rotate" when _pivot is { } pivot:
                     var angle = EntityGeometry.AngleBetween(pivot, anchor, point);
                     return double.IsFinite(angle) ? $"Rotation  {Degrees(angle)}" : "Choose points away from pivot";
@@ -145,7 +145,7 @@ public sealed partial class DrawingViewport
             if (_target is { } target) context.DrawLine(Guide, center, ToScreen(target.Point));
             DrawAnchor(context, center);
         }
-        if (_arcThrough is not null && _arcStart is { } start) DrawAnchor(context, ToScreen(start));
+        if (_arcStart is { } start) DrawAnchor(context, ToScreen(start));
         if (_anchor is { } anchor) DrawAnchor(context, ToScreen(anchor));
         if (_lastPanPosition is not null) return;
 
@@ -256,6 +256,7 @@ public sealed partial class DrawingViewport
         var direction = DirectionText is { } source ? Text(source, SnapColor) : null;
         var action = MeasurementLabel switch
         {
+            _ when ActiveTool == "Arc" && _arcStart is not null => $"    ·    {ArcPointPrompt}",
             null => "",
             _ when HasMeasurementPair => $"    ·    {MeasurementPrompt()}",
             _ when _measurementError is not null => "    ·    Esc to clear",

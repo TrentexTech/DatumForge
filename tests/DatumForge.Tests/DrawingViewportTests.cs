@@ -167,21 +167,40 @@ public sealed class DrawingViewportBasicEntityTests
         Assert.Equal(5, entity.Radius);
     }
 
-    [Fact]
-    public void CoordinateInputCreatesThreePointArc()
+    [Theory]
+    [InlineData(ArcPointOrder.StartEndMid, "5,0", "0,5")]
+    [InlineData(ArcPointOrder.StartMidEnd, "0,5", "5,0")]
+    public void CoordinateInputCreatesThreePointArc(ArcPointOrder order, string second, string third)
     {
         var layer = new DrawingLayer();
         var drawing = new DrawingDocument { Layers = [layer] };
-        var viewport = new DrawingViewport { Drawing = drawing, ActiveTool = "Arc" };
+        var viewport = new DrawingViewport { Drawing = drawing, ActiveTool = "Arc", ArcOrder = order };
 
         Assert.False(viewport.SubmitCoordinate("-5,0").Completed);
-        Assert.False(viewport.SubmitCoordinate("0,5").Completed);
-        var completed = viewport.SubmitCoordinate("5,0");
+        Assert.False(viewport.SubmitCoordinate(second).Completed);
+        var completed = viewport.SubmitCoordinate(third);
 
         Assert.True(completed.Completed);
         var arc = Assert.Single(drawing.Entities);
         Assert.Equal(EntityKind.Arc, arc.Kind);
         Assert.Equal([new CadPoint(-5, 0), new CadPoint(0, 5), new CadPoint(5, 0)], arc.Points);
+        Assert.Equal(5, arc.Radius);
+    }
+
+    [Fact]
+    public void ArcDefaultsToEndpointsAndRetriesInvalidRelativePicksFromLastAcceptedPoint()
+    {
+        var drawing = new DrawingDocument { Layers = [new DrawingLayer()] };
+        var viewport = new DrawingViewport { Drawing = drawing, ActiveTool = "Arc" };
+
+        Assert.Contains("Pick end point", viewport.SubmitCoordinate("1,2").Message);
+        Assert.False(viewport.SubmitCoordinate("@0,0").Success);
+        Assert.Contains("Pick a point on the arc", viewport.SubmitCoordinate("@10,0").Message);
+        Assert.False(viewport.SubmitCoordinate("@-5,0").Success);
+        Assert.Empty(drawing.Entities);
+        Assert.True(viewport.SubmitCoordinate("@-8,-4").Completed);
+        Assert.Equal([new CadPoint(1, 2), new CadPoint(3, -2), new CadPoint(11, 2)], Assert.Single(drawing.Entities).Points);
+        Assert.Null(viewport.ReferenceText);
     }
 
     [Fact]

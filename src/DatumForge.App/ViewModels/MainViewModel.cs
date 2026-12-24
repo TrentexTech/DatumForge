@@ -110,6 +110,10 @@ public partial class MainViewModel : ViewModelBase
     public string UndoToolTip => BuildShortcutToolTip("Undo", KeyBindingDefaults.Undo);
     public string RedoToolTip => BuildShortcutToolTip("Redo", KeyBindingDefaults.Redo);
     public string EraseToolTip => BuildShortcutToolTip("Erase selected entities", KeyBindingDefaults.Erase);
+    public ArcPointOrder ArcOrder => UserSettings.Preferences.ArcOrder;
+    public bool IsArcEndSecond => ArcOrder == ArcPointOrder.StartEndMid;
+    private string ArcPrompt => IsArcEndSecond ? "Arc · Start → End → Mid" : "Arc · Start → Mid → End";
+    public string ArcToolTip => BuildShortcutToolTip(ArcPrompt, KeyBindingDefaults.Arc);
     public string GridToolTip => BuildShortcutToolTip("Show or hide the grid", KeyBindingDefaults.ToggleGrid);
     public string OrthoToolTip => BuildShortcutToolTip("Constrain to horizontal or vertical", KeyBindingDefaults.ToggleOrtho);
     public string PolarToolTip => BuildShortcutToolTip("Track at the selected angle increment", KeyBindingDefaults.TogglePolar);
@@ -222,6 +226,7 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(UndoToolTip));
         OnPropertyChanged(nameof(RedoToolTip));
         OnPropertyChanged(nameof(EraseToolTip));
+        OnPropertyChanged(nameof(ArcToolTip));
         OnPropertyChanged(nameof(GridToolTip));
         OnPropertyChanged(nameof(OrthoToolTip));
         OnPropertyChanged(nameof(PolarToolTip));
@@ -473,6 +478,19 @@ public partial class MainViewModel : ViewModelBase
     }
 
     [RelayCommand]
+    private void ChooseArcOrder(ArcPointOrder order)
+    {
+        if (ArcOrder != order)
+        {
+            UserSettings.Preferences.ArcOrder = order;
+            OnPropertyChanged(nameof(ArcOrder));
+            OnPropertyChanged(nameof(IsArcEndSecond));
+            OnPropertyChanged(nameof(ArcToolTip));
+        }
+        SelectTool("Arc");
+    }
+
+    [RelayCommand]
     private void SelectTool(string? tool)
     {
         if (string.IsNullOrWhiteSpace(tool)) return;
@@ -492,7 +510,7 @@ public partial class MainViewModel : ViewModelBase
             "Scale" => "Scale: choose reference and target points around the selection center",
             "Mirror" => "Mirror: choose two distinct points on the reflection axis",
             "Rectangle" => "Rectangle: pick the first corner, then type width and press Tab for height",
-            "Arc" => "Arc: choose the start, a point on the arc, and the end point",
+            "Arc" => ArcPrompt,
             "Dimension" => "Dimension: choose two points to measure their aligned distance",
             "Text" => "Text: choose an insertion point, then enter content in the command bar",
             _ => $"{ActiveTool}: click in the viewport to draw"

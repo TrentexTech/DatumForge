@@ -8,6 +8,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using DatumForge.App.Controls;
 using DatumForge.App.ViewModels;
+using DatumForge.Core.Editing;
 using DatumForge.Core.Models;
 using DatumForge.Infrastructure.Persistence;
 
@@ -65,6 +66,52 @@ public sealed class DrawingAidsBarTests
             }
         }, CancellationToken.None);
     }
+
+    [Fact]
+    public Task ArcMenuSelectsAndRemembersPointOrderForRibbonAndCommandBar() => InWorkspace((window, owner, _) =>
+    {
+        owner.SelectedRibbonTab = "Insert";
+        var viewer = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        var button = window.FindControl<Button>("ArcOrderButton")!;
+        Click(window, button);
+        Dispatcher.UIThread.RunJobs();
+        var items = ((MenuFlyout)button.Flyout!).Items.OfType<MenuItem>().ToArray();
+        window.UpdateLayout();
+        Assert.Equal(2, items.Length);
+        static string? NumberAt(MenuItem item, string point) =>
+            item.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == point).Text;
+        Assert.Equal("2", NumberAt(items[0], "End"));
+        Assert.Equal("3", NumberAt(items[0], "Mid"));
+        Assert.Equal("2", NumberAt(items[1], "Mid"));
+        Assert.Equal("3", NumberAt(items[1], "End"));
+        Assert.True(items[0].IsChecked);
+        Assert.False(items[1].IsChecked);
+        Click(window, items[1]);
+        Assert.Equal("Arc", viewer.ActiveTool);
+        Assert.Equal(ArcPointOrder.StartMidEnd, viewer.ArcOrder);
+        owner.SaveUserSettings();
+        var reopened = new MainViewModel(new ProjectStore(), new UserSettingsStore(owner.UserDataDirectory));
+        Assert.Equal(ArcPointOrder.StartMidEnd, reopened.ArcOrder);
+
+        owner.SelectToolCommand.Execute("Select");
+        Click(window, window.FindControl<Button>("ArcTool")!);
+        Assert.Equal("Arc", viewer.ActiveTool);
+        Assert.Equal(ArcPointOrder.StartMidEnd, viewer.ArcOrder);
+        owner.SelectToolCommand.Execute("Select");
+        Assert.True(owner.TryExecuteTextCommand("arc"));
+        Assert.Equal("Arc", viewer.ActiveTool);
+        Assert.Equal(ArcPointOrder.StartMidEnd, viewer.ArcOrder);
+        viewer.SubmitCoordinate("-20,0");
+        viewer.SubmitCoordinate("20,0");
+        Assert.Equal("Mid  (20,0)", viewer.ReferenceText);
+        Click(window, button);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(items[0].IsChecked);
+        Assert.True(items[1].IsChecked);
+        Click(window, items[0]);
+        Assert.Equal(ArcPointOrder.StartEndMid, viewer.ArcOrder);
+        Assert.Equal("End  (20,0)", viewer.ReferenceText);
+    });
 
     [Fact]
     public Task ChangingPolarAtMinimumWindowWidthPreservesTypedLineInput() => InWorkspace((window, owner, bar) =>

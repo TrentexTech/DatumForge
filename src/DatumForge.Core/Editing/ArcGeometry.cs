@@ -2,6 +2,12 @@ using DatumForge.Core.Models;
 
 namespace DatumForge.Core.Editing;
 
+public enum ArcPointOrder
+{
+    StartEndMid,
+    StartMidEnd
+}
+
 public readonly record struct CadArc(CadPoint Center, double Radius, double StartAngle, double SweepAngle)
 {
     public CadPoint Start => PointAt(0);

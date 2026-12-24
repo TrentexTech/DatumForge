@@ -44,7 +44,12 @@ Degenerate operations, such as a zero-distance move or a rotation reference at t
 
 Before the first click, the viewport marks the resolved insertion or reference point beneath the pointer and extends horizontal and vertical alignment guides across the viewport. After that point is set, a dimmer guide pair stays anchored to the first point while a brighter pair follows the moving preview point. Line-like tools and transforms show a reference-to-target guide, rectangles show their pending bounds, and circles show their pending radius. Both preview stages use the same object-snap, grid-snap, and orthographic result that the next click will commit.
 
-The **Arc** tool creates a circular arc from three points: start, a point that the arc passes through, and end. A live circular preview appears after the second point. Three collinear points are rejected because they do not define a circle.
+On the **Insert** ribbon, use the arrow beside **Arc** to choose a point order and start drawing. DatumForge remembers your choice for the **Arc** button, keyboard shortcut, and `arc` command.
+
+- **Start → End → Mid** (default) fixes both endpoints first. Move the pointer to bend the arc, then pick a point on the curve.
+- **Start → Mid → End** fixes the start and a point on the curve first. Move the pointer to place the end.
+
+**Mid** can be anywhere along the curve. Click or enter coordinates for each point. Relative coordinates use the last accepted point. After the second pick, the preview shows the radius and signed sweep. Switching the order keeps your picks and changes how the second point is used. If a point repeats an earlier pick or all three points lie on one line, choose another point to continue.
 
 The **Polyline** tool keeps accepting vertices and previews both its committed segments and the pending segment. Press **Enter**, double-click the final vertex, or right-click to finish the polyline. Press **Escape** to discard the unfinished polyline. A polyline requires at least two distinct vertices.
 
