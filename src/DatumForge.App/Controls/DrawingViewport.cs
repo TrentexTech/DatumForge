@@ -66,6 +66,12 @@ public sealed partial class DrawingViewport : Control
         BoundsProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshPointerFeedback());
         RevisionTokenProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshFromModel());
         ActiveToolProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.ChangeActiveTool());
+        CommandTextProperty.Changed.AddClassHandler<DrawingViewport>((control, _) =>
+        {
+            if (control.DistanceLabel is null) return;
+            control.RefreshPointerFeedback();
+            control.InvalidateVisual();
+        });
     }
 
     public DrawingDocument? Drawing { get => GetValue(DrawingProperty); set => SetValue(DrawingProperty, value); }
@@ -159,6 +165,12 @@ public sealed partial class DrawingViewport : Control
         }
 
         if (!properties.IsLeftButtonPressed) return;
+        if (EditingDistance)
+        {
+            SubmitCoordinate(CommandText);
+            e.Handled = true;
+            return;
+        }
         if (ActiveTool == "Polyline" && e.ClickCount > 1)
         {
             FinishPolyline();
@@ -278,6 +290,11 @@ public sealed partial class DrawingViewport : Control
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        if (HandleDistanceKey(e.Key))
+        {
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Enter && ActiveTool == "Polyline" && _polyline.IsActive)
         {
             FinishPolyline();
@@ -289,6 +306,12 @@ public sealed partial class DrawingViewport : Control
 
     public bool HandleEscape()
     {
+        if (EditingDistance)
+        {
+            ClearDistance();
+            return true;
+        }
+
         if (_selectionDragStart is not null)
         {
             var pointer = _selectionPointer;
@@ -335,16 +358,27 @@ public sealed partial class DrawingViewport : Control
         if (IsAwaitingTextEntry) return FinishText(input);
         if (ActiveTool == "Select") return CoordinateSubmissionResult.Failure("Choose a drawing or modify tool before entering coordinates.");
         if (ActiveTool == "Polyline" && string.IsNullOrWhiteSpace(input)) return FinishPolyline();
-        if (!CoordinateParser.TryResolve(input, _anchor, out var point, out var error))
+        CadPoint point;
+        double? distance = null;
+        if (DistanceLabel is not null && IsScalar(input))
+        {
+            var target = ResolveDistance(input!, _lastPointerPosition is { } mouse ? ToWorld(mouse) : null, out var message);
+            if (target is null) return CoordinateSubmissionResult.Failure(message!);
+            point = target.Value.Point;
+            distance = target.Value.Distance;
+        }
+        else if (!CoordinateParser.TryResolve(input, _anchor, out point, out var error))
             return CoordinateSubmissionResult.Failure(error);
 
-        var result = ProcessInputPoint(point);
+        ClearDistance();
+        var result = ProcessInputPoint(point, distance);
         RefreshPointerFeedback();
         return result;
     }
 
     private void ResetInteraction()
     {
+        ClearDistance();
         _anchor = null;
         _arcStart = null;
         _arcThrough = null;
@@ -380,7 +414,10 @@ public sealed partial class DrawingViewport : Control
         CadPoint? raw = _lastPointerPosition is { } pointer ? ToWorld(pointer) : null;
         var previous = _target;
         _target = null;
-        if (raw is { } point && Drawing is not null && _lastPanPosition is null)
+        _distanceError = null;
+        if (EditingDistance && Drawing is not null && _lastPanPosition is null)
+            _target = ResolveDistance(CommandText!, raw, out _distanceError);
+        if (_target is null && raw is { } point && Drawing is not null && _lastPanPosition is null)
         {
             if (_selectionDragStart is not null)
             {
@@ -398,12 +435,13 @@ public sealed partial class DrawingViewport : Control
         }
 
         CursorPositionText = ViewportCoordinateDisplay.Format(_target?.Point ?? raw);
-        if (previous.HasValue != HasPointTarget)
+        if (_lastPanPosition is null)
         {
-            if (_lastPanPosition is null)
-                Cursor = HasPointTarget ? _pointCursor ??= new Cursor(StandardCursorType.None) : null;
-            RaisePropertyChanged(HasPointTargetProperty, previous.HasValue, HasPointTarget);
+            var cursor = HasPointTarget && raw is not null ? _pointCursor ??= new Cursor(StandardCursorType.None) : null;
+            if (Cursor != cursor) Cursor = cursor;
         }
+        if (previous.HasValue != HasPointTarget)
+            RaisePropertyChanged(HasPointTargetProperty, previous.HasValue, HasPointTarget);
         if (previous is not null || _target is not null) InvalidateVisual();
     }
 
@@ -417,7 +455,7 @@ public sealed partial class DrawingViewport : Control
         InvalidateVisual();
     }
 
-    private CoordinateSubmissionResult ProcessInputPoint(CadPoint point)
+    private CoordinateSubmissionResult ProcessInputPoint(CadPoint point, double? distance = null)
     {
         if (Enum.TryParse<EntityTransformKind>(ActiveTool, out var transformKind))
         {
@@ -447,7 +485,7 @@ public sealed partial class DrawingViewport : Control
         }
 
         var first = _anchor.Value;
-        var radius = EntityGeometry.Distance(first, point);
+        var radius = distance ?? EntityGeometry.Distance(first, point);
         if (ActiveTool == "Circle" && radius == 0)
             return CoordinateSubmissionResult.Failure("Choose a point away from the circle center.");
         if (ActiveTool == "Dimension" && !DimensionGeometry.TryCreate(first, point, out _))
@@ -511,6 +549,7 @@ public sealed partial class DrawingViewport : Control
         if (!_polyline.TryComplete(out var points))
             return CoordinateSubmissionResult.Failure("A polyline needs at least two distinct vertices.");
 
+        ClearDistance();
         _anchor = null;
         var created = AddEntity(EntityKind.Polyline, points, 0, null);
         RefreshPointerFeedback();
@@ -550,9 +589,10 @@ public sealed partial class DrawingViewport : Control
             : CoordinateSubmissionResult.Failure("No visible, unlocked layer is available.");
     }
 
-    private readonly record struct PointerTarget(CadPoint Point, string Mode, ObjectSnapKind? ObjectKind = null);
+    private readonly record struct PointerTarget(
+        CadPoint Point, string Mode, ObjectSnapKind? ObjectKind = null, double? Distance = null);
 
-    private PointerTarget ResolvePointerPoint(CadPoint point)
+    private PointerTarget ResolvePointerPoint(CadPoint point, bool forDistance = false)
     {
         var snap = Layout?.SnapToObjects == true && Drawing is not null
             ? ObjectSnapper.FindNearest(
@@ -561,8 +601,9 @@ public sealed partial class DrawingViewport : Control
                 12 / Math.Max(0.001, Layout.Zoom),
                 Layout.ObjectSnaps)
             : null;
-        if (snap is not null) return new(snap.Point, snap.Kind.ToString(), snap.Kind);
-        var spacing = Layout?.SnapToGrid == true ? Layout.GridSpacing : 0;
+        if (snap is not null && (!forDistance || snap.Point != _anchor))
+            return new(snap.Point, snap.Kind.ToString(), snap.Kind);
+        var spacing = !forDistance && Layout?.SnapToGrid == true ? Layout.GridSpacing : 0;
         if (spacing > 0)
         {
             point = new CadPoint(
@@ -761,7 +802,7 @@ public sealed partial class DrawingViewport : Control
                 }
                 break;
             case "Circle":
-                var radius = EntityGeometry.Distance(anchor, target) * (Layout?.Zoom ?? 1);
+                var radius = (_target?.Distance ?? EntityGeometry.Distance(anchor, target)) * (Layout?.Zoom ?? 1);
                 context.DrawLine(pen, first, second);
                 context.DrawEllipse(null, pen, new Rect(first.X - radius, first.Y - radius, radius * 2, radius * 2));
                 break;

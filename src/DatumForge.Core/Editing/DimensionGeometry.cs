@@ -42,7 +42,7 @@ public static class DimensionGeometry
     public static string FormatLength(double length, DrawingUnits units) =>
         FormattableString.Invariant($"{length:0.###;-0.###;0} {UnitSymbol(units)}");
 
-    private static string UnitSymbol(DrawingUnits units) => units switch
+    public static string UnitSymbol(DrawingUnits units) => units switch
     {
         DrawingUnits.Millimeters => "mm",
         DrawingUnits.Centimeters => "cm",

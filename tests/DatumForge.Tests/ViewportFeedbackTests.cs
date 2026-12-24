@@ -3,8 +3,10 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using DatumForge.App.Controls;
+using DatumForge.App.ViewModels;
 using DatumForge.Core.Editing;
 using DatumForge.Core.Models;
+using DatumForge.Infrastructure.Persistence;
 
 namespace DatumForge.Tests;
 
@@ -41,6 +43,179 @@ public sealed class ViewportFeedbackTests
         window.MouseDown(mouse, MouseButton.Left);
         window.MouseUp(mouse, MouseButton.Left);
     }
+
+    private static void Press(Window window, PhysicalKey key)
+    {
+        window.KeyPressQwerty(key, RawInputModifiers.None);
+        window.KeyReleaseQwerty(key, RawInputModifiers.None);
+    }
+
+    [Fact]
+    public Task RadiusCanBeTypedAtCenterAndEditedWithoutMovingTheMouse() => InViewport((window, viewport) =>
+    {
+        Click(window, new Point(300, 200));
+        window.KeyTextInput("105");
+        Press(window, PhysicalKey.Backspace);
+        window.KeyTextInput("0,25");
+        Assert.Equal("Typed", viewport.SnapModeText);
+        Assert.Equal("Radius  100.25 in", viewport.ToolHint);
+        Assert.Equal("X: 100.25   Y: 0", viewport.CursorPositionText);
+        Assert.Empty(viewport.Drawing!.Entities);
+        Press(window, PhysicalKey.Enter);
+        var circle = Assert.Single(viewport.Drawing.Entities);
+        Assert.Equal(100.25, circle.Radius);
+        Assert.Equal(new CadPoint(100.25, 0), circle.Points[1]);
+        Assert.Equal(string.Empty, viewport.CommandText);
+        Assert.Null(viewport.ReferenceText);
+    });
+
+    [Fact]
+    public Task DirectionFollowsPointerWhileTypedLengthStaysFixed() => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Line";
+        Click(window, new Point(300, 200));
+        window.KeyTextInput("75");
+        Press(window, PhysicalKey.Enter);
+        Assert.Empty(viewport.Drawing!.Entities);
+        Assert.Contains("Point away", viewport.ToolHint);
+        window.MouseMove(new Point(390, 80));
+        Assert.Equal("X: 45   Y: 60", viewport.CursorPositionText);
+        window.MouseMove(new Point(140, 320));
+        Assert.Equal("X: -60   Y: -45", viewport.CursorPositionText);
+        Press(window, PhysicalKey.Enter);
+        var line = Assert.Single(viewport.Drawing.Entities);
+        Assert.Equal([new CadPoint(0, 0), new CadPoint(-60, -45)], line.Points);
+    });
+
+    [Fact]
+    public Task EscapeClearsOnlyTheNumberAndClickConfirmsATrackedLength() => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Dimension";
+        viewport.Layout!.OrthographicTracking = true;
+        Click(window, new Point(300, 200));
+        var mouse = new Point(230, 170);
+        window.MouseMove(mouse);
+        window.KeyTextInput("0");
+        Click(window, mouse);
+        Assert.Empty(viewport.Drawing!.Entities);
+        Assert.Contains("positive", viewport.ToolHint);
+        Press(window, PhysicalKey.Escape);
+        Assert.Equal("Grid + Ortho", viewport.SnapModeText);
+        Assert.Equal("Start  (0,0)", viewport.ReferenceText);
+        window.KeyTextInput("33.5");
+        Assert.Equal("X: -33.5   Y: 0", viewport.CursorPositionText);
+        Click(window, mouse);
+        var dimension = Assert.Single(viewport.Drawing.Entities);
+        Assert.Equal(new CadPoint(-33.5, 0), dimension.Points[1]);
+    });
+
+    [Fact]
+    public Task EnterAddsTypedPolylineVerticesBeforeFinishing() => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Polyline";
+        viewport.Layout!.PolarTracking = true;
+        Click(window, new Point(300, 200));
+        window.MouseMove(new Point(400, 194));
+        window.KeyTextInput("34");
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal("Vertex 2  (34,0)", viewport.ReferenceText);
+        window.MouseMove(new Point(334, 120));
+        window.KeyTextInput("50");
+        Press(window, PhysicalKey.Enter);
+        Assert.Empty(viewport.Drawing!.Entities);
+        Press(window, PhysicalKey.Enter);
+        var polyline = Assert.Single(viewport.Drawing.Entities);
+        Assert.Equal([new CadPoint(0, 0), new CadPoint(34, 0), new CadPoint(34, 50)], polyline.Points);
+    });
+
+    [Fact]
+    public Task CommandBarAndCanvasShareDistanceAndRespectUndo() => InViewport((window, viewport) =>
+    {
+        var directory = Path.Combine(Path.GetTempPath(), $"DatumForge.Distance.{Guid.NewGuid():N}");
+        var owner = new MainViewModel(new ProjectStore(), new UserSettingsStore(directory))
+        {
+            SelectedDrawingTab = new DrawingTabViewModel(viewport.Drawing!, "drawing.dfdraw", true),
+            ActiveTool = "Circle"
+        };
+        var module = new ViewportModuleView { DataContext = owner.ViewportModules.Single(item => item.IsViewer) };
+        window.Content = module;
+        window.UpdateLayout();
+        Click(window, new Point(300, 216));
+        window.KeyTextInput("25");
+        Assert.Equal("25", owner.CoordinateInputText);
+        owner.CoordinateInputText = "48.125";
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal(48.125, Assert.Single(owner.ActiveDrawing!.Entities).Radius);
+        Assert.Equal(string.Empty, owner.CoordinateInputText);
+        owner.UndoCommand.Execute(null);
+        Assert.Empty(owner.ActiveDrawing.Entities);
+        owner.RedoCommand.Execute(null);
+        Assert.Equal(48.125, Assert.Single(owner.ActiveDrawing.Entities).Radius);
+    });
+
+    [Fact]
+    public void RadiusEntryDoesNotRequirePointerAndInvalidValuesKeepTheCenter()
+    {
+        var viewport = new DrawingViewport
+        {
+            Drawing = new DrawingDocument { Layers = [new DrawingLayer()] },
+            ActiveTool = "Circle"
+        };
+        Assert.False(viewport.SubmitCoordinate("12").Success);
+        Assert.True(viewport.SubmitCoordinate("3,7").Success);
+        foreach (var invalid in new[] { "0", "-1", "1..2", "NaN", "Infinity", "1e308" })
+            Assert.False(viewport.SubmitCoordinate(invalid).Success);
+
+        Assert.True(viewport.SubmitCoordinate("12.34567").Completed);
+        var circle = Assert.Single(viewport.Drawing.Entities);
+        Assert.Equal(12.34567, circle.Radius);
+        Assert.Equal(new CadPoint(3, 7), circle.Points[0]);
+        Assert.Equal(15.34567, circle.Points[1].X, 10);
+        Assert.Equal(7, circle.Points[1].Y);
+    }
+
+    [Theory]
+    [InlineData("Move")]
+    [InlineData("Copy")]
+    public Task ObjectSnapSuppliesDirectionWhileDistanceControlsTransform(string tool) => InViewport((window, viewport) =>
+    {
+        var drawing = viewport.Drawing!;
+        drawing.Entities.Add(new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Line,
+            Points = [new(0, 0), new(90, 120)]
+        });
+        viewport.ActiveTool = "Select";
+        Click(window, new Point(345, 140));
+        viewport.ActiveTool = tool;
+        viewport.Layout!.OrthographicTracking = true;
+        Click(window, new Point(300, 200));
+        window.MouseMove(new Point(391, 77));
+        Assert.Equal("Endpoint", viewport.SnapModeText);
+        EntityTransformRequestedEventArgs? request = null;
+        viewport.TransformRequested += (_, args) => request = args;
+        window.KeyTextInput("10");
+        Assert.Equal("X: 6   Y: 8", viewport.CursorPositionText);
+        Press(window, PhysicalKey.Enter);
+        Assert.NotNull(request);
+        Assert.Equal(tool, request.Kind.ToString());
+        Assert.Equal(new CadPoint(6, 8), request.Target);
+    });
+
+    [Fact]
+    public Task SwitchingToolsDiscardsInputAndPointCoordinatesStillWork() => InViewport((window, viewport) =>
+    {
+        Click(window, new Point(300, 200));
+        window.KeyTextInput("10");
+        viewport.ActiveTool = "Select";
+        Assert.Equal(string.Empty, viewport.CommandText);
+        viewport.ActiveTool = "Line";
+        Click(window, new Point(300, 200));
+        viewport.CommandText = "10,20";
+        Assert.True(viewport.SubmitCoordinate(viewport.CommandText).Completed);
+        Assert.Equal(new CadPoint(10, 20), Assert.Single(viewport.Drawing!.Entities).Points[1]);
+    });
 
     [Fact]
     public Task GridOriginDoesNotDisplayNegativeZero() => InViewport((window, viewport) =>

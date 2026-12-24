@@ -19,7 +19,7 @@ DatumForge keeps viewport interaction separate from drawing mutations. The viewp
 - Hold **Ctrl** or **Shift** while clicking to toggle entities in the selection set.
 - Selected entities use a cyan highlight with white endpoint grips.
 - Hidden-layer entities are not selectable. Locked-layer entities may be selected for inspection but are excluded from editing operations.
-- Press **Escape** while a point operation is active to cancel that operation and keep its tool. With no operation active, **Escape** returns to Select; in Select it clears the current selection.
+- **Escape** clears a pending distance first, then cancels the point operation and keeps its tool. With no operation active, **Escape** returns to Select. In Select it clears the current selection.
 
 ## Cursor and live measurements
 
@@ -52,9 +52,22 @@ The **Dimension** tool measures the aligned distance between two distinct points
 
 The **Text** tool first accepts an insertion point, then focuses the command bar for literal text content. Press **Enter** to create the text or **Escape** to cancel. Content that matches a command name, such as `line`, remains text while an insertion point is active. Text has model-space height and rotation, participates in click/window/crossing selection across its visible bounds, and follows move, copy, rotate, scale, mirror, undo, and redo operations.
 
+## Type a radius or distance
+
+After you pick the first point, type a positive number directly on the canvas. The preview updates as you type. Press **Enter** or click to accept it.
+
+- **Circle** — Click the center, type `12.5`, and press **Enter** for a radius of 12.5 drawing units. You can leave the pointer at the center.
+- **Line** and **Dimension** — Click the start, point in the desired direction, type `80`, and press **Enter**. You can still change direction while the length is fixed.
+- **Polyline** — Enter a length for each segment. Press **Enter** again with no number pending to finish.
+- **Move** and **Copy** — Select geometry, choose a base point, then aim and type the displacement distance.
+
+An object snap can supply the direction. Otherwise the direction follows the mouse with **Ortho** or **Polar** applied when enabled. Grid rounding is skipped during distance entry. The **Typed** crosshair shows the resulting point, which may fall between grid lines.
+
+Use **Backspace** to edit the number. **Escape** clears the number and keeps the first point. Press **Escape** again to cancel the operation. On the canvas, both a decimal point and a decimal comma work. In the command bar use a decimal point, since a comma separates coordinates. For directional distances, keep the pointer in the viewport when pressing **Enter**.
+
 ## Command and coordinate entry
 
-The narrow command bar below the viewport accepts tool names and precise points. Press **Enter** or click the arrow button to submit an entry.
+The command bar below the viewport accepts tool names, distances, and precise points. Press **Enter** to submit an entry.
 
 - Absolute Cartesian point: `100,50`
 - Relative Cartesian point: `@25,-10`

@@ -23,9 +23,11 @@ public static class TrackingConstraints
 
         var increment = incrementDegrees * Math.PI / 180;
         var angle = Math.Atan2(deltaY, deltaX);
-        var constrainedAngle = Math.Round(angle / increment, MidpointRounding.AwayFromZero) * increment;
+        var steps = Math.Round(angle / increment, MidpointRounding.AwayFromZero);
+        // Keep cardinal directions exact when the next vertex starts a new segment.
+        var (sin, cos) = double.SinCosPi(steps * incrementDegrees / 180);
         return new CadPoint(
-            origin.X + distance * Math.Cos(constrainedAngle),
-            origin.Y + distance * Math.Sin(constrainedAngle));
+            origin.X + distance * cos,
+            origin.Y + distance * sin);
     }
 }

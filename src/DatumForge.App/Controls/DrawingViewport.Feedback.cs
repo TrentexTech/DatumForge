@@ -45,6 +45,7 @@ public sealed partial class DrawingViewport
         get
         {
             if (IsAwaitingTextEntry) return "Enter text in the command bar";
+            if (_distanceError is not null) return $"{CommandText}   ·   {_distanceError}";
             if (_target is not { Point: var point }) return null;
             if (_anchor is not { } anchor)
                 return ActiveTool switch
@@ -62,6 +63,11 @@ public sealed partial class DrawingViewport
             static string Degrees(double radians) => FormattableString.Invariant($"{radians * 180 / Math.PI:0.##;-0.##;0}°");
             var dx = point.X - anchor.X;
             var dy = point.Y - anchor.Y;
+            if (_target.Value.Distance.HasValue)
+            {
+                var direction = ActiveTool == "Circle" ? "" : $"    {Degrees(Math.Atan2(dy, dx))}";
+                return $"{DistanceLabel}  {CommandText?.Trim()} {DimensionGeometry.UnitSymbol(Drawing!.Units)}{direction}";
+            }
             var distance = EntityGeometry.Distance(anchor, point);
             switch (ActiveTool)
             {
@@ -111,14 +117,15 @@ public sealed partial class DrawingViewport
         if (_anchor is { } anchor) DrawAnchor(context, ToScreen(anchor));
         if (_lastPanPosition is not null) return;
 
-        if (_target is not { } resolved || _lastPointerPosition is not { } mouse)
+        if (_target is not { } resolved)
         {
             if (_anchor is { } origin)
-                DrawReadout(context, ToScreen(origin), SnapColor, ActiveTool, IsAwaitingTextEntry ? ToolHint : null);
+                DrawReadout(context, ToScreen(origin), SnapColor, ActiveTool, ToolHint);
             return;
         }
 
         var point = ToScreen(resolved.Point);
+        var mouse = _lastPointerPosition ?? point;
         var accent = resolved.ObjectKind is null ? TargetColor : SnapColor;
         var offset = mouse - point;
         var separation = offset.X * offset.X + offset.Y * offset.Y;
@@ -142,7 +149,7 @@ public sealed partial class DrawingViewport
         var onScreen = new Rect(Bounds.Size).Contains(point);
         var mode = onScreen ? resolved.Mode : $"{resolved.Mode} (off screen)";
         DrawReadout(context, onScreen ? point : mouse, accent, mode, ToolHint, CursorPositionText);
-        if (!onScreen || separation > 25)
+        if (_lastPointerPosition is not null && (!onScreen || separation > 25))
         {
             if (!onScreen || separation > 18 * 18)
                 context.DrawEllipse(null, new Pen(Brushes.White), mouse, 6, 6);
@@ -168,7 +175,14 @@ public sealed partial class DrawingViewport
         var title = Text(mode, accent, FontWeight.SemiBold);
         var position = coordinates is null ? null : Text(coordinates, Brushes.White);
         var measure = hint is null ? null : Text(hint, Brushes.White, FontWeight.SemiBold);
-        var reference = ReferenceText is { } value ? Text(value, ReferenceColor) : null;
+        var action = DistanceLabel switch
+        {
+            null => "",
+            _ when _distanceError is not null => "    ·    Esc to clear",
+            _ when EditingDistance => "    ·    Enter to set",
+            var label => $"    ·    Type {label.ToLowerInvariant()}"
+        };
+        var reference = ReferenceText is { } value ? Text(value + action, ReferenceColor) : null;
         var width = Math.Max(title.Width + (position is null ? 0 : 12 + position.Width),
             Math.Max(measure?.Width ?? 0, reference?.Width ?? 0)) + 20;
         var height = 12 + title.Height + (measure?.Height + 4 ?? 0) + (reference?.Height + 4 ?? 0);
@@ -177,6 +191,14 @@ public sealed partial class DrawingViewport
         var box = new Rect(
             ReadoutOffset(point.X, origin.X, width, Bounds.Width),
             ReadoutOffset(point.Y, origin.Y, height, Bounds.Height), width, height);
+        // With a short fixed length the pointer can be beyond the endpoint,
+        // directly over the readout. Try the opposite side of the guide.
+        if (_lastPointerPosition is { } mouse && box.Inflate(8).Contains(mouse))
+        {
+            var alternateY = ReadoutOffset(point.Y, mouse.Y, height, Bounds.Height);
+            if (alternateY != box.Y) box = box.WithY(alternateY);
+            else box = box.WithX(ReadoutOffset(point.X, mouse.X, width, Bounds.Width));
+        }
         context.DrawRectangle(ReadoutBackground, BorderPen, box, 5, 5);
 
         var line = box.TopLeft + new Point(10, 6);
