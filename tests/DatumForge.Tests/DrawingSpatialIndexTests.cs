@@ -112,14 +112,16 @@ public sealed class DrawingSpatialIndexTests
         var modes = new[]
         {
             ObjectSnapMode.Endpoint, ObjectSnapMode.Midpoint, ObjectSnapMode.Center, ObjectSnapMode.Quadrant,
-            ObjectSnapMode.Nearest, ObjectSnapMode.Intersection, new LayoutDefinition().ObjectSnaps
+            ObjectSnapMode.Nearest, ObjectSnapMode.Intersection, ObjectSnapMode.Perpendicular, ObjectSnapMode.Tangent,
+            new LayoutDefinition().ObjectSnaps
         };
         for (var i = 0; i < 140; i++)
         {
             var point = new CadPoint(random.Next(-290, 290), random.Next(-16, 36));
             var mode = modes[i % modes.Length];
-            Assert.Equal(ObjectSnapper.FindNearest(_drawing, point, 6, mode),
-                ObjectSnapper.FindNearest(_drawing, point, 6, mode, _index));
+            var reference = new CadPoint(37, 45);
+            Assert.Equal(ObjectSnapper.FindNearest(_drawing, point, 6, mode, reference: reference),
+                ObjectSnapper.FindNearest(_drawing, point, 6, mode, _index, reference));
             Assert.Same(EntityHitTester.HitTest(_drawing, point, 4), EntityHitTester.HitTest(_drawing, point, 4, _index));
             var other = new CadPoint(point.X + 32, point.Y + 24);
             Assert.Equal(EntityRectangleSelector.Select(_drawing, point, other, i % 2 == 0),

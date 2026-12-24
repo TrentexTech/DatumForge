@@ -84,6 +84,18 @@
                         <TextBlock Text="Quadrant" />
                     </StackPanel>
                 </ToggleButton>
+                <ToggleButton Classes="aid-row mode" AutomationProperties.Name="Perpendicular" IsChecked="{Binding SnapPerpendicularEnabled, Mode=TwoWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <controls:ObjectSnapIcon Kind="Perpendicular" Width="18" Height="18" />
+                        <TextBlock Text="Perpendicular" />
+                    </StackPanel>
+                </ToggleButton>
+                <ToggleButton Classes="aid-row mode" AutomationProperties.Name="Tangent" IsChecked="{Binding SnapTangentEnabled, Mode=TwoWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <controls:ObjectSnapIcon Kind="Tangent" Width="18" Height="18" />
+                        <TextBlock Text="Tangent" />
+                    </StackPanel>
+                </ToggleButton>
                 <ToggleButton Classes="aid-row mode" AutomationProperties.Name="Nearest" IsChecked="{Binding SnapNearestEnabled, Mode=TwoWay}">
                     <StackPanel Orientation="Horizontal" Spacing="12">
                         <controls:ObjectSnapIcon Kind="Nearest" Width="18" Height="18" />

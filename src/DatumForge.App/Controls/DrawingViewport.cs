@@ -376,7 +376,8 @@ public sealed partial class DrawingViewport : Control
                 point,
                 12 / EffectiveZoom,
                 layout.ObjectSnaps,
-                SpatialIndex)
+                SpatialIndex,
+                _anchor)
             : null;
         if (snap is not null && (!forDistance || snap.Point != _anchor))
             return new(snap.Point, snap.Kind.ToString(), snap.Kind);

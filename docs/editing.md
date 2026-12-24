@@ -131,13 +131,22 @@ Press **F10**, choose **Polar** under **Tracking**, or enter `polar` to constrai
 
 ## Object snaps
 
-Use the arrow beside **Snapping aids** to choose endpoint, midpoint, center, intersection, quadrant, and nearest-point modes individually. Hidden-layer geometry is ignored. Nearest-point snapping is opt-in because it can capture any nearby visible edge, and it acts as a fallback whenever a specialized snap is also within range.
+Use the arrow beside **Snapping aids** to choose individual object snap modes. Hidden layers are ignored. **Nearest** is off by default because it can capture any nearby visible edge. It acts as a fallback when no specialized snap is within range.
 
 To pick crossings between straight segments, circles and arcs, turn on **Object snap** and select **Intersection**. Both settings are on in new layouts. Move close to the crossing you want and look for the gold **×** and **Intersection** label. If two snap types are equally close, the intersection wins.
 
 The cursor also recognizes tangent contacts and self-crossings of polylines. It uses the drawn extents of segments and arcs. Ordinary polyline corners remain endpoint snaps. Overlapping segments and coincident circles have no unique crossing to pick.
 
-Snap markers identify the candidate before or during point input: square for endpoint, diamond for midpoint, circle for center, diagonal cross for intersection, orthogonal cross for quadrant, and parallel lines for nearest. When both systems are enabled, a nearby object snap wins; otherwise the point falls back to the layout grid.
+The gold marker matches the icon in the menu. Look for a square at endpoints, a diamond at midpoints, a circle at centers, a plus sign at quadrants and parallel lines for **Nearest**. A nearby object snap takes priority over grid snapping and tracking.
+
+### Perpendicular and tangent
+
+Turn on **Object snap** and select **Perpendicular** or **Tangent**. Both modes are off by default. Pick a starting point first. For a polyline, the last vertex becomes the reference for each new segment.
+
+- **Perpendicular** shows a right-angle marker where the line from your reference meets a straight segment at 90°. The foot must be on the segment. On circles and arcs, move near either point where the line through the reference and the center crosses the curve. A reference at the center gives no unique direction.
+- **Tangent** shows a circle touching a straight line. Start outside a circle or arc and move near one of the two possible contact points. The closer contact wins. A reference inside or on the circle gives no tangent segment.
+
+Only contacts on the drawn part of an arc are eligible. If a contact coincides with a midpoint or quadrant, the directional marker takes priority. Click to finish a line at the contact, or type a length to use that direction while keeping the entered length. The gold marker shows the contact and the green crosshair shows the resulting endpoint.
 
 ## Undo and redo
 

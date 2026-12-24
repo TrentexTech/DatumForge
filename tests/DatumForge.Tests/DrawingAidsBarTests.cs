@@ -321,6 +321,13 @@ public sealed class DrawingAidsBarTests
         Press(window, PhysicalKey.Enter);
         Assert.Equal(22.5, owner.SelectedLayout.PolarIncrementDegrees);
         Assert.True(ribbon.Flyout!.IsOpen);
+        Assert.False(owner.SnapPerpendicularEnabled);
+        Assert.False(owner.SnapTangentEnabled);
+        Click(window, panel.GetVisualDescendants().OfType<ToggleButton>().Single(b => AutomationProperties.GetName(b) == "Perpendicular"));
+        Assert.True(owner.SnapPerpendicularEnabled);
+        Assert.False(owner.SnapTangentEnabled);
+        Click(window, panel.GetVisualDescendants().OfType<ToggleButton>().Single(b => AutomationProperties.GetName(b) == "Tangent"));
+        Assert.True(owner.SnapTangentEnabled);
         Click(window, panel.GetVisualDescendants().OfType<ToggleButton>().Single(b => AutomationProperties.GetName(b) == "Nearest"));
         Assert.True(owner.SnapNearestEnabled);
         Press(window, PhysicalKey.Escape);
@@ -328,6 +335,8 @@ public sealed class DrawingAidsBarTests
 
         var statusPanel = OpenSnappingSettings(window, bar);
         Assert.False(statusPanel.FindControl<ToggleButton>("GridSnapToggle")!.IsChecked);
+        Assert.True(statusPanel.GetVisualDescendants().OfType<ToggleButton>().Single(b => AutomationProperties.GetName(b) == "Perpendicular").IsChecked);
+        Assert.True(statusPanel.GetVisualDescendants().OfType<ToggleButton>().Single(b => AutomationProperties.GetName(b) == "Tangent").IsChecked);
         Assert.True(statusPanel.GetVisualDescendants().OfType<ToggleButton>().Single(b => AutomationProperties.GetName(b) == "Nearest").IsChecked);
         Click(window, statusPanel.FindControl<ToggleButton>("GridSnapToggle")!);
         Assert.True(owner.GridSnapEnabled);

@@ -11,7 +11,9 @@ public enum ObjectSnapMode
     Center = 4,
     Intersection = 8,
     Quadrant = 16,
-    Nearest = 32
+    Nearest = 32,
+    Perpendicular = 64,
+    Tangent = 128
 }
 
 public sealed class ProjectDocument

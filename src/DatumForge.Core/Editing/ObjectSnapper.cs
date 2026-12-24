@@ -2,7 +2,7 @@ using DatumForge.Core.Models;
 
 namespace DatumForge.Core.Editing;
 
-public enum ObjectSnapKind { Endpoint, Midpoint, Center, Intersection, Quadrant, Nearest }
+public enum ObjectSnapKind { Endpoint, Midpoint, Center, Intersection, Quadrant, Perpendicular, Tangent, Nearest }
 
 public sealed record ObjectSnapResult(CadPoint Point, ObjectSnapKind Kind, Guid? EntityId, double Distance);
 
@@ -13,7 +13,8 @@ public static class ObjectSnapper
         CadPoint pointer,
         double tolerance,
         ObjectSnapMode modes,
-        DrawingSpatialIndex? index = null)
+        DrawingSpatialIndex? index = null,
+        CadPoint? reference = null)
     {
         if (tolerance < 0) throw new ArgumentOutOfRangeException(nameof(tolerance));
         if (modes == ObjectSnapMode.None) return null;
@@ -25,7 +26,7 @@ public static class ObjectSnapper
         var nearby = index?.Query(drawing, CadSelectionBounds.Around(pointer, tolerance),
             includeArcCenters: modes.HasFlag(ObjectSnapMode.Center)) ?? drawing.Entities;
         var entities = nearby.Where(entity => visibleLayerIds.Contains(entity.LayerId)).ToArray();
-        var candidates = entities.SelectMany(entity => EntityCandidates(entity, modes, pointer));
+        var candidates = entities.SelectMany(entity => EntityCandidates(entity, modes, pointer, reference));
 
         if (modes.HasFlag(ObjectSnapMode.Intersection))
         {
@@ -45,19 +46,15 @@ public static class ObjectSnapper
             .Where(item => item.Distance <= tolerance)
             .Select(item => item.Candidate with { Distance = item.Distance })
             .MinBy(candidate => (candidate.Kind == ObjectSnapKind.Nearest, candidate.Distance,
-                candidate.Kind != ObjectSnapKind.Intersection, candidate.Kind));
+                candidate.Kind != ObjectSnapKind.Intersection,
+                candidate.Kind is not (ObjectSnapKind.Perpendicular or ObjectSnapKind.Tangent), candidate.Kind));
     }
 
     private static IEnumerable<CadArc> NearbyCurves(DrawingEntity[] entities, CadPoint pointer, double tolerance)
     {
         foreach (var entity in entities)
         {
-            CadArc curve;
-            if (entity.Kind == EntityKind.Circle && entity.Points.Count > 0)
-                curve = new CadArc(entity.Points[0], Math.Abs(entity.Radius), 0, Math.Tau);
-            else if (!TryGetArc(entity, out curve)) continue;
-
-            if (curve.Radius > 0 && Math.Abs(Distance(curve.Center, pointer) - curve.Radius) <= tolerance)
+            if (TryGetCurve(entity, out var curve) && Math.Abs(Distance(curve.Center, pointer) - curve.Radius) <= tolerance)
                 yield return curve;
         }
     }
@@ -91,7 +88,8 @@ public static class ObjectSnapper
     private static IEnumerable<ObjectSnapResult> EntityCandidates(
         DrawingEntity entity,
         ObjectSnapMode modes,
-        CadPoint pointer)
+        CadPoint pointer,
+        CadPoint? reference)
     {
         if (modes.HasFlag(ObjectSnapMode.Endpoint))
         {
@@ -133,6 +131,21 @@ public static class ObjectSnapper
         {
             foreach (var quadrant in ArcGeometry.Quadrants(arc))
                 yield return new ObjectSnapResult(quadrant, ObjectSnapKind.Quadrant, entity.Id, 0);
+        }
+
+        if (reference is { } origin && (modes & (ObjectSnapMode.Perpendicular | ObjectSnapMode.Tangent)) != 0)
+        {
+            if (TryGetCurve(entity, out var curve))
+            {
+                foreach (var (point, kind) in DirectionalSnaps.OnCurve(curve, origin, modes))
+                    yield return new ObjectSnapResult(point, kind, entity.Id, 0);
+            }
+            else if (modes.HasFlag(ObjectSnapMode.Perpendicular))
+            {
+                foreach (var segment in Segments(entity))
+                    if (DirectionalSnaps.PerpendicularFoot(segment.Start, segment.End, origin) is { } foot)
+                        yield return new ObjectSnapResult(foot, ObjectSnapKind.Perpendicular, entity.Id, 0);
+            }
         }
 
         if (modes.HasFlag(ObjectSnapMode.Nearest) && NearestPoint(entity, pointer) is { } nearest)
@@ -225,6 +238,13 @@ public static class ObjectSnapper
 
     private static CadPoint Midpoint(CadPoint first, CadPoint second) =>
         new((first.X + second.X) / 2, (first.Y + second.Y) / 2);
+
+    private static bool TryGetCurve(DrawingEntity entity, out CadArc curve)
+    {
+        if (entity.Kind != EntityKind.Circle || entity.Points.Count == 0) return TryGetArc(entity, out curve);
+        curve = new CadArc(entity.Points[0], Math.Abs(entity.Radius), 0, Math.Tau);
+        return curve.Radius > 0 && double.IsFinite(curve.Radius);
+    }
 
     private static bool TryGetArc(DrawingEntity entity, out CadArc arc)
     {

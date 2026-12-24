@@ -489,6 +489,62 @@ public sealed partial class ViewportFeedbackTests
     });
 
     [Fact]
+    public Task TypedLineUsesTangentForDirectionAndKeepsTheContactMarker() => InViewport((window, viewport) =>
+    {
+        var drawing = viewport.Drawing!;
+        drawing.Entities.Add(new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Circle,
+            Points = [new(0, 0)],
+            Radius = 75
+        });
+        viewport.Layout!.ObjectSnaps |= ObjectSnapMode.Tangent;
+        viewport.Layout.OrthographicTracking = true;
+        viewport.ActiveTool = "Line";
+        var mouse = new Point(352, 135);
+        window.MouseMove(mouse);
+        Assert.Equal("Grid", viewport.SnapModeText);
+        Click(window, new Point(425, 200));
+        window.MouseMove(mouse);
+        Assert.Equal("Tangent", viewport.SnapModeText);
+        Assert.Equal("X: 45   Y: 60", viewport.CursorPositionText);
+        window.KeyTextInput("50");
+        Assert.Equal("Aim  ·  Tangent  (45,60)", viewport.DirectionText);
+        AssertDirectionMarkers(window, new(345, 140), new(385, 170), new(352, 135));
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal(new CadPoint(85, 30), drawing.Entities[^1].Points[1]);
+    });
+
+    [Fact]
+    public Task PerpendicularUsesTheLatestPolylineVertexAndCommitsThePreviewedPoint() => InViewport((window, viewport) =>
+    {
+        var drawing = viewport.Drawing!;
+        drawing.Entities.Add(new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Line,
+            Points = [new(-50, 100), new(250, 100)]
+        });
+        viewport.Layout!.ObjectSnaps |= ObjectSnapMode.Perpendicular;
+        viewport.ActiveTool = "Polyline";
+        Click(window, new Point(300, 200));
+        viewport.SubmitCoordinate("37,20");
+        var mouse = new Point(341, 98);
+        window.MouseMove(mouse);
+        Assert.Equal("Perpendicular", viewport.SnapModeText);
+        Assert.Equal("X: 37   Y: 100", viewport.CursorPositionText);
+        viewport.Layout.SnappingAidsEnabled = false;
+        viewport.LayoutRevision++;
+        Assert.Equal("Free", viewport.SnapModeText);
+        viewport.Layout.SnappingAidsEnabled = true;
+        viewport.LayoutRevision++;
+        Click(window, mouse);
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal(new CadPoint(37, 100), drawing.Entities[^1].Points[^1]);
+    });
+
+    [Fact]
     public Task TypedLineShowsTheIntersectionThatSetsItsDirection() => InViewport((window, viewport) =>
     {
         var drawing = viewport.Drawing!;
