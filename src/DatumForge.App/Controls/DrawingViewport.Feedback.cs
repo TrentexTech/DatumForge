@@ -48,7 +48,8 @@ public sealed partial class DrawingViewport
         get
         {
             if (IsAwaitingTextEntry) return "Enter text in the command bar";
-            if (_distanceError is not null) return $"{CommandText}   ·   {_distanceError}";
+            if (_measurementError is not null && _target?.Distance is null)
+                return $"{CommandText}   ·   {_measurementError}";
             if (_target is not { Point: var point }) return null;
             if (_anchor is not { } anchor)
                 return ActiveTool switch
@@ -66,10 +67,24 @@ public sealed partial class DrawingViewport
             static string Degrees(double radians) => FormattableString.Invariant($"{radians * 180 / Math.PI:0.##;-0.##;0}°");
             var dx = point.X - anchor.X;
             var dy = point.Y - anchor.Y;
-            if (_target.Value.Distance.HasValue)
+            if (_target.Value is { AngleText: { } rotation, Distance: null })
+                return $"Rotation  {rotation}°";
+            if (_target.Value.Distance is { } typedDistance)
             {
+                var input = CommandText!.Trim();
+                var separator = input.IndexOf('<');
+                if (separator >= 0 || _target.Value.AngleText is not null)
+                {
+                    var length = separator > 0
+                        ? $"{input[..separator]} {DimensionGeometry.UnitSymbol(Drawing!.Units)}"
+                        : Length(typedDistance);
+                    var angleHint = _target.Value.AngleText is { } angleText
+                        ? $"Angle  {angleText}°"
+                        : $"Enter angle  {input[(separator + 1)..]}…";
+                    return $"{MeasurementLabel}  {length}    {angleHint}";
+                }
                 var direction = ActiveTool == "Circle" ? "" : $"    {Degrees(Math.Atan2(dy, dx))}";
-                return $"{DistanceLabel}  {CommandText?.Trim()} {DimensionGeometry.UnitSymbol(Drawing!.Units)}{direction}";
+                return $"{MeasurementLabel}  {input} {DimensionGeometry.UnitSymbol(Drawing!.Units)}{direction}";
             }
             var distance = EntityGeometry.Distance(anchor, point);
             switch (ActiveTool)
@@ -202,11 +217,14 @@ public sealed partial class DrawingViewport
         var position = coordinates is null ? null : Text(coordinates, Brushes.White);
         var measure = hint is null ? null : Text(hint, Brushes.White, FontWeight.SemiBold);
         var direction = DirectionText is { } source ? Text(source, SnapColor) : null;
-        var action = DistanceLabel switch
+        var action = MeasurementLabel switch
         {
             null => "",
-            _ when _distanceError is not null => "    ·    Esc to clear",
-            _ when EditingDistance => "    ·    Enter to set",
+            _ when _measurementError is not null => "    ·    Esc to clear",
+            _ when EditingMeasurement && CanEnterDirection && _target?.AngleText is null => "    ·    Tab for angle or Enter to set",
+            _ when EditingMeasurement => "    ·    Enter to set",
+            _ when CanEnterDirection => "    ·    Type length or Tab for angle",
+            "Rotation" => "    ·    Type angle",
             var label => $"    ·    Type {label.ToLowerInvariant()}"
         };
         var reference = ReferenceText is { } value ? Text(value + action, ReferenceColor) : null;

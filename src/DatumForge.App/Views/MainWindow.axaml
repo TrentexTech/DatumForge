@@ -374,7 +374,7 @@
                     <TextBox x:Name="CoordinateInput"
                              Grid.Column="1"
                              Text="{Binding CoordinateInputText}"
-                             PlaceholderText="Command, coordinate, distance, or text content"
+                             PlaceholderText="Command, coordinate, distance, length&lt;angle, or text content"
                              KeyDown="CoordinateInput_OnKeyDown"
                              Padding="8,4" />
                     <Button Grid.Column="2" Content="Enter" Click="CoordinateSubmit_OnClick" Padding="12,4" />

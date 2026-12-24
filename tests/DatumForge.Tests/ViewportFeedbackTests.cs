@@ -103,6 +103,117 @@ public sealed class ViewportFeedbackTests
     });
 
     [Fact]
+    public Task TabLocksTheTypedAngleEvenOverAnObjectSnap() => InViewport((window, viewport) =>
+    {
+        var drawing = viewport.Drawing!;
+        drawing.Entities.Add(new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Line,
+            Points = [new(100, 0), new(150, 0)]
+        });
+        viewport.ActiveTool = "Line";
+        viewport.Layout!.OrthographicTracking = true;
+        Click(window, new Point(300, 200));
+        window.MouseMove(new Point(402, 197));
+        window.KeyTextInput("50");
+        Assert.Contains("Endpoint", viewport.DirectionText);
+        Assert.Equal("X: 50   Y: 0", viewport.CursorPositionText);
+        Press(window, PhysicalKey.Tab);
+        Assert.Equal("50<", viewport.CommandText);
+        Assert.True(viewport.IsFocused);
+        Assert.Equal("X: 50   Y: 0", viewport.CursorPositionText);
+        Assert.Contains("Endpoint", viewport.DirectionText);
+        Assert.Contains("Length  50 in", viewport.ToolHint);
+        Press(window, PhysicalKey.Enter);
+        Assert.Single(drawing.Entities);
+        Assert.Contains("angle", viewport.ToolHint);
+        window.KeyTextInput("-");
+        window.MouseMove(new Point(310, 80));
+        Assert.Equal("X: 0   Y: 50", viewport.CursorPositionText);
+        Assert.Contains("Length  50 in", viewport.ToolHint);
+        Click(window, new Point(310, 80));
+        Assert.Single(drawing.Entities);
+        Assert.Equal("50<-", viewport.CommandText);
+        window.KeyTextInput("30,5");
+        Assert.Equal("Length  50 in    Angle  -30.5°", viewport.ToolHint);
+        Press(window, PhysicalKey.Backspace);
+        Press(window, PhysicalKey.Backspace);
+        Assert.Null(viewport.DirectionText);
+        Assert.Equal("Typed", viewport.SnapModeText);
+        Assert.Equal("X: 43.301   Y: -25", viewport.CursorPositionText);
+        window.MouseMove(new Point(200, 125));
+        Assert.Equal("X: 43.301   Y: -25", viewport.CursorPositionText);
+        Press(window, PhysicalKey.Enter);
+        var end = drawing.Entities[1].Points[1];
+        Assert.Equal(25 * Math.Sqrt(3), end.X, 10);
+        Assert.Equal(-25, end.Y, 10);
+        Assert.Equal("", viewport.CommandText);
+    });
+
+    [Fact]
+    public Task AngleOnlyUsesMouseDistanceAndEscapeRestoresTracking() => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Dimension";
+        viewport.Layout!.PolarTracking = true;
+        Click(window, new Point(300, 200));
+        Press(window, PhysicalKey.Tab);
+        window.KeyTextInput("90");
+        window.MouseMove(new Point(330, 160));
+        Assert.Equal("X: 0   Y: 50", viewport.CursorPositionText);
+        window.MouseMove(new Point(360, 120));
+        Assert.Equal("X: 0   Y: 100", viewport.CursorPositionText);
+        Press(window, PhysicalKey.Escape);
+        Assert.Equal("Grid + Polar", viewport.SnapModeText);
+        Assert.NotNull(viewport.ReferenceText);
+        window.KeyTextInput("<-90");
+        Click(window, new Point(330, 160));
+        var dimension = Assert.Single(viewport.Drawing!.Entities);
+        Assert.Equal(new CadPoint(0, -50), dimension.Points[1]);
+    });
+
+    [Fact]
+    public Task PolarLengthsUseEachVertexAndRejectIncompleteAngles() => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Polyline";
+        Assert.True(viewport.SubmitCoordinate("5,7").Success);
+        foreach (var invalid in new[] { "10<", "10<-", "0<30", "-2<90", "5<1<2", "1<1e999", "1e308<0", "<30" })
+            Assert.False(viewport.SubmitCoordinate(invalid).Success);
+        Assert.True(viewport.SubmitCoordinate("12<450°").Success);
+        Assert.True(viewport.SubmitCoordinate("3<180").Success);
+        Assert.True(viewport.SubmitCoordinate("@2,1").Success);
+        Assert.True(viewport.SubmitCoordinate("").Completed);
+        var polyline = Assert.Single(viewport.Drawing!.Entities);
+        Assert.Equal([new CadPoint(5, 7), new(5, 19), new(2, 19), new(4, 20)], polyline.Points);
+    });
+
+    [Fact]
+    public Task RotationAcceptsSignedDegreesFromTheReferenceAroundTheSelectionCenter() => InViewport((window, viewport) =>
+    {
+        var drawing = viewport.Drawing!;
+        drawing.Entities.Add(new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Line,
+            Points = [new(0, 0), new(100, 0)]
+        });
+        viewport.ActiveTool = "Select";
+        Click(window, new Point(350, 200));
+        viewport.ActiveTool = "Rotate";
+        Click(window, new Point(350, 150));
+        EntityTransformRequestedEventArgs? request = null;
+        viewport.TransformRequested += (_, args) => request = args;
+        window.KeyTextInput("-90");
+        Assert.Equal("Rotation  -90°", viewport.ToolHint);
+        Assert.Equal("X: 100   Y: 0", viewport.CursorPositionText);
+        Press(window, PhysicalKey.Enter);
+        Assert.NotNull(request);
+        Assert.Equal(EntityTransformKind.Rotate, request.Kind);
+        Assert.Equal(new CadPoint(50, 50), request.Reference);
+        Assert.Equal(new CadPoint(100, 0), request.Target);
+    });
+
+    [Fact]
     public Task EscapeClearsOnlyTheNumberAndClickConfirmsATrackedLength() => InViewport((window, viewport) =>
     {
         viewport.ActiveTool = "Dimension";

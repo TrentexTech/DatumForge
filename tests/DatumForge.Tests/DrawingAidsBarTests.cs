@@ -99,6 +99,31 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task TypedAngleOverridesPolarForOneLineWithoutChangingTheLayout() => InWorkspace((window, owner, bar) =>
+    {
+        Click(window, bar.FindControl<ToggleButton>("PolarToggle")!);
+        owner.SelectToolCommand.Execute("Line");
+        var viewer = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        Click(window, viewer);
+        window.KeyTextInput("50");
+        Press(window, PhysicalKey.Tab);
+        Assert.Equal("50<", owner.CoordinateInputText);
+        Assert.Contains("Length  50 mm", viewer.ToolHint);
+        Assert.Equal("X: 50   Y: 0", viewer.CursorPositionText);
+        window.KeyTextInput("30");
+        Assert.Equal("50<30", owner.CoordinateInputText);
+        Press(window, PhysicalKey.Enter);
+        var line = Assert.Single(owner.ActiveDrawing!.Entities);
+        Assert.Equal(25 * Math.Sqrt(3), line.Points[1].X, 10);
+        Assert.Equal(25, line.Points[1].Y, 10);
+        Assert.True(owner.PolarEnabled);
+        Assert.Equal(45, owner.SelectedLayout!.PolarIncrementDegrees);
+        Assert.Equal(string.Empty, owner.CoordinateInputText);
+        owner.UndoCommand.Execute(null);
+        Assert.Empty(owner.ActiveDrawing.Entities);
+    });
+
+    [Fact]
     public Task TooltipsStayAboveTheDrawingAidsAndLeaveButtonsClickable() => InWorkspace((window, owner, bar) =>
     {
         var targets = bar.GetVisualDescendants().OfType<Control>().Where(c => ToolTip.GetTip(c) is not null).ToArray();

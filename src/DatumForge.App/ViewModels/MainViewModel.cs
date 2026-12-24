@@ -488,7 +488,8 @@ public partial class MainViewModel : ViewModelBase
         {
             "Select" => "Select entities",
             "Move" or "Copy" => $"{ActiveTool}: choose a base point, then a target point",
-            "Rotate" or "Scale" => $"{ActiveTool}: choose reference and target points around the selection center",
+            "Rotate" => "Rotate: choose a reference point, then type degrees or pick a target",
+            "Scale" => "Scale: choose reference and target points around the selection center",
             "Mirror" => "Mirror: choose two distinct points on the reflection axis",
             "Arc" => "Arc: choose the start, a point on the arc, and the end point",
             "Dimension" => "Dimension: choose two points to measure their aligned distance",

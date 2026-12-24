@@ -69,7 +69,7 @@ public sealed partial class DrawingViewport : Control
         ActiveToolProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.ChangeActiveTool());
         CommandTextProperty.Changed.AddClassHandler<DrawingViewport>((control, _) =>
         {
-            if (control.DistanceLabel is null) return;
+            if (control.MeasurementLabel is null) return;
             control.RefreshPointerFeedback();
             control.InvalidateVisual();
         });
@@ -166,7 +166,7 @@ public sealed partial class DrawingViewport : Control
         }
 
         if (!properties.IsLeftButtonPressed) return;
-        if (EditingDistance)
+        if (EditingMeasurement)
         {
             SubmitCoordinate(CommandText);
             e.Handled = true;
@@ -187,8 +187,8 @@ public sealed partial class DrawingViewport : Control
     protected override void OnPointerEntered(PointerEventArgs e)
     {
         base.OnPointerEntered(e);
-        // Resume keyboard distance entry without a click that would place the next point.
-        if (DistanceLabel is not null && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Visual focused
+        // Resume keyboard entry without a click that would place the next point.
+        if (MeasurementLabel is not null && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Visual focused
             && focused.FindAncestorOfType<DrawingAidsBar>() is not null)
             Focus();
         _lastPointerPosition = e.GetPosition(this);
@@ -295,7 +295,7 @@ public sealed partial class DrawingViewport : Control
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (HandleDistanceKey(e.Key))
+        if (HandleMeasurementKey(e))
         {
             e.Handled = true;
             return;
@@ -311,9 +311,9 @@ public sealed partial class DrawingViewport : Control
 
     public bool HandleEscape()
     {
-        if (EditingDistance)
+        if (EditingMeasurement)
         {
-            ClearDistance();
+            ClearMeasurement();
             return true;
         }
 
@@ -365,9 +365,9 @@ public sealed partial class DrawingViewport : Control
         if (ActiveTool == "Polyline" && string.IsNullOrWhiteSpace(input)) return FinishPolyline();
         CadPoint point;
         double? distance = null;
-        if (DistanceLabel is not null && IsScalar(input))
+        if (MeasurementLabel is not null && IsMeasurementText(input))
         {
-            var target = ResolveDistance(input!, _lastPointerPosition is { } mouse ? ToWorld(mouse) : null, out var message);
+            var target = ResolveMeasurement(input!, _lastPointerPosition is { } mouse ? ToWorld(mouse) : null, out var message);
             if (target is null) return CoordinateSubmissionResult.Failure(message!);
             point = target.Value.Point;
             distance = target.Value.Distance;
@@ -375,7 +375,7 @@ public sealed partial class DrawingViewport : Control
         else if (!CoordinateParser.TryResolve(input, _anchor, out point, out var error))
             return CoordinateSubmissionResult.Failure(error);
 
-        ClearDistance();
+        ClearMeasurement();
         var result = ProcessInputPoint(point, distance);
         RefreshPointerFeedback();
         return result;
@@ -383,7 +383,7 @@ public sealed partial class DrawingViewport : Control
 
     private void ResetInteraction()
     {
-        ClearDistance();
+        ClearMeasurement();
         _anchor = null;
         _arcStart = null;
         _arcThrough = null;
@@ -419,9 +419,9 @@ public sealed partial class DrawingViewport : Control
         CadPoint? raw = _lastPointerPosition is { } pointer ? ToWorld(pointer) : null;
         var previous = _target;
         _target = null;
-        _distanceError = null;
-        if (EditingDistance && Drawing is not null && _lastPanPosition is null)
-            _target = ResolveDistance(CommandText!, raw, out _distanceError);
+        _measurementError = null;
+        if (EditingMeasurement && Drawing is not null && _lastPanPosition is null)
+            _target = ResolveMeasurement(CommandText!, raw, out _measurementError, preview: true);
         if (_target is null && raw is { } point && Drawing is not null && _lastPanPosition is null)
         {
             if (_selectionDragStart is not null)
@@ -554,7 +554,7 @@ public sealed partial class DrawingViewport : Control
         if (!_polyline.TryComplete(out var points))
             return CoordinateSubmissionResult.Failure("A polyline needs at least two distinct vertices.");
 
-        ClearDistance();
+        ClearMeasurement();
         _anchor = null;
         var created = AddEntity(EntityKind.Polyline, points, 0, null);
         RefreshPointerFeedback();
@@ -598,7 +598,7 @@ public sealed partial class DrawingViewport : Control
 
     private readonly record struct PointerTarget(
         CadPoint Point, string Mode, ObjectSnapKind? ObjectKind = null,
-        double? Distance = null, DirectionSnap? Direction = null);
+        double? Distance = null, DirectionSnap? Direction = null, string? AngleText = null);
 
     private PointerTarget ResolvePointerPoint(CadPoint point, bool forDistance = false)
     {

@@ -35,7 +35,7 @@ Select entities before choosing a modify tool. Object snapping is evaluated befo
 
 - **Move**: choose a base point and then its target point.
 - **Copy**: choose a base point and then the target for the copied entities. Copies retain geometry and layer ownership but receive new entity IDs.
-- **Rotate**: the selection bounds center is the pivot. Choose a reference point and then a target point to define the angle.
+- **Rotate** uses the center of the editable selection as its pivot. Choose a reference point away from the pivot, then type a signed rotation in degrees or pick a target point.
 - **Scale**: the selection bounds center is the origin. Choose a reference point and then a target point to define the distance ratio.
 - **Mirror**: choose two distinct points to define the reflection axis. The selected entities are reflected across that axis while circles retain their radius.
 - **Erase**: click the toolbar action or press **Delete** or **Backspace**.
@@ -67,9 +67,19 @@ With free aiming the direction follows the white mouse pointer. Grid rounding is
 
 Use **Backspace** to edit the number. **Escape** clears the number and keeps the first point. Press **Escape** again to cancel the operation. On the canvas, both a decimal point and a decimal comma work. In the command bar use a decimal point, since a comma separates coordinates. For directional distances, keep the pointer in the viewport when pressing **Enter**.
 
+## Type an angle
+
+After picking the first point, use **Tab** on the canvas to enter an angle in degrees. Zero points right, 90° points up, and negative angles run clockwise.
+
+- **Set both length and angle.** Type `50`, press **Tab**, type `30`, then press **Enter**. You can also type `50<30` directly on the canvas or in the command bar. The pointer can stay at the start point.
+- **Set only the angle.** Press **Tab** first and type `-30`, or type `<-30` or `-30°`. The endpoint stays on that ray. Its distance from the start follows the distance to the mouse. Click or press **Enter** to accept.
+- **Rotate a selection.** After choosing the reference point, type `-22.5` and press **Enter** to turn the selection clockwise by 22.5° from its current orientation.
+
+Direction entry works with **Line**, **Polyline**, **Dimension**, **Move**, **Copy**, and the **Mirror** axis. Each new polyline segment starts at the last vertex and uses the same horizontal zero direction. A typed angle overrides snapping and tracking for this point only. **Backspace** edits the entry and **Escape** clears it while keeping the reference point.
+
 ## Command and coordinate entry
 
-The command bar below the viewport accepts tool names, distances, and precise points. Press **Enter** to submit an entry.
+The command bar below the viewport accepts tool names, distances, angles, and precise points. Press **Enter** to submit an entry.
 
 - Absolute Cartesian point: `100,50`
 - Relative Cartesian point: `@25,-10`
