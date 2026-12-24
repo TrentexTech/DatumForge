@@ -118,6 +118,7 @@ Select entities before choosing a modify tool. Object snapping is evaluated befo
 - **Scale**: the selection bounds center is the origin. Choose a reference point and then a target point to define the distance ratio.
 - **Mirror**: choose two distinct points to define the reflection axis. The selected entities are reflected across that axis while circles retain their radius.
 - **Split** divides [one selected object](#split) into two pieces.
+- **Trim** removes [the picked portion](#trim) up to the nearest intersections.
 - **Erase**: click the toolbar action or press **Delete** or **Backspace**.
 
 Degenerate operations, such as a zero-distance move or a rotation reference at the pivot, do not create journal entries.
@@ -151,6 +152,26 @@ Select one object on a visible, unlocked layer and choose **Modify → Split** o
 Move the cursor near the selected object. Split uses a snap on that object when available, otherwise it projects the pointer onto the path within 12 screen pixels. Green and gold show the two pieces before the final click. You can also enter exact coordinates in the command bar. For a closed shape, **Esc** cancels the first pick and lets you start again.
 
 Both pieces stay on the original layer, with no gap. The first keeps the original ID and any command name. The second gets a new ID immediately after it in drawing order, so later object numbers can change. One **Undo** restores the original. Text and dimensions cannot be split. Endpoints, duplicate picks, off-path coordinates and cuts too small to represent leave the drawing unchanged.
+
+### Trim
+
+Select one line, arc, polyline, rectangle or circle on an editable layer. Choose **Modify → Trim** or enter `TRIM` (`TR`). Move over the portion to remove. Red shows what will be removed and green shows what will remain. Click to apply or press **Esc** to return to Select. You can assign a shortcut in Settings.
+
+Trim projects the pointer onto the selected path within 12 screen pixels. It ignores grid and object snaps so you can choose either side of a nearby intersection. In the command bar, enter a point on the desired portion, away from the intersection itself.
+
+- On an open path, picking an end removes it up to the nearest intersection. Picking between intersections leaves two separate objects.
+- A closed path needs at least two distinct intersections. A circle becomes an arc. A rectangle or closed polyline becomes an open polyline.
+- Other visible lines, arcs, circles, rectangles and polylines act as cutting edges, including those on locked layers. Cutters remain unchanged. Trim uses their drawn extents. Hidden geometry, text, dimensions and coincident stretches do not supply cutting points.
+- A failed pick leaves the drawing unchanged. The first retained piece keeps its ID, layer and command name. A second piece gets a new ID immediately after it in drawing order. One **Undo** restores the original.
+
+Use `TRIM point BY cutter [cutter ...]` to limit the cutting edges to named objects or current drawing numbers. For example, this script removes the middle ten units of a line.
+
+```text
+LINE Rail = 0,0 20,0
+CIRCLE Rim = 10,0 5
+SELECT Rail
+TRIM 10,0 BY Rim
+```
 
 ## Type a radius or distance
 
@@ -202,7 +223,7 @@ While the Text tool is waiting for content, the command bar accepts the entry li
 
 For a polyline, submit each vertex as a coordinate and then submit an empty command line to finish it.
 
-Commands include `select` (`sel`), `line` (`l`), `polyline` (`pl`), `circle` (`c`), `arc` (`a`), `rectangle` (`rect`), `text` (`t`), `dimension` (`dim`), `move` (`m`), `copy` (`co`), `rotate` (`ro`), `scale` (`sc`), `mirror` (`mi`), `split` (`spl`), `erase` (`e`), `undo` (`u`), `redo`, `grid`, `ortho`, `polar`, `snap`, and `osnap`.
+Commands include `select` (`sel`), `line` (`l`), `polyline` (`pl`), `circle` (`c`), `arc` (`a`), `rectangle` (`rect`), `text` (`t`), `dimension` (`dim`), `move` (`m`), `copy` (`co`), `rotate` (`ro`), `scale` (`sc`), `mirror` (`mi`), `split` (`spl`), `trim` (`tr`), `erase` (`e`), `undo` (`u`), `redo`, `grid`, `ortho`, `polar`, `snap`, and `osnap`.
 
 ## Complete single-line commands
 
@@ -242,6 +263,8 @@ Select objects on the canvas or enter `SELECT ALL`, `SELECT LAST`, `SELECT NONE`
 | `MIRROR 0,0 0,10` | Reflect across the line through the two axis points. |
 | `SPLIT 5,0` | Divide a selected line from `0,0` to `10,0` at its midpoint. |
 | `SPLIT 5,0 -5,0` | Divide a selected circle centered at `0,0` with radius 5 into two semicircles. |
+| `TRIM 10,0` | Remove the portion containing the pick, bounded by the nearest visible intersections or an endpoint. |
+| `TRIM 10,0 BY #002 #003` | Use only objects 2 and 3 as cutting edges. |
 | `ERASE` | Remove the editable selection. Use `UNDO` or `REDO` to step through history. |
 
 ### Layers and drawing aids

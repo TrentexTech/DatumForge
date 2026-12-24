@@ -13,7 +13,8 @@ public sealed partial class DrawingViewport
     private static readonly ImmutablePen PreviewPen = new(0xCC67D6AD, 1.5, new ImmutableDashStyle([6, 4], 0));
     private static readonly ImmutablePen TransformPen = new(0xCCF4B95E, 1.5, new ImmutableDashStyle([6, 4], 0));
     private static readonly ImmutablePen GripPen = new(0xFF167FA4);
-    private static readonly ImmutablePen SplitFirstPen = new(0xFF67D6AD, 3);
+    private static readonly ImmutablePen RetainedPen = new(0xFF67D6AD, 3);
+    private static readonly ImmutablePen TrimRemovedPen = new(0xFFFF6464, 4);
     private static readonly ImmutablePen SplitSecondPen = new(0xFFF4B95E, 3);
 
     public override void Render(DrawingContext context)
@@ -37,15 +38,21 @@ public sealed partial class DrawingViewport
 
         if (ActiveTool == "Split" && _target is { } cut && Engine.PreviewSplit(cut.Point) is { } pieces)
         {
-            DrawEntity(context, pieces.First, SplitFirstPen, false);
+            DrawEntity(context, pieces.First, RetainedPen, false);
             DrawEntity(context, pieces.Second, SplitSecondPen, false);
+        }
+        if (_trimPreview is { } trim)
+        {
+            DrawEntity(context, trim.First, RetainedPen, false);
+            if (trim.Second is not null) DrawEntity(context, trim.Second, RetainedPen, false);
+            DrawEntity(context, trim.Removed, TrimRemovedPen, false);
         }
 
         if (ActiveTool == "Polyline" && Engine.Vertices.Count > 0)
             DrawPolylinePreview(context);
         else if (_anchor is { } previewAnchor && _target is { Point: var previewPoint })
             DrawInteractionPreview(context, previewAnchor, previewPoint);
-        else if (_target is { } first)
+        else if (ActiveTool != "Trim" && _target is { } first)
             DrawAlignmentGuides(context, ToScreen(first.Point), false, 0.65);
 
         var origin = ToScreen(new CadPoint(0, 0));

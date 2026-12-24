@@ -44,6 +44,7 @@ public static class ShortcutCatalog
         new(KeyBindingDefaults.Scale, "Scale tool", "Modify", "Scale"),
         new(KeyBindingDefaults.Mirror, "Mirror tool", "Modify", "Mirror"),
         new(KeyBindingDefaults.Split, "Split tool", "Modify", "Split"),
+        new(KeyBindingDefaults.Trim, "Trim tool", "Modify", "Trim"),
         new(KeyBindingDefaults.ToggleGrid, "Toggle grid", "View"),
         new(KeyBindingDefaults.ToggleOrtho, "Toggle orthographic tracking", "View"),
         new(KeyBindingDefaults.TogglePolar, "Toggle polar tracking", "View"),

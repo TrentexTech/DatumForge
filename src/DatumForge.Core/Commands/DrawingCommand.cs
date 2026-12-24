@@ -6,7 +6,7 @@ namespace DatumForge.Core.Commands;
 public enum DrawingCommand
 {
     Select, Line, Polyline, Circle, Arc, Rectangle, Text, Dimension,
-    Move, Copy, Rotate, Scale, Mirror, Split,
+    Move, Copy, Rotate, Scale, Mirror, Split, Trim,
     Undo, Redo, Erase, Grid, Snap, Ortho, Polar, Osnap, Layer,
     Let, Calc, Vars, Point,
     Inspect, Measure, Check, Find, Validate, Set
@@ -18,7 +18,7 @@ public static class DrawingCommands
         Array.AsReadOnly<string>([nameof(DrawingCommand.Select), .. Enum.GetNames<EntityKind>()]);
 
     public static IReadOnlyList<string> ModifyTools { get; } =
-        Array.AsReadOnly<string>([.. Enum.GetNames<EntityTransformKind>(), nameof(DrawingCommand.Split)]);
+        Array.AsReadOnly<string>([.. Enum.GetNames<EntityTransformKind>(), nameof(DrawingCommand.Split), nameof(DrawingCommand.Trim)]);
 
     private static readonly Dictionary<string, DrawingCommand> Names = BuildNames();
 
@@ -41,6 +41,7 @@ public static class DrawingCommands
             ["sc"] = DrawingCommand.Scale,
             ["mi"] = DrawingCommand.Mirror,
             ["spl"] = DrawingCommand.Split,
+            ["tr"] = DrawingCommand.Trim,
             ["u"] = DrawingCommand.Undo,
             ["delete"] = DrawingCommand.Erase,
             ["e"] = DrawingCommand.Erase,
@@ -71,7 +72,7 @@ public static class DrawingCommands
             || IsModify(command);
 
     internal static bool IsModify(DrawingCommand command) =>
-        command == DrawingCommand.Split || TransformKind(command) is not null;
+        command is DrawingCommand.Split or DrawingCommand.Trim || TransformKind(command) is not null;
 
     internal static bool IsInspection(DrawingCommand command) =>
         command is DrawingCommand.Inspect or DrawingCommand.Measure or DrawingCommand.Check

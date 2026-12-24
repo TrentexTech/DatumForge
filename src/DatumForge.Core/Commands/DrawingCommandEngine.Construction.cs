@@ -19,6 +19,7 @@ public sealed partial class DrawingCommandEngine
         Anchor = null;
         ArcStart = null;
         _polyline.Reset();
+        _trimCache = null;
     }
 
     private CommandResult SubmitInput(string? input, MeasurementContext context)
@@ -60,6 +61,7 @@ public sealed partial class DrawingCommandEngine
         if (!IsFinite(point)) return CommandResult.Failure("Point out of range.");
         if (Tool == DrawingCommand.Select) return CommandResult.Failure("Choose a drawing or modify tool before entering coordinates.");
         if (Tool == DrawingCommand.Split) return SplitAt(point);
+        if (Tool == DrawingCommand.Trim) return TrimAt(point);
         if (DrawingCommands.TransformKind(Tool) is { } transform)
         {
             if (_selection.Count == 0) return CommandResult.Failure("Select entities before entering transform coordinates.");

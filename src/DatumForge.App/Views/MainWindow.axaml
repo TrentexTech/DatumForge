@@ -322,6 +322,12 @@
                                             <TextBlock Classes="ribbon-command-label" Text="Split" />
                                         </StackPanel>
                                     </Button>
+                                    <Button Classes="ribbon-command" Width="54" Command="{Binding SelectToolCommand}" CommandParameter="Trim" ToolTip.Tip="Remove a portion of the selected object up to visible intersections" AutomationProperties.Name="Trim">
+                                        <StackPanel Spacing="5">
+                                            <Path Classes="ribbon-icon" Data="M8,3 V21 M16,3 V21 M2,15 L8,13 M16,10 L22,8 M10,7 L14,16 M14,7 L10,16" />
+                                            <TextBlock Classes="ribbon-command-label" Text="Trim" />
+                                        </StackPanel>
+                                    </Button>
                                     <Button Classes="ribbon-command" Width="54" Command="{Binding EraseCommand}" ToolTip.Tip="{Binding EraseToolTip}" AutomationProperties.Name="Erase">
                                         <StackPanel Spacing="5">
                                             <Path Classes="ribbon-icon" Data="M8,20 L3,15 Q1,13 3,11 L14,2 L22,10 L12,20 H8 M7,8 L16,17 M10,20 H22" />

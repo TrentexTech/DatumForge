@@ -76,6 +76,7 @@ public sealed class UserSettingsStoreTests : IDisposable
         Assert.True(settings.KeyBindings.ContainsKey(KeyBindingDefaults.Arc));
         Assert.True(settings.KeyBindings.ContainsKey(KeyBindingDefaults.Mirror));
         Assert.True(settings.KeyBindings.ContainsKey(KeyBindingDefaults.Split));
+        Assert.True(settings.KeyBindings.ContainsKey(KeyBindingDefaults.Trim));
     }
 
     [Fact]

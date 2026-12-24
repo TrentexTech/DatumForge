@@ -58,6 +58,8 @@ public sealed partial class DrawingViewport : Control
     private CadPoint? _anchor => Engine.Anchor;
     private CadPoint? _arcStart => Engine.ArcStart;
     private PointerTarget? _target;
+    private TrimPreview? _trimPreview;
+    private string? _trimError;
     private CadPoint? _pivot => Engine.Pivot;
     private Point? _lastPointerPosition;
     private Point? _lastPanPosition;
@@ -386,6 +388,9 @@ public sealed partial class DrawingViewport : Control
             InvalidateVisual();
         }
 
+        _trimError = null;
+        _trimPreview = ActiveTool == "Trim" && _target is { } trim
+            ? Engine.PreviewTrim(trim.Point, out _trimError) : null;
         CursorPositionText = ViewportCoordinateDisplay.Format(_target?.Point ?? raw);
         if (_lastPanPosition is null)
         {
@@ -405,6 +410,11 @@ public sealed partial class DrawingViewport : Control
 
     private PointerTarget ResolvePointerPoint(CadPoint point, bool forDistance = false, bool track = true)
     {
+        // Trim picks a side of an intersection. Snapping to the intersection would lose that choice.
+        if (ActiveTool == "Trim")
+            return Engine.ProjectTrimPoint(point, 12 / EffectiveZoom) is { } pick
+                ? new(pick, "Trim", ObjectSnapKind.Nearest)
+                : new(point, "Off object");
         var target = ResolveSnappedPoint(point, forDistance, track);
         if (ActiveTool != "Split") return target;
         // A snap to a nearby object or an off-path grid point cannot move the cut off the selection.

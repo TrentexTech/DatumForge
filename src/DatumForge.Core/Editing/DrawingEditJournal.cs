@@ -173,20 +173,20 @@ public sealed partial class DrawingEditJournal
         });
     }
 
-    internal void Split(DrawingDocument drawing, DrawingEntity source, DrawingEntity first, DrawingEntity second)
+    internal void ReplacePath(DrawingDocument drawing, string action, DrawingEntity source, DrawingEntity first, DrawingEntity? second)
     {
-        var edit = new SplitEdit(source.Clone(), first, second);
+        var edit = new PathEdit(action, source.Clone(), first, second);
         edit.Redo(drawing);
         Push(drawing, edit);
     }
 
-    private sealed record SplitEdit(DrawingEntity Original, DrawingEntity First, DrawingEntity Second) : IDrawingEdit
+    private sealed record PathEdit(string Action, DrawingEntity Original, DrawingEntity First, DrawingEntity? Second) : IDrawingEdit
     {
-        public string Description => $"Split {Original.Kind}";
+        public string Description => $"{Action} {Original.Kind}";
 
         public void Undo(DrawingDocument drawing)
         {
-            drawing.Entities.RemoveAll(e => e.Id == Second.Id);
+            if (Second is not null) drawing.Entities.RemoveAll(e => e.Id == Second.Id);
             ApplySnapshot(drawing.Entities.First(e => e.Id == Original.Id), Original);
         }
 
@@ -194,7 +194,7 @@ public sealed partial class DrawingEditJournal
         {
             var index = drawing.Entities.FindIndex(e => e.Id == Original.Id);
             ApplySnapshot(drawing.Entities[index], First);
-            drawing.Entities.Insert(index + 1, Second.Clone());
+            if (Second is not null) drawing.Entities.Insert(index + 1, Second.Clone());
         }
     }
 

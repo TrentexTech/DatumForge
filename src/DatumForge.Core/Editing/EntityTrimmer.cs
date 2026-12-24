@@ -1,0 +1,105 @@
+using DatumForge.Core.Models;
+using static DatumForge.Core.Editing.EntitySplitter;
+
+namespace DatumForge.Core.Editing;
+
+public sealed record TrimPreview(DrawingEntity Removed, DrawingEntity First, DrawingEntity? Second);
+
+/// <summary>Order actual, bounded intersections along the target, independent of cutter order.</summary>
+internal static class EntityTrimmer
+{
+    internal static bool Supports(EntityKind kind) =>
+        kind is EntityKind.Line or EntityKind.Polyline or EntityKind.Arc or EntityKind.Circle or EntityKind.Rectangle;
+
+    internal static List<Cut> Boundaries(DrawingEntity target, IEnumerable<DrawingEntity> cutters)
+    {
+        var cuts = new List<Cut>();
+        var curved = ObjectSnapper.TryGetCurve(target, out var arc);
+        var path = EntityInspection.Path(target);
+        var closed = Closed(target);
+
+        foreach (var cutter in cutters)
+        {
+            if (cutter.Id == target.Id || !Supports(cutter.Kind) || EntityInspection.Problem(cutter) is not null) continue;
+            if (ObjectSnapper.TryGetCurve(cutter, out var curve))
+            {
+                if (curved) AddCurveHits(CircularIntersections.Between(arc, curve));
+                else
+                    for (var i = 0; i + 1 < path.Count; i++)
+                        foreach (var hit in CircularIntersections.WithSegment(curve, path[i], path[i + 1]))
+                            AddSegmentHit(i, hit);
+                continue;
+            }
+
+            var edges = EntityInspection.Path(cutter);
+            for (var j = 1; j < edges.Count; j++)
+            {
+                var edge = new ConstructionLine(edges[j - 1], edges[j], true);
+                if (curved) AddCurveHits(CircularIntersections.WithSegment(arc, edge.Start, edge.End));
+                else
+                    for (var i = 0; i + 1 < path.Count; i++)
+                        if (new ConstructionLine(path[i], path[i + 1], true).TryIntersect(edge, out var hit))
+                            AddSegmentHit(i, hit);
+            }
+        }
+
+        // Adjacent edges, shared cutter vertices and coincident picks can report the same cut.
+        cuts.Sort((a, b) => a.Position.CompareTo(b.Position));
+        var unique = new List<Cut>();
+        foreach (var cut in cuts)
+        {
+            if (!closed && (Near(cut.Point, path[0]) || Near(cut.Point, path[^1]))) continue;
+            if (unique.Count == 0 || !Near(cut.Point, unique[^1].Point)) unique.Add(cut);
+        }
+        if (closed && unique.Count > 1 && Near(unique[0].Point, unique[^1].Point)) unique.RemoveAt(unique.Count - 1);
+        return unique;
+
+        void AddCurveHits(IEnumerable<CadPoint> hits)
+        {
+            foreach (var hit in hits)
+                if (Locate(target, hit, Tolerance) is { } cut) cuts.Add(cut);
+        }
+
+        void AddSegmentHit(int index, CadPoint point)
+        {
+            var hit = SegmentCut(index, path[index], path[index + 1], point);
+            cuts.Add(closed && hit.Position == path.Count - 1 ? new(path[0], 0) : hit);
+        }
+    }
+
+    internal static TrimPreview? Plan(DrawingEntity target, List<Cut> cuts, Cut pick, out string error)
+    {
+        var closed = Closed(target);
+        error = closed ? "A closed object needs two distinct intersections." : "No interior intersection to trim to.";
+        if (cuts.Count < (closed ? 2 : 1)) return null;
+
+        var index = cuts.FindIndex(cut => cut.Position >= pick.Position);
+        if (index < 0) index = cuts.Count;
+        var before = index > 0 ? cuts[index - 1] : closed ? cuts[^1] : Start(target);
+        var after = index < cuts.Count ? cuts[index] : closed ? cuts[0] : End(target);
+        error = "Pick a portion between intersections, away from a cutting edge.";
+        if ((closed || index > 0) && Near(pick.Point, before.Point) ||
+            (closed || index < cuts.Count) && Near(pick.Point, after.Point)) return null;
+
+        error = "The trim would leave geometry too small to represent.";
+        var removed = Portion(target, before, after);
+        if (removed is null) return null;
+        DrawingEntity? first;
+        DrawingEntity? second = null;
+        if (closed) first = Portion(target, after, before);
+        else if (index == 0) first = Portion(target, after, End(target));
+        else
+        {
+            first = Portion(target, Start(target), before);
+            if (index < cuts.Count)
+            {
+                second = Portion(target, after, End(target));
+                if (second is null) return null;
+                second.Id = Guid.NewGuid();
+            }
+        }
+        if (first is null) return null;
+        error = "";
+        return new(removed, first, second);
+    }
+}

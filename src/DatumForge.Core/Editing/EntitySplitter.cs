@@ -39,64 +39,55 @@ internal static class EntitySplitter
             var distance = EntityInspection.Distance(input, point);
             if (!double.IsFinite(distance) || distance > tolerance || best.HasValue && distance == tolerance) continue;
             tolerance = distance;
-            if (Near(point, a)) best = new(a, i);
-            else if (Near(point, b)) best = new(b, i + 1);
-            else best = new(point, i + EntityInspection.Distance(a, point) / EntityInspection.Distance(a, b));
+            best = SegmentCut(i, a, b, point);
         }
         return best;
     }
 
-    private static bool Near(CadPoint a, CadPoint b) => EntityInspection.Distance(a, b) <= Tolerance;
+    internal static Cut SegmentCut(int index, CadPoint a, CadPoint b, CadPoint point)
+    {
+        if (Near(point, a)) return new(a, index);
+        if (Near(point, b)) return new(b, index + 1);
+        return new(point, index + EntityInspection.Distance(a, point) / EntityInspection.Distance(a, b));
+    }
+
+    internal static bool Near(CadPoint a, CadPoint b) => EntityInspection.Distance(a, b) <= Tolerance;
+
+    internal static Cut Start(DrawingEntity source) => new(source.Points[0], 0);
+    internal static Cut End(DrawingEntity source) => new(source.Points[^1],
+        ObjectSnapper.TryGetCurve(source, out var arc) ? Math.Abs(arc.SweepAngle) : source.Points.Count - 1);
 
     public static (DrawingEntity First, DrawingEntity Second)? Divide(DrawingEntity source, Cut cut, CadPoint? anchor)
     {
-        var first = cut;
-        Cut? second = null;
+        var from = Start(source);
+        var to = End(source);
         if (Closed(source))
         {
-            if (anchor is not { } point || Locate(source, point, Tolerance) is not { } start ||
-                Near(start.Point, cut.Point)) return null;
-            first = start;
-            second = cut;
+            if (anchor is not { } point || Locate(source, point, Tolerance) is not { } start) return null;
+            from = to = start;
         }
-        var left = new DrawingEntity { Id = source.Id, Kind = source.Kind, LayerId = source.LayerId };
-        var right = new DrawingEntity { Kind = source.Kind, LayerId = source.LayerId };
+
+        var left = Portion(source, from, cut);
+        var right = Portion(source, cut, to);
+        if (left is null || right is null) return null;
+        right.Id = Guid.NewGuid();
+        return (left, right);
+    }
+
+    // Follow the stored direction, wrapping across the seam only for closed paths.
+    internal static DrawingEntity? Portion(DrawingEntity source, Cut from, Cut to)
+    {
+        if (Near(from.Point, to.Point) || !Closed(source) && from.Position >= to.Position) return null;
+        var piece = new DrawingEntity { Id = source.Id, Kind = source.Kind, LayerId = source.LayerId };
         if (ObjectSnapper.TryGetCurve(source, out var arc))
         {
-            if (second is { } end)
-            {
-                var start = arc.StartAngle + first.Position;
-                var sweep = ArcGeometry.NormalizePositive(end.Position - first.Position);
-                if (!SetArc(left, arc, first.Point, end.Point, start, sweep) ||
-                    !SetArc(right, arc, end.Point, first.Point, start + sweep, Math.Tau - sweep)) return null;
-            }
-            else
-            {
-                var start = source.Points[0];
-                var finish = source.Points[^1];
-                var sweep = Math.CopySign(first.Position, arc.SweepAngle);
-                if (Near(first.Point, start) || Near(first.Point, finish) || first.Position >= Math.Abs(arc.SweepAngle) ||
-                    !SetArc(left, arc, start, first.Point, arc.StartAngle, sweep) ||
-                    !SetArc(right, arc, first.Point, finish, arc.StartAngle + sweep, arc.SweepAngle - sweep)) return null;
-            }
+            var start = arc.StartAngle + Math.CopySign(from.Position, arc.SweepAngle);
+            var extent = to.Position - from.Position;
+            if (extent < 0) extent += Math.Tau;
+            if (!SetArc(piece, arc, from.Point, to.Point, start, Math.CopySign(extent, arc.SweepAngle))) return null;
         }
-        else
-        {
-            var path = EntityInspection.Path(source);
-            var last = path.Count - 1;
-            if (second is { } end)
-            {
-                SetPath(left, Slice(path, first, end));
-                SetPath(right, Slice(path, end, first));
-            }
-            else
-            {
-                if (Near(first.Point, path[0]) || Near(first.Point, path[last])) return null;
-                SetPath(left, Slice(path, new(path[0], 0), first));
-                SetPath(right, Slice(path, first, new(path[last], last)));
-            }
-        }
-        return EntityInspection.Problem(left) is null && EntityInspection.Problem(right) is null ? (left, right) : null;
+        else SetPath(piece, Slice(EntityInspection.Path(source), from, to));
+        return EntityInspection.Problem(piece) is null ? piece : null;
     }
 
     // Traverse the closing seam once when the second cut precedes the first.

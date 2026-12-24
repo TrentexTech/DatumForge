@@ -259,6 +259,13 @@ public sealed class McpServerTests
             Assert.Equal(entity.Id, original.Entities[0].Id);
             Assert.Equal(original.Entities[0].Points[^1], original.Entities[1].Points[0]);
             Assert.Equal(5, original.Entities[0].Points[^1].X, 9);
+            await Call(client, token, "entity.create", new() { ["drawingId"] = id, ["command"] = "LINE 3.5,0 3.5,6" });
+            args["command"] = "TRIM 2.75,2\nERASE";
+            await Call(client, token, "entity.modify", args, error: true);
+            args["command"] = "TRIM 2.75,2 BY #003";
+            await Call(client, token, "entity.modify", args);
+            Assert.Equal(3.5, entity.Points[0].X, 9);
+            Assert.Equal(3, entity.Points[0].Y, 9);
             var path = Path.Combine(directory, "approved.dfdraw");
             owner.RequestSavePathAsync = _ => Task.FromResult<string?>(null);
             await Call(client, token, "drawing.save", new() { ["drawingId"] = id }, error: true);

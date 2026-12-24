@@ -79,6 +79,48 @@ public sealed class DrawingAidsBarTests
     }
 
     [Fact]
+    public Task TrimRibbonPreviewsAndRemovesThePickedSideNearAnIntersection() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        try
+        {
+            owner.SelectedRibbonTab = "Modify";
+            owner.RunScript("LINE -325,50 325,50\nCIRCLE 0,50 150\nSELECT #001");
+            owner.SelectedLayout!.SnapToGrid = true;
+            owner.SelectedLayout.SnapToObjects = true;
+            window.UpdateLayout();
+            Click(window, window.GetVisualDescendants().OfType<Button>().Single(b => b.CommandParameter as string == "Trim"));
+            Assert.Equal("Trim", owner.ActiveTool);
+            var viewport = window.GetVisualDescendants().OfType<DrawingViewport>().Single(p => p.IsEffectivelyVisible);
+            var center = viewport.TranslatePoint(new Rect(viewport.Bounds.Size).Center, window)!.Value;
+            var cursor = center + new Vector(-145, -47);
+            window.MouseMove(cursor);
+            Assert.Equal("Trim", viewport.SnapModeText);
+            Assert.Equal("Click to remove the red portion", viewport.ToolHint);
+            using var frame = window.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            using var stream = new MemoryStream();
+            frame.Save(stream, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+            using var image = SkiaSharp.SKBitmap.Decode(stream.ToArray());
+            var removed = image.GetPixel((int)center.X + 50, (int)center.Y - 50);
+            var retained = image.GetPixel((int)center.X + 240, (int)center.Y - 50);
+            Assert.True(removed.Red > removed.Green);
+            Assert.True(retained.Green > retained.Red);
+            var line = owner.ActiveDrawing!.Entities[0];
+            Assert.Equal(325, line.Points[1].X);
+            window.MouseDown(cursor, MouseButton.Left);
+            window.MouseUp(cursor, MouseButton.Left);
+            Assert.Equal(new CadPoint(-150, 50), line.Points[1]);
+            Assert.Equal(new CadPoint(150, 50), owner.ActiveDrawing.Entities[1].Points[0]);
+            Assert.Equal("Select", owner.ActiveTool);
+            Assert.False(owner.HasSelection);
+            owner.UndoCommand.Execute(null);
+            Assert.Equal(new CadPoint(325, 50), line.Points[1]);
+        }
+        finally { owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true); }
+    });
+
+    [Fact]
     public Task SplitRibbonProjectsPointerAndCommitsOneEdit() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();
