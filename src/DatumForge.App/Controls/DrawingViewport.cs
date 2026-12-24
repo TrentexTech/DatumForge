@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 using System.Globalization;
 using DatumForge.Core.Editing;
 using DatumForge.Core.Models;
@@ -186,6 +187,10 @@ public sealed partial class DrawingViewport : Control
     protected override void OnPointerEntered(PointerEventArgs e)
     {
         base.OnPointerEntered(e);
+        // Resume keyboard distance entry without a click that would place the next point.
+        if (DistanceLabel is not null && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Visual focused
+            && focused.FindAncestorOfType<DrawingAidsBar>() is not null)
+            Focus();
         _lastPointerPosition = e.GetPosition(this);
         RefreshPointerFeedback();
     }

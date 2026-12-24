@@ -83,13 +83,23 @@ For a polyline, submit each vertex as a coordinate and then submit an empty comm
 
 Commands include `select` (`sel`), `line` (`l`), `polyline` (`pl`), `circle` (`c`), `arc` (`a`), `rectangle` (`rect`), `text` (`t`), `dimension` (`dim`), `move` (`m`), `copy` (`co`), `rotate` (`ro`), `scale` (`sc`), `mirror` (`mi`), `erase` (`e`), `undo` (`u`), `redo`, `grid`, `ortho`, `polar`, `snap`, and `osnap`.
 
+## Drawing aids in the status bar
+
+Click a tool name to turn it on or off. Green highlights the active tools. Hover over a name to see its keyboard shortcut. Clicking a value or arrow opens settings and leaves the tool's on/off state unchanged.
+
+- **Grid** controls visibility. Click the number beside it to set the spacing in drawing units. **Grid snap** uses that spacing even when the grid is hidden. Zoom in if the grid lines are too close together to display.
+- **Polar** shows the current angle increment. Click the angle to change it. The default is 45°.
+- The arrow beside **Object snap** opens six independent checkboxes. Changes take effect immediately and also appear in **Properties → Object Snaps**. Switching off **Object snap** preserves your choices.
+
+For spacing and angle, choose a preset or type a value and press **Enter** or click **Apply**. Both decimal points and commas work. Spacing must be positive. Angles must be greater than 0° and at most 180°. Press **Esc** to discard unconfirmed input. Saving a project keeps these settings separately for each layout.
+
 ## Orthographic tracking
 
 Press **F8**, use the **Ortho** view control, or enter `ortho` to constrain pointer input to the dominant horizontal or vertical axis from the active tool's current reference point. Exact object snaps take precedence over orthographic tracking; otherwise grid snapping is applied before the axis constraint. Typed coordinates remain exact and are not constrained.
 
 ## Polar tracking
 
-Press **F10**, use the **Polar** view control, or enter `polar` to constrain pointer input to the nearest 45-degree angle from the active tool's current reference point. Ortho and Polar are mutually exclusive. Exact object snaps take precedence; otherwise grid snapping is applied before the angle constraint. Typed coordinates remain exact and are not constrained.
+Press **F10**, click **Polar**, or enter `polar` to constrain pointer input to the nearest multiple of the selected angle increment from the active tool's current reference point. Turning on Polar turns off Ortho and vice versa. Exact object snaps take precedence. Otherwise grid snapping is applied before the angle constraint. Typed coordinates remain exact.
 
 ## Object snaps
 

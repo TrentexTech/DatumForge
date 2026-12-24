@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DatumForge.Core.Editing;
@@ -88,17 +89,32 @@ public partial class MainViewModel : ViewModelBase
     }
     public DrawingDocument? ActiveDrawing => SelectedDrawingTab?.Document;
     public string WindowTitle => SelectedProjectTab?.Workspace is { } workspace ? $"{workspace.Project.Name} — DatumForge" : "DatumForge";
-    public string GridStatus => SelectedLayout?.ShowGrid == true ? "Grid on" : "Grid off";
-    public string OrthoStatus => SelectedLayout?.OrthographicTracking == true ? "Ortho on" : "Ortho off";
-    public string PolarStatus => SelectedLayout?.PolarTracking == true ? "Polar on" : "Polar off";
-    public string SnapStatus => SelectedLayout?.SnapToGrid == true ? "Grid snap on" : "Grid snap off";
-    public string ObjectSnapStatus => SelectedLayout?.SnapToObjects == true ? "Object snap on" : "Object snap off";
+    public bool HasLayout => SelectedLayout is not null;
+    public bool GridVisible => SelectedLayout?.ShowGrid == true;
+    public bool OrthoEnabled => SelectedLayout?.OrthographicTracking == true;
+    public bool PolarEnabled => SelectedLayout?.PolarTracking == true;
+    public bool GridSnapEnabled => SelectedLayout?.SnapToGrid == true;
+    public bool ObjectSnapEnabled => SelectedLayout?.SnapToObjects == true;
+    public string GridStatus => GridVisible ? "Grid on" : "Grid off";
+    public string OrthoStatus => OrthoEnabled ? "Ortho on" : "Ortho off";
+    public string PolarStatus => PolarEnabled ? "Polar on" : "Polar off";
+    public string SnapStatus => GridSnapEnabled ? "Grid snap on" : "Grid snap off";
+    public string ObjectSnapStatus => ObjectSnapEnabled ? "Object snap on" : "Object snap off";
+    public string GridSpacingText => SelectedLayout?.GridSpacing.ToString(CultureInfo.InvariantCulture) ?? "—";
+    public string PolarAngleText => SelectedLayout is { } layout
+        ? FormattableString.Invariant($"{layout.PolarIncrementDegrees}°") : "—";
+    public string UnitSymbol => ActiveDrawing is { } drawing ? DimensionGeometry.UnitSymbol(drawing.Units) : "—";
     public string ZoomStatus => SelectedLayout is null ? "—" : $"{SelectedLayout.Zoom:P0}";
     public string ToolStatus => $"TOOL: {ActiveTool.ToUpperInvariant()}";
     public string SaveToolTip => BuildShortcutToolTip("Save", KeyBindingDefaults.Save);
     public string UndoToolTip => BuildShortcutToolTip("Undo", KeyBindingDefaults.Undo);
     public string RedoToolTip => BuildShortcutToolTip("Redo", KeyBindingDefaults.Redo);
     public string EraseToolTip => BuildShortcutToolTip("Erase selected entities", KeyBindingDefaults.Erase);
+    public string GridToolTip => BuildShortcutToolTip("Show or hide the grid", KeyBindingDefaults.ToggleGrid);
+    public string OrthoToolTip => BuildShortcutToolTip("Constrain to horizontal or vertical", KeyBindingDefaults.ToggleOrtho);
+    public string PolarToolTip => BuildShortcutToolTip("Track at the selected angle increment", KeyBindingDefaults.TogglePolar);
+    public string GridSnapToolTip => BuildShortcutToolTip("Snap to the grid even when hidden", KeyBindingDefaults.ToggleGridSnap);
+    public string ObjectSnapToolTip => BuildShortcutToolTip("Snap to points on geometry", KeyBindingDefaults.ToggleObjectSnap);
     public bool SnapEndpointEnabled { get => HasSnapMode(ObjectSnapMode.Endpoint); set => SetSnapMode(ObjectSnapMode.Endpoint, value); }
     public bool SnapMidpointEnabled { get => HasSnapMode(ObjectSnapMode.Midpoint); set => SetSnapMode(ObjectSnapMode.Midpoint, value); }
     public bool SnapCenterEnabled { get => HasSnapMode(ObjectSnapMode.Center); set => SetSnapMode(ObjectSnapMode.Center, value); }
@@ -130,6 +146,7 @@ public partial class MainViewModel : ViewModelBase
             if (matchingLayout is not null) SelectedLayout = matchingLayout;
         }
         OnPropertyChanged(nameof(ActiveDrawing));
+        OnPropertyChanged(nameof(UnitSymbol));
         UndoCommand.NotifyCanExecuteChanged();
         RedoCommand.NotifyCanExecuteChanged();
     }
@@ -205,6 +222,11 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(UndoToolTip));
         OnPropertyChanged(nameof(RedoToolTip));
         OnPropertyChanged(nameof(EraseToolTip));
+        OnPropertyChanged(nameof(GridToolTip));
+        OnPropertyChanged(nameof(OrthoToolTip));
+        OnPropertyChanged(nameof(PolarToolTip));
+        OnPropertyChanged(nameof(GridSnapToolTip));
+        OnPropertyChanged(nameof(ObjectSnapToolTip));
     }
 
     public async Task<bool> SaveAllUnsavedWorkAsync()
@@ -532,6 +554,7 @@ public partial class MainViewModel : ViewModelBase
                 (ObjectSnapMode.Endpoint | ObjectSnapMode.Midpoint | ObjectSnapMode.Center |
                  ObjectSnapMode.Intersection | ObjectSnapMode.Quadrant),
             GridSpacing = SelectedLayout?.GridSpacing ?? 25,
+            PolarIncrementDegrees = SelectedLayout?.PolarIncrementDegrees ?? 45,
             ViewportModules = SelectedLayout?.ViewportModules
                 .Select(module => new ViewportModuleDefinition { Kind = module.Kind, Size = module.Size })
                 .ToList() ?? ViewportModuleDefinition.CreateDefault()
@@ -614,6 +637,28 @@ public partial class MainViewModel : ViewModelBase
         RefreshLayoutState();
     }
 
+    public bool TrySetGridSpacing(double spacing)
+    {
+        if (SelectedLayout is not { } layout || !double.IsFinite(spacing) || spacing <= 0) return false;
+        if (layout.GridSpacing == spacing) return true;
+        layout.GridSpacing = spacing;
+        MarkActiveWorkDirty();
+        RefreshLayoutState();
+        StatusText = $"Grid spacing set to {GridSpacingText} {UnitSymbol}";
+        return true;
+    }
+
+    public bool TrySetPolarIncrement(double degrees)
+    {
+        if (SelectedLayout is not { } layout || !double.IsFinite(degrees) || degrees is <= 0 or > 180) return false;
+        if (layout.PolarIncrementDegrees == degrees) return true;
+        layout.PolarIncrementDegrees = degrees;
+        MarkActiveWorkDirty();
+        RefreshLayoutState();
+        StatusText = $"Polar increment set to {PolarAngleText}";
+        return true;
+    }
+
     [RelayCommand]
     private void ToggleOrtho()
     {
@@ -678,6 +723,14 @@ public partial class MainViewModel : ViewModelBase
     private void RefreshLayoutState()
     {
         LayoutRevision++;
+        OnPropertyChanged(nameof(HasLayout));
+        OnPropertyChanged(nameof(GridVisible));
+        OnPropertyChanged(nameof(OrthoEnabled));
+        OnPropertyChanged(nameof(PolarEnabled));
+        OnPropertyChanged(nameof(GridSnapEnabled));
+        OnPropertyChanged(nameof(ObjectSnapEnabled));
+        OnPropertyChanged(nameof(GridSpacingText));
+        OnPropertyChanged(nameof(PolarAngleText));
         OnPropertyChanged(nameof(GridStatus));
         OnPropertyChanged(nameof(OrthoStatus));
         OnPropertyChanged(nameof(PolarStatus));

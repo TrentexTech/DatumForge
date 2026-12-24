@@ -211,6 +211,51 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task DrawingAidSettingsPersistPerLayoutAndRejectInvalidInput()
+    {
+        var store = new ProjectStore();
+        var workspace = await store.CreateAsync(Path.Combine(_directory, "aids"), "Aids");
+        var viewModel = new MainViewModel(store, new UserSettingsStore(Path.Combine(_directory, "settings")));
+        await viewModel.OpenProjectAsync(workspace.ProjectFilePath);
+        var first = viewModel.SelectedLayout!;
+        var revision = viewModel.LayoutRevision;
+        foreach (var value in new[] { -1d, 0, double.NaN, double.PositiveInfinity })
+        {
+            Assert.False(viewModel.TrySetGridSpacing(value));
+            Assert.False(viewModel.TrySetPolarIncrement(value));
+        }
+        Assert.False(viewModel.TrySetPolarIncrement(181));
+        Assert.True(viewModel.TrySetGridSpacing(first.GridSpacing));
+        Assert.True(viewModel.TrySetPolarIncrement(first.PolarIncrementDegrees));
+        Assert.Equal(revision, viewModel.LayoutRevision);
+        Assert.False(viewModel.HasUnsavedWork);
+
+        Assert.True(viewModel.TrySetGridSpacing(2.125));
+        Assert.True(viewModel.TrySetPolarIncrement(22.5));
+        viewModel.SnapNearestEnabled = true;
+        Assert.True(viewModel.HasUnsavedWork);
+        Assert.Equal(revision + 3, viewModel.LayoutRevision);
+        viewModel.AddLayoutCommand.Execute(null);
+        Assert.Equal("2.125", viewModel.GridSpacingText);
+        Assert.Equal("22.5°", viewModel.PolarAngleText);
+        Assert.True(viewModel.TrySetGridSpacing(10));
+        Assert.True(viewModel.TrySetPolarIncrement(180));
+        viewModel.SnapNearestEnabled = false;
+        viewModel.SelectedLayout = first;
+        Assert.Equal("2.125", viewModel.GridSpacingText);
+        Assert.Equal("22.5°", viewModel.PolarAngleText);
+        Assert.True(viewModel.SnapNearestEnabled);
+        Assert.True(await viewModel.SaveAllUnsavedWorkAsync());
+        var layouts = (await store.LoadProjectAsync(workspace.ProjectFilePath)).Project.Layouts;
+        Assert.Equal(2.125, layouts[0].GridSpacing);
+        Assert.Equal(22.5, layouts[0].PolarIncrementDegrees);
+        Assert.True(layouts[0].ObjectSnaps.HasFlag(ObjectSnapMode.Nearest));
+        Assert.Equal(10, layouts[1].GridSpacing);
+        Assert.Equal(180, layouts[1].PolarIncrementDegrees);
+        Assert.False(layouts[1].ObjectSnaps.HasFlag(ObjectSnapMode.Nearest));
+    }
+
+    [Fact]
     public async Task AdditionalObjectSnapsAreLayoutSpecificAndEditable()
     {
         var store = new ProjectStore();

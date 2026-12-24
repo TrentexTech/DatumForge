@@ -1,0 +1,203 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
+using DatumForge.App.Controls;
+using DatumForge.App.ViewModels;
+using DatumForge.Core.Models;
+using DatumForge.Infrastructure.Persistence;
+
+namespace DatumForge.Tests;
+
+[Collection("Viewport input")]
+public sealed class DrawingAidsBarTests
+{
+    public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<DatumForge.App.App>()
+        .UseSkia().WithInterFont()
+        .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false, OverlayPopups = true });
+
+    private static void Click(Window window, Control control)
+    {
+        window.UpdateLayout();
+        var mouse = control.TranslatePoint(new Rect(control.Bounds.Size).Center, window)!.Value;
+        window.MouseMove(mouse);
+        window.MouseDown(mouse, MouseButton.Left);
+        window.MouseUp(mouse, MouseButton.Left);
+        window.UpdateLayout();
+    }
+
+    private static void Press(Window window, PhysicalKey key)
+    {
+        window.KeyPressQwerty(key, RawInputModifiers.None);
+        window.KeyReleaseQwerty(key, RawInputModifiers.None);
+    }
+
+    private static async Task InWorkspace(Action<Window, MainViewModel, DrawingAidsBar> test)
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(DrawingAidsBarTests));
+        await session.Dispatch(() =>
+        {
+            var directory = Directory.CreateTempSubdirectory("DatumForge.Aids.");
+            var owner = new MainViewModel(new ProjectStore(), new UserSettingsStore(directory.FullName));
+            owner.ProjectTabs.Add(ProjectTabViewModel.LooseDrawings);
+            owner.SelectedProjectTab = ProjectTabViewModel.LooseDrawings;
+            var drawing = new DrawingDocument { Layers = [new DrawingLayer()] };
+            var tab = new DrawingTabViewModel(drawing, "drawing.dfdraw", false);
+            owner.DrawingTabs.Add(tab);
+            owner.Layouts.Add(new LayoutDefinition { ActiveDrawingId = drawing.Id, Name = "Model" });
+            owner.SelectedDrawingTab = tab;
+            owner.UserSettings.Window.IsMaximized = false;
+            var window = new DatumForge.App.Views.MainWindow { DataContext = owner };
+            window.Show();
+            try
+            {
+                var bar = window.GetVisualDescendants().OfType<DrawingAidsBar>().Single();
+                test(window, owner, bar);
+            }
+            finally
+            {
+                window.Close();
+                directory.Delete(true);
+            }
+        }, CancellationToken.None);
+    }
+
+    [Fact]
+    public Task ChangingPolarAtMinimumWindowWidthPreservesTypedLineInput() => InWorkspace((window, owner, bar) =>
+    {
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        for (int i = 0; i < 10; i++) owner.Layouts.Add(new LayoutDefinition { Name = $"Layout {i}" });
+        owner.TrySetGridSpacing(123.456789012);
+        owner.TrySetPolarIncrement(22.34567891);
+        Press(window, PhysicalKey.F10);
+        window.MouseMove(new Point(2, 2));
+        Assert.Equal(window.MinWidth, window.Bounds.Width);
+        Assert.True(bar.FindControl<ToggleButton>("PolarToggle")!.IsChecked);
+        Assert.True(bar.TranslatePoint(new Point(bar.Bounds.Width, 0), window)!.Value.X <= window.Bounds.Width);
+
+        owner.SelectToolCommand.Execute("Line");
+        var viewer = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        Click(window, viewer);
+        Click(window, bar.FindControl<Button>("PolarSettings")!);
+        Dispatcher.UIThread.RunJobs();
+        window.KeyTextInput("22.5");
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal(22.5, owner.SelectedLayout!.PolarIncrementDegrees);
+        var center = viewer.TranslatePoint(new Rect(viewer.Bounds.Size).Center, window)!.Value;
+        window.MouseMove(center + new Vector(95, -41));
+        Assert.True(viewer.IsFocused);
+        window.KeyTextInput("50");
+        Press(window, PhysicalKey.Enter);
+        var line = Assert.Single(owner.ActiveDrawing!.Entities);
+        Assert.Equal(50 * Math.Cos(Math.PI / 8), line.Points[1].X, 6);
+        Assert.Equal(50 * Math.Sin(Math.PI / 8), line.Points[1].Y, 6);
+    });
+
+    [Fact]
+    public Task TooltipsStayAboveTheDrawingAidsAndLeaveButtonsClickable() => InWorkspace((window, owner, bar) =>
+    {
+        var targets = bar.GetVisualDescendants().OfType<Control>().Where(c => ToolTip.GetTip(c) is not null).ToArray();
+        var grid = bar.FindControl<ToggleButton>("GridToggle")!;
+        foreach (var target in targets)
+        {
+            var mouse = target.TranslatePoint(new Rect(target.Bounds.Size).Center, window)!.Value;
+            window.MouseMove(mouse);
+            ToolTip.SetIsOpen(target, true);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+
+            var tip = window.GetVisualDescendants().OfType<ToolTip>().Single();
+            var bottom = tip.TranslatePoint(new Point(0, tip.Bounds.Height), window)!.Value.Y;
+            var top = bar.TranslatePoint(default, window)!.Value.Y;
+            Assert.True(bottom < top, $"{ToolTip.GetTip(target)} ends at {bottom}, bar starts at {top}");
+            if (target == grid) Click(window, grid);
+            ToolTip.SetIsOpen(target, false);
+        }
+        Assert.False(owner.GridVisible);
+    });
+
+    [Fact]
+    public async Task DrawingAidsShareStateWithCommandsAndAllowDirectEditing()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(DrawingAidsBarTests));
+        await session.Dispatch(() =>
+        {
+            var owner = new MainViewModel(new ProjectStore(),
+                new UserSettingsStore(Path.Combine(Path.GetTempPath(), $"DatumForge.Aids.{Guid.NewGuid():N}")))
+            {
+                SelectedDrawingTab = new DrawingTabViewModel(new DrawingDocument(), "drawing.dfdraw", true)
+            };
+            var bar = new DrawingAidsBar
+            {
+                DataContext = owner,
+                VerticalAlignment = VerticalAlignment.Bottom,
+                HorizontalAlignment = HorizontalAlignment.Right
+            };
+            var window = new Window { Width = 800, Height = 320, Content = bar };
+            window.Show();
+            try
+            {
+                var polar = bar.FindControl<ToggleButton>("PolarToggle")!;
+                var ortho = bar.FindControl<ToggleButton>("OrthoToggle")!;
+                Click(window, polar);
+                Assert.True(owner.PolarEnabled);
+                owner.ToggleOrthoCommand.Execute(null);
+                Assert.False(polar.IsChecked);
+                Assert.True(ortho.IsChecked);
+                Click(window, bar.FindControl<Button>("GridSettings")!);
+                Dispatcher.UIThread.RunJobs();
+                var input = window.GetVisualDescendants().OfType<TextBox>().Single();
+                Assert.True(input.IsFocused);
+                window.KeyTextInput("12,5");
+                Press(window, PhysicalKey.Enter);
+                Assert.Equal(12.5, owner.SelectedLayout!.GridSpacing);
+                Assert.True(owner.GridVisible);
+                Click(window, bar.FindControl<ToggleButton>("GridToggle")!);
+                Assert.False(owner.GridVisible);
+                Assert.True(owner.GridSnapEnabled);
+                Click(window, bar.FindControl<ToggleButton>("GridSnapToggle")!);
+                Assert.False(owner.GridSnapEnabled);
+
+                Click(window, bar.FindControl<Button>("PolarSettings")!);
+                Dispatcher.UIThread.RunJobs();
+                var thirty = window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "30°");
+                Click(window, thirty);
+                Assert.Equal(30, owner.SelectedLayout.PolarIncrementDegrees);
+                Assert.True(owner.OrthoEnabled);
+                Assert.False(owner.PolarEnabled);
+
+                Click(window, bar.FindControl<Button>("PolarSettings")!);
+                Dispatcher.UIThread.RunJobs();
+                window.KeyTextInput("181");
+                Press(window, PhysicalKey.Enter);
+                Assert.Equal(30, owner.SelectedLayout.PolarIncrementDegrees);
+                Assert.True(input.IsFocused);
+                Press(window, PhysicalKey.Escape);
+                Assert.False(input.IsAttachedToVisualTree());
+
+                Click(window, bar.FindControl<ToggleButton>("ObjectSnapToggle")!);
+                Click(window, bar.FindControl<Button>("ObjectSettings")!);
+                Dispatcher.UIThread.RunJobs();
+                var modes = window.GetVisualDescendants().OfType<CheckBox>().ToList();
+                Assert.Equal(6, modes.Count);
+                Click(window, modes.Single(c => c.Content as string == "Nearest"));
+                Assert.True(owner.SnapNearestEnabled);
+                Click(window, modes.Single(c => c.Content as string == "Endpoint"));
+                Assert.False(owner.SnapEndpointEnabled);
+                owner.SnapMidpointEnabled = false;
+                Assert.False(modes.Single(c => c.Content as string == "Midpoint").IsChecked);
+                Assert.False(owner.ObjectSnapEnabled);
+                owner.ToggleObjectSnapCommand.Execute(null);
+                Assert.True(owner.SnapNearestEnabled);
+                Assert.False(owner.SnapEndpointEnabled);
+                Assert.True(owner.HasUnsavedWork);
+            }
+            finally { window.Close(); }
+        }, CancellationToken.None);
+    }
+}

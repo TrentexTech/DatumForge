@@ -1,0 +1,198 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DatumForge.App.ViewModels"
+             x:Class="DatumForge.App.Controls.DrawingAidsBar"
+             x:DataType="vm:MainViewModel"
+             IsEnabled="{Binding HasLayout}">
+    <UserControl.Styles>
+        <Style Selector=":is(Button).aid">
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Padding" Value="9,0" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="FontWeight" Value="Medium" />
+            <Setter Property="Background" Value="#192229" />
+            <Setter Property="BorderBrush" Value="#324049" />
+            <Setter Property="Foreground" Value="#B4C3CC" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="ToggleButton.aid.split">
+            <Setter Property="CornerRadius" Value="5,0,0,5" />
+        </Style>
+        <Style Selector="Button.aid">
+            <Setter Property="CornerRadius" Value="0,5,5,0" />
+            <Setter Property="Padding" Value="7,0" />
+            <Setter Property="BorderThickness" Value="0,1,1,1" />
+        </Style>
+        <Style Selector="ToggleButton.aid:checked, Button.aid.active">
+            <Setter Property="Foreground" Value="#86EBC5" />
+            <Setter Property="Background" Value="#143C34" />
+            <Setter Property="BorderBrush" Value="#28755E" />
+        </Style>
+        <Style Selector="ToggleButton.aid:checked /template/ ContentPresenter">
+            <Setter Property="Foreground" Value="#86EBC5" />
+            <Setter Property="Background" Value="#143C34" />
+            <Setter Property="BorderBrush" Value="#28755E" />
+        </Style>
+        <Style Selector=":is(Button).aid:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#2B3944" />
+            <Setter Property="BorderBrush" Value="#526673" />
+        </Style>
+        <Style Selector="ToggleButton.aid:checked:pointerover /template/ ContentPresenter, Button.aid.active:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#205646" />
+            <Setter Property="BorderBrush" Value="#46B48E" />
+        </Style>
+        <Style Selector="Path.icon">
+            <Setter Property="Width" Value="15" />
+            <Setter Property="Height" Value="15" />
+            <Setter Property="Stretch" Value="Uniform" />
+            <Setter Property="Stroke" Value="{Binding $parent[ToggleButton].Foreground}" />
+            <Setter Property="StrokeThickness" Value="1.45" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+        </Style>
+        <Style Selector="Path.chevron">
+            <Setter Property="Data" Value="M1,6 L5,2 L9,6" />
+            <Setter Property="Stroke" Value="{Binding $parent[Button].Foreground}" />
+            <Setter Property="StrokeThickness" Value="1.5" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.value">
+            <Setter Property="MaxWidth" Value="62" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="FlyoutPresenter.aids">
+            <Setter Property="Background" Value="#151D23" />
+            <Setter Property="BorderBrush" Value="#354650" />
+            <Setter Property="CornerRadius" Value="7" />
+        </Style>
+        <Style Selector="Button.preset">
+            <Setter Property="Background" Value="#23313B" />
+            <Setter Property="BorderBrush" Value="#354650" />
+            <Setter Property="Margin" Value="2" />
+            <Setter Property="Height" Value="31" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="FontSize" Value="13" />
+        </Style>
+        <Style Selector="Button.preset.current">
+            <Setter Property="Background" Value="#174639" />
+            <Setter Property="BorderBrush" Value="#46B48E" />
+            <Setter Property="Foreground" Value="#86EBC5" />
+        </Style>
+        <Style Selector="CheckBox.snap">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="MinHeight" Value="34" />
+        </Style>
+    </UserControl.Styles>
+
+    <FlyoutBase.AttachedFlyout>
+        <Flyout FlyoutPresenterClasses="aids" Placement="Top" VerticalOffset="-6" Opened="Editor_OnOpened">
+            <StackPanel Width="246" Spacing="10" KeyDown="Editor_OnKeyDown">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock x:Name="EditorTitle" FontSize="14" FontWeight="SemiBold" />
+                    <TextBlock x:Name="EditorUnit" Grid.Column="1" FontSize="12" Foreground="#A1B5BF" VerticalAlignment="Center" />
+                </Grid>
+                <UniformGrid x:Name="Presets" Columns="3" Margin="-2,0" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="7">
+                    <TextBox x:Name="CustomValue" PlaceholderText="Custom value" TextChanged="CustomValue_OnTextChanged" />
+                    <Button Grid.Column="1" Content="Apply" Click="Apply_OnClick" Background="#22644F"
+                            Foreground="White" HorizontalContentAlignment="Center" Padding="14,5" />
+                </Grid>
+                <TextBlock x:Name="ValueError" Foreground="#FFB098" FontSize="12" TextWrapping="Wrap" IsVisible="False" />
+            </StackPanel>
+        </Flyout>
+    </FlyoutBase.AttachedFlyout>
+
+    <StackPanel Orientation="Horizontal" Spacing="6">
+        <StackPanel Orientation="Horizontal">
+            <ToggleButton x:Name="GridToggle" Classes="aid split" IsChecked="{Binding GridVisible, Mode=OneWay}"
+                          Command="{Binding ToggleGridCommand}" ToolTip.Tip="{Binding GridToolTip}" AutomationProperties.Name="Show grid">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Path Classes="icon" Data="M1,1 H17 V17 H1 Z M6.33,1 V17 M11.67,1 V17 M1,6.33 H17 M1,11.67 H17" />
+                    <TextBlock Text="Grid" />
+                </StackPanel>
+            </ToggleButton>
+            <Button x:Name="GridSettings" Classes="aid" Classes.active="{Binding GridVisible}"
+                    Click="Settings_OnClick" ToolTip.Tip="{Binding GridSpacingText, StringFormat='Set grid spacing (currently {0})'}" AutomationProperties.Name="Grid spacing">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="value" Text="{Binding GridSpacingText}" />
+                    <Path Classes="chevron" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+
+        <ToggleButton x:Name="OrthoToggle" Classes="aid" IsChecked="{Binding OrthoEnabled, Mode=OneWay}"
+                      Command="{Binding ToggleOrthoCommand}" ToolTip.Tip="{Binding OrthoToolTip}" AutomationProperties.Name="Ortho">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <Path Classes="icon" Data="M2,1 V17 H18 M2,10 H9 V17" />
+                <TextBlock Text="Ortho" />
+            </StackPanel>
+        </ToggleButton>
+
+        <StackPanel Orientation="Horizontal">
+            <ToggleButton x:Name="PolarToggle" Classes="aid split" IsChecked="{Binding PolarEnabled, Mode=OneWay}"
+                          Command="{Binding TogglePolarCommand}" ToolTip.Tip="{Binding PolarToolTip}" AutomationProperties.Name="Polar tracking">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Path Classes="icon" Data="M17,1 L1,17 H19 M12,17 A11,11 0 0 0 8.78,9.22" />
+                    <TextBlock Text="Polar" />
+                </StackPanel>
+            </ToggleButton>
+            <Button x:Name="PolarSettings" Classes="aid" Classes.active="{Binding PolarEnabled}"
+                    Click="Settings_OnClick" ToolTip.Tip="{Binding PolarAngleText, StringFormat='Set polar increment (currently {0})'}" AutomationProperties.Name="Polar angle increment">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <TextBlock Classes="value" Text="{Binding PolarAngleText}" />
+                    <Path Classes="chevron" />
+                </StackPanel>
+            </Button>
+        </StackPanel>
+
+        <ToggleButton x:Name="GridSnapToggle" Classes="aid" IsChecked="{Binding GridSnapEnabled, Mode=OneWay}"
+                      Command="{Binding ToggleSnapCommand}" ToolTip.Tip="{Binding GridSnapToolTip}" AutomationProperties.Name="Grid snap">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+                <Path Classes="icon" Data="M1,1 H2 V2 H1 Z M16,1 H17 V2 H16 Z M1,16 H2 V17 H1 Z M16,16 H17 V17 H16 Z M9,1 V6 M9,12 V17 M1,9 H6 M12,9 H17 M6,6 H12 V12 H6 Z" />
+                <TextBlock Text="Grid snap" />
+            </StackPanel>
+        </ToggleButton>
+
+        <StackPanel Orientation="Horizontal">
+            <ToggleButton x:Name="ObjectSnapToggle" Classes="aid split" IsChecked="{Binding ObjectSnapEnabled, Mode=OneWay}"
+                          Command="{Binding ToggleObjectSnapCommand}" ToolTip.Tip="{Binding ObjectSnapToolTip}" AutomationProperties.Name="Object snap">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Path Classes="icon" Data="M1,17 L7,11 M11,7 L17,1 M5,5 H13 V13 H5 Z" />
+                    <TextBlock Text="Object snap" />
+                </StackPanel>
+            </ToggleButton>
+            <Button x:Name="ObjectSettings" Classes="aid" Classes.active="{Binding ObjectSnapEnabled}"
+                    ToolTip.Tip="Choose object snap modes" AutomationProperties.Name="Object snap modes">
+                <Path Classes="chevron" />
+                <Button.Flyout>
+                    <Flyout FlyoutPresenterClasses="aids" Placement="TopEdgeAlignedRight" VerticalOffset="-6">
+                        <StackPanel Width="258" Spacing="10">
+                            <TextBlock Text="Object snaps" FontSize="14" FontWeight="SemiBold" />
+                            <UniformGrid Columns="2">
+                                <CheckBox Classes="snap" Content="Endpoint" IsChecked="{Binding SnapEndpointEnabled}" />
+                                <CheckBox Classes="snap" Content="Midpoint" IsChecked="{Binding SnapMidpointEnabled}" />
+                                <CheckBox Classes="snap" Content="Center" IsChecked="{Binding SnapCenterEnabled}" />
+                                <CheckBox Classes="snap" Content="Intersection" IsChecked="{Binding SnapIntersectionEnabled}" />
+                                <CheckBox Classes="snap" Content="Quadrant" IsChecked="{Binding SnapQuadrantEnabled}" />
+                                <CheckBox Classes="snap" Content="Nearest" IsChecked="{Binding SnapNearestEnabled}" />
+                            </UniformGrid>
+                            <TextBlock Text="Turn on Object snap to use these modes." IsVisible="{Binding !ObjectSnapEnabled}"
+                                       TextWrapping="Wrap" FontSize="12" Foreground="#F4B95E" />
+                        </StackPanel>
+                    </Flyout>
+                </Button.Flyout>
+            </Button>
+        </StackPanel>
+
+        <Border Width="1" Height="18" Background="#35444F" Margin="6,0" />
+        <TextBlock Text="{Binding UnitSymbol}" VerticalAlignment="Center" FontSize="12" Foreground="#B4C3CC" ToolTip.Tip="Drawing units" />
+        <Path Data="M12,7 A5,5 0 1 1 2,7 A5,5 0 1 1 12,7 M11,11 L16,16" Stroke="#91A2AC"
+              StrokeThickness="1.5" StrokeLineCap="Round" VerticalAlignment="Center" Margin="6,0,0,0" />
+        <TextBlock Text="{Binding ZoomStatus}" VerticalAlignment="Center" FontSize="12" Foreground="#B4C3CC" ToolTip.Tip="Viewport zoom" />
+    </StackPanel>
+</UserControl>
