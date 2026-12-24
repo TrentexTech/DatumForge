@@ -236,11 +236,34 @@ public partial class MainViewModel : ViewModelBase
 
     public void SaveUserSettings() => _userSettingsStore.Save(UserSettings);
 
-    public async Task UpdateKeyBindingsAsync(IReadOnlyDictionary<string, string> keyBindings)
+    public Task UpdateKeyBindingsAsync(IReadOnlyDictionary<string, string> keyBindings) =>
+        UpdateSettingsAsync(keyBindings, ArcOrder, UserSettings.Preferences.RecentItemLimit);
+
+    internal async Task UpdateSettingsAsync(IReadOnlyDictionary<string, string> keyBindings, ArcPointOrder arcOrder, int recentItemLimit)
     {
-        UserSettings.KeyBindings = new Dictionary<string, string>(keyBindings, StringComparer.OrdinalIgnoreCase);
-        UserSettings.Normalize();
-        await SaveUserSettingsAsync();
+        // Normalization trims recent lists. Keep the live lists intact until the write succeeds.
+        var pending = new UserSettings
+        {
+            Preferences = new UserPreferences
+            {
+                Theme = UserSettings.Preferences.Theme,
+                ArcOrder = arcOrder,
+                RecentItemLimit = recentItemLimit
+            },
+            KeyBindings = new Dictionary<string, string>(keyBindings, StringComparer.OrdinalIgnoreCase),
+            RecentProjects = [.. UserSettings.RecentProjects],
+            RecentDrawings = [.. UserSettings.RecentDrawings],
+            Window = UserSettings.Window,
+            ProjectViews = UserSettings.ProjectViews
+        };
+        await _userSettingsStore.SaveAsync(pending);
+        UserSettings.KeyBindings = pending.KeyBindings;
+        UserSettings.Preferences = pending.Preferences;
+        UserSettings.RecentProjects = pending.RecentProjects;
+        UserSettings.RecentDrawings = pending.RecentDrawings;
+        RefreshRecentItems();
+        OnPropertyChanged(nameof(ArcOrder));
+        OnPropertyChanged(nameof(IsArcEndSecond));
         OnPropertyChanged(nameof(SaveToolTip));
         OnPropertyChanged(nameof(UndoToolTip));
         OnPropertyChanged(nameof(RedoToolTip));

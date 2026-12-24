@@ -739,7 +739,7 @@ public sealed class MainViewModelTests : IDisposable
         var settings = new SettingsViewModel(new MainViewModel(new ProjectStore(), settingsStore));
         settings.Shortcuts.Single(shortcut => shortcut.Id == KeyBindingDefaults.Undo).Gesture = "Ctrl+S";
 
-        var saved = await settings.SaveAsync(_ => true);
+        var saved = await settings.SaveAsync();
 
         Assert.False(saved);
         Assert.Contains("assigned to both", settings.ValidationMessage, StringComparison.Ordinal);

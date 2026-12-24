@@ -14,38 +14,22 @@
         </Setter>
     </ControlTheme>
 
-    <ControlTheme x:Key="ArcOrderOption" TargetType="MenuItem">
-        <Setter Property="Foreground" Value="#DCE5EA" />
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderBrush" Value="Transparent" />
+    <ControlTheme x:Key="ArcDiagram" TargetType="ContentControl">
         <Setter Property="Template">
             <ControlTemplate>
-                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                        BorderThickness="1" CornerRadius="5" Margin="0,1" Padding="11,10">
-                    <Grid ColumnDefinitions="68,*,16" ColumnSpacing="14">
-                        <Canvas Width="68" Height="42" VerticalAlignment="Center">
-                            <Path Data="M9,33 A25,25 0 0 1 59,33" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5" />
-                            <Border Classes="point" Canvas.Top="24"><TextBlock Text="1" /></Border>
-                            <Border Classes="point" Canvas.Left="25"><TextBlock Name="Mid" /></Border>
-                            <Border Classes="point" Canvas.Left="50" Canvas.Top="24"><TextBlock Name="End" /></Border>
-                        </Canvas>
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-                            <ContentPresenter Name="PART_HeaderPresenter" Content="{TemplateBinding Header}"
-                                              FontSize="14" FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}" />
-                            <ContentPresenter Content="{TemplateBinding Tag}" Foreground="#B4C3CC" FontSize="12" />
-                        </StackPanel>
-                        <Path Grid.Column="2" Data="M1,8 L6,13 L15,3" Stroke="#86EBC5" StrokeThickness="2"
-                              StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center"
-                              IsVisible="{TemplateBinding IsChecked}" />
-                    </Grid>
-                </Border>
+                <Canvas Width="68" Height="42" VerticalAlignment="Center">
+                    <Path Data="M9,33 A25,25 0 0 1 59,33" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.5" />
+                    <Border Classes="point" Canvas.Top="24"><TextBlock Text="1" /></Border>
+                    <Border Classes="point" Canvas.Left="25"><TextBlock Name="Mid" /></Border>
+                    <Border Classes="point" Canvas.Left="50" Canvas.Top="24"><TextBlock Name="End" /></Border>
+                </Canvas>
             </ControlTemplate>
         </Setter>
         <Style Selector="^ /template/ Border.point">
             <Setter Property="Width" Value="18" />
             <Setter Property="Height" Value="18" />
             <Setter Property="CornerRadius" Value="9" />
-            <Setter Property="Background" Value="{Binding $parent[MenuItem].Foreground}" />
+            <Setter Property="Background" Value="{Binding $parent[ContentControl].Foreground}" />
         </Style>
         <Style Selector="^ /template/ Border.point > TextBlock">
             <Setter Property="FontSize" Value="11" />
@@ -60,11 +44,44 @@
         <Style Selector="^ /template/ TextBlock#End">
             <Setter Property="Text" Value="2" />
         </Style>
-        <Style Selector="^.mid-second /template/ TextBlock#Mid">
+    </ControlTheme>
+
+    <ControlTheme x:Key="MidSecondDiagram" TargetType="ContentControl" BasedOn="{StaticResource ArcDiagram}">
+        <Style Selector="^ /template/ TextBlock#Mid">
             <Setter Property="Text" Value="2" />
         </Style>
-        <Style Selector="^.mid-second /template/ TextBlock#End">
+        <Style Selector="^ /template/ TextBlock#End">
             <Setter Property="Text" Value="3" />
+        </Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="ArcOrderOption" TargetType="MenuItem">
+        <Setter Property="Foreground" Value="#DCE5EA" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="1" CornerRadius="5" Margin="0,1" Padding="11,10">
+                    <Grid ColumnDefinitions="68,*,16" ColumnSpacing="14">
+                        <ContentControl Name="Diagram" Foreground="{TemplateBinding Foreground}" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                            <ContentPresenter Name="PART_HeaderPresenter" Content="{TemplateBinding Header}"
+                                              FontSize="14" FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}" />
+                            <ContentPresenter Content="{TemplateBinding Tag}" Foreground="#B4C3CC" FontSize="12" />
+                        </StackPanel>
+                        <Path Grid.Column="2" Data="M1,8 L6,13 L15,3" Stroke="#86EBC5" StrokeThickness="2"
+                              StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center"
+                              IsVisible="{TemplateBinding IsChecked}" />
+                    </Grid>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^ /template/ ContentControl#Diagram">
+            <Setter Property="Theme" Value="{StaticResource ArcDiagram}" />
+        </Style>
+        <Style Selector="^.mid-second /template/ ContentControl#Diagram">
+            <Setter Property="Theme" Value="{StaticResource MidSecondDiagram}" />
         </Style>
         <Style Selector="^:selected">
             <Setter Property="Background" Value="#283640" />

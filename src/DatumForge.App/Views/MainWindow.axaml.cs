@@ -77,21 +77,14 @@ public partial class MainWindow : Window
             };
             if (command is null) continue;
 
-            try
-            {
-                var keyBinding = new KeyBinding
-                {
-                    Gesture = KeyGesture.Parse(gestureText),
-                    Command = command
-                };
-                if (definition.CommandParameter is not null)
-                    keyBinding.CommandParameter = definition.CommandParameter;
-                KeyBindings.Add(keyBinding);
-            }
-            catch (FormatException)
+            if (ShortcutCatalog.ParseGesture(gestureText) is not { } gesture)
             {
                 ViewModel.StatusText = $"Ignored invalid shortcut for {definition.Name}: {gestureText}";
+                continue;
             }
+            var binding = new KeyBinding { Gesture = gesture, Command = command };
+            if (definition.CommandParameter is not null) binding.CommandParameter = definition.CommandParameter;
+            KeyBindings.Add(binding);
         }
     }
 

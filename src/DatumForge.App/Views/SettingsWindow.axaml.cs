@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using DatumForge.App.ViewModels;
 
 namespace DatumForge.App.Views;
@@ -11,6 +12,12 @@ public partial class SettingsWindow : Window
     public SettingsWindow()
     {
         InitializeComponent();
+        AddHandler(KeyDownEvent, SettingsWindow_OnKeyDown, RoutingStrategies.Tunnel);
+        Deactivated += (_, _) => StopCapturing();
+        Closing += (_, e) =>
+        {
+            if (DataContext is SettingsViewModel { IsSaving: true }) e.Cancel = true;
+        };
     }
 
     public SettingsWindow(MainViewModel mainViewModel) : this()
@@ -20,17 +27,35 @@ public partial class SettingsWindow : Window
 
     private SettingsViewModel ViewModel => (SettingsViewModel)DataContext!;
 
-    private void Shortcut_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private void Shortcut_OnClick(object? sender, RoutedEventArgs e)
     {
-        if (sender is not Button { DataContext: ShortcutItemViewModel shortcut }) return;
+        if (sender is not Button { DataContext: ShortcutItemViewModel shortcut } button) return;
+        var alreadyCapturing = shortcut.IsCapturing;
         StopCapturing();
+        if (alreadyCapturing) return;
+        button.Focus();
         _capturingShortcut = shortcut;
         shortcut.IsCapturing = true;
     }
 
+    private void Shortcut_OnLostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button button && button.DataContext == _capturingShortcut) StopCapturing();
+    }
+
     private void SettingsWindow_OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (_capturingShortcut is null) return;
+        if (_capturingShortcut is null)
+        {
+            if (e.Key == Key.F && e.KeyModifiers == KeyModifiers.Control)
+            {
+                ShortcutsPage.IsSelected = true;
+                SearchBox.Focus();
+                SearchBox.SelectAll();
+                e.Handled = true;
+            }
+            return;
+        }
         e.Handled = true;
 
         if (e.Key == Key.Escape)
@@ -52,37 +77,35 @@ public partial class SettingsWindow : Window
         StopCapturing();
     }
 
-    private async void Save_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private async void Save_OnClick(object? sender, RoutedEventArgs e)
     {
         StopCapturing();
-        if (await ViewModel.SaveAsync(IsValidGesture)) Close(true);
+        if (await ViewModel.SaveAsync()) Close(true);
     }
 
-    private void ResetKeyBindings_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private void ResetShortcut_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { DataContext: ShortcutItemViewModel shortcut }) shortcut.Reset();
+    }
+
+    private void ClearSearch_OnClick(object? sender, RoutedEventArgs e)
+    {
+        ViewModel.SearchText = "";
+        SearchBox.Focus();
+    }
+
+    private void ResetKeyBindings_OnClick(object? sender, RoutedEventArgs e)
     {
         StopCapturing();
         ViewModel.ResetKeyBindings();
     }
 
-    private void Cancel_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Close(false);
+    private void Cancel_OnClick(object? sender, RoutedEventArgs e) => Close(false);
 
     private void StopCapturing()
     {
         if (_capturingShortcut is not null) _capturingShortcut.IsCapturing = false;
         _capturingShortcut = null;
-    }
-
-    private static bool IsValidGesture(string gesture)
-    {
-        try
-        {
-            _ = KeyGesture.Parse(gesture);
-            return true;
-        }
-        catch (FormatException)
-        {
-            return false;
-        }
     }
 
     private static bool IsModifierKey(Key key) => key is

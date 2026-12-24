@@ -10,13 +10,17 @@ On Windows the default location is:
 
 The settings document is versioned JSON and currently stores:
 
-- the selected application theme and recent-item limit;
+- the selected application theme, arc point order and recent-item limit;
 - the last normal window size and whether the window was maximized;
 - remappable keyboard shortcut assignments;
 - recently opened projects and standalone drawings, including their paths, display names, and last-opened timestamps.
 - per-project, per-layout viewport pan and zoom positions.
 
-Open the gear button in the DatumForge title bar and choose **Keybinds** to remap a command, clear an assignment, or restore the defaults. Saved changes take effect immediately and are reused in later sessions.
+Open **Settings** from the DatumForge title bar. **Save** applies your changes immediately and keeps them for later sessions. **Cancel** discards your edits.
+
+- **Shortcuts** opens first. Press **Ctrl+F** to search by command or key combination, or filter by category. Click an assignment and press the new keys. **Delete** or **Backspace** clears it and **Esc** cancels capture. Conflicting assignments are highlighted even when one command is filtered out. Use the reset arrow beside an edited shortcut to restore its default, or **Reset all** to restore every shortcut.
+- **Workspace** sets the same three-point arc order as the Insert ribbon. You can also keep 1 to 50 entries in each recent list. Saving a lower limit removes older entries from the lists and leaves the files on disk.
+- **About** shows the version, runtime, license and local data folder. Select text to copy a path or version.
 
 Settings are written through a temporary file and then atomically replaced. If the file is malformed or uses an unsupported newer format, DatumForge preserves it as `settings.invalid-<timestamp>.json` and starts with safe defaults.
 

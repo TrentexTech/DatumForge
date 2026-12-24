@@ -1,7 +1,8 @@
-using System.Collections.ObjectModel;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using Avalonia.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
+using DatumForge.Core.Editing;
 using DatumForge.Infrastructure.Persistence;
 
 namespace DatumForge.App.ViewModels;
@@ -10,6 +11,19 @@ public sealed record ShortcutDefinition(string Id, string Name, string Category,
 
 public static class ShortcutCatalog
 {
+    public static KeyGesture? ParseGesture(string text)
+    {
+        try
+        {
+            var gesture = KeyGesture.Parse(text);
+            return gesture.Key != Key.None && Enum.IsDefined(gesture.Key) ? gesture : null;
+        }
+        catch (Exception exception) when (exception is FormatException or ArgumentException or OverflowException)
+        {
+            return null;
+        }
+    }
+
     public static IReadOnlyList<ShortcutDefinition> All { get; } =
     [
         new(KeyBindingDefaults.Save, "Save", "Editing"),
@@ -44,12 +58,19 @@ public partial class SettingsViewModel : ViewModelBase
     public SettingsViewModel(MainViewModel mainViewModel)
     {
         _mainViewModel = mainViewModel;
-        Shortcuts = new ObservableCollection<ShortcutItemViewModel>(ShortcutCatalog.All.Select(definition =>
-            new ShortcutItemViewModel(
-                definition,
-                mainViewModel.UserSettings.KeyBindings.GetValueOrDefault(definition.Id, string.Empty))));
+        Shortcuts = ShortcutCatalog.All.Select(definition => new ShortcutItemViewModel(
+            definition, mainViewModel.UserSettings.KeyBindings.GetValueOrDefault(definition.Id, string.Empty))).ToArray();
+        foreach (var item in Shortcuts)
+            item.PropertyChanged += (_, e) =>
+            {
+                if (e.PropertyName == nameof(ShortcutItemViewModel.Gesture)) RefreshShortcuts();
+            };
+        Categories = [AllCategories, .. Shortcuts.Select(item => item.Category).Distinct()];
+        IsArcEndSecond = mainViewModel.IsArcEndSecond;
+        RecentItemLimit = mainViewModel.UserSettings.Preferences.RecentItemLimit;
+        RefreshShortcuts();
 
-        var assembly = Assembly.GetEntryAssembly() ?? typeof(SettingsViewModel).Assembly;
+        var assembly = typeof(SettingsViewModel).Assembly;
         Version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
                   ?? assembly.GetName().Version?.ToString()
                   ?? "Development build";
@@ -58,51 +79,103 @@ public partial class SettingsViewModel : ViewModelBase
         LocalData = mainViewModel.UserDataDirectory;
     }
 
-    public ObservableCollection<ShortcutItemViewModel> Shortcuts { get; }
+    private const string AllCategories = "All categories";
+    public IReadOnlyList<ShortcutItemViewModel> Shortcuts { get; }
+    public IReadOnlyList<string> Categories { get; }
     public string Version { get; }
     public string Executable { get; }
     public string Runtime { get; }
     public string LocalData { get; }
     public string License => "MIT License";
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasValidationMessage))]
-    public partial string ValidationMessage { get; set; } = string.Empty;
+    [ObservableProperty] public partial string SearchText { get; set; } = "";
+    [ObservableProperty] public partial string Category { get; set; } = AllCategories;
+    [ObservableProperty] public partial bool IsArcEndSecond { get; set; }
+    [ObservableProperty] public partial int RecentItemLimit { get; set; }
+    [ObservableProperty] public partial bool HasMatches { get; private set; }
+    [ObservableProperty] public partial bool CanReset { get; private set; }
+    [ObservableProperty] public partial bool IsSaving { get; private set; }
+    [ObservableProperty] public partial string SaveError { get; private set; } = "";
 
-    public bool HasValidationMessage => !string.IsNullOrWhiteSpace(ValidationMessage);
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasValidationMessage))]
+    public partial string ValidationMessage { get; private set; } = "";
+
+    public bool HasValidationMessage => ValidationMessage.Length > 0;
+    public bool HasSearch => !string.IsNullOrEmpty(SearchText);
+    public bool HasChanges => IsArcEndSecond != _mainViewModel.IsArcEndSecond ||
+        RecentItemLimit != _mainViewModel.UserSettings.Preferences.RecentItemLimit ||
+        Shortcuts.Any(item => item.Gesture != _mainViewModel.UserSettings.KeyBindings.GetValueOrDefault(item.Id, ""));
+
+    partial void OnRecentItemLimitChanged(int value) => OnPropertyChanged(nameof(HasChanges));
+    partial void OnIsArcEndSecondChanged(bool value) => OnPropertyChanged(nameof(HasChanges));
+    partial void OnCategoryChanged(string value) => FilterShortcuts();
+    partial void OnSearchTextChanged(string value)
+    {
+        OnPropertyChanged(nameof(HasSearch));
+        FilterShortcuts();
+    }
+
+    private void FilterShortcuts()
+    {
+        var query = SearchText?.Trim() ?? "";
+        foreach (var item in Shortcuts)
+            item.MatchesFilter = (Category == AllCategories || item.Category == Category) &&
+                (item.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                 item.Gesture.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                 item.Category.Contains(query, StringComparison.OrdinalIgnoreCase));
+        HasMatches = Shortcuts.Any(item => item.MatchesFilter);
+    }
+
+    private void RefreshShortcuts()
+    {
+        FilterShortcuts();
+        CanReset = Shortcuts.Any(item => item.IsCustom);
+        OnPropertyChanged(nameof(HasChanges));
+
+        var assigned = new Dictionary<KeyGesture, ShortcutItemViewModel>();
+        string? error = null;
+        foreach (var item in Shortcuts)
+        {
+            item.HasError = false;
+            if (string.IsNullOrWhiteSpace(item.Gesture)) continue;
+            if (ShortcutCatalog.ParseGesture(item.Gesture) is not { } gesture)
+            {
+                item.HasError = true;
+                error ??= $"{item.Gesture} is not a valid shortcut for {item.Name}.";
+                continue;
+            }
+            if (assigned.TryAdd(gesture, item)) continue;
+            var first = assigned[gesture];
+            first.HasError = item.HasError = true;
+            error ??= $"{item.Gesture} is assigned to both {first.Name} and {item.Name}.";
+        }
+        ValidationMessage = error ?? "";
+    }
 
     public void ResetKeyBindings()
     {
-        foreach (var shortcut in Shortcuts)
-            shortcut.Gesture = KeyBindingDefaults.Values.GetValueOrDefault(shortcut.Id, string.Empty);
-        ValidationMessage = string.Empty;
+        foreach (var shortcut in Shortcuts) shortcut.Reset();
     }
 
-    public async Task<bool> SaveAsync(Func<string, bool> isValidGesture)
+    public async Task<bool> SaveAsync()
     {
-        ValidationMessage = Validate(isValidGesture);
-        if (HasValidationMessage) return false;
-
-        await _mainViewModel.UpdateKeyBindingsAsync(
-            Shortcuts.ToDictionary(shortcut => shortcut.Id, shortcut => shortcut.Gesture, StringComparer.OrdinalIgnoreCase));
-        return true;
-    }
-
-    private string Validate(Func<string, bool> isValidGesture)
-    {
-        foreach (var shortcut in Shortcuts.Where(shortcut => !string.IsNullOrWhiteSpace(shortcut.Gesture)))
+        if (HasValidationMessage || IsSaving) return false;
+        IsSaving = true;
+        SaveError = "";
+        try
         {
-            if (!isValidGesture(shortcut.Gesture))
-                return $"{shortcut.Gesture} is not a valid shortcut for {shortcut.Name}.";
+            await _mainViewModel.UpdateSettingsAsync(
+                Shortcuts.ToDictionary(item => item.Id, item => item.Gesture, StringComparer.OrdinalIgnoreCase),
+                IsArcEndSecond ? ArcPointOrder.StartEndMid : ArcPointOrder.StartMidEnd, RecentItemLimit);
+            OnPropertyChanged(nameof(HasChanges));
+            return true;
         }
-
-        var duplicate = Shortcuts
-            .Where(shortcut => !string.IsNullOrWhiteSpace(shortcut.Gesture))
-            .GroupBy(shortcut => shortcut.Gesture, StringComparer.OrdinalIgnoreCase)
-            .FirstOrDefault(group => group.Count() > 1);
-        return duplicate is null
-            ? string.Empty
-            : $"{duplicate.Key} is assigned to both {duplicate.First().Name} and {duplicate.Skip(1).First().Name}.";
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            SaveError = $"Could not save settings. {exception.Message}";
+            return false;
+        }
+        finally { IsSaving = false; }
     }
 }
 
@@ -120,8 +193,17 @@ public partial class ShortcutItemViewModel : ViewModelBase
     public string Name { get; }
     public string Category { get; }
 
+    private string DefaultGesture => KeyBindingDefaults.Values.GetValueOrDefault(Id, "");
+    public bool IsCustom => Gesture != DefaultGesture;
+    public bool IsUnassigned => string.IsNullOrWhiteSpace(Gesture);
+    public string ResetLabel => $"Reset {Name}";
+    public void Reset() => Gesture = DefaultGesture;
+
+    [ObservableProperty] public partial bool HasError { get; set; }
+    [ObservableProperty] public partial bool MatchesFilter { get; set; }
+
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(DisplayGesture))]
+    [NotifyPropertyChangedFor(nameof(DisplayGesture), nameof(IsCustom), nameof(IsUnassigned))]
     public partial string Gesture { get; set; }
 
     [ObservableProperty]
@@ -130,5 +212,5 @@ public partial class ShortcutItemViewModel : ViewModelBase
 
     public string DisplayGesture => IsCapturing
         ? "Press shortcut…"
-        : string.IsNullOrWhiteSpace(Gesture) ? "Not assigned" : Gesture;
+        : IsUnassigned ? "Not assigned" : Gesture;
 }

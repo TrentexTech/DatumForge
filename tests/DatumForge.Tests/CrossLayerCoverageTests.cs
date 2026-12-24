@@ -122,7 +122,7 @@ public sealed class SettingsViewModelBehaviorTests : IDisposable
         var settings = CreateViewModel();
         settings.Shortcuts.Single(shortcut => shortcut.Id == KeyBindingDefaults.Line).Gesture = "not a gesture";
 
-        var saved = await settings.SaveAsync(gesture => gesture != "not a gesture");
+        var saved = await settings.SaveAsync();
 
         Assert.False(saved);
         Assert.True(settings.HasValidationMessage);
@@ -139,8 +139,56 @@ public sealed class SettingsViewModelBehaviorTests : IDisposable
 
         Assert.Equal("Ctrl+S", save.Gesture);
         Assert.False(settings.HasValidationMessage);
-        Assert.True(await settings.SaveAsync(_ => true));
+        Assert.True(await settings.SaveAsync());
         Assert.True(File.Exists(Path.Combine(_directory, UserSettingsStore.SettingsFileName)));
+    }
+
+    [Fact]
+    public void SearchAndCategoryFiltersKeepHiddenAssignmentsInConflictChecks()
+    {
+        var settings = CreateViewModel();
+        settings.Category = "Draw";
+        settings.SearchText = "  arc  ";
+        var arc = Assert.Single(settings.Shortcuts, item => item.MatchesFilter);
+        Assert.Equal(KeyBindingDefaults.Arc, arc.Id);
+        arc.Gesture = "Ctrl+S";
+        Assert.True(settings.HasValidationMessage);
+        Assert.True(arc.HasError);
+        settings.SearchText = "Ctrl+S";
+        Assert.Same(arc, Assert.Single(settings.Shortcuts, item => item.MatchesFilter));
+        arc.Reset();
+        Assert.False(settings.HasMatches);
+        Assert.False(settings.HasValidationMessage);
+        Assert.False(settings.HasChanges);
+    }
+
+    [Fact]
+    public async Task WorkspaceSettingsApplyOnlyAfterSuccessfulSaveAndSurviveRestart()
+    {
+        var store = new UserSettingsStore(_directory);
+        using var owner = new MainViewModel(new ProjectStore(), store);
+        owner.UserSettings.RememberDrawing(Path.Combine(_directory, "A.dfdraw"));
+        owner.UserSettings.RememberDrawing(Path.Combine(_directory, "B.dfdraw"));
+        var settings = new SettingsViewModel(owner) { RecentItemLimit = 1, IsArcEndSecond = false };
+        settings.Shortcuts.Single(item => item.Id == KeyBindingDefaults.Line).Gesture = "L";
+        Directory.CreateDirectory(store.SettingsFilePath + ".tmp");
+        Assert.False(await settings.SaveAsync());
+        Assert.NotEmpty(settings.SaveError);
+        Assert.True(owner.IsArcEndSecond);
+        Assert.Equal(2, owner.UserSettings.RecentDrawings.Count);
+        Assert.Empty(owner.UserSettings.KeyBindings[KeyBindingDefaults.Line]);
+        Directory.Delete(store.SettingsFilePath + ".tmp");
+        Assert.True(await settings.SaveAsync());
+        Assert.Empty(settings.SaveError);
+        Assert.False(settings.HasChanges);
+        Assert.False(owner.IsArcEndSecond);
+        Assert.Equal("Select", owner.ActiveTool);
+        Assert.Equal("B", Assert.Single(owner.RecentDrawings).DisplayName);
+        var loaded = store.Load();
+        Assert.Equal(ArcPointOrder.StartMidEnd, loaded.Preferences.ArcOrder);
+        Assert.Equal(1, loaded.Preferences.RecentItemLimit);
+        Assert.Equal("L", loaded.KeyBindings[KeyBindingDefaults.Line]);
+        Assert.Single(loaded.RecentDrawings);
     }
 
     [Fact]
