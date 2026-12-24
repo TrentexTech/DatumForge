@@ -116,7 +116,7 @@ Click a tool name to turn it on or off. Green highlights the active tools. Hover
 
 - **Grid** controls visibility. Click the number beside it to set the spacing in drawing units. **Grid snap** uses that spacing even when the grid is hidden. Zoom in if the grid lines are too close together to display.
 - **Polar** shows the current angle increment. Click the angle to change it. The default is 45°.
-- The arrow beside **Object snap** opens six independent checkboxes. Changes take effect immediately and also appear in **Properties → Object Snaps**. Switching off **Object snap** preserves your choices.
+- The arrow beside **Object snap** opens six independent checkboxes. Changes take effect immediately. Switching off **Object snap** preserves your choices.
 
 For spacing and angle, choose a preset or type a value and press **Enter** or click **Apply**. Both decimal points and commas work. Spacing must be positive. Angles must be greater than 0° and at most 180°. Press **Esc** to discard unconfirmed input. Saving a project keeps these settings separately for each layout.
 
@@ -130,9 +130,9 @@ Press **F10**, click **Polar**, or enter `polar` to constrain pointer input to t
 
 ## Object snaps
 
-Object snapping is stored per layout and can be toggled independently from the grid. The property panel enables endpoint, midpoint, center, intersection, quadrant, and nearest-point modes separately. Hidden-layer geometry is ignored. Nearest-point snapping is opt-in because it can capture any nearby visible edge, and it acts as a fallback whenever a specialized snap is also within range.
+Object snapping is stored per layout and can be toggled independently from the grid. Use the arrow beside **Object snap** in the status bar to choose endpoint, midpoint, center, intersection, quadrant, and nearest-point modes individually. Hidden-layer geometry is ignored. Nearest-point snapping is opt-in because it can capture any nearby visible edge, and it acts as a fallback whenever a specialized snap is also within range.
 
-Enable **Object Snap** and **Properties → Object Snaps → Intersection** to pick crossings between straight segments, circles and arcs. Both settings are on in new layouts. Move close to the crossing you want and look for the gold **×** and **Intersection** label. If two snap types are equally close, the intersection wins.
+To pick crossings between straight segments, circles and arcs, turn on **Object snap** and check **Intersection** in its menu. Both settings are on in new layouts. Move close to the crossing you want and look for the gold **×** and **Intersection** label. If two snap types are equally close, the intersection wins.
 
 The cursor also recognizes tangent contacts and self-crossings of polylines. It uses the drawn extents of segments and arcs. Ordinary polyline corners remain endpoint snaps. Overlapping segments and coincident circles have no unique crossing to pick.
 
