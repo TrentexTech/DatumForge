@@ -59,8 +59,8 @@ public sealed partial class DrawingViewport : Control
     {
         AffectsRender<DrawingViewport>(DrawingProperty, LayoutProperty, ActiveToolProperty, ArcOrderProperty, RevisionTokenProperty, LayoutRevisionProperty);
         DrawingProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshDrawing());
-        LayoutProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshPointerFeedback());
-        LayoutRevisionProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshPointerFeedback());
+        LayoutProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshLayout());
+        LayoutRevisionProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshLayout());
         BoundsProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshPointerFeedback());
         RevisionTokenProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshFromModel());
         ActiveToolProperty.Changed.AddClassHandler<DrawingViewport>((control, change) => control.ChangeActiveTool(change.OldValue as string));
@@ -173,6 +173,7 @@ public sealed partial class DrawingViewport : Control
             return;
         }
 
+        AcquireSnapGuide(ToWorld(_lastPointerPosition.Value));
         RefreshPointerFeedback();
         if (_selectionDrag is not null) e.Handled = true;
     }
@@ -296,6 +297,7 @@ public sealed partial class DrawingViewport : Control
 
     private void ResetInteraction(string? previousTool = null)
     {
+        _snapGuide = null;
         ClearMeasurement(previousTool);
         _anchor = null;
         _arcStart = null;
@@ -321,8 +323,15 @@ public sealed partial class DrawingViewport : Control
 
     private void RefreshFromModel()
     {
+        _snapGuide = null;
         _spatialIndex?.OnDrawingChanged(Drawing);
         ClearSelection();
+        RefreshPointerFeedback();
+    }
+
+    private void RefreshLayout()
+    {
+        _snapGuide = null;
         RefreshPointerFeedback();
     }
 
@@ -377,7 +386,8 @@ public sealed partial class DrawingViewport : Control
                 12 / EffectiveZoom,
                 layout.ObjectSnaps,
                 SpatialIndex,
-                _anchor)
+                _anchor,
+                _snapGuide)
             : null;
         if (snap is not null && (!forDistance || snap.Point != _anchor))
             return new(snap.Point, snap.Kind.ToString(), snap.Kind);

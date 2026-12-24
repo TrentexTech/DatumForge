@@ -32,6 +32,7 @@ public sealed partial class DrawingViewport
 
     private CoordinateSubmissionResult ProcessInputPoint(CadPoint point, double? distance = null)
     {
+        _snapGuide = null;
         if (Enum.TryParse<EntityTransformKind>(ActiveTool, out var transformKind))
         {
             if (_selectedEntityIds.Count == 0)
@@ -125,6 +126,7 @@ public sealed partial class DrawingViewport
         if (!_polyline.TryComplete(out var points))
             return CoordinateSubmissionResult.Failure("A polyline needs at least two distinct vertices.");
 
+        _snapGuide = null;
         ClearMeasurement();
         _anchor = null;
         var result = AddEntity(EntityKind.Polyline, points);

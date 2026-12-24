@@ -321,23 +321,27 @@ public sealed class DrawingAidsBarTests
         Press(window, PhysicalKey.Enter);
         Assert.Equal(22.5, owner.SelectedLayout.PolarIncrementDegrees);
         Assert.True(ribbon.Flyout!.IsOpen);
-        Assert.False(owner.SnapPerpendicularEnabled);
-        Assert.False(owner.SnapTangentEnabled);
-        Click(window, panel.GetVisualDescendants().OfType<ToggleButton>().Single(b => AutomationProperties.GetName(b) == "Perpendicular"));
+        static ToggleButton Mode(SnappingAidsPanel menu, string name) =>
+            menu.GetVisualDescendants().OfType<ToggleButton>().Single(b => AutomationProperties.GetName(b) == name);
+        string[] optional = ["Perpendicular", "Tangent", "Extension", "Parallel", "Nearest"];
+        foreach (var name in optional)
+        {
+            var button = Mode(panel, name);
+            Assert.False(button.IsChecked);
+            Click(window, button);
+            Assert.True(button.IsChecked);
+        }
         Assert.True(owner.SnapPerpendicularEnabled);
-        Assert.False(owner.SnapTangentEnabled);
-        Click(window, panel.GetVisualDescendants().OfType<ToggleButton>().Single(b => AutomationProperties.GetName(b) == "Tangent"));
         Assert.True(owner.SnapTangentEnabled);
-        Click(window, panel.GetVisualDescendants().OfType<ToggleButton>().Single(b => AutomationProperties.GetName(b) == "Nearest"));
+        Assert.True(owner.SnapExtensionEnabled);
+        Assert.True(owner.SnapParallelEnabled);
         Assert.True(owner.SnapNearestEnabled);
         Press(window, PhysicalKey.Escape);
         Assert.False(ribbon.Flyout.IsOpen);
 
         var statusPanel = OpenSnappingSettings(window, bar);
         Assert.False(statusPanel.FindControl<ToggleButton>("GridSnapToggle")!.IsChecked);
-        Assert.True(statusPanel.GetVisualDescendants().OfType<ToggleButton>().Single(b => AutomationProperties.GetName(b) == "Perpendicular").IsChecked);
-        Assert.True(statusPanel.GetVisualDescendants().OfType<ToggleButton>().Single(b => AutomationProperties.GetName(b) == "Tangent").IsChecked);
-        Assert.True(statusPanel.GetVisualDescendants().OfType<ToggleButton>().Single(b => AutomationProperties.GetName(b) == "Nearest").IsChecked);
+        foreach (var name in optional) Assert.True(Mode(statusPanel, name).IsChecked);
         Click(window, statusPanel.FindControl<ToggleButton>("GridSnapToggle")!);
         Assert.True(owner.GridSnapEnabled);
         Assert.False(owner.GridVisible);

@@ -137,7 +137,7 @@ To pick crossings between straight segments, circles and arcs, turn on **Object 
 
 The cursor also recognizes tangent contacts and self-crossings of polylines. It uses the drawn extents of segments and arcs. Ordinary polyline corners remain endpoint snaps. Overlapping segments and coincident circles have no unique crossing to pick.
 
-The gold marker matches the icon in the menu. Look for a square at endpoints, a diamond at midpoints, a circle at centers, a plus sign at quadrants and parallel lines for **Nearest**. A nearby object snap takes priority over grid snapping and tracking.
+The gold marker matches the icon in the menu. Look for a square at endpoints, a diamond at midpoints, a circle at centers, a plus sign at quadrants and two horizontal bars for **Nearest**. A nearby object snap takes priority over grid snapping and tracking.
 
 ### Perpendicular and tangent
 
@@ -147,6 +147,15 @@ Turn on **Object snap** and select **Perpendicular** or **Tangent**. Both modes 
 - **Tangent** shows a circle touching a straight line. Start outside a circle or arc and move near one of the two possible contact points. The closer contact wins. A reference inside or on the circle gives no tangent segment.
 
 Only contacts on the drawn part of an arc are eligible. If a contact coincides with a midpoint or quadrant, the directional marker takes priority. Click to finish a line at the contact, or type a length to use that direction while keeping the entered length. The gold marker shows the contact and the green crosshair shows the resulting endpoint.
+
+### Extension and parallel
+
+In **Snapping aids**, turn on **Object snap** and enable **Extension**, **Parallel** or both. These modes are off by default. Move over an edge without clicking to use it as a reference. The edge turns gold and dashed lines show the available guides.
+
+- **Extension** follows a line, polyline segment or rectangle edge beyond either end. Hover over the desired edge before passing a shared corner. For an arc, the guide follows the remaining part of its circle. You can place the first point of a new line on an extension.
+- **Parallel** needs a starting point. Pick it first, hover over a straight edge, then move toward the dashed line through your starting point. Follow it in either direction. Look for two slanted strokes at the snap point.
+
+Hover over a different edge to change the reference. Click to accept the projected point or type a length to use the indicated direction. Entering an angle overrides the guide. Point snaps such as endpoints and intersections take priority over a guide, which in turn takes priority over **Nearest** and the grid. Pick a fresh reference for each new point. Guides are temporary and leave the original geometry unchanged.
 
 ## Undo and redo
 

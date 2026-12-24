@@ -64,7 +64,7 @@ public sealed class ProjectStoreTests : IDisposable
         layout.PolarTracking = true;
         layout.PolarIncrementDegrees = 30;
         layout.ObjectSnaps = ObjectSnapMode.Endpoint | ObjectSnapMode.Quadrant | ObjectSnapMode.Nearest |
-            ObjectSnapMode.Perpendicular | ObjectSnapMode.Tangent;
+            ObjectSnapMode.Perpendicular | ObjectSnapMode.Tangent | ObjectSnapMode.Extension | ObjectSnapMode.Parallel;
         layout.ViewportModules =
         [
             new() { Kind = ViewportModuleKind.Viewer, Size = 720 },
@@ -109,7 +109,7 @@ public sealed class ProjectStoreTests : IDisposable
         Assert.Equal(30, loadedLayout.PolarIncrementDegrees);
         Assert.Equal(
             ObjectSnapMode.Endpoint | ObjectSnapMode.Quadrant | ObjectSnapMode.Nearest |
-            ObjectSnapMode.Perpendicular | ObjectSnapMode.Tangent,
+            ObjectSnapMode.Perpendicular | ObjectSnapMode.Tangent | ObjectSnapMode.Extension | ObjectSnapMode.Parallel,
             loadedLayout.ObjectSnaps);
         Assert.Equal([ViewportModuleKind.Viewer, ViewportModuleKind.Layers], loadedLayout.ViewportModules.Select(module => module.Kind));
         Assert.Equal(310, loadedLayout.ViewportModules[1].Size);

@@ -26,6 +26,7 @@ public sealed partial class DrawingViewport
         if (Drawing is not { } drawing) return;
         DrawEntities(context, drawing);
         DrawSelectionWindow(context);
+        DrawSnapGuide(context);
 
         if (ActiveTool == "Polyline" && _polyline.IsActive)
             DrawPolylinePreview(context);

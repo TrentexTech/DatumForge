@@ -2,19 +2,59 @@ using DatumForge.Core.Models;
 
 namespace DatumForge.Core.Editing;
 
-public enum ObjectSnapKind { Endpoint, Midpoint, Center, Intersection, Quadrant, Perpendicular, Tangent, Nearest }
+public enum ObjectSnapKind { Endpoint, Midpoint, Center, Intersection, Quadrant, Perpendicular, Tangent, Extension, Parallel, Nearest }
 
 public sealed record ObjectSnapResult(CadPoint Point, ObjectSnapKind Kind, Guid? EntityId, double Distance);
 
 public static class ObjectSnapper
 {
+    public const ObjectSnapMode GuideModes = ObjectSnapMode.Extension | ObjectSnapMode.Parallel;
+
+    // Acquire on the actual edge. Its continuation can be far outside the indexed bounds.
+    public static SnapGuide? AcquireGuide(DrawingDocument drawing, CadPoint pointer, double tolerance,
+        ObjectSnapMode modes, DrawingSpatialIndex? index = null, SnapGuide? previous = null)
+    {
+        if (tolerance < 0) throw new ArgumentOutOfRangeException(nameof(tolerance));
+        if ((modes & GuideModes) == 0) return null;
+        var nearby = index?.Query(drawing, CadSelectionBounds.Around(pointer, tolerance)) ?? drawing.Entities;
+        var visible = drawing.Layers.Where(layer => layer.IsVisible).Select(layer => layer.Id).ToHashSet();
+        SnapGuide? best = null;
+        var closest = tolerance;
+        foreach (var entity in nearby)
+        {
+            if (!visible.Contains(entity.LayerId)) continue;
+            if (modes.HasFlag(ObjectSnapMode.Extension) && TryGetArc(entity, out var arc))
+                Consider(new SnapGuide(entity.Id, entity.LayerId, arc.Start, arc.End, arc), ArcGeometry.DistanceTo(arc, pointer));
+            else if (entity.Kind is EntityKind.Line or EntityKind.Polyline or EntityKind.Rectangle)
+            {
+                foreach (var edge in Segments(entity))
+                {
+                    if (edge.Start == edge.End) continue;
+                    var distance = Distance(ClosestPoint(edge.Start, edge.End, pointer), pointer);
+                    if (distance <= closest)
+                        Consider(new SnapGuide(entity.Id, entity.LayerId, edge.Start, edge.End, null), distance);
+                }
+            }
+        }
+        return best;
+
+        void Consider(SnapGuide guide, double distance)
+        {
+            // Keep the approached edge at a shared vertex.
+            if (distance > closest || (distance == closest && best is not null && guide != previous)) return;
+            best = guide;
+            closest = distance;
+        }
+    }
+
     public static ObjectSnapResult? FindNearest(
         DrawingDocument drawing,
         CadPoint pointer,
         double tolerance,
         ObjectSnapMode modes,
         DrawingSpatialIndex? index = null,
-        CadPoint? reference = null)
+        CadPoint? reference = null,
+        SnapGuide? guide = null)
     {
         if (tolerance < 0) throw new ArgumentOutOfRangeException(nameof(tolerance));
         if (modes == ObjectSnapMode.None) return null;
@@ -23,6 +63,11 @@ public static class ObjectSnapper
             .Where(layer => layer.IsVisible)
             .Select(layer => layer.Id)
             .ToHashSet();
+        var guided = guide is not null && visibleLayerIds.Contains(guide.LayerId)
+            ? guide.Project(pointer, tolerance, modes, reference)
+            : null;
+        modes &= ~GuideModes;
+        if (modes == ObjectSnapMode.None) return guided;
         var nearby = index?.Query(drawing, CadSelectionBounds.Around(pointer, tolerance),
             includeArcCenters: modes.HasFlag(ObjectSnapMode.Center)) ?? drawing.Entities;
         var entities = nearby.Where(entity => visibleLayerIds.Contains(entity.LayerId)).ToArray();
@@ -42,12 +87,14 @@ public static class ObjectSnapper
                 .Select(point => new ObjectSnapResult(point, ObjectSnapKind.Intersection, null, 0)));
         }
 
-        return candidates.Select(candidate => (Candidate: candidate, Distance: Distance(candidate.Point, pointer)))
+        var snap = candidates.Select(candidate => (Candidate: candidate, Distance: Distance(candidate.Point, pointer)))
             .Where(item => item.Distance <= tolerance)
             .Select(item => item.Candidate with { Distance = item.Distance })
             .MinBy(candidate => (candidate.Kind == ObjectSnapKind.Nearest, candidate.Distance,
                 candidate.Kind != ObjectSnapKind.Intersection,
                 candidate.Kind is not (ObjectSnapKind.Perpendicular or ObjectSnapKind.Tangent), candidate.Kind));
+        // A guide is continuous, so don't let it mask a discrete feature.
+        return snap is null or { Kind: ObjectSnapKind.Nearest } ? guided ?? snap : snap;
     }
 
     private static IEnumerable<CadArc> NearbyCurves(DrawingEntity[] entities, CadPoint pointer, double tolerance)

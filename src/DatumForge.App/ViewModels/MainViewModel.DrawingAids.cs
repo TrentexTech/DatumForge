@@ -39,6 +39,8 @@ public partial class MainViewModel
     public bool SnapQuadrantEnabled { get => HasSnapMode(ObjectSnapMode.Quadrant); set => SetSnapMode(ObjectSnapMode.Quadrant, value); }
     public bool SnapPerpendicularEnabled { get => HasSnapMode(ObjectSnapMode.Perpendicular); set => SetSnapMode(ObjectSnapMode.Perpendicular, value); }
     public bool SnapTangentEnabled { get => HasSnapMode(ObjectSnapMode.Tangent); set => SetSnapMode(ObjectSnapMode.Tangent, value); }
+    public bool SnapExtensionEnabled { get => HasSnapMode(ObjectSnapMode.Extension); set => SetSnapMode(ObjectSnapMode.Extension, value); }
+    public bool SnapParallelEnabled { get => HasSnapMode(ObjectSnapMode.Parallel); set => SetSnapMode(ObjectSnapMode.Parallel, value); }
     public bool SnapNearestEnabled { get => HasSnapMode(ObjectSnapMode.Nearest); set => SetSnapMode(ObjectSnapMode.Nearest, value); }
 
     [RelayCommand]
@@ -142,6 +144,8 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(SnapQuadrantEnabled));
         OnPropertyChanged(nameof(SnapPerpendicularEnabled));
         OnPropertyChanged(nameof(SnapTangentEnabled));
+        OnPropertyChanged(nameof(SnapExtensionEnabled));
+        OnPropertyChanged(nameof(SnapParallelEnabled));
         OnPropertyChanged(nameof(SnapNearestEnabled));
         OnPropertyChanged(nameof(ZoomStatus));
         OnPropertyChanged(nameof(SelectedLayout));

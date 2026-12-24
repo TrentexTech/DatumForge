@@ -13,7 +13,9 @@ public enum ObjectSnapMode
     Quadrant = 16,
     Nearest = 32,
     Perpendicular = 64,
-    Tangent = 128
+    Tangent = 128,
+    Extension = 256,
+    Parallel = 512
 }
 
 public sealed class ProjectDocument

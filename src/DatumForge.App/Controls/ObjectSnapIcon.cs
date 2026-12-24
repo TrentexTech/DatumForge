@@ -49,6 +49,16 @@ public sealed class ObjectSnapIcon : Control
                 context.DrawLine(pen, new Point(point.X - size, point.Y - 5), new Point(point.X + size, point.Y - 5));
                 context.DrawEllipse(null, pen, new Point(point.X, point.Y + 1), 6, 6);
                 break;
+            case ObjectSnapKind.Extension:
+                context.DrawLine(pen, new Point(point.X - size, point.Y + size), new Point(point.X - 2, point.Y + 2));
+                context.DrawLine(pen, new Point(point.X + 1, point.Y - 1), new Point(point.X + size, point.Y - size));
+                context.DrawLine(pen, new Point(point.X + 1, point.Y - size), new Point(point.X + size, point.Y - size));
+                context.DrawLine(pen, new Point(point.X + size, point.Y - size), new Point(point.X + size, point.Y - 1));
+                break;
+            case ObjectSnapKind.Parallel:
+                context.DrawLine(pen, new Point(point.X - size, point.Y + 5), new Point(point.X + 3, point.Y - size));
+                context.DrawLine(pen, new Point(point.X - 3, point.Y + size), new Point(point.X + size, point.Y - 5));
+                break;
             case ObjectSnapKind.Nearest:
                 context.DrawLine(pen, new Point(point.X - size, point.Y - 2), new Point(point.X + size, point.Y - 2));
                 context.DrawLine(pen, new Point(point.X - size, point.Y + 2), new Point(point.X + size, point.Y + 2));
