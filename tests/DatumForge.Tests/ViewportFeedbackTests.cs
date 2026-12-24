@@ -69,6 +69,60 @@ public sealed class ViewportFeedbackTests
     }
 
     [Fact]
+    public Task ArcStrokeHasNoInteriorSeamsAtHighZoom() => InViewport((window, viewport) =>
+    {
+        var drawing = viewport.Drawing!;
+        drawing.Layers[0].Color = "#FFFFFF";
+        drawing.Layers[0].LineWeightMm = 0.25;
+        drawing.Entities.Add(new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Arc,
+            Points = [new(0, 10), new(-10, 0), new(0, -10)]
+        });
+        viewport.Layout = new LayoutDefinition { Zoom = 100, Pan = new(10, 0), ShowGrid = false };
+        using var pixels = CapturePixels(window);
+        // The left semicircle has a screen radius of 1000 and a 75-pixel stroke.
+        // Check a strip inside both antialiased edges, including the former joins.
+        for (var y = 0; y < pixels.Height; y++)
+        {
+            var center = (int)Math.Round(1300 - Math.Sqrt(1000 * 1000 - Math.Pow(y + 0.5 - 200, 2)));
+            for (var x = center - 22; x <= center + 22; x++)
+                Assert.True(pixels.GetPixel(x, y).Red >= 250, $"Gap inside the arc at ({x}, {y})");
+        }
+    });
+
+    [Fact]
+    public Task ArcPreviewDashesFollowTheLongClockwiseSweep() => InViewport((window, viewport) =>
+    {
+        viewport.Drawing!.Layers[0].LineWeightMm = 2;
+        viewport.Layout = new LayoutDefinition { ShowGrid = false };
+        viewport.ActiveTool = "Arc";
+        Click(window, new Point(450, 200));
+        Click(window, new Point(300, 350));
+        window.MouseMove(new Point(300, 50));
+        using var preview = CapturePixels(window);
+        // Follow the lower left quadrant, away from guides and the readout.
+        var gaps = 0;
+        var strokes = 0;
+        for (var degrees = 205; degrees <= 245; degrees++)
+        {
+            var (sin, cos) = double.SinCosPi(degrees / 180d);
+            var color = preview.GetPixel((int)(300 + 150 * cos), (int)(200 - 150 * sin));
+            if (color.Green < 40) gaps++;
+            if (color.Green > 110) strokes++;
+        }
+        Assert.True(gaps >= 6 && strokes >= 10, $"Expected a dashed curve, found {strokes} strokes and {gaps} gaps");
+
+        Click(window, new Point(300, 50));
+        viewport.ActiveTool = "Select";
+        window.MouseMove(new Point(20, 20));
+        using var finished = CapturePixels(window);
+        Assert.True(finished.GetPixel(210, 320).Red > 200);
+        Assert.True(finished.GetPixel(390, 80).Red < 50);
+    });
+
+    [Fact]
     public Task RadiusCanBeTypedAtCenterAndEditedWithoutMovingTheMouse() => InViewport((window, viewport) =>
     {
         Click(window, new Point(300, 200));

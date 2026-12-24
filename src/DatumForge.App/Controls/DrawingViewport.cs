@@ -957,16 +957,17 @@ public sealed partial class DrawingViewport : Control
 
     private void DrawArc(DrawingContext context, Pen pen, CadArc arc)
     {
-        var zoom = Math.Max(0.001, Layout?.Zoom ?? 1);
-        var screenLength = Math.Abs(arc.SweepAngle) * arc.Radius * zoom;
-        var segmentCount = Math.Clamp((int)Math.Ceiling(screenLength / 8), 8, 256);
-        Point? previous = null;
-        foreach (var point in ArcGeometry.Sample(arc, segmentCount))
+        var radius = arc.Radius * (Layout?.Zoom ?? 1);
+        var direction = arc.SweepAngle > 0 ? SweepDirection.CounterClockwise : SweepDirection.Clockwise;
+        // Stroke the entire arc once so thick lines have no seams and dashes keep their phase.
+        var geometry = new StreamGeometry();
+        using (var path = geometry.Open())
         {
-            var current = ToScreen(point);
-            if (previous is { } start) context.DrawLine(pen, start, current);
-            previous = current;
+            path.BeginFigure(ToScreen(arc.Start), false);
+            path.ArcTo(ToScreen(arc.End), new Size(radius, radius), 0, Math.Abs(arc.SweepAngle) > Math.PI, direction);
+            path.EndFigure(false);
         }
+        context.DrawGeometry(null, pen, geometry);
     }
 
     private void DrawTextEntity(DrawingContext context, IBrush brush, DrawingEntity entity)
