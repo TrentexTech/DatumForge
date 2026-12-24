@@ -51,7 +51,7 @@ internal sealed partial class McpWorkspace(MainWindow window, bool edit, bool sa
             Add("drawing.create", "Create and activate a blank temporary standalone drawing.", CreateDrawing, false);
             Add("drawing.activate", "Switch to an open drawing by drawingId.", Activate, false);
             Add("entity.create", "Draw one entity using a complete LINE, CIRCLE, RECT, PL, ARC, TEXT or DIM command, e.g. CIRCLE 0,0 65.", CreateEntity, false);
-            Add("entity.modify", "Apply MOVE, COPY, ROTATE, SCALE, MIRROR, SET or ERASE to one entityId, e.g. SET RADIUS 12 or MOVE @10,0. Changes selection.", ModifyEntity, false);
+            Add("entity.modify", "Apply MOVE, COPY, ROTATE, SCALE, MIRROR, SPLIT, SET or ERASE to one entityId. SPLIT takes one point on an open path or two on a closed path. Changes selection.", ModifyEntity, false);
             Add("layer.create", "Create and activate a layer. Optional color is #RRGGBB and weight is in mm.", CreateLayer, false);
             Add("script.execute", "Run a complete DatumForge script as one undoable transaction. One command per line. Supports LET, POINT, named geometry, SELECT, CHECK and VALIDATE. Rolls back on error.", ExecuteScript, false);
             Add("viewport.fit", "Fit visible geometry into the active viewport within its zoom limits.", Fit, false);

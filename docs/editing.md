@@ -117,6 +117,7 @@ Select entities before choosing a modify tool. Object snapping is evaluated befo
 - **Rotate** uses the center of the editable selection as its pivot. Choose a reference point away from the pivot, then type a signed rotation in degrees or pick a target point.
 - **Scale**: the selection bounds center is the origin. Choose a reference point and then a target point to define the distance ratio.
 - **Mirror**: choose two distinct points to define the reflection axis. The selected entities are reflected across that axis while circles retain their radius.
+- **Split** divides [one selected object](#split) into two pieces.
 - **Erase**: click the toolbar action or press **Delete** or **Backspace**.
 
 Degenerate operations, such as a zero-distance move or a rotation reference at the pivot, do not create journal entries.
@@ -135,6 +136,21 @@ The **Polyline** tool keeps accepting vertices and previews both its committed s
 The **Dimension** tool measures the aligned distance between two distinct points. The live preview and finished object show the dimension line, endpoint witness marks, inward arrowheads, and a measurement label using the drawing's current units. Dimension labels are recalculated from their geometry, so move, rotate, mirror, and scale operations keep the displayed value accurate.
 
 The **Text** tool first accepts an insertion point, then focuses the command bar for literal text content. Press **Enter** to create the text or **Escape** to cancel. Content that matches a command name, such as `line`, remains text while an insertion point is active. Text has model-space height and rotation, participates in click/window/crossing selection across its visible bounds, and follows move, copy, rotate, scale, mirror, undo, and redo operations.
+
+### Split
+
+Select one object on a visible, unlocked layer and choose **Modify → Split** or enter `SPLIT` (`SPL`). You can assign a keyboard shortcut in Settings.
+
+| Selected object | Where to cut | Result |
+| --- | --- | --- |
+| Line or arc | One point between the endpoints | Two lines or two arcs |
+| Open polyline | One interior point, including an existing vertex | Two open polylines |
+| Circle | Two distinct points on the rim | Two arcs, starting counterclockwise from the first pick |
+| Rectangle or closed polyline | Two distinct points on the boundary | Two open polylines following the stored path |
+
+Move the cursor near the selected object. Split uses a snap on that object when available, otherwise it projects the pointer onto the path within 12 screen pixels. Green and gold show the two pieces before the final click. You can also enter exact coordinates in the command bar. For a closed shape, **Esc** cancels the first pick and lets you start again.
+
+Both pieces stay on the original layer, with no gap. The first keeps the original ID and any command name. The second gets a new ID immediately after it in drawing order, so later object numbers can change. One **Undo** restores the original. Text and dimensions cannot be split. Endpoints, duplicate picks, off-path coordinates and cuts too small to represent leave the drawing unchanged.
 
 ## Type a radius or distance
 
@@ -186,7 +202,7 @@ While the Text tool is waiting for content, the command bar accepts the entry li
 
 For a polyline, submit each vertex as a coordinate and then submit an empty command line to finish it.
 
-Commands include `select` (`sel`), `line` (`l`), `polyline` (`pl`), `circle` (`c`), `arc` (`a`), `rectangle` (`rect`), `text` (`t`), `dimension` (`dim`), `move` (`m`), `copy` (`co`), `rotate` (`ro`), `scale` (`sc`), `mirror` (`mi`), `erase` (`e`), `undo` (`u`), `redo`, `grid`, `ortho`, `polar`, `snap`, and `osnap`.
+Commands include `select` (`sel`), `line` (`l`), `polyline` (`pl`), `circle` (`c`), `arc` (`a`), `rectangle` (`rect`), `text` (`t`), `dimension` (`dim`), `move` (`m`), `copy` (`co`), `rotate` (`ro`), `scale` (`sc`), `mirror` (`mi`), `split` (`spl`), `erase` (`e`), `undo` (`u`), `redo`, `grid`, `ortho`, `polar`, `snap`, and `osnap`.
 
 ## Complete single-line commands
 
@@ -224,6 +240,8 @@ Select objects on the canvas or enter `SELECT ALL`, `SELECT LAST`, `SELECT NONE`
 | `ROTATE 90` | Rotate about the editable selection center. You can also give a reference point followed by degrees or a target point. |
 | `SCALE 2` | Double the size about the selection center. Two points instead specify reference and target distances from that center. |
 | `MIRROR 0,0 0,10` | Reflect across the line through the two axis points. |
+| `SPLIT 5,0` | Divide a selected line from `0,0` to `10,0` at its midpoint. |
+| `SPLIT 5,0 -5,0` | Divide a selected circle centered at `0,0` with radius 5 into two semicircles. |
 | `ERASE` | Remove the editable selection. Use `UNDO` or `REDO` to step through history. |
 
 ### Layers and drawing aids

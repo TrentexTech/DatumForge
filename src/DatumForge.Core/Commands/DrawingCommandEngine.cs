@@ -49,7 +49,7 @@ public sealed partial class DrawingCommandEngine
         var next = ids.ToHashSet();
         if (_selection.SetEquals(next)) return;
         _selection = next;
-        if (DrawingCommands.TransformKind(Tool) is not null) Cancel();
+        if (DrawingCommands.IsModify(Tool)) Cancel();
         UpdatePivot();
     }
 
@@ -151,7 +151,7 @@ public sealed partial class DrawingCommandEngine
         if (result.Effect == CommandEffect.Drawing)
         {
             _selection.Clear();
-            if (DrawingCommands.TransformKind(Tool) is not null) ReturnToSelect();
+            if (DrawingCommands.IsModify(Tool)) ReturnToSelect();
         }
         Executed?.Invoke(result);
         return result;
@@ -161,6 +161,8 @@ public sealed partial class DrawingCommandEngine
 
     private CommandResult Activate(DrawingCommand command)
     {
+        if (command == DrawingCommand.Split && SplitProblem(SplitSource) is { } error)
+            return CommandResult.Failure(error);
         if (Tool != command) Cancel();
         if (DrawingCommands.TransformKind(command) is not null && _selection.Count == 0)
         {
@@ -177,6 +179,7 @@ public sealed partial class DrawingCommandEngine
             DrawingCommand.Rotate => "Rotate: choose a reference point, then type degrees or pick a target",
             DrawingCommand.Scale => "Scale: choose reference and target points around the selection center",
             DrawingCommand.Mirror => "Mirror: choose two distinct points on the reflection axis",
+            DrawingCommand.Split => SplitPrompt,
             DrawingCommand.Rectangle => "Rectangle: pick the first corner, then type width and press Tab for height",
             DrawingCommand.Arc => ArcPrompt,
             DrawingCommand.Dimension => "Dimension: choose two points to measure their aligned distance",

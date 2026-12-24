@@ -251,6 +251,14 @@ public sealed class McpServerTests
             await Call(client, token, "entity.modify", args, error: true);
             Assert.Same(entity, Assert.Single(original.Entities));
             Assert.Equal(8, entity.Points[1].X, 9);
+            args["command"] = "SPLIT 2,1";
+            await Call(client, token, "entity.modify", args, error: true);
+            args["command"] = "SPLIT 5,5";
+            await Call(client, token, "entity.modify", args);
+            Assert.Equal(2, original.Entities.Count);
+            Assert.Equal(entity.Id, original.Entities[0].Id);
+            Assert.Equal(original.Entities[0].Points[^1], original.Entities[1].Points[0]);
+            Assert.Equal(5, original.Entities[0].Points[^1].X, 9);
             var path = Path.Combine(directory, "approved.dfdraw");
             owner.RequestSavePathAsync = _ => Task.FromResult<string?>(null);
             await Call(client, token, "drawing.save", new() { ["drawingId"] = id }, error: true);

@@ -277,7 +277,7 @@ public static class ObjectSnapper
                ArcGeometry.TryCreate(entity.Points[0], entity.Points[1], entity.Points[2], out arc);
     }
 
-    private static CadPoint ClosestPoint(CadPoint start, CadPoint end, CadPoint pointer)
+    internal static CadPoint ClosestPoint(CadPoint start, CadPoint end, CadPoint pointer)
     {
         var dx = end.X - start.X;
         var dy = end.Y - start.Y;

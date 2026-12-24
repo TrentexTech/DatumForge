@@ -53,11 +53,13 @@ For entity and selection queries, `offset` starts at zero and `limit` defaults t
 | `drawing.create` | Create and activate an untitled standalone drawing. Returns its `drawingId`. |
 | `drawing.activate` | Switch to a unique open `drawingId`. |
 | `entity.create` | Supply `drawingId` and one complete drawing `command`, such as `LINE 0,0 30,40`. |
-| `entity.modify` | Supply `drawingId`, `entityId` and one transform, erase or [property command](editing.md#entity-properties), such as `MOVE @10,0` or `SET RADIUS 25 * 3`. The selection changes. |
+| `entity.modify` | Supply `drawingId`, `entityId` and one transform, [split](editing.md#split), erase or [property command](editing.md#entity-properties), such as `MOVE @10,0`, `SPLIT 5,0` or `SET RADIUS 25 * 3`. The selection changes. |
 | `layer.create` | Supply `drawingId` and `name`, with optional `color`, `weight` in millimeters and `lineType`. Makes the layer current. |
 | `script.execute` | Supply `drawingId` and a multiline `script`. A successful edit takes one undo step. A failure reports the line and rolls back the transaction. |
 | `viewport.fit` | Fit visible objects in the active `drawingId` to the viewport within the desktop zoom range. |
 | `history.undo`, `history.redo` | Step through the active `drawingId`'s desktop history. |
+
+For `SPLIT`, supply one point for an open path or two for a closed path. Both pieces remain in the drawing. Query the drawing again for the new ID and updated object numbers.
 
 The save permission adds `drawing.save`, which takes the active `drawingId`. Apply or cancel property previews, finish pending commands, close dialogs and wait for saves to finish before changing drawings. If you switch tabs, refresh the active ID before continuing.
 

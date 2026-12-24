@@ -14,7 +14,7 @@ public sealed partial class DrawingViewport
 
     private void AcquireSnapGuide(CadPoint pointer)
     {
-        if (ActiveTool == "Select" || Drawing is null ||
+        if (ActiveTool is "Select" or "Split" || Drawing is null ||
             Layout is not { SnappingAidsEnabled: true, SnapToObjects: true } layout) return;
         var modes = layout.ObjectSnaps & ObjectSnapper.GuideModes;
         if (_anchor is null) modes &= ~ObjectSnapMode.Parallel;

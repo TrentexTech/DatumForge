@@ -79,6 +79,43 @@ public sealed class DrawingAidsBarTests
     }
 
     [Fact]
+    public Task SplitRibbonProjectsPointerAndCommitsOneEdit() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        try
+        {
+            owner.SelectedRibbonTab = "Modify";
+            owner.RunScript("LINE -100,7 100,7\nSELECT LAST");
+            owner.SelectedLayout!.SnapToObjects = false;
+            owner.SelectedLayout.SnapToGrid = true;
+            window.UpdateLayout();
+            var split = window.GetVisualDescendants().OfType<Button>().Single(b => b.CommandParameter as string == "Split");
+            Click(window, split);
+            Assert.Equal("Split", owner.ActiveTool);
+            var viewport = window.GetVisualDescendants().OfType<DrawingViewport>().Single(p => p.IsEffectivelyVisible);
+            var center = viewport.TranslatePoint(new Rect(viewport.Bounds.Size).Center, window)!.Value;
+            var cursor = center + new Vector(31, -10);
+            window.MouseMove(cursor);
+            Assert.Equal("On object", viewport.SnapModeText);
+            Assert.Equal("Pick split point", viewport.ToolHint);
+            using var frame = window.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            Assert.Equal(1, owner.EntityCount);
+            window.MouseDown(cursor, MouseButton.Left);
+            window.MouseUp(cursor, MouseButton.Left);
+            var entities = owner.ActiveDrawing!.Entities;
+            Assert.Equal(2, owner.EntityCount);
+            Assert.Equal("Select", owner.ActiveTool);
+            Assert.False(owner.HasSelection);
+            Assert.Equal(31, entities[0].Points[1].X, 0);
+            Assert.Equal(7, entities[0].Points[1].Y);
+            owner.UndoCommand.Execute(null);
+            Assert.Equal(new CadPoint(100, 7), Assert.Single(entities).Points[1]);
+        }
+        finally { owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true); }
+    });
+
+    [Fact]
     public Task PropertyPanelPreviewsExpressionsAndCommitsOnlyOnApply() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();

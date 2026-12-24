@@ -13,6 +13,8 @@ public sealed partial class DrawingViewport
     private static readonly ImmutablePen PreviewPen = new(0xCC67D6AD, 1.5, new ImmutableDashStyle([6, 4], 0));
     private static readonly ImmutablePen TransformPen = new(0xCCF4B95E, 1.5, new ImmutableDashStyle([6, 4], 0));
     private static readonly ImmutablePen GripPen = new(0xFF167FA4);
+    private static readonly ImmutablePen SplitFirstPen = new(0xFF67D6AD, 3);
+    private static readonly ImmutablePen SplitSecondPen = new(0xFFF4B95E, 3);
 
     public override void Render(DrawingContext context)
     {
@@ -32,6 +34,12 @@ public sealed partial class DrawingViewport
                     DrawEntity(context, entity, PreviewPen, false);
         DrawSelectionWindow(context);
         DrawSnapGuide(context);
+
+        if (ActiveTool == "Split" && _target is { } cut && Engine.PreviewSplit(cut.Point) is { } pieces)
+        {
+            DrawEntity(context, pieces.First, SplitFirstPen, false);
+            DrawEntity(context, pieces.Second, SplitSecondPen, false);
+        }
 
         if (ActiveTool == "Polyline" && Engine.Vertices.Count > 0)
             DrawPolylinePreview(context);

@@ -47,7 +47,7 @@ public sealed partial class DrawingCommandEngine
         // Keep partially entered interactive points intact on a bad line. Each form checks
         // its full argument count before the last input can commit to the shared journal.
         var operation = new DrawingCommandEngine(Drawing, Journal) { ArcOrder = ArcOrder, Expressions = expressions };
-        if (DrawingCommands.TransformKind(command) is not null) operation.SetSelection(Selection);
+        if (DrawingCommands.IsModify(command)) operation.SetSelection(Selection);
         var activation = operation.Activate(command);
         if (!activation.Success) return activation;
         var result = operation.RunArguments(args);
@@ -58,6 +58,7 @@ public sealed partial class DrawingCommandEngine
 
     private CommandResult RunArguments(string[] args)
     {
+        if (Tool == DrawingCommand.Split) return SplitArguments(args);
         if (Tool == DrawingCommand.Text) return TextCommand(args);
         if (Tool == DrawingCommand.Arc) return ArcCommand(args);
         if (Tool == DrawingCommand.Polyline) return PolylineCommand(args);

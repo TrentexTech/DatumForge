@@ -37,6 +37,7 @@ public sealed partial class DrawingViewport
                 "Move" or "Copy" => "Base",
                 "Rotate" or "Scale" => "Reference",
                 "Mirror" => "Axis start",
+                "Split" => "First cut",
                 "Arc" when _arcStart is not null => ArcOrder == ArcPointOrder.StartEndMid ? "End" : "Mid",
                 _ => "Start"
             };
@@ -60,6 +61,7 @@ public sealed partial class DrawingViewport
                 return $"{CommandText}   ·   {_measurementError}";
             }
             if (_target is not { Point: var point }) return null;
+            if (ActiveTool == "Split") return Engine.SplitPrompt;
             if (_anchor is not { } anchor)
                 return ActiveTool switch
                 {

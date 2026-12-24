@@ -7,7 +7,7 @@ public sealed partial class DrawingCommandEngine
 {
     private readonly PolylineConstruction _polyline = new();
     public const string NoLayerMessage = "Drawing needs a visible, unlocked layer.";
-    public bool NeedsEditableLayer => Tool != DrawingCommand.Select && DrawingCommands.TransformKind(Tool) is null
+    public bool NeedsEditableLayer => Tool != DrawingCommand.Select && !DrawingCommands.IsModify(Tool)
         && Drawing is not null && Drawing.GetActiveLayer() is null;
     public CadPoint? Anchor { get; private set; }
     public CadPoint? ArcStart { get; private set; }
@@ -59,6 +59,7 @@ public sealed partial class DrawingCommandEngine
         if (NeedsEditableLayer) return CommandResult.Failure(NoLayerMessage);
         if (!IsFinite(point)) return CommandResult.Failure("Point out of range.");
         if (Tool == DrawingCommand.Select) return CommandResult.Failure("Choose a drawing or modify tool before entering coordinates.");
+        if (Tool == DrawingCommand.Split) return SplitAt(point);
         if (DrawingCommands.TransformKind(Tool) is { } transform)
         {
             if (_selection.Count == 0) return CommandResult.Failure("Select entities before entering transform coordinates.");

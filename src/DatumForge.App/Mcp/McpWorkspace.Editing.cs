@@ -78,8 +78,9 @@ internal sealed partial class McpWorkspace
         Edit(token, drawingId, () =>
         {
             if (!Single(command, out var kind) || kind is not (DrawingCommand.Move or DrawingCommand.Copy or
-                DrawingCommand.Rotate or DrawingCommand.Scale or DrawingCommand.Mirror or DrawingCommand.Erase or DrawingCommand.Set))
-                return Error("Supply one transform, SET or ERASE.");
+                DrawingCommand.Rotate or DrawingCommand.Scale or DrawingCommand.Mirror or DrawingCommand.Split or
+                DrawingCommand.Erase or DrawingCommand.Set))
+                return Error("Supply one transform, SPLIT, SET or ERASE.");
             var index = Drawing.Entities.FindIndex(e => e.Id == entityId);
             if (index < 0) return Error("The requested entity is missing.");
             return Script($"SELECT #{index + 1}\n{command}");

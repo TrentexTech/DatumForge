@@ -405,6 +405,20 @@ public sealed partial class DrawingViewport : Control
 
     private PointerTarget ResolvePointerPoint(CadPoint point, bool forDistance = false, bool track = true)
     {
+        var target = ResolveSnappedPoint(point, forDistance, track);
+        if (ActiveTool != "Split") return target;
+        // A snap to a nearby object or an off-path grid point cannot move the cut off the selection.
+        var aperture = 12 / EffectiveZoom;
+        if (EntityGeometry.Distance(target.Point, point) <= aperture &&
+            Engine.ProjectSplitPoint(target.Point) is { } snapped)
+            return target with { Point = snapped };
+        return Engine.ProjectSplitPoint(point, aperture) is { } nearest
+            ? new(nearest, "On object", ObjectSnapKind.Nearest)
+            : new(point, "Off object");
+    }
+
+    private PointerTarget ResolveSnappedPoint(CadPoint point, bool forDistance, bool track)
+    {
         if (Layout is not { SnappingAidsEnabled: true } layout) return new(point, "Free");
 
         var snap = layout.SnapToObjects && Drawing is not null

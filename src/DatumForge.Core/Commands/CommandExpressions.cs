@@ -34,9 +34,14 @@ internal sealed partial class CommandExpressions(DrawingDocument? drawing)
 
     public string Describe()
     {
+        // A split can change the kind of an existing ID. Undo and redo can change it back.
+        var kinds = _entities.Values.ToDictionary(reference => reference.Id, reference => reference.Kind);
+        if (drawing is not null && kinds.Count > 0)
+            foreach (var entity in drawing.Entities)
+                if (kinds.ContainsKey(entity.Id)) kinds[entity.Id] = entity.Kind;
         var entries = _values.Select(pair => $"{pair.Key} = {Format(pair.Value)}")
             .Concat(_points.Select(pair => $"{pair.Key} = ({PointText(pair.Value)})"))
-            .Concat(_entities.Select(pair => $"{pair.Key} = {pair.Value.Kind}"));
+            .Concat(_entities.Select(pair => $"{pair.Key} = {kinds[pair.Value.Id]}"));
         var result = string.Join(" · ", entries.Order(StringComparer.OrdinalIgnoreCase));
         return result.Length == 0 ? "No variables defined." : result;
     }

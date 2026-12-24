@@ -6,7 +6,7 @@ namespace DatumForge.Core.Commands;
 public enum DrawingCommand
 {
     Select, Line, Polyline, Circle, Arc, Rectangle, Text, Dimension,
-    Move, Copy, Rotate, Scale, Mirror,
+    Move, Copy, Rotate, Scale, Mirror, Split,
     Undo, Redo, Erase, Grid, Snap, Ortho, Polar, Osnap, Layer,
     Let, Calc, Vars, Point,
     Inspect, Measure, Check, Find, Validate, Set
@@ -17,7 +17,8 @@ public static class DrawingCommands
     public static IReadOnlyList<string> DrawingTools { get; } =
         Array.AsReadOnly<string>([nameof(DrawingCommand.Select), .. Enum.GetNames<EntityKind>()]);
 
-    public static IReadOnlyList<string> ModifyTools { get; } = Array.AsReadOnly(Enum.GetNames<EntityTransformKind>());
+    public static IReadOnlyList<string> ModifyTools { get; } =
+        Array.AsReadOnly<string>([.. Enum.GetNames<EntityTransformKind>(), nameof(DrawingCommand.Split)]);
 
     private static readonly Dictionary<string, DrawingCommand> Names = BuildNames();
 
@@ -39,6 +40,7 @@ public static class DrawingCommands
             ["ro"] = DrawingCommand.Rotate,
             ["sc"] = DrawingCommand.Scale,
             ["mi"] = DrawingCommand.Mirror,
+            ["spl"] = DrawingCommand.Split,
             ["u"] = DrawingCommand.Undo,
             ["delete"] = DrawingCommand.Erase,
             ["e"] = DrawingCommand.Erase,
@@ -66,7 +68,10 @@ public static class DrawingCommands
     internal static bool IsTool(DrawingCommand command) =>
         command is DrawingCommand.Select or DrawingCommand.Line or DrawingCommand.Polyline or DrawingCommand.Circle
             or DrawingCommand.Arc or DrawingCommand.Rectangle or DrawingCommand.Text or DrawingCommand.Dimension
-            || TransformKind(command) is not null;
+            || IsModify(command);
+
+    internal static bool IsModify(DrawingCommand command) =>
+        command == DrawingCommand.Split || TransformKind(command) is not null;
 
     internal static bool IsInspection(DrawingCommand command) =>
         command is DrawingCommand.Inspect or DrawingCommand.Measure or DrawingCommand.Check
