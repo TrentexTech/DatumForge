@@ -199,7 +199,7 @@ public static class ObjectSnapper
             yield return new ObjectSnapResult(nearest, ObjectSnapKind.Nearest, entity.Id, 0);
     }
 
-    private static CadPoint? NearestPoint(DrawingEntity entity, CadPoint pointer)
+    internal static CadPoint? NearestPoint(DrawingEntity entity, CadPoint pointer)
     {
         if (entity.Kind == EntityKind.Circle && entity.Points.Count > 0)
         {

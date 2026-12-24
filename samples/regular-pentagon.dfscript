@@ -21,7 +21,7 @@ CIRCLE Guide = CENTER(O) THROUGH(A)
 LINE -radius,0 B
 LINE 0,-radius A
 CIRCLE pitch,0 radius
-CIRCLE right,0 radius
+CIRCLE Rim = right,0 radius
 
 # Swing MA about M. The left intersection P determines the chord AP.
 POINT P = INTERSECTION(CIRCLE(M,A), XAXIS, LEFT)
@@ -59,4 +59,11 @@ TEXT 0,captionY "3. Set compass to AP" HEIGHT 9*unit ALIGN CENTER
 TEXT pitch,captionY "4. Mark both neighbors" HEIGHT 9*unit ALIGN CENTER
 TEXT right,captionY "5. Step AP around the circle" HEIGHT 9*unit ALIGN CENTER
 LAYER CURRENT Edges
+# Check the finished drawing before committing the script.
+CHECK CLOSED Pentagon
+CHECK EQUAL_LENGTH Pentagon
+CHECK ON_CIRCLE Pentagon Rim
+CHECK ANGLES Pentagon 108
+CHECK NO_DUPLICATES
+VALIDATE
 CALC side

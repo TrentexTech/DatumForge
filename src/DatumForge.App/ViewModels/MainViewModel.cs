@@ -106,6 +106,7 @@ public partial class MainViewModel : ViewModelBase
     partial void OnSelectedDrawingTabChanged(DrawingTabViewModel? value)
     {
         Commands.SetDrawing(value?.Document);
+        InspectionReport = null;
         ResetSelection();
         NotifyToolChanged();
         CoordinateInputText = string.Empty;

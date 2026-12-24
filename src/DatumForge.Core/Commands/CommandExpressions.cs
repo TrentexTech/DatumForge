@@ -208,6 +208,12 @@ internal sealed partial class CommandExpressions(DrawingDocument? drawing)
                 return value;
             }
             if (char.IsAsciiDigit(Current) || Current == '.') return Number();
+            if (Take('#'))
+            {
+                var start = _index - 1;
+                while (char.IsAsciiDigit(Current)) _index++;
+                return scope.Lookup(text[start.._index]);
+            }
 
             var variable = Take('$');
             var name = Identifier();

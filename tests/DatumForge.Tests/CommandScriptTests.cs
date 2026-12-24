@@ -148,6 +148,9 @@ public sealed class CommandScriptTests
         source = source.Replace("LET radius = 65", $"LET radius = {radius}");
         var result = engine.ExecuteScript(source);
         Assert.True(result.Success, result.Message);
+        foreach (var check in new[] { "CLOSED Pentagon", "EQUAL_LENGTH Pentagon", "ON_CIRCLE Pentagon", "ANGLES Pentagon", "NO_DUPLICATES" })
+            Assert.Contains($"CHECK {check} passed", result.Report);
+        Assert.Contains("0 invalid entities", result.Report);
         var entities = engine.Drawing!.Entities;
         Assert.Equal(5, entities.Count(e => e.Kind == EntityKind.Circle && e.Radius == radius));
         var unit = radius / 65d;

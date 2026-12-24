@@ -29,7 +29,7 @@ public sealed partial class DrawingCommandEngine
 
     private CommandResult SelectEntities(string[] args, CommandExpressions expressions)
     {
-        const string usage = "Use SELECT ALL, SELECT LAST, SELECT NONE or SELECT name.";
+        const string usage = "Use SELECT ALL, SELECT LAST, SELECT NONE, SELECT name or SELECT #001.";
         if (args.Length != 1) return CommandResult.Failure(usage);
         var visible = Drawing!.Layers.Where(layer => layer.IsVisible).Select(layer => layer.Id).ToHashSet();
         var ids = Drawing.Entities.Where(entity => visible.Contains(entity.LayerId)).Select(entity => entity.Id);

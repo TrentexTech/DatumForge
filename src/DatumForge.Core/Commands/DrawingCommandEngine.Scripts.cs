@@ -1,3 +1,4 @@
+using System.Text;
 using DatumForge.Core.Editing;
 
 namespace DatumForge.Core.Commands;
@@ -11,6 +12,7 @@ public sealed record ScriptResult(int CommandsCompleted, ScriptError? Error)
     public bool Success => Error is null;
     public bool RolledBack { get; init; }
     public string? LastOutput { get; init; }
+    public string? Report { get; init; }
     public string Message => Error is { } error
         ? $"Line {error.LineNumber}: {error.Message} · " + (RolledBack ? "No changes applied" : $"{CommandsCompleted} completed")
         : LastOutput is null ? Summary : $"{LastOutput} · {Summary}";
@@ -51,8 +53,12 @@ public sealed partial class DrawingCommandEngine
         var result = staged.RunLines(script, startLine, mode);
         if (!result.Success)
         {
-            result = result with { RolledBack = true };
-            Publish(CommandResult.Failure(result.Message));
+            result = result with
+            {
+                RolledBack = true,
+                Report = result.Report is null ? null : $"Script rolled back. Results refer to the discarded drawing.{Environment.NewLine}{result.Report}"
+            };
+            Publish(CommandResult.Failure(result.Message) with { Report = result.Report });
             return result;
         }
         if (result.CommandsCompleted == 0) return result;
@@ -63,7 +69,7 @@ public sealed partial class DrawingCommandEngine
         SetSelection(staged.Selection);
         UpdatePivot();
         var effect = changed ? CommandEffect.Script : sessionChanged ? CommandEffect.Selection : CommandEffect.None;
-        Publish(new(true, true, result.Message, effect));
+        Publish(new(true, true, result.Message, effect) { Report = result.Report });
         return result;
     }
 
@@ -74,6 +80,7 @@ public sealed partial class DrawingCommandEngine
         _resume = null;
         var expressions = resume?.Expressions ?? new CommandExpressions(Drawing);
         string? lastOutput = null;
+        StringBuilder? report = null;
         var completed = 0;
         var lineNumber = 0;
         var offset = 0;
@@ -104,16 +111,31 @@ public sealed partial class DrawingCommandEngine
             }
 
             var result = ExecuteScriptLine(input, mode, expressions, out var command);
+            if (result.Report is { } details)
+            {
+                report ??= new();
+                const int limit = 65536;
+                if (report.Length < limit)
+                {
+                    if (report.Length > 0) report.AppendLine();
+                    report.Append($"Line {lineNumber} · ").Append(details);
+                    if (report.Length >= limit)
+                    {
+                        report.Length = limit;
+                        report.AppendLine().Append("Report truncated.");
+                    }
+                }
+            }
             if (!result.Success)
             {
                 if (mode == ScriptExecutionMode.LineByLine && lineNumber > 1)
                     _resume = new(lineNumber, script[..start], expressions);
-                return new(completed, new(lineNumber, start, line, result.Message));
+                return new(completed, new(lineNumber, start, line, result.Message)) { Report = report?.ToString() };
             }
-            if (command is DrawingCommand.Calc or DrawingCommand.Vars) lastOutput = result.Message;
+            if (command is DrawingCommand.Calc or DrawingCommand.Vars || result.Report is not null) lastOutput = result.Message;
             completed++;
         }
-        return new(completed, null) { LastOutput = lastOutput };
+        return new(completed, null) { LastOutput = lastOutput, Report = report?.ToString() };
     }
 
     private CommandResult ExecuteScriptLine(string input, ScriptExecutionMode mode, CommandExpressions expressions,

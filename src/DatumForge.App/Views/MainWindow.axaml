@@ -575,7 +575,7 @@
         <Grid Grid.Row="5" RowDefinitions="Auto,Auto,Auto" IsVisible="{Binding IsWorkspaceVisible}">
             <controls:ScriptPanel x:Name="Scripts" IsVisible="{Binding #ScriptToggle.IsChecked}" />
             <Border Grid.Row="1" Background="{DynamicResource DfWindow}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,1,0,0" Padding="10,5">
-                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
                     <TextBlock Text="COMMAND" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource DfAccentText}" VerticalAlignment="Center" />
                     <TextBox x:Name="CoordinateInput"
                              Grid.Column="1"
@@ -587,6 +587,20 @@
                     <Button Grid.Column="2" Content="Enter" Click="CoordinateSubmit_OnClick" Padding="12,4" />
                     <ToggleButton Grid.Column="3" x:Name="ScriptToggle" Content="Script" Padding="12,4"
                                   ToolTip.Tip="Edit, open and save .dfscript files" />
+                    <Button Grid.Column="4" x:Name="ShowReport" Content="Report" Padding="12,4"
+                            IsVisible="{Binding HasInspectionReport}" ToolTip.Tip="Read or copy the last inspection report">
+                        <Button.Flyout>
+                            <Flyout Placement="TopEdgeAlignedRight">
+                                <StackPanel Width="460" Spacing="8">
+                                    <TextBlock Text="Inspection report" FontWeight="SemiBold" />
+                                    <TextBox Text="{Binding InspectionReport, Mode=OneWay}" IsReadOnly="True"
+                                             AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="300"
+                                             AutomationProperties.Name="Inspection report"
+                                             ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                    </Button>
                 </Grid>
             </Border>
             <Border Grid.Row="2" Background="{DynamicResource DfChrome}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,1,0,0" Padding="10,5">

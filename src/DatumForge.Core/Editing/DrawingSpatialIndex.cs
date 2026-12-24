@@ -181,7 +181,7 @@ public sealed class DrawingSpatialIndex
     private static readonly IComparer<Node> ByY = Comparer<Node>.Create((a, b) =>
         (a.Bounds.Bottom + a.Bounds.Top).CompareTo(b.Bounds.Bottom + b.Bounds.Top));
 
-    private static CadSelectionBounds BoundsOf(DrawingEntity entity, out CadPoint? arcCenter)
+    internal static CadSelectionBounds BoundsOf(DrawingEntity entity, out CadPoint? arcCenter)
     {
         arcCenter = null;
         var points = entity.Points;

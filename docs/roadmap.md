@@ -21,7 +21,7 @@
 - group script edits into one undo and redo transaction with rollback on error — complete
 - [numeric variables and mathematical expressions](editing.md#variables-and-expressions) in the command bar and scripts — complete
 - [named geometry and construction functions](editing.md#named-geometry-and-construction-functions) — complete
-- entity inspection and validation in commands and scripts
+- [entity inspection and validation](editing.md#inspection-and-validation) in commands and scripts — complete
 - extend the transaction journal to property edits
 - endpoint, midpoint, center, and intersection snaps for straight segments, circles, and arcs — complete
 - orthographic and polar tracking — complete

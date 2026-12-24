@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DatumForge.Core.Commands;
 using DatumForge.Core.Editing;
@@ -9,6 +10,10 @@ namespace DatumForge.App.ViewModels;
 public partial class MainViewModel
 {
     public DrawingCommandEngine Commands { get; } = new();
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasInspectionReport))]
+    public partial string? InspectionReport { get; set; }
+    public bool HasInspectionReport => InspectionReport is not null;
     public IReadOnlyList<string> DrawingTools => DrawingCommands.DrawingTools;
     public IReadOnlyList<string> ModifyTools => DrawingCommands.ModifyTools;
 
@@ -43,6 +48,8 @@ public partial class MainViewModel
 
     private void OnCommandExecuted(CommandResult result)
     {
+        if (result.Report is not null || result.Effect is CommandEffect.Drawing or CommandEffect.Script or CommandEffect.Layers)
+            InspectionReport = result.Report;
         if (result.Effect == CommandEffect.Script)
         {
             NotifyToolChanged();
@@ -74,6 +81,7 @@ public partial class MainViewModel
     public ScriptResult RunScript(string script, int startLine = 1, ScriptExecutionMode mode = ScriptExecutionMode.Atomic)
     {
         var result = Commands.ExecuteScript(script, startLine, mode);
+        InspectionReport = result.Report;
         StatusText = result.Message;
         return result;
     }

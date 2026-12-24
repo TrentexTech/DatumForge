@@ -79,6 +79,35 @@ public sealed class DrawingAidsBarTests
     }
 
     [Fact]
+    public Task InspectionReportDisplaysScriptResultsWithoutCreatingEdits() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        window.UpdateLayout();
+        var button = window.FindControl<Button>("ShowReport")!;
+        Assert.False(button.IsVisible);
+        var input = window.FindControl<TextBox>("CoordinateInput")!;
+        input.Focus();
+        input.Text = "MEASURE DISTANCE 0,0 3,4\nVALIDATE";
+        Press(window, PhysicalKey.Enter);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(button.IsVisible);
+        Assert.False(owner.HasUnsavedWork);
+        Assert.False(owner.UndoCommand.CanExecute(null));
+        Click(window, button);
+        var flyout = Assert.IsType<Flyout>(button.Flyout);
+        Assert.True(flyout.IsOpen);
+        var content = Assert.IsType<StackPanel>(flyout.Content);
+        var report = Assert.Single(content.Children.OfType<TextBox>());
+        Assert.True(report.IsReadOnly);
+        Assert.Contains("Line 1 · 5", report.Text);
+        Assert.Contains("Line 2 · 0 entities", report.Text);
+        flyout.Hide();
+        Assert.True(owner.TryExecuteTextCommand("LINE 0,0 2,2"));
+        Assert.False(button.IsVisible);
+        owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true);
+    });
+
+    [Fact]
     public Task CommandBarCalculatesWithoutDirtyingAndAppliesExpressionsToPointerInput() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();

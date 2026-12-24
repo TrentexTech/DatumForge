@@ -8,7 +8,8 @@ public enum DrawingCommand
     Select, Line, Polyline, Circle, Arc, Rectangle, Text, Dimension,
     Move, Copy, Rotate, Scale, Mirror,
     Undo, Redo, Erase, Grid, Snap, Ortho, Polar, Osnap, Layer,
-    Let, Calc, Vars, Point
+    Let, Calc, Vars, Point,
+    Inspect, Measure, Check, Find, Validate
 }
 
 public static class DrawingCommands
@@ -67,6 +68,10 @@ public static class DrawingCommands
             or DrawingCommand.Arc or DrawingCommand.Rectangle or DrawingCommand.Text or DrawingCommand.Dimension
             || TransformKind(command) is not null;
 
+    internal static bool IsInspection(DrawingCommand command) =>
+        command is DrawingCommand.Inspect or DrawingCommand.Measure or DrawingCommand.Check
+            or DrawingCommand.Find or DrawingCommand.Validate;
+
     internal static EntityTransformKind? TransformKind(DrawingCommand tool) => tool switch
     {
         DrawingCommand.Move => EntityTransformKind.Move,
@@ -86,6 +91,7 @@ public sealed record TransformOperation(EntityTransformKind Kind, IReadOnlyColle
 public sealed record CommandResult(bool Success, bool Completed, string Message,
     CommandEffect Effect = CommandEffect.None, DrawingEntity? CreatedEntity = null, TransformOperation? Transform = null)
 {
+    public string? Report { get; init; }
     public static CommandResult Failure(string message) => new(false, false, message);
     internal static CommandResult Pending(string message) => new(true, false, message);
     internal static CommandResult Edited(string message, DrawingEntity? entity = null, TransformOperation? transform = null) =>

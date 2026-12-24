@@ -31,6 +31,8 @@ public sealed partial class DrawingCommandEngine
             or DrawingCommand.Ortho or DrawingCommand.Polar)
             return SetAid(command, args);
         if (Drawing is null) return CommandResult.Failure("Open a drawing first.");
+        if (DrawingCommands.IsInspection(command))
+            return new InspectionCommands(Drawing, Selection, expressions).Run(command, args);
         if (command == DrawingCommand.Select) return SelectEntities(args, expressions);
         if (command == DrawingCommand.Layer) return LayerCommand(args, expressions);
         if (!DrawingCommands.IsTool(command))

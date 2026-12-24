@@ -241,7 +241,7 @@ Use spaces freely in `LET` and `CALC`. Within a drawing command, put expressions
 
 ### Where variables live
 
-Individual command-bar submissions share names until you switch drawings. Each multiline submission or script starts with a fresh set of names. Define all required values inside the script. **Resume** keeps the values and named objects from completed lines when the preceding text is unchanged. A successful script displays the last `CALC` or `VARS` output alongside the completion count.
+Individual command-bar submissions share names until you switch drawings. Each multiline submission or script starts with a fresh set of names. Define all required values inside the script. **Resume** keeps the values and named objects from completed lines when the preceding text is unchanged. A successful script displays the last calculation, variable listing or inspection result alongside the completion count.
 
 Variables are temporary and do not add undo steps. Drawing files store the resulting geometry. Changing a variable affects subsequent commands only. To resize the [pentagon example](../samples/regular-pentagon.dfscript), change `LET radius = 65` at the top, then run it in a blank drawing.
 
@@ -287,6 +287,65 @@ Numbers and points can each be reassigned within their own type. Choose a fresh 
 Omit the last argument of `INTERSECTION` or `TANGENT` for a single solution. When there are two, choose `LEFT` or `RIGHT` by X, or `BOTTOM` or `TOP` by Y. If the two points tie on an axis, choose the other axis. Missing or ambiguous solutions stop the command.
 
 To keep the second circle invisible, replace the `CIRCLE C2` and `POINT P` lines above with `POINT P = INTERSECTION(CIRCLE(M,A),XAXIS,LEFT)`. The [five-stage example](../samples/regular-pentagon.dfscript) uses helper circles to step the chord around the rim.
+
+## Inspection and validation
+
+Select one or more objects and enter `INSPECT`. The status bar shows a summary. Click **Report** beside **Script** to read or copy the full results. Each inspection in a script includes its line number. These commands preserve your selection, active tool and undo history.
+
+Try this example in a blank drawing. It checks a square inscribed in a circle and measures its area in square drawing units.
+
+```text
+CIRCLE Rim = 0,0 5
+PL Square = 5,0 0,5 -5,0 0,-5 CLOSE
+INSPECT Square
+CHECK CLOSED Square
+CHECK EQUAL_LENGTH Square
+CHECK ANGLES Square 90
+CHECK ON_CIRCLE Square Rim
+CHECK NO_DUPLICATES
+VALIDATE
+MEASURE AREA Square
+```
+
+### Object references and measurements
+
+`#001` means the first object in the current drawing order, including hidden layers. Erasing objects can change these numbers. Use a [name](#named-geometry-and-construction-functions) to track an object through edits within a script. `INSPECT ALL` lists objects with their numbers, layer, geometry and unique IDs. `INSPECT LAST` reads the last object in drawing order. `SELECT #002` obeys the usual visibility rules.
+
+| Input | Result |
+| --- | --- |
+| `INSPECT #001` | Read a single object, even on a hidden or locked layer. |
+| `CALC CENTER(#001)` | Use a numbered object in a construction expression. |
+| `MEASURE DISTANCE A P` | Distance between named points, coordinates or point expressions. |
+| `MEASURE ANGLE A B`, `MEASURE ANGLE A O B` | Signed direction or the smaller angle at O, in degrees. |
+| `MEASURE LENGTH #002` | Total path length, circle circumference, arc length or dimension length. |
+| `MEASURE RADIUS Rim` | Radius of a circle or arc. |
+| `MEASURE AREA Square` | Area of a circle, rectangle or simple closed polyline. |
+
+### Checks that stop a script
+
+A failed `CHECK` or `VALIDATE` stops execution at its line. The default **One undo step** mode discards all staged edits. Line-by-line mode keeps completed edits and supports **Resume**. The report records what each check saw at that line.
+
+| Input | Requirement |
+| --- | --- |
+| `CHECK CLOSED Square` | A circle, rectangle or polyline with at least three edges and matching first and last points. |
+| `CHECK EQUAL_LENGTH Square` | All edges have equal lengths, including the closing edge. |
+| `CHECK EQUAL_LENGTH EdgeA EdgeB` | Two or more objects have equal total lengths. |
+| `CHECK ANGLES Square 90` | Every interior angle of a simple closed polygon matches the given angle. |
+| `CHECK ON_CIRCLE Square Rim` | Every vertex of a line, rectangle or polyline lies on the given circle. |
+| `CHECK NO_DUPLICATES` | The drawing has no duplicate objects. |
+| `VALIDATE` | Check entity IDs, layer references, finite coordinates and the required geometry for each object type. Report entity, layer and invalid object counts. |
+
+Checks and searches use an absolute tolerance of `1e-8` drawing units, or degrees for angles. Append `TOL` and a nonnegative value or expression to override it, as in `CHECK EQUAL_LENGTH Square TOL 0.001`.
+
+### Finding geometry
+
+`FIND` searches across all layers and succeeds even when it finds matches. Review the object numbers in **Report** before editing. A drawing with malformed geometry may need attention first. Use `VALIDATE` to locate the affected objects.
+
+- `FIND DUPLICATES` compares geometry across layers. It recognizes reversed paths and closed paths with a different starting vertex. Straight paths must have matching vertices. Text comparisons include placement, content, height and rotation.
+- `FIND OVERLAPS` finds pairs of objects sharing a positive length of straight edge or circular sweep, including duplicate paths. A crossing or a single shared endpoint is allowed.
+- `FIND OPEN_ENDPOINTS` lists ends of lines, open polylines and arcs that do not touch another path. A contact with the middle of an edge counts as connected. Overlap and endpoint searches ignore text and dimensions.
+
+Reports list up to 200 objects or findings per query and preview up to 32 coordinates per path. Script reports are limited to 65,536 characters. The [pentagon example](../samples/regular-pentagon.dfscript) checks all five sides, angles and vertex positions before the run commits.
 
 ## Drawing scripts
 

@@ -23,6 +23,9 @@ internal sealed partial class CommandExpressions
     public CadPoint RequirePoint(string input) => Parse($"({input})") is CadPoint p
         ? p : throw new ExpressionError("Expected a point such as (0,0) or MIDPOINT(A,B).");
 
+    public double MeasurePoints(string function, IEnumerable<string> inputs) =>
+        NumberValue(GeometryFunction(function.ToUpperInvariant(), inputs.Select(input => (object)RequirePoint(input)).ToList()));
+
     public void CheckEntityName(string name)
     {
         CheckName(name);
@@ -35,6 +38,13 @@ internal sealed partial class CommandExpressions
 
     public DrawingEntity Entity(string name)
     {
+        if (name.StartsWith('#'))
+        {
+            if (drawing is null || !int.TryParse(name.AsSpan(1), System.Globalization.NumberStyles.None,
+                System.Globalization.CultureInfo.InvariantCulture, out var index) || index < 1 || index > drawing.Entities.Count)
+                throw new ExpressionError($"Unknown entity '{name}'. Use a drawing number starting at #001.");
+            return drawing.Entities[index - 1];
+        }
         if (!_entities.TryGetValue(name, out var reference))
             throw new ExpressionError($"Unknown entity '{name}'.");
         return drawing?.Entities.Find(e => e.Id == reference.Id)
@@ -48,12 +58,14 @@ internal sealed partial class CommandExpressions
         if (_points.TryGetValue(name, out var point)) return point;
         if (name.Equals("XAXIS", StringComparison.OrdinalIgnoreCase)) return new ConstructionLine(default, new(1, 0));
         if (name.Equals("YAXIS", StringComparison.OrdinalIgnoreCase)) return new ConstructionLine(default, new(0, 1));
-        if (!_entities.ContainsKey(name)) throw new ExpressionError($"Unknown variable or geometry '{name}'.");
+        if (!name.StartsWith('#') && !_entities.ContainsKey(name)) throw new ExpressionError($"Unknown variable or geometry '{name}'.");
 
         // Journal replay can replace instances, so look up the current geometry by ID.
         var entity = Entity(name);
         if (ObjectSnapper.TryGetCurve(entity, out var curve)) return curve;
-        if (entity.Kind == EntityKind.Line) return new ConstructionLine(entity.Points[0], entity.Points[1], true);
+        if (entity.Kind == EntityKind.Line && entity.Points.Count == 2)
+            return new ConstructionLine(entity.Points[0], entity.Points[1], true);
+        if (entity.Points.Count == 0) throw new ExpressionError($"Entity '{name}' has no geometry.");
         return entity;
     }
 

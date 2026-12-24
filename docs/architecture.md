@@ -65,6 +65,12 @@ Assignments store values after successful evaluation. A named drawing command va
 
 After a line-by-line error, the engine retains the scope, failed line number and exact preceding text. Resuming at that line with the same prefix preserves point values and entity IDs without replaying edits. A fresh start at a later line can rebuild earlier value assignments only. A drawing change clears the saved scope.
 
+### Inspection and validation
+
+`InspectionCommands` handles read-only requests against the current drawing or the private drawing of an atomic script. A reference such as `#001` resolves by current drawing position. A name resolves by entity ID. `EntityInspection` checks the stored geometry before measuring it, including legacy rectangles represented by opposite corners. `GeometrySearch` uses `DrawingSpatialIndex` for nearby candidates, then compares paths, arc sweeps and endpoint contacts in drawing order.
+
+Each inspection produces a status message and a copyable `CommandResult.Report`. Scripts collect these reports by line in `ScriptResult.Report`. The last output-producing command supplies `LastOutput`. Failed checks and invalid entities go through the same error and rollback path as geometry commands. The desktop report displays results from the time of each query, including results from staged edits that were subsequently rolled back.
+
 ### Scripts
 
 `DrawingCommandEngine.ExecuteScript(source, startLine: 1)` runs synchronously from a one-based line number. `ScriptResult.CommandsCompleted` counts successful commands even if the transaction was rolled back. Check `Success` and `RolledBack` before using that count. The optional `ScriptError` contains the original line, its one-based number, its zero-based UTF-16 offset and the diagnostic. Skipping lines keeps the original numbering.

@@ -29,6 +29,8 @@ Use [variables and expressions](docs/editing.md#variables-and-expressions) to re
 
 Use [named geometry and construction functions](docs/editing.md#named-geometry-and-construction-functions) to draw from points, lines and curves. Try `CIRCLE Rim = 0,0 65`, then `LINE CENTER(Rim) INTERSECTION(Rim,XAXIS,LEFT)` to draw the left radius.
 
+Use [inspection and validation](docs/editing.md#inspection-and-validation) to check a drawing. Select an object and enter `INSPECT`, or run `FIND DUPLICATES` across the drawing. Click **Report** beside the command bar to read or copy the results.
+
 Paste several commands into the command bar and press **Enter** to run them as one undo step. If a command fails, the drawing stays unchanged. To try a [drawing script](docs/editing.md#drawing-scripts), create a blank drawing, click **Script** beside the command bar, open [regular-pentagon.dfscript](samples/regular-pentagon.dfscript) and choose **Run all**. Use **Undo** and **Redo** to remove and restore all five construction stages together.
 
 ## Windows builds

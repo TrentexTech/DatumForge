@@ -79,28 +79,32 @@ public sealed partial class DrawingCommandEngine
         return Publish(result);
     }
 
+    public CommandResult Execute(DrawingCommand command) => ExecuteCommand(command, "", Expressions);
+
     private CommandResult ExecuteCommand(DrawingCommand command, string arguments, CommandExpressions expressions)
     {
-        if (arguments.Length == 0 && command != DrawingCommand.Vars) return Execute(command);
+        var inspection = DrawingCommands.IsInspection(command);
+        if (arguments.Length == 0 && command != DrawingCommand.Vars && !inspection)
+            return Publish(ExecuteBare(command));
         CommandResult result;
         try { result = ExecuteLine(command, arguments, expressions); }
         catch (ExpressionError error) { result = CommandResult.Failure(error.Message); }
+        if (inspection && result.Report is null) result = result with { Report = result.Message };
         return Publish(result);
     }
 
-    public CommandResult Execute(DrawingCommand command) => Publish(command switch
+    private CommandResult ExecuteBare(DrawingCommand command) => command switch
     {
         DrawingCommand.Undo or DrawingCommand.Redo or DrawingCommand.Erase => Edit(command),
         DrawingCommand.Layer => CommandResult.Failure(LayerUsage),
         DrawingCommand.Let => CommandResult.Failure("Use LET name = expression."),
         DrawingCommand.Point => CommandResult.Failure("Use POINT name = (x,y)."),
         DrawingCommand.Calc => CommandResult.Failure("Use CALC expression."),
-        DrawingCommand.Vars => new(true, true, Expressions.Describe()),
         DrawingCommand.Grid or DrawingCommand.Ortho or DrawingCommand.Polar or DrawingCommand.Snap
             or DrawingCommand.Osnap => Toggle(command),
         _ when DrawingCommands.IsTool(command) => Activate(command),
         _ => CommandResult.Failure("Unknown command.")
-    });
+    };
 
     public CommandResult SubmitPoint(CadPoint point) => Publish(ProcessPoint(point));
 
