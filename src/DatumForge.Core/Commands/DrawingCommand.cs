@@ -23,12 +23,23 @@ public static class DrawingCommands
     {
         var names = new Dictionary<string, DrawingCommand>(StringComparer.OrdinalIgnoreCase)
         {
-            ["sel"] = DrawingCommand.Select, ["l"] = DrawingCommand.Line, ["pl"] = DrawingCommand.Polyline,
-            ["c"] = DrawingCommand.Circle, ["a"] = DrawingCommand.Arc, ["rect"] = DrawingCommand.Rectangle,
-            ["rec"] = DrawingCommand.Rectangle, ["t"] = DrawingCommand.Text, ["dim"] = DrawingCommand.Dimension,
-            ["m"] = DrawingCommand.Move, ["co"] = DrawingCommand.Copy, ["ro"] = DrawingCommand.Rotate,
-            ["sc"] = DrawingCommand.Scale, ["mi"] = DrawingCommand.Mirror, ["u"] = DrawingCommand.Undo,
-            ["delete"] = DrawingCommand.Erase, ["e"] = DrawingCommand.Erase
+            ["sel"] = DrawingCommand.Select,
+            ["l"] = DrawingCommand.Line,
+            ["pl"] = DrawingCommand.Polyline,
+            ["c"] = DrawingCommand.Circle,
+            ["a"] = DrawingCommand.Arc,
+            ["rect"] = DrawingCommand.Rectangle,
+            ["rec"] = DrawingCommand.Rectangle,
+            ["t"] = DrawingCommand.Text,
+            ["dim"] = DrawingCommand.Dimension,
+            ["m"] = DrawingCommand.Move,
+            ["co"] = DrawingCommand.Copy,
+            ["ro"] = DrawingCommand.Rotate,
+            ["sc"] = DrawingCommand.Scale,
+            ["mi"] = DrawingCommand.Mirror,
+            ["u"] = DrawingCommand.Undo,
+            ["delete"] = DrawingCommand.Erase,
+            ["e"] = DrawingCommand.Erase
         };
         foreach (var command in Enum.GetValues<DrawingCommand>()) names.Add(command.ToString(), command);
         return names;
