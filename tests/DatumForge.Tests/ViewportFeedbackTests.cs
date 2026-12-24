@@ -636,6 +636,13 @@ public sealed partial class ViewportFeedbackTests
         viewport.LayoutRevision++;
         Assert.Equal("Endpoint", viewport.SnapModeText);
         Assert.Equal("X: 101   Y: 48", viewport.CursorPositionText);
+        layout.SnappingAidsEnabled = false;
+        viewport.LayoutRevision++;
+        Assert.Equal("Free", viewport.SnapModeText);
+        Assert.Equal("X: 104   Y: 54", viewport.CursorPositionText);
+        layout.SnappingAidsEnabled = true;
+        viewport.LayoutRevision++;
+        Assert.Equal("Endpoint", viewport.SnapModeText);
         layout.SnapToObjects = false;
         viewport.LayoutRevision++;
         Assert.Equal("Grid + Ortho", viewport.SnapModeText);

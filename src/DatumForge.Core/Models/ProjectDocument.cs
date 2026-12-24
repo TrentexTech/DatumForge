@@ -50,6 +50,7 @@ public sealed class LayoutDefinition
     public Guid? ActiveDrawingId { get; set; }
     public string BackgroundColor { get; set; } = "#101419";
     public bool ShowGrid { get; set; } = true;
+    public bool SnappingAidsEnabled { get; set; } = true;
     public bool SnapToGrid { get; set; } = true;
     public bool SnapToObjects { get; set; } = true;
     public bool OrthographicTracking { get; set; }

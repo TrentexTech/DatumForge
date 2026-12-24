@@ -110,29 +110,30 @@ For a polyline, submit each vertex as a coordinate and then submit an empty comm
 
 Commands include `select` (`sel`), `line` (`l`), `polyline` (`pl`), `circle` (`c`), `arc` (`a`), `rectangle` (`rect`), `text` (`t`), `dimension` (`dim`), `move` (`m`), `copy` (`co`), `rotate` (`ro`), `scale` (`sc`), `mirror` (`mi`), `erase` (`e`), `undo` (`u`), `redo`, `grid`, `ortho`, `polar`, `snap`, and `osnap`.
 
-## Drawing aids in the status bar
+## Grid options and snapping aids
 
-Click a tool name to turn it on or off. Green highlights the active tools. Hover over a name to see its keyboard shortcut. Clicking a value or arrow opens settings and leaves the tool's on/off state unchanged.
+The **View** ribbon and status bar share the same drawing aids. Click **Snapping aids** to pause or resume grid snapping, object snapping and tracking together. Grid visibility stays independent. Click the arrow beside **Snapping aids** to edit the settings without changing whether the aids are active. While paused, changes made in the menu or with shortcuts take effect when you resume.
 
-- **Grid** controls visibility. Click the number beside it to set the spacing in drawing units. **Grid snap** uses that spacing even when the grid is hidden. Zoom in if the grid lines are too close together to display.
-- **Polar** shows the current angle increment. Click the angle to change it. The default is 45°.
-- The arrow beside **Object snap** opens six independent checkboxes. Changes take effect immediately. Switching off **Object snap** preserves your choices.
+- Use **Grid options** on the ribbon to control grid visibility and spacing. On the status bar, click **Grid** to show or hide the grid and the number beside it to set the spacing in drawing units. Zoom in if the grid lines are too close together to display.
+- Use the arrow beside **Snapping aids** to toggle **Grid snap** (default **F9**) and **Object snap** (default **F3**) independently. The two icons on the status bar show which are on. Grid snap uses the grid spacing even when the grid is hidden.
+- Click any object snap row to toggle it. Each row uses the same gold marker as the cursor. Highlighted modes stay selected while object snapping is paused. You can change several modes without closing the menu.
+- Find **Ortho** and **Polar** under **Tracking** in the snapping aids menu. Click the angle beside **Polar** to change the increment. The default is 45°.
 
 For spacing and angle, choose a preset or type a value and press **Enter** or click **Apply**. Both decimal points and commas work. Spacing must be positive. Angles must be greater than 0° and at most 180°. Press **Esc** to discard unconfirmed input. Saving a project keeps these settings separately for each layout.
 
 ## Orthographic tracking
 
-Press **F8**, use the **Ortho** view control, or enter `ortho` to constrain pointer input to the dominant horizontal or vertical axis from the active tool's current reference point. Exact object snaps take precedence over orthographic tracking; otherwise grid snapping is applied before the axis constraint. Typed coordinates remain exact and are not constrained.
+Press **F8**, choose **Ortho** under **Tracking**, or enter `ortho` to constrain pointer input to the dominant horizontal or vertical axis from the active tool's current reference point. Exact object snaps take precedence over orthographic tracking. Otherwise grid snapping is applied before the axis constraint. Typed coordinates remain exact and are not constrained.
 
 ## Polar tracking
 
-Press **F10**, click **Polar**, or enter `polar` to constrain pointer input to the nearest multiple of the selected angle increment from the active tool's current reference point. Turning on Polar turns off Ortho and vice versa. Exact object snaps take precedence. Otherwise grid snapping is applied before the angle constraint. Typed coordinates remain exact.
+Press **F10**, choose **Polar** under **Tracking**, or enter `polar` to constrain pointer input to the nearest multiple of the selected angle increment from the active tool's current reference point. Turning on Polar turns off Ortho and vice versa. Exact object snaps take precedence. Otherwise grid snapping is applied before the angle constraint. Typed coordinates remain exact.
 
 ## Object snaps
 
-Object snapping is stored per layout and can be toggled independently from the grid. Use the arrow beside **Object snap** in the status bar to choose endpoint, midpoint, center, intersection, quadrant, and nearest-point modes individually. Hidden-layer geometry is ignored. Nearest-point snapping is opt-in because it can capture any nearby visible edge, and it acts as a fallback whenever a specialized snap is also within range.
+Use the arrow beside **Snapping aids** to choose endpoint, midpoint, center, intersection, quadrant, and nearest-point modes individually. Hidden-layer geometry is ignored. Nearest-point snapping is opt-in because it can capture any nearby visible edge, and it acts as a fallback whenever a specialized snap is also within range.
 
-To pick crossings between straight segments, circles and arcs, turn on **Object snap** and check **Intersection** in its menu. Both settings are on in new layouts. Move close to the crossing you want and look for the gold **×** and **Intersection** label. If two snap types are equally close, the intersection wins.
+To pick crossings between straight segments, circles and arcs, turn on **Object snap** and select **Intersection**. Both settings are on in new layouts. Move close to the crossing you want and look for the gold **×** and **Intersection** label. If two snap types are equally close, the intersection wins.
 
 The cursor also recognizes tangent contacts and self-crossings of polylines. It uses the drawn extents of segments and arcs. Ordinary polyline corners remain endpoint snaps. Overlapping segments and coincident circles have no unique crossing to pick.
 

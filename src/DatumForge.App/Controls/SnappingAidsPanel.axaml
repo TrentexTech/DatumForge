@@ -1,0 +1,114 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:DatumForge.App.Controls"
+             xmlns:vm="using:DatumForge.App.ViewModels"
+             x:Class="DatumForge.App.Controls.SnappingAidsPanel"
+             x:DataType="vm:MainViewModel">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.section">
+            <Setter Property="Foreground" Value="#A1B5BF" />
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="LetterSpacing" Value="1" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Margin" Value="2,2,0,0" />
+        </Style>
+        <Style Selector="ToggleButton.aid-row TextBlock">
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="ToggleButton.aid-row Path">
+            <Setter Property="Stroke" Value="{Binding $parent[ToggleButton].Foreground}" />
+            <Setter Property="StrokeThickness" Value="1.5" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+            <Setter Property="StrokeJoin" Value="Round" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel Width="252" Spacing="8">
+            <Grid ColumnDefinitions="*,Auto" Margin="2,0,0,2">
+                <TextBlock Text="Snapping aids" FontSize="15" FontWeight="SemiBold" />
+                <TextBlock Grid.Column="1" Classes="section" Text="PAUSED" Foreground="#F4B95E" VerticalAlignment="Center"
+                           IsVisible="{Binding !SnappingAidsEnabled}" ToolTip.Tip="Click Snapping aids to resume snapping and tracking." />
+            </Grid>
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="5">
+                <ToggleButton x:Name="GridSnapToggle" Classes="aid-row" IsChecked="{Binding GridSnapEnabled, Mode=OneWay}"
+                              Command="{Binding ToggleSnapCommand}" ToolTip.Tip="{Binding GridSnapToolTip}" AutomationProperties.Name="Grid snap">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Path Data="M4,1 V15 M12,1 V15 M1,4 H15 M1,12 H15" />
+                        <TextBlock Text="Grid snap" />
+                    </StackPanel>
+                </ToggleButton>
+                <ToggleButton Grid.Column="1" x:Name="ObjectSnapToggle" Classes="aid-row" IsChecked="{Binding ObjectSnapEnabled, Mode=OneWay}"
+                              Command="{Binding ToggleObjectSnapCommand}" ToolTip.Tip="{Binding ObjectSnapToolTip}" AutomationProperties.Name="Object snap">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Path Data="M1,15 L5,11 M11,5 L15,1 M5,5 H11 V11 H5 Z" />
+                        <TextBlock Text="Object snap" />
+                    </StackPanel>
+                </ToggleButton>
+            </Grid>
+            <Border Height="1" Background="#354650" Margin="0,3" />
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="section" Text="OBJECT SNAP MODES" />
+                <TextBlock Grid.Column="1" Classes="section" Text="OFF" Foreground="#F4B95E"
+                           IsVisible="{Binding !ObjectSnapEnabled}" ToolTip.Tip="Turn on Object snap to use the selected modes." />
+            </Grid>
+            <StackPanel Spacing="3">
+                <ToggleButton Classes="aid-row mode" AutomationProperties.Name="Endpoint" IsChecked="{Binding SnapEndpointEnabled, Mode=TwoWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <controls:ObjectSnapIcon Kind="Endpoint" Width="18" Height="18" />
+                        <TextBlock Text="Endpoint" />
+                    </StackPanel>
+                </ToggleButton>
+                <ToggleButton Classes="aid-row mode" AutomationProperties.Name="Midpoint" IsChecked="{Binding SnapMidpointEnabled, Mode=TwoWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <controls:ObjectSnapIcon Kind="Midpoint" Width="18" Height="18" />
+                        <TextBlock Text="Midpoint" />
+                    </StackPanel>
+                </ToggleButton>
+                <ToggleButton Classes="aid-row mode" AutomationProperties.Name="Center" IsChecked="{Binding SnapCenterEnabled, Mode=TwoWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <controls:ObjectSnapIcon Kind="Center" Width="18" Height="18" />
+                        <TextBlock Text="Center" />
+                    </StackPanel>
+                </ToggleButton>
+                <ToggleButton Classes="aid-row mode" AutomationProperties.Name="Intersection" IsChecked="{Binding SnapIntersectionEnabled, Mode=TwoWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <controls:ObjectSnapIcon Kind="Intersection" Width="18" Height="18" />
+                        <TextBlock Text="Intersection" />
+                    </StackPanel>
+                </ToggleButton>
+                <ToggleButton Classes="aid-row mode" AutomationProperties.Name="Quadrant" IsChecked="{Binding SnapQuadrantEnabled, Mode=TwoWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <controls:ObjectSnapIcon Kind="Quadrant" Width="18" Height="18" />
+                        <TextBlock Text="Quadrant" />
+                    </StackPanel>
+                </ToggleButton>
+                <ToggleButton Classes="aid-row mode" AutomationProperties.Name="Nearest" IsChecked="{Binding SnapNearestEnabled, Mode=TwoWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <controls:ObjectSnapIcon Kind="Nearest" Width="18" Height="18" />
+                        <TextBlock Text="Nearest" />
+                    </StackPanel>
+                </ToggleButton>
+            </StackPanel>
+            <Border Height="1" Background="#354650" Margin="0,3" />
+            <TextBlock Classes="section" Text="TRACKING" />
+            <Grid ColumnDefinitions="*,*,78" ColumnSpacing="5">
+                <ToggleButton x:Name="OrthoToggle" Classes="aid-row" Content="Ortho" HorizontalContentAlignment="Center"
+                              IsChecked="{Binding OrthoEnabled, Mode=OneWay}" Command="{Binding ToggleOrthoCommand}" ToolTip.Tip="{Binding OrthoToolTip}" />
+                <ToggleButton Grid.Column="1" x:Name="PolarToggle" Classes="aid-row" Content="Polar" HorizontalContentAlignment="Center"
+                              IsChecked="{Binding PolarEnabled, Mode=OneWay}" Command="{Binding TogglePolarCommand}" ToolTip.Tip="{Binding PolarToolTip}" />
+                <Button Grid.Column="2" x:Name="PolarSettings" HorizontalAlignment="Stretch" Height="34"
+                        Background="#23313B" BorderBrush="#354650" AutomationProperties.Name="Polar angle increment">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
+                        <TextBlock Text="{Binding PolarAngleText}" TextTrimming="CharacterEllipsis" FontSize="13" MaxWidth="43" />
+                        <Path Grid.Column="1" Data="M1,1 L5,5 L9,1" Stroke="#A1B5BF" StrokeThickness="1.5" VerticalAlignment="Center" />
+                    </Grid>
+                    <Button.Flyout>
+                        <controls:DrawingValueFlyout IsAngle="True" FlyoutPresenterClasses="aids" Placement="RightEdgeAlignedBottom" HorizontalOffset="6" />
+                    </Button.Flyout>
+                </Button>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -145,7 +145,8 @@ public sealed partial class DrawingViewport : Control
         base.OnPointerEntered(e);
         // Resume keyboard entry without a click that would place the next point.
         if (MeasurementLabel is not null && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Visual focused
-            && focused.FindAncestorOfType<DrawingAidsBar>() is not null)
+            && (focused.FindAncestorOfType<DrawingAidsBar>() is not null
+                || focused.Classes.Contains("drawing-aid")))
             Focus();
         _lastPointerPosition = e.GetPosition(this);
         RefreshPointerFeedback();
@@ -367,17 +368,19 @@ public sealed partial class DrawingViewport : Control
 
     private PointerTarget ResolvePointerPoint(CadPoint point, bool forDistance = false, bool track = true)
     {
-        var snap = Layout?.SnapToObjects == true && Drawing is not null
+        if (Layout is not { SnappingAidsEnabled: true } layout) return new(point, "Free");
+
+        var snap = layout.SnapToObjects && Drawing is not null
             ? ObjectSnapper.FindNearest(
                 Drawing,
                 point,
                 12 / EffectiveZoom,
-                Layout.ObjectSnaps,
+                layout.ObjectSnaps,
                 SpatialIndex)
             : null;
         if (snap is not null && (!forDistance || snap.Point != _anchor))
             return new(snap.Point, snap.Kind.ToString(), snap.Kind);
-        var spacing = !forDistance && Layout?.SnapToGrid == true ? Layout.GridSpacing : 0;
+        var spacing = !forDistance && layout.SnapToGrid ? layout.GridSpacing : 0;
         if (spacing > 0)
         {
             point = new CadPoint(
@@ -387,10 +390,10 @@ public sealed partial class DrawingViewport : Control
 
         if (track && _anchor is { } anchor)
         {
-            if (Layout?.OrthographicTracking == true)
+            if (layout.OrthographicTracking)
                 return new(TrackingConstraints.ApplyOrthographic(anchor, point), spacing > 0 ? "Grid + Ortho" : "Ortho");
-            if (Layout is { PolarTracking: true, PolarIncrementDegrees: > 0 and <= 180 })
-                return new(TrackingConstraints.ApplyPolar(anchor, point, Layout.PolarIncrementDegrees), spacing > 0 ? "Grid + Polar" : "Polar");
+            if (layout is { PolarTracking: true, PolarIncrementDegrees: > 0 and <= 180 })
+                return new(TrackingConstraints.ApplyPolar(anchor, point, layout.PolarIncrementDegrees), spacing > 0 ? "Grid + Polar" : "Polar");
         }
         return new(point, spacing > 0 ? "Grid" : "Free");
     }

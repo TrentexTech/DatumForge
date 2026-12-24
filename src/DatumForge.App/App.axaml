@@ -14,6 +14,42 @@
             <Setter Property="FontFamily" Value="Inter" />
             <Setter Property="Background" Value="#0C1014" />
         </Style>
+        <Style Selector="FlyoutPresenter.aids">
+            <Setter Property="Padding" Value="12" />
+            <Setter Property="Background" Value="#151D23" />
+            <Setter Property="BorderBrush" Value="#354650" />
+            <Setter Property="CornerRadius" Value="7" />
+        </Style>
+        <Style Selector="ToggleButton.aid-row">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Left" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Height" Value="34" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Padding" Value="10,0" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="Background" Value="#1C2831" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Foreground" Value="#C0CFD8" />
+        </Style>
+        <Style Selector="ToggleButton.aid-row:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#2B3944" />
+            <Setter Property="BorderBrush" Value="#526673" />
+        </Style>
+        <Style Selector="ToggleButton.aid-row:checked">
+            <Setter Property="Background" Value="#174639" />
+            <Setter Property="Foreground" Value="#98F1D1" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style Selector="ToggleButton.aid-row:checked /template/ ContentPresenter">
+            <Setter Property="Background" Value="#174639" />
+            <Setter Property="BorderBrush" Value="#28755E" />
+            <Setter Property="Foreground" Value="#98F1D1" />
+        </Style>
+        <Style Selector="ToggleButton.aid-row:checked:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#205646" />
+            <Setter Property="BorderBrush" Value="#46B48E" />
+        </Style>
         <Style Selector="Button.tool">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />
@@ -35,6 +71,14 @@
         </Style>
         <Style Selector="Button.ribbon-command:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="#25313B" />
+        </Style>
+        <Style Selector="Button.ribbon-command.expand">
+            <Setter Property="Background" Value="#1C2831" />
+        </Style>
+        <Style Selector="Button.ribbon-command.expand.active">
+            <Setter Property="Background" Value="#174639" />
+            <Setter Property="BorderBrush" Value="#28755E" />
+            <Setter Property="Foreground" Value="#98F1D1" />
         </Style>
         <Style Selector="Button.ribbon-command:pressed /template/ ContentPresenter">
             <Setter Property="Background" Value="#1D4E40" />

@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
@@ -29,6 +30,13 @@ public sealed class DrawingAidsBarTests
         window.MouseDown(mouse, MouseButton.Left);
         window.MouseUp(mouse, MouseButton.Left);
         window.UpdateLayout();
+    }
+
+    private static SnappingAidsPanel OpenSnappingSettings(Window window, DrawingAidsBar bar)
+    {
+        Click(window, bar.FindControl<Button>("SnappingSettings")!);
+        Dispatcher.UIThread.RunJobs();
+        return window.GetVisualDescendants().OfType<SnappingAidsPanel>().Single();
     }
 
     private static void Press(Window window, PhysicalKey key)
@@ -124,17 +132,24 @@ public sealed class DrawingAidsBarTests
         Press(window, PhysicalKey.F10);
         window.MouseMove(new Point(2, 2));
         Assert.Equal(window.MinWidth, window.Bounds.Width);
-        Assert.True(bar.FindControl<ToggleButton>("PolarToggle")!.IsChecked);
+        Assert.True(owner.PolarEnabled);
         Assert.True(bar.TranslatePoint(new Point(bar.Bounds.Width, 0), window)!.Value.X <= window.Bounds.Width);
 
         owner.SelectToolCommand.Execute("Line");
         var viewer = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
         Click(window, viewer);
-        Click(window, bar.FindControl<Button>("PolarSettings")!);
+        var panel = OpenSnappingSettings(window, bar);
+        Click(window, panel.FindControl<Button>("PolarSettings")!);
         Dispatcher.UIThread.RunJobs();
         window.KeyTextInput("22.5");
         Press(window, PhysicalKey.Enter);
         Assert.Equal(22.5, owner.SelectedLayout!.PolarIncrementDegrees);
+        Assert.True(bar.FindControl<Button>("SnappingSettings")!.Flyout!.IsOpen);
+        var start = viewer.ReferenceText;
+        Assert.NotNull(start);
+        Press(window, PhysicalKey.Escape);
+        Assert.False(bar.FindControl<Button>("SnappingSettings")!.Flyout!.IsOpen);
+        Assert.Equal(start, viewer.ReferenceText);
         var center = viewer.TranslatePoint(new Rect(viewer.Bounds.Size).Center, window)!.Value;
         window.MouseMove(center + new Vector(95, -41));
         Assert.True(viewer.IsFocused);
@@ -174,7 +189,9 @@ public sealed class DrawingAidsBarTests
     [Fact]
     public Task TypedAngleOverridesPolarForOneLineWithoutChangingTheLayout() => InWorkspace((window, owner, bar) =>
     {
-        Click(window, bar.FindControl<ToggleButton>("PolarToggle")!);
+        var panel = OpenSnappingSettings(window, bar);
+        Click(window, panel.FindControl<ToggleButton>("PolarToggle")!);
+        Press(window, PhysicalKey.Escape);
         owner.SelectToolCommand.Execute("Line");
         var viewer = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
         Click(window, viewer);
@@ -236,6 +253,120 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task SplitButtonsPauseAndConfigureSnappingIndependently() => InWorkspace((window, owner, bar) =>
+    {
+        owner.SelectedRibbonTab = "View";
+        Press(window, PhysicalKey.F8);
+        var toggle = bar.FindControl<ToggleButton>("SnappingToggle")!;
+        var ribbon = window.FindControl<ToggleButton>("RibbonSnappingToggle")!;
+        Assert.Null(bar.FindControl<ToggleButton>("OrthoToggle"));
+        Assert.Null(bar.FindControl<ToggleButton>("PolarToggle"));
+        Assert.Null(bar.FindControl<Button>("PolarSettings"));
+        Assert.True(toggle.IsChecked);
+        Click(window, toggle);
+        Assert.False(ribbon.IsChecked);
+        Assert.Empty(window.GetVisualDescendants().OfType<SnappingAidsPanel>());
+        Assert.True(owner.GridVisible);
+        Assert.True(owner.OrthoEnabled);
+        Assert.True(owner.ObjectSnapEnabled);
+        Assert.True(owner.GridSnapEnabled);
+
+        var panel = OpenSnappingSettings(window, bar);
+        Assert.False(owner.SnappingAidsEnabled);
+        Click(window, panel.FindControl<ToggleButton>("GridSnapToggle")!);
+        Click(window, panel.FindControl<ToggleButton>("PolarToggle")!);
+        Assert.False(owner.SnappingAidsEnabled);
+        Press(window, PhysicalKey.Escape);
+        Click(window, ribbon);
+        Assert.True(toggle.IsChecked);
+        Assert.True(owner.SnappingAidsEnabled);
+        Assert.True(owner.PolarEnabled);
+        Assert.False(owner.OrthoEnabled);
+        Assert.False(owner.GridSnapEnabled);
+        Assert.True(owner.ObjectSnapEnabled);
+        Assert.Empty(window.GetVisualDescendants().OfType<SnappingAidsPanel>());
+    });
+
+    [Fact]
+    public Task RibbonAndStatusBarShareGridAndSnappingOptions() => InWorkspace((window, owner, bar) =>
+    {
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        owner.SelectedRibbonTab = "View";
+        var gridOptions = window.FindControl<Button>("RibbonGridOptions")!;
+        Click(window, gridOptions);
+        Dispatcher.UIThread.RunJobs();
+        var editor = window.GetVisualDescendants().OfType<DrawingValueEditor>().Single();
+        Click(window, editor.FindControl<ToggleButton>("ShowGrid")!);
+        Assert.False(bar.FindControl<ToggleButton>("GridToggle")!.IsChecked);
+        Assert.True(owner.GridSnapEnabled);
+        Click(window, editor.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "50"));
+        Assert.Equal(50, owner.SelectedLayout!.GridSpacing);
+
+        var ribbon = window.FindControl<Button>("RibbonSnappingSettings")!;
+        Click(window, ribbon);
+        Dispatcher.UIThread.RunJobs();
+        var panel = window.GetVisualDescendants().OfType<SnappingAidsPanel>().Single();
+        Click(window, panel.FindControl<ToggleButton>("GridSnapToggle")!);
+        Assert.False(owner.GridSnapEnabled);
+        var indicators = bar.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>()
+            .Where(p => p.Classes.Contains("indicator")).ToArray();
+        Assert.Equal(2, indicators.Length);
+        Assert.NotEqual(indicators[0].Stroke, indicators[1].Stroke);
+        Click(window, panel.FindControl<ToggleButton>("PolarToggle")!);
+        Assert.True(owner.PolarEnabled);
+        Click(window, panel.FindControl<Button>("PolarSettings")!);
+        Dispatcher.UIThread.RunJobs();
+        window.KeyTextInput("22.5");
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal(22.5, owner.SelectedLayout.PolarIncrementDegrees);
+        Assert.True(ribbon.Flyout!.IsOpen);
+        Click(window, panel.GetVisualDescendants().OfType<ToggleButton>().Single(b => AutomationProperties.GetName(b) == "Nearest"));
+        Assert.True(owner.SnapNearestEnabled);
+        Press(window, PhysicalKey.Escape);
+        Assert.False(ribbon.Flyout.IsOpen);
+
+        var statusPanel = OpenSnappingSettings(window, bar);
+        Assert.False(statusPanel.FindControl<ToggleButton>("GridSnapToggle")!.IsChecked);
+        Assert.True(statusPanel.GetVisualDescendants().OfType<ToggleButton>().Single(b => AutomationProperties.GetName(b) == "Nearest").IsChecked);
+        Click(window, statusPanel.FindControl<ToggleButton>("GridSnapToggle")!);
+        Assert.True(owner.GridSnapEnabled);
+        Assert.False(owner.GridVisible);
+        Assert.Equal(indicators[0].Stroke, indicators[1].Stroke);
+        Press(window, PhysicalKey.Escape);
+        Press(window, PhysicalKey.F3);
+        Assert.False(owner.ObjectSnapEnabled);
+        Assert.True(owner.SnapNearestEnabled);
+        Assert.NotEqual(indicators[0].Stroke, indicators[1].Stroke);
+        Press(window, PhysicalKey.F9);
+        Assert.False(owner.GridSnapEnabled);
+        Assert.Equal(indicators[0].Stroke, indicators[1].Stroke);
+    });
+
+    [Fact]
+    public Task ClosingRibbonSnappingSettingsResumesTypedLineInput() => InWorkspace((window, owner, _) =>
+    {
+        owner.SelectToolCommand.Execute("Line");
+        var viewer = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        Click(window, viewer);
+        window.KeyTextInput("12");
+        owner.SelectedRibbonTab = "View";
+        var ribbon = window.FindControl<Button>("RibbonSnappingSettings")!;
+        Click(window, ribbon);
+        Dispatcher.UIThread.RunJobs();
+        var panel = window.GetVisualDescendants().OfType<SnappingAidsPanel>().Single();
+        Click(window, panel.FindControl<ToggleButton>("GridSnapToggle")!);
+        Press(window, PhysicalKey.Escape);
+        Assert.False(ribbon.Flyout!.IsOpen);
+        var center = viewer.TranslatePoint(new Rect(viewer.Bounds.Size).Center, window)!.Value;
+        window.MouseMove(center + new Vector(95, -41));
+        Assert.True(viewer.IsFocused);
+        Assert.Equal("12", owner.CoordinateInputText);
+        window.KeyTextInput("5");
+        Assert.Equal("125", owner.CoordinateInputText);
+    });
+
+    [Fact]
     public async Task DrawingAidsShareStateWithCommandsAndAllowDirectEditing()
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(DrawingAidsBarTests));
@@ -252,17 +383,10 @@ public sealed class DrawingAidsBarTests
                 VerticalAlignment = VerticalAlignment.Bottom,
                 HorizontalAlignment = HorizontalAlignment.Right
             };
-            var window = new Window { Width = 800, Height = 320, Content = bar };
+            var window = new Window { Width = 800, Height = 600, Content = bar };
             window.Show();
             try
             {
-                var polar = bar.FindControl<ToggleButton>("PolarToggle")!;
-                var ortho = bar.FindControl<ToggleButton>("OrthoToggle")!;
-                Click(window, polar);
-                Assert.True(owner.PolarEnabled);
-                owner.ToggleOrthoCommand.Execute(null);
-                Assert.False(polar.IsChecked);
-                Assert.True(ortho.IsChecked);
                 Click(window, bar.FindControl<Button>("GridSettings")!);
                 Dispatcher.UIThread.RunJobs();
                 var input = window.GetVisualDescendants().OfType<TextBox>().Single();
@@ -274,10 +398,17 @@ public sealed class DrawingAidsBarTests
                 Click(window, bar.FindControl<ToggleButton>("GridToggle")!);
                 Assert.False(owner.GridVisible);
                 Assert.True(owner.GridSnapEnabled);
-                Click(window, bar.FindControl<ToggleButton>("GridSnapToggle")!);
-                Assert.False(owner.GridSnapEnabled);
 
-                Click(window, bar.FindControl<Button>("PolarSettings")!);
+                var panel = OpenSnappingSettings(window, bar);
+                var polar = panel.FindControl<ToggleButton>("PolarToggle")!;
+                var ortho = panel.FindControl<ToggleButton>("OrthoToggle")!;
+                Click(window, polar);
+                Assert.True(owner.PolarEnabled);
+                owner.ToggleOrthoCommand.Execute(null);
+                Assert.False(polar.IsChecked);
+                Assert.True(ortho.IsChecked);
+
+                Click(window, panel.FindControl<Button>("PolarSettings")!);
                 Dispatcher.UIThread.RunJobs();
                 var thirty = window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "30°");
                 Click(window, thirty);
@@ -285,26 +416,35 @@ public sealed class DrawingAidsBarTests
                 Assert.True(owner.OrthoEnabled);
                 Assert.False(owner.PolarEnabled);
 
-                Click(window, bar.FindControl<Button>("PolarSettings")!);
+                Click(window, panel.FindControl<Button>("PolarSettings")!);
                 Dispatcher.UIThread.RunJobs();
                 window.KeyTextInput("181");
                 Press(window, PhysicalKey.Enter);
                 Assert.Equal(30, owner.SelectedLayout.PolarIncrementDegrees);
-                Assert.True(input.IsFocused);
+                var angleInput = window.GetVisualDescendants().OfType<TextBox>().Single();
+                Assert.True(angleInput.IsFocused);
                 Press(window, PhysicalKey.Escape);
-                Assert.False(input.IsAttachedToVisualTree());
+                Assert.False(angleInput.IsAttachedToVisualTree());
 
-                Click(window, bar.FindControl<ToggleButton>("ObjectSnapToggle")!);
-                Click(window, bar.FindControl<Button>("ObjectSettings")!);
-                Dispatcher.UIThread.RunJobs();
-                var modes = window.GetVisualDescendants().OfType<CheckBox>().ToList();
-                Assert.Equal(6, modes.Count);
-                Click(window, modes.Single(c => c.Content as string == "Nearest"));
+                Click(window, panel.FindControl<ToggleButton>("ObjectSnapToggle")!);
+                var modes = panel.GetVisualDescendants().OfType<ToggleButton>().Where(b => b.Classes.Contains("mode")).ToArray();
+                Assert.Empty(panel.GetVisualDescendants().OfType<CheckBox>());
+                Assert.Equal(Enum.GetValues<ObjectSnapKind>(), modes.Select(b => b.GetVisualDescendants().OfType<ObjectSnapIcon>().Single().Kind));
+                for (int i = 1; i < modes.Length; i++)
+                {
+                    Assert.Equal(modes[0].Bounds.X, modes[i].Bounds.X);
+                    Assert.True(modes[i].Bounds.Top >= modes[i - 1].Bounds.Bottom);
+                }
+                var nearest = modes.Single(b => AutomationProperties.GetName(b) == "Nearest");
+                var endpoint = modes.Single(b => AutomationProperties.GetName(b) == "Endpoint");
+                Assert.NotEqual(endpoint.Background, nearest.Background);
+                Click(window, nearest);
                 Assert.True(owner.SnapNearestEnabled);
-                Click(window, modes.Single(c => c.Content as string == "Endpoint"));
+                Assert.Equal(endpoint.Background, nearest.Background);
+                Click(window, endpoint);
                 Assert.False(owner.SnapEndpointEnabled);
                 owner.SnapMidpointEnabled = false;
-                Assert.False(modes.Single(c => c.Content as string == "Midpoint").IsChecked);
+                Assert.False(modes.Single(b => AutomationProperties.GetName(b) == "Midpoint").IsChecked);
                 Assert.False(owner.ObjectSnapEnabled);
                 owner.ToggleObjectSnapCommand.Execute(null);
                 Assert.True(owner.SnapNearestEnabled);

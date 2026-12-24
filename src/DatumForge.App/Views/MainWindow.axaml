@@ -246,13 +246,43 @@
                         <Border BorderBrush="#303A43" BorderThickness="0,0,1,0" Padding="7,3,7,0">
                             <Grid RowDefinitions="*,18">
                                 <StackPanel Orientation="Horizontal" Spacing="1">
-                                    <Button Classes="ribbon-command" Width="76" Command="{Binding ToggleGridCommand}" IsEnabled="{Binding IsWorkspaceVisible}" AutomationProperties.Name="Toggle grid"><StackPanel Spacing="2"><TextBlock Classes="ribbon-icon" Text="#" /><TextBlock Classes="ribbon-command-label" Text="{Binding GridStatus}" /></StackPanel></Button>
-                                    <Button Classes="ribbon-command" Width="76" Command="{Binding ToggleOrthoCommand}" IsEnabled="{Binding IsWorkspaceVisible}" AutomationProperties.Name="Toggle orthographic tracking"><StackPanel Spacing="2"><TextBlock Classes="ribbon-icon" Text="└" /><TextBlock Classes="ribbon-command-label" Text="{Binding OrthoStatus}" /></StackPanel></Button>
-                                    <Button Classes="ribbon-command" Width="76" Command="{Binding TogglePolarCommand}" IsEnabled="{Binding IsWorkspaceVisible}" AutomationProperties.Name="Toggle polar tracking"><StackPanel Spacing="2"><TextBlock Classes="ribbon-icon" Text="∠" /><TextBlock Classes="ribbon-command-label" Text="{Binding PolarStatus}" /></StackPanel></Button>
-                                    <Button Classes="ribbon-command" Width="90" Command="{Binding ToggleSnapCommand}" IsEnabled="{Binding IsWorkspaceVisible}" AutomationProperties.Name="Toggle grid snap"><StackPanel Spacing="2"><TextBlock Classes="ribbon-icon" Text="⌗" /><TextBlock Classes="ribbon-command-label" Text="{Binding SnapStatus}" /></StackPanel></Button>
-                                    <Button Classes="ribbon-command" Width="100" Command="{Binding ToggleObjectSnapCommand}" IsEnabled="{Binding IsWorkspaceVisible}" AutomationProperties.Name="Toggle object snap"><StackPanel Spacing="2"><TextBlock Classes="ribbon-icon" Text="◎" /><TextBlock Classes="ribbon-command-label" Text="{Binding ObjectSnapStatus}" /></StackPanel></Button>
+                                    <Button x:Name="RibbonGridOptions" Classes="ribbon-command drawing-aid" Width="98" IsEnabled="{Binding HasLayout}"
+                                            AutomationProperties.Name="Grid options">
+                                        <StackPanel Spacing="6">
+                                            <Path Data="M1,1 H21 V21 H1 Z M7.67,1 V21 M14.33,1 V21 M1,7.67 H21 M1,14.33 H21"
+                                                  Stroke="#D8E3E8" StrokeThickness="1.5" HorizontalAlignment="Center" />
+                                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                                <TextBlock Classes="ribbon-command-label" Text="Grid options" />
+                                                <Path Data="M1,1 L5,5 L9,1" Stroke="#A1B5BF" StrokeThickness="1.5" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <Button.Flyout>
+                                            <controls:DrawingValueFlyout FlyoutPresenterClasses="aids" Placement="Bottom" VerticalOffset="5" />
+                                        </Button.Flyout>
+                                    </Button>
+                                    <StackPanel Orientation="Horizontal" IsEnabled="{Binding HasLayout}">
+                                        <ToggleButton x:Name="RibbonSnappingToggle" Classes="drawing-aid aid-row" Height="62" CornerRadius="4,0,0,4"
+                                                      Command="{Binding ToggleSnappingAidsCommand}" IsChecked="{Binding SnappingAidsEnabled, Mode=OneWay}"
+                                                      ToolTip.Tip="{Binding SnappingSummary}" AutomationProperties.Name="Snapping aids">
+                                            <StackPanel Spacing="6">
+                                                <Path Data="M1,21 L7,15 M15,7 L21,1 M7,7 H15 V15 H7 Z M1,6 V1 H6 M16,21 H21 V16"
+                                                      Stroke="{Binding $parent[ToggleButton].Foreground}" StrokeThickness="1.6" HorizontalAlignment="Center" />
+                                                <TextBlock FontSize="11" Text="Snapping aids" />
+                                            </StackPanel>
+                                        </ToggleButton>
+                                        <Button x:Name="RibbonSnappingSettings" Classes="ribbon-command drawing-aid expand" Classes.active="{Binding SnappingAidsEnabled}"
+                                                Width="26" CornerRadius="0,4,4,0" BorderThickness="0,1,1,1"
+                                                ToolTip.Tip="Configure snapping and tracking" AutomationProperties.Name="Snapping aids settings">
+                                            <Path Data="M1,1 L5,5 L9,1" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" />
+                                            <Button.Flyout>
+                                                <Flyout FlyoutPresenterClasses="aids" Placement="Bottom" VerticalOffset="5">
+                                                    <controls:SnappingAidsPanel />
+                                                </Flyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                    </StackPanel>
                                 </StackPanel>
-                                <TextBlock Grid.Row="1" Classes="ribbon-group-label" Text="DISPLAY" />
+                                <TextBlock Grid.Row="1" Classes="ribbon-group-label" Text="DRAWING AIDS" />
                             </Grid>
                         </Border>
                     </StackPanel>

@@ -9,6 +9,7 @@ public partial class MainViewModel
 {
     public bool HasLayout => SelectedLayout is not null;
     public bool GridVisible => SelectedLayout?.ShowGrid == true;
+    public bool SnappingAidsEnabled => SelectedLayout?.SnappingAidsEnabled == true;
     public bool OrthoEnabled => SelectedLayout?.OrthographicTracking == true;
     public bool PolarEnabled => SelectedLayout?.PolarTracking == true;
     public bool GridSnapEnabled => SelectedLayout?.SnapToGrid == true;
@@ -18,6 +19,10 @@ public partial class MainViewModel
     public string PolarStatus => PolarEnabled ? "Polar on" : "Polar off";
     public string SnapStatus => GridSnapEnabled ? "Grid snap on" : "Grid snap off";
     public string ObjectSnapStatus => ObjectSnapEnabled ? "Object snap on" : "Object snap off";
+    public string SnappingSummary => SnappingAidsEnabled
+        ? $"Pause snapping and tracking\n{SnapStatus} · {ObjectSnapStatus}" +
+          (OrthoEnabled ? " · Ortho" : PolarEnabled ? $" · Polar {PolarAngleText}" : "")
+        : "Resume snapping and tracking";
     public string GridSpacingText => SelectedLayout?.GridSpacing.ToString(CultureInfo.InvariantCulture) ?? "—";
     public string PolarAngleText => SelectedLayout is { } layout
         ? FormattableString.Invariant($"{layout.PolarIncrementDegrees}°") : "—";
@@ -60,6 +65,14 @@ public partial class MainViewModel
         DrawingAidChanged();
         StatusText = $"Polar increment set to {PolarAngleText}";
         return true;
+    }
+
+    [RelayCommand]
+    private void ToggleSnappingAids()
+    {
+        if (SelectedLayout is null) return;
+        SelectedLayout.SnappingAidsEnabled = !SelectedLayout.SnappingAidsEnabled;
+        DrawingAidChanged();
     }
 
     [RelayCommand]
@@ -107,6 +120,7 @@ public partial class MainViewModel
         LayoutRevision++;
         OnPropertyChanged(nameof(HasLayout));
         OnPropertyChanged(nameof(GridVisible));
+        OnPropertyChanged(nameof(SnappingAidsEnabled));
         OnPropertyChanged(nameof(OrthoEnabled));
         OnPropertyChanged(nameof(PolarEnabled));
         OnPropertyChanged(nameof(GridSnapEnabled));
@@ -118,6 +132,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(PolarStatus));
         OnPropertyChanged(nameof(SnapStatus));
         OnPropertyChanged(nameof(ObjectSnapStatus));
+        OnPropertyChanged(nameof(SnappingSummary));
         OnPropertyChanged(nameof(SnapEndpointEnabled));
         OnPropertyChanged(nameof(SnapMidpointEnabled));
         OnPropertyChanged(nameof(SnapCenterEnabled));

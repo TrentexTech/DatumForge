@@ -324,6 +324,7 @@ public partial class MainViewModel : ViewModelBase
             Name = $"Layout {workspace.Project.Layouts.Count}",
             ActiveDrawingId = ActiveDrawing?.Id,
             ShowGrid = SelectedLayout?.ShowGrid ?? true,
+            SnappingAidsEnabled = SelectedLayout?.SnappingAidsEnabled ?? true,
             SnapToGrid = SelectedLayout?.SnapToGrid ?? true,
             SnapToObjects = SelectedLayout?.SnapToObjects ?? true,
             ObjectSnaps = SelectedLayout?.ObjectSnaps ??
