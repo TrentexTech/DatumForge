@@ -35,6 +35,12 @@ public sealed partial class DrawingCommandEngine
             return new InspectionCommands(Drawing, Selection, expressions).Run(command, args);
         if (command == DrawingCommand.Select) return SelectEntities(args, expressions);
         if (command == DrawingCommand.Layer) return LayerCommand(args, expressions);
+        if (command == DrawingCommand.Set)
+        {
+            if (args.Length < 2 || args.Length > 2 && (Is(args[0], "TEXT") || Is(args[0], "LAYER")))
+                return CommandResult.Failure(PropertyUsage);
+            return ChangeProperty(args[0], string.Join(' ', args.Skip(1)), expressions, true, out _);
+        }
         if (!DrawingCommands.IsTool(command))
             return CommandResult.Failure($"{command} takes no arguments.");
 

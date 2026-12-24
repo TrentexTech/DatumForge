@@ -22,6 +22,7 @@ public partial class MainViewModel
         MarkActiveWorkDirty();
         // A style change only needs a repaint. Geometry revisions also reset selection.
         LayerStyleRevision++;
+        RefreshProperties(keepVertex: true);
         StatusText = $"Updated layer {name}";
     }
 

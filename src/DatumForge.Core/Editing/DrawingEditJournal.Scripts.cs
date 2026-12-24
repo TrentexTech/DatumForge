@@ -53,11 +53,7 @@ public sealed partial class DrawingEditJournal
             if (before.Count != after.Count) return false;
             for (var i = 0; i < before.Count; i++)
             {
-                var a = before[i];
-                var b = after[i];
-                if (a.Id != b.Id || a.Kind != b.Kind || a.LayerId != b.LayerId || a.Radius != b.Radius ||
-                    a.Text != b.Text || a.TextHeight != b.TextHeight || a.TextRotationDegrees != b.TextRotationDegrees ||
-                    !a.Points.SequenceEqual(b.Points)) return false;
+                if (!SameEntity(before[i], after[i])) return false;
             }
             return true;
         }

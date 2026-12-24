@@ -39,6 +39,7 @@ public partial class MainViewModel
     {
         Commands.SetSelection(entityIds);
         SelectedEntityCount = Commands.Selection.Count;
+        RefreshProperties();
         EraseCommand.NotifyCanExecuteChanged();
         StatusText = SelectedEntityCount == 0 ? "No selection" : $"{SelectedEntityCount} selected";
     }
@@ -48,14 +49,22 @@ public partial class MainViewModel
 
     private void OnCommandExecuted(CommandResult result)
     {
-        if (result.Report is not null || result.Effect is CommandEffect.Drawing or CommandEffect.Script or CommandEffect.Layers)
+        if (result.Report is not null || result.Effect is CommandEffect.Drawing or CommandEffect.Script or CommandEffect.Layers or CommandEffect.Properties)
             InspectionReport = result.Report;
+        if (result.Effect == CommandEffect.Properties)
+        {
+            NotifyToolChanged();
+            RefreshProperties(keepVertex: true);
+            NotifyDrawingChanged(result.Message);
+            return;
+        }
         if (result.Effect == CommandEffect.Script)
         {
             NotifyToolChanged();
             SelectedEntityCount = Commands.Selection.Count;
             if (ActiveDrawing?.Layers.Count == Layers.Count) SyncActiveLayer();
             RefreshLayoutState();
+            RefreshProperties();
             NotifyDrawingChanged(result.Message);
             return;
         }
@@ -69,6 +78,8 @@ public partial class MainViewModel
         }
         if (result.Effect == CommandEffect.Layout) DrawingAidChanged();
         if (result.Effect == CommandEffect.Layers) LayersChanged();
+        if (result.Effect is CommandEffect.Selection or CommandEffect.Layers or CommandEffect.Tool)
+            RefreshProperties();
         if (result.Effect == CommandEffect.Selection)
         {
             SelectedEntityCount = Commands.Selection.Count;
@@ -151,6 +162,7 @@ public partial class MainViewModel
     private void ResetSelection()
     {
         Commands.SetSelection([]);
+        PropertyEditor = null;
         SelectedEntityCount = 0;
         EraseCommand.NotifyCanExecuteChanged();
     }

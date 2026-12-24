@@ -31,6 +31,13 @@ public sealed partial class DrawingViewport : Control
         AvaloniaProperty.Register<DrawingViewport, ArcPointOrder>(nameof(ArcOrder), ArcPointOrder.StartEndMid);
     public static readonly StyledProperty<int> RevisionTokenProperty =
         AvaloniaProperty.Register<DrawingViewport, int>(nameof(RevisionToken));
+    public static readonly StyledProperty<IReadOnlyList<DrawingEntity>?> PropertyPreviewProperty =
+        AvaloniaProperty.Register<DrawingViewport, IReadOnlyList<DrawingEntity>?>(nameof(PropertyPreview));
+    public IReadOnlyList<DrawingEntity>? PropertyPreview
+    {
+        get => GetValue(PropertyPreviewProperty);
+        set => SetValue(PropertyPreviewProperty, value);
+    }
     public static readonly StyledProperty<int> LayerStyleRevisionProperty =
         AvaloniaProperty.Register<DrawingViewport, int>(nameof(LayerStyleRevision));
     public static readonly StyledProperty<int> LayoutRevisionProperty =
@@ -66,7 +73,7 @@ public sealed partial class DrawingViewport : Control
     static DrawingViewport()
     {
         AffectsRender<DrawingViewport>(DrawingProperty, LayoutProperty, ActiveToolProperty, ArcOrderProperty,
-            RevisionTokenProperty, LayerStyleRevisionProperty, LayoutRevisionProperty);
+            RevisionTokenProperty, LayerStyleRevisionProperty, LayoutRevisionProperty, PropertyPreviewProperty);
         DrawingProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshDrawing());
         LayoutProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshLayout());
         LayoutRevisionProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshLayout());

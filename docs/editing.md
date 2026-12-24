@@ -70,6 +70,36 @@ Click the **trash icon** on a layer and review the object count. Unlock a locked
 - Hidden-layer entities are not selectable. Locked-layer entities may be selected for inspection but are excluded from editing operations.
 - **Escape** clears a pending distance first, then cancels the point operation and keeps its tool. With no operation active, **Escape** returns to Select. In Select it clears the current selection.
 
+## Entity properties
+
+Select geometry to replace the drawing summary in **Properties** with the selection's editable fields. Restore a removed panel from **View → Properties**. Drag its divider to resize it. The header shows the drawing units and either the object number or selection count.
+
+Edit one field at a time. Numeric fields accept the same [expressions](#variables-and-expressions) and variables as the command bar. The green preview and related measurements update as you type. **Enter** or **Apply** commits one undo step. **Esc** in the field or **Cancel** discards it. Editing another field or changing selection discards an unfinished preview. Only applied edits are saved.
+
+Select multiple objects to edit their shared properties. **Mixed** means the values differ. An edit applies to every selected object together. If any object is on a locked or hidden layer or the result would be invalid, nothing changes. The layer picker lists visible, unlocked destinations. Color, line type and line weight come from the layer.
+
+Use `SET property value` on the selection in the command bar, a script or MCP. Hover a field to see its command key. Use drawing units for distances and degrees for angles.
+
+| Selection | Property keys | Effect |
+| --- | --- | --- |
+| All types | `LAYER` | Move to a layer by name. Quote names containing spaces. |
+| Line, aligned dimension | `STARTX`, `STARTY`, `ENDX`, `ENDY`, `LENGTH`, `ANGLE` | Length and angle move the end while keeping the start fixed. |
+| Circle | `CENTERX`, `CENTERY`, `RADIUS`, `DIAMETER` | Keep the radius grip on the rim. |
+| Arc | `CENTERX`, `CENTERY`, `RADIUS`, `STARTANGLE`, `SWEEP` | Positive sweeps go counterclockwise. Use a nonzero sweep of less than 360° in magnitude. |
+| Rectangle | `ORIGINX`, `ORIGINY`, `WIDTH`, `HEIGHT`, `ANGLE` | Resize or rotate about the first stored corner, preserving mirrored orientation. |
+| Polyline | `V1X`, `V1Y`, `V2X`, `V2Y`, … | Use the vertex arrows in the panel. The repeated closing point follows vertex 1. |
+| Text | `INSERTIONX`, `INSERTIONY`, `HEIGHT`, `ROTATION`, `TEXT` | Position the lower-left insertion point. Use `SET TEXT "Front view"` for a multiword label. |
+
+For example, run these lines in a blank drawing. The script commits as a single transaction and leaves the circle selected.
+
+```text
+LET pitch = 30
+CIRCLE Rim = 0,0 50
+SELECT Rim
+SET RADIUS pitch * 3
+INSPECT Rim
+```
+
 ## Cursor and live measurements
 
 The crosshair marks the point the next click will use. A small white dot shows the mouse position when it moves away from that point. A dotted line connects them over larger distances. Green indicates free positioning, grid snapping or tracking. Gold identifies an object snap, with its name and symbol at the target. The floating readout shows the target coordinates and moves away from the starting point when space allows. Select and pan use the bottom-right mouse coordinates.
@@ -434,6 +464,6 @@ Hover over a different edge to change the reference. Click to accept the project
 
 ## Undo and redo
 
-Each drawing has its own undo history for creating, erasing and transforming objects, moving objects between layers, and deleting layers. Use **Ctrl+Z** to undo and **Ctrl+Y** or **Ctrl+Shift+Z** to redo while the viewport has focus. A new edit clears that drawing's redo stack.
+Each drawing has its own undo history for creating, erasing and transforming objects, editing entity properties, moving objects between layers, and deleting layers. Use **Ctrl+Z** to undo and **Ctrl+Y** or **Ctrl+Shift+Z** to redo while the viewport has focus. A new edit clears that drawing's redo stack.
 
 The in-memory edit journal is distinct from saved project history. Saving still creates durable project and drawing snapshots under `.datumforge/history`.

@@ -1,0 +1,107 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DatumForge.App.ViewModels"
+             x:Class="DatumForge.App.Controls.EntityPropertiesPanel"
+             x:DataType="vm:EntityPropertiesViewModel">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource DfCaption}" />
+            <Setter Property="Margin" Value="0,6,0,2" />
+        </Style>
+        <Style Selector="TextBlock.property">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style Selector="TextBox">
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="MinWidth" Value="0" />
+            <Setter Property="MinHeight" Value="30" />
+            <Setter Property="Padding" Value="6,3" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+    </UserControl.Styles>
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Border Padding="12,10" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1">
+            <WrapPanel>
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="16" Margin="0,0,10,0" />
+                <TextBlock Text="{Binding Subtitle}" Foreground="{DynamicResource DfAccentText}" FontSize="12"
+                           VerticalAlignment="Center" />
+            </WrapPanel>
+        </Border>
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="12,6,12,12" Spacing="6">
+                <TextBlock Classes="section" Text="GENERAL" />
+                <TextBlock Text="Selection includes a locked or hidden layer." TextWrapping="Wrap" FontSize="12"
+                           Foreground="{DynamicResource DfWarning}" IsVisible="{Binding !Editable}" />
+                <Grid ColumnDefinitions="2*,3*" ColumnSpacing="6">
+                    <TextBlock Classes="property" Text="Layer" />
+                    <ComboBox Grid.Column="1" x:Name="LayerPicker" ItemsSource="{Binding LayerNames}"
+                              SelectedItem="{Binding Layer, Mode=TwoWay}" PlaceholderText="Mixed"
+                              AutomationProperties.Name="Layer" IsVisible="{Binding Editable}"
+                              MinWidth="0" FontSize="12" HorizontalAlignment="Stretch" Padding="6,4" />
+                    <TextBlock Grid.Column="1" Text="{Binding Layer, TargetNullValue=Mixed}" IsVisible="{Binding !Editable}"
+                               TextWrapping="Wrap" />
+                </Grid>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+                    <Border Background="{Binding LayerColor}" CornerRadius="2" Width="10" Height="10"
+                            VerticalAlignment="Center" BorderThickness="1" BorderBrush="{DynamicResource DfSwatchBorder}" />
+                    <TextBlock Grid.Column="1" Text="{Binding StyleSummary}" Foreground="{DynamicResource DfMuted}" FontSize="11" TextWrapping="Wrap" />
+                </Grid>
+                <StackPanel IsVisible="{Binding !!Fields.Length}" Spacing="5">
+                    <TextBlock Classes="section" Text="GEOMETRY" />
+                    <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding HasVertices}">
+                        <Button Content="‹" Command="{Binding PreviousVertexCommand}" AutomationProperties.Name="Previous vertex" />
+                        <TextBlock Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12">
+                            <Run Text="Vertex " /><Run Text="{Binding Vertex}" /><Run Text=" / " /><Run Text="{Binding VertexCount}" />
+                        </TextBlock>
+                        <Button Grid.Column="2" Content="›" Command="{Binding NextVertexCommand}" AutomationProperties.Name="Next vertex" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Fields}" IsEnabled="{Binding Editable}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PropertyInput">
+                                <Grid ColumnDefinitions="2*,3*" ColumnSpacing="6" Margin="0,0,0,4">
+                                    <TextBlock Classes="property" Text="{Binding Property.Label}" />
+                                    <TextBox Grid.Column="1" Text="{Binding Value, Mode=TwoWay}" PlaceholderText="{Binding Placeholder}"
+                                             AutomationProperties.Name="{Binding Property.Label}"
+                                             ToolTip.Tip="{Binding Property.Key}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+                <StackPanel IsVisible="{Binding !!Measurements.Count}" Spacing="6">
+                    <TextBlock Classes="section" Text="MEASUREMENTS" />
+                    <ItemsControl ItemsSource="{Binding Measurements}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:PropertyMeasurement">
+                                <Grid ColumnDefinitions="2*,3*" ColumnSpacing="6" Margin="0,0,0,6">
+                                    <TextBlock Classes="property" Text="{Binding Label}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Value}" FontSize="12" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+        <Border Grid.Row="2" Padding="10" Background="{DynamicResource DfHeader}" IsVisible="{Binding Editable}"
+                BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,1,0,0">
+            <StackPanel Spacing="6">
+                <TextBlock Text="Edit one field at a time. Enter applies, Esc cancels." TextWrapping="Wrap"
+                           Foreground="{DynamicResource DfMuted}" FontSize="11" />
+                <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}" TextWrapping="Wrap"
+                           Foreground="{DynamicResource DfError}" FontSize="12" MaxLines="3" TextTrimming="CharacterEllipsis" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="6" IsVisible="{Binding Pending}">
+                    <Button Content="Cancel" Command="{Binding CancelCommand}" HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" Padding="3,5" />
+                    <Button Grid.Column="1" Classes="primary" Content="Apply" Command="{Binding ApplyCommand}"
+                            IsEnabled="{Binding !HasError}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="3,5" />
+                </Grid>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

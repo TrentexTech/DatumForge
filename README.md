@@ -26,6 +26,8 @@ Select an entity by clicking it with the Select tool. Hold Ctrl or Shift to togg
 
 Enter `CIRCLE 0,0 R65` in the command bar to draw a circle in one step. See [complete single-line commands](docs/editing.md#complete-single-line-commands) for examples covering geometry, selection, transforms, layers and drawing aids.
 
+Select the circle to edit its [entity properties](docs/editing.md#entity-properties). Type `25 * 3` in **Radius** to preview the new circle, diameter, circumference and area. Press **Enter** to apply or **Esc** to cancel. The equivalent command is `SET RADIUS 25 * 3`.
+
 Use [variables and expressions](docs/editing.md#variables-and-expressions) to reuse dimensions. Enter `LET radius = 65`, then `CALC 2 * radius * SIN(36)` to check a regular pentagon's side length. Change the radius at the top of the sample script to resize all five stages.
 
 Use [named geometry and construction functions](docs/editing.md#named-geometry-and-construction-functions) to draw from points, lines and curves. Try `CIRCLE Rim = 0,0 65`, then `LINE CENTER(Rim) INTERSECTION(Rim,XAXIS,LEFT)` to draw the left radius.

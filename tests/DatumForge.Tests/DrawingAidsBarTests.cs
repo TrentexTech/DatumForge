@@ -79,6 +79,121 @@ public sealed class DrawingAidsBarTests
     }
 
     [Fact]
+    public Task PropertyPanelPreviewsExpressionsAndCommitsOnlyOnApply() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        try
+        {
+            var drawing = owner.ActiveDrawing!;
+            var circle = new DrawingEntity
+            {
+                Kind = EntityKind.Circle,
+                LayerId = drawing.Layers[0].Id,
+                Points = [new(0, 0), new(50, 0)],
+                Radius = 50
+            };
+            drawing.Entities.Add(circle);
+            owner.UpdateSelection([circle.Id]);
+            owner.Commands.Execute("LET pitch = 30");
+            window.UpdateLayout();
+            var panel = window.GetVisualDescendants().OfType<EntityPropertiesPanel>().Single(p => p.IsEffectivelyVisible);
+            var viewport = window.GetVisualDescendants().OfType<DrawingViewport>().Single(p => p.IsEffectivelyVisible);
+            TextBox Field(string key) => panel.GetVisualDescendants().OfType<TextBox>()
+                .Single(box => box.DataContext is PropertyInput input && input.Property.Key == key);
+            var radius = Field("RADIUS");
+            radius.Focus();
+            radius.SelectAll();
+            window.KeyTextInput("pitch * 3");
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(90, Assert.Single(viewport.PropertyPreview!).Radius);
+            Assert.Equal("180", Field("DIAMETER").Text);
+            Assert.Equal(50, circle.Radius);
+            Assert.False(owner.HasUnsavedWork);
+            Assert.False(owner.Commands.CanUndo);
+            Press(window, PhysicalKey.Escape);
+            Assert.Empty(viewport.PropertyPreview!);
+            Assert.Equal("50", radius.Text);
+            Assert.True(owner.HasSelection);
+            radius.Text = "-1";
+            Press(window, PhysicalKey.Enter);
+            Assert.NotNull(owner.PropertyEditor!.Error);
+            Assert.Equal(50, circle.Radius);
+            window.UpdateLayout();
+            Assert.False(panel.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Apply").IsEffectivelyEnabled);
+            radius.Text = "pitch + 5";
+            Press(window, PhysicalKey.Enter);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(35, circle.Radius);
+            Assert.True(owner.HasUnsavedWork);
+            Assert.True(owner.HasSelection);
+            Assert.Equal("70", Field("DIAMETER").Text);
+            Assert.Empty(viewport.PropertyPreview!);
+            owner.UndoCommand.Execute(null);
+            Assert.Equal(50, circle.Radius);
+            window.UpdateLayout();
+            Assert.Equal("50", Field("RADIUS").Text);
+            Assert.True(viewport.PropertyPreview is null or { Count: 0 });
+            owner.RedoCommand.Execute(null);
+            Assert.Equal(35, circle.Radius);
+            owner.UpdateSelection([]);
+            Assert.Null(owner.PropertyEditor);
+        }
+        finally { owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true); }
+    });
+
+    [Fact]
+    public Task PropertyPanelFollowsSelectionAndCancelsStalePreviews() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        try
+        {
+            owner.RunScript("CIRCLE 0,0 20\nLAYER CREATE Other\nCIRCLE 40,0 10\nSELECT ALL");
+            window.UpdateLayout();
+            var editor = owner.PropertyEditor!;
+            var radius = editor.Fields.Single(f => f.Property.Key == "RADIUS");
+            Assert.Null(radius.Property.Value);
+            Assert.Null(editor.Layer);
+            radius.Value = "11";
+            Assert.Equal(2, editor.Preview.Count);
+            editor.Apply();
+            var objects = owner.ActiveDrawing!.Entities;
+            Assert.All(objects, e => Assert.Equal(11, e.Radius));
+            owner.UpdateSelection([objects[0].Id]);
+            var first = owner.PropertyEditor!;
+            first.Layer = "Other";
+            Assert.Equal(objects[1].LayerId, Assert.Single(first.Preview).LayerId);
+            owner.UpdateSelection([objects[1].Id]);
+            first.Apply();
+            Assert.NotEqual(objects[0].LayerId, objects[1].LayerId);
+            Assert.Equal("Other", owner.PropertyEditor!.Layer);
+            Assert.Empty(owner.PropertyEditor.Preview);
+            var module = owner.ViewportModules.Single(m => m.IsProperties);
+            owner.RemoveViewportModuleCommand.Execute(module);
+            Assert.Null(owner.PropertyEditor);
+            owner.AddViewportModuleCommand.Execute("Properties");
+            Assert.NotNull(owner.PropertyEditor);
+            window.UpdateLayout();
+            var panel = window.GetVisualDescendants().OfType<EntityPropertiesPanel>().Single(p => p.IsEffectivelyVisible);
+            var picker = panel.FindControl<ComboBox>("LayerPicker")!;
+            Assert.Equal("Other", picker.SelectedItem);
+            picker.SelectedIndex = 0;
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(owner.PropertyEditor.Pending);
+            Click(window, panel.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Apply"));
+            Assert.Equal(objects[0].LayerId, objects[1].LayerId);
+            owner.Layers[0].IsLocked = true;
+            owner.UpdateSelection([objects[0].Id]);
+            window.UpdateLayout();
+            Assert.False(owner.PropertyEditor!.Editable);
+            Assert.False(picker.IsEffectivelyVisible);
+            var inputs = panel.GetVisualDescendants().OfType<TextBox>().Where(b => b.DataContext is PropertyInput).ToArray();
+            Assert.Equal(4, inputs.Length);
+            Assert.All(inputs, b => Assert.False(b.IsEffectivelyEnabled));
+        }
+        finally { owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true); }
+    });
+
+    [Fact]
     public Task InspectionReportDisplaysScriptResultsWithoutCreatingEdits() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();

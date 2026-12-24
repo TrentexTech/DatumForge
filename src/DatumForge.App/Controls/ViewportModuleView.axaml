@@ -41,6 +41,7 @@
                                           ArcOrder="{Binding Owner.ArcOrder}"
                                           CommandText="{Binding Owner.CoordinateInputText, Mode=TwoWay}"
                                           RevisionToken="{Binding Owner.ViewportRevision}"
+                                          PropertyPreview="{Binding Owner.PropertyEditor.Preview, FallbackValue={x:Null}}"
                                           LayerStyleRevision="{Binding Owner.LayerStyleRevision}"
                                           LayoutRevision="{Binding Owner.LayoutRevision}"
                                           SelectionChanged="Viewport_OnSelectionChanged"
@@ -67,8 +68,12 @@
             </Grid>
         </Border>
 
-        <Border Grid.Row="1" Classes="panel" BorderThickness="0" Padding="16" IsVisible="{Binding IsProperties}">
-            <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <Border Grid.Row="1" Classes="panel" BorderThickness="0" IsVisible="{Binding IsProperties}">
+          <Grid>
+            <Border IsVisible="{Binding Owner.HasSelection}">
+                <controls:EntityPropertiesPanel DataContext="{Binding Owner.PropertyEditor}" />
+            </Border>
+            <ScrollViewer Margin="16" IsVisible="{Binding !Owner.HasSelection}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                 <StackPanel Spacing="14">
                     <TextBlock Text="PROPERTIES" FontSize="11" FontWeight="Bold" />
                     <Border Height="1" Background="{DynamicResource DfDivider}" />
@@ -85,6 +90,7 @@
                     <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Zoom" Foreground="{DynamicResource DfMuted}" /><TextBlock Grid.Column="1" Text="{Binding Owner.ZoomStatus}" /></Grid>
                 </StackPanel>
             </ScrollViewer>
+          </Grid>
         </Border>
     </Grid>
 </UserControl>

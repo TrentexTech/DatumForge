@@ -9,7 +9,7 @@ public enum DrawingCommand
     Move, Copy, Rotate, Scale, Mirror,
     Undo, Redo, Erase, Grid, Snap, Ortho, Polar, Osnap, Layer,
     Let, Calc, Vars, Point,
-    Inspect, Measure, Check, Find, Validate
+    Inspect, Measure, Check, Find, Validate, Set
 }
 
 public static class DrawingCommands
@@ -83,7 +83,7 @@ public static class DrawingCommands
     };
 }
 
-public enum CommandEffect { None, Tool, Drawing, Layout, Selection, Layers, Script }
+public enum CommandEffect { None, Tool, Drawing, Layout, Selection, Layers, Script, Properties }
 
 public sealed record TransformOperation(EntityTransformKind Kind, IReadOnlyCollection<Guid> EntityIds,
     CadPoint Reference, CadPoint Target);

@@ -25,6 +25,11 @@ public sealed partial class DrawingViewport
 
         if (Drawing is not { } drawing) return;
         DrawEntities(context, drawing);
+        // Preview copies can move into view from outside the live drawing's spatial index.
+        if (PropertyPreview is { Count: > 0 } preview)
+            foreach (var entity in preview)
+                if (entity.Points.Count > 0 && MayBeVisible(entity, PreviewPen.Thickness))
+                    DrawEntity(context, entity, PreviewPen, false);
         DrawSelectionWindow(context);
         DrawSnapGuide(context);
 
@@ -139,6 +144,9 @@ public sealed partial class DrawingViewport
             if (!MayBeVisible(entity, pen.Thickness)) continue;
 
             var selected = Engine.Selection.Contains(entity.Id);
+            // Text and dimension labels would be illegible with both versions superimposed.
+            if (selected && PropertyPreview is { Count: > 0 } && entity.Kind is EntityKind.Text or EntityKind.Dimension)
+                continue;
             if (_selectionDrag is { } drag && drag.PreviewIds.Contains(entity.Id))
                 pen = new Pen(new SolidColorBrush(drag.Color), pen.Thickness + 3);
             else if (selected)

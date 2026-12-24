@@ -97,6 +97,7 @@ public sealed partial class DrawingCommandEngine
     {
         DrawingCommand.Undo or DrawingCommand.Redo or DrawingCommand.Erase => Edit(command),
         DrawingCommand.Layer => CommandResult.Failure(LayerUsage),
+        DrawingCommand.Set => CommandResult.Failure(PropertyUsage),
         DrawingCommand.Let => CommandResult.Failure("Use LET name = expression."),
         DrawingCommand.Point => CommandResult.Failure("Use POINT name = (x,y)."),
         DrawingCommand.Calc => CommandResult.Failure("Use CALC expression."),
@@ -196,11 +197,13 @@ public sealed partial class DrawingCommandEngine
         }
 
         var undo = command == DrawingCommand.Undo;
-        if (Drawing is null || Journal.Replay(Drawing, undo, out var script) is not { } description)
+        if (Drawing is null || Journal.Replay(Drawing, undo, out var kind) is not { } description)
             return CommandResult.Failure(undo ? "Nothing to undo" : "Nothing to redo");
         var message = $"{(undo ? "Undid" : "Redid")}: {description}";
-        if (!script) return CommandResult.Edited(message);
+        if (kind == DrawingEditJournal.ReplayKind.Geometry) return CommandResult.Edited(message);
         ReturnToSelect();
+        if (kind == DrawingEditJournal.ReplayKind.Properties)
+            return new(true, true, message, CommandEffect.Properties);
         _selection.Clear();
         return new(true, true, message, CommandEffect.Script);
     }

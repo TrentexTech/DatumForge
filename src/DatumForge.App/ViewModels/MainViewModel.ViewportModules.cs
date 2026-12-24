@@ -21,6 +21,7 @@ public partial class MainViewModel
         var definition = new ViewportModuleDefinition { Kind = kind, Size = ViewportModuleDefinition.DefaultSize(kind) };
         SelectedLayout.ViewportModules.Add(definition);
         ViewportModules.Add(new ViewportModuleItemViewModel(this, definition));
+        if (kind == ViewportModuleKind.Properties) RefreshProperties();
         UpdateViewportModulePositions();
         NotifyViewportModuleAvailabilityChanged();
         MarkActiveWorkDirty();
@@ -32,6 +33,7 @@ public partial class MainViewModel
     {
         if (SelectedLayout is null || module is null || !ViewportModules.Remove(module)) return;
         SelectedLayout.ViewportModules.Remove(module.Definition);
+        if (module.IsProperties) PropertyEditor = null;
         UpdateViewportModulePositions();
         NotifyViewportModuleAvailabilityChanged();
         MarkActiveWorkDirty();
@@ -64,6 +66,7 @@ public partial class MainViewModel
 
     private void RefreshViewportModules()
     {
+        PropertyEditor = null;
         ViewportModules.Clear();
         if (SelectedLayout is not { } layout)
         {
@@ -74,6 +77,7 @@ public partial class MainViewModel
         layout.NormalizeViewportModules();
         foreach (var definition in layout.ViewportModules)
             ViewportModules.Add(new ViewportModuleItemViewModel(this, definition));
+        RefreshProperties();
         UpdateViewportModulePositions();
         NotifyViewportModuleAvailabilityChanged();
     }

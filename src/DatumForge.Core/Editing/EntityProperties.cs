@@ -1,0 +1,191 @@
+using System.Globalization;
+using DatumForge.Core.Models;
+
+namespace DatumForge.Core.Editing;
+
+public sealed record EntityProperty(string Key, string Label, string? Value);
+public sealed record EntityMeasurement(string Label, double Value, bool IsArea = false);
+
+/// <summary>One field definition supplies both the inspector value and the edit on a private copy.</summary>
+public static class EntityProperties
+{
+    private sealed record Field(string Key, string Label, double Value, Action<double> Write, bool Positive = false);
+
+    public static int VertexCount(DrawingEntity entity) =>
+        entity.Kind != EntityKind.Polyline ? 0 : entity.Points.Count - (RepeatedStart(entity.Points) ? 1 : 0);
+
+    private static bool RepeatedStart(List<CadPoint> points) => points.Count > 3 && points[0] == points[^1];
+
+    public static IReadOnlyList<EntityProperty> Common(IReadOnlyList<DrawingEntity> selection, int vertex = 1)
+    {
+        if (selection.Count == 0) return [];
+        var fields = new Dictionary<string, EntityProperty>();
+        for (var index = 0; index < selection.Count; index++)
+        {
+            var entity = selection[index];
+            if (EntityInspection.Problem(entity) is not null) return [];
+            var current = Fields(entity, vertex).Select(f =>
+                new EntityProperty(f.Key, f.Label, f.Value.ToString("R", CultureInfo.InvariantCulture))).ToList();
+            if (entity.Kind == EntityKind.Text) current.Add(new("TEXT", "Content", entity.Text));
+            if (index == 0)
+            {
+                foreach (var field in current) fields.Add(field.Key, field);
+                continue;
+            }
+            foreach (var key in fields.Keys.ToArray())
+            {
+                var other = current.Find(f => f.Key == key);
+                if (other is null) fields.Remove(key);
+                else if (fields[key].Value != other.Value) fields[key] = fields[key] with { Value = null };
+            }
+            if (fields.Count == 0) break;
+        }
+        return fields.Values.ToArray();
+    }
+
+    public static IReadOnlyList<EntityMeasurement> Measurements(DrawingEntity entity)
+    {
+        if (EntityInspection.Problem(entity) is not null) return [];
+        var result = new List<EntityMeasurement>();
+        if (entity.Kind is EntityKind.Circle or EntityKind.Rectangle or EntityKind.Arc or EntityKind.Polyline &&
+            EntityInspection.Length(entity) is { } length)
+            result.Add(new(entity.Kind switch
+            {
+                EntityKind.Circle => "Circumference",
+                EntityKind.Arc => "Arc length",
+                EntityKind.Rectangle => "Perimeter",
+                _ => "Length"
+            }, length));
+        if (EntityInspection.Area(entity) is { } area) result.Add(new("Area", area, true));
+        return result;
+    }
+
+    internal static string? Change(DrawingEntity entity, string key, double number, string text)
+    {
+        if (EntityInspection.Problem(entity) is { } problem) return problem;
+        if (key == "TEXT" && entity.Kind == EntityKind.Text)
+        {
+            if (string.IsNullOrWhiteSpace(text) || text.Any(char.IsControl)) return "Enter single-line text.";
+            entity.Text = text;
+        }
+        else
+        {
+            var vertex = 1;
+            if (key.Length >= 3 && key[0] == 'V') int.TryParse(key.AsSpan(1, key.Length - 2), out vertex);
+            var field = Fields(entity, vertex).FirstOrDefault(f => f.Key == key);
+            if (field is null) return $"{key} is not editable on {entity.Kind}.";
+            if (!double.IsFinite(number) || field.Positive && number <= 0)
+                return $"Enter a {(field.Positive ? "positive" : "finite")} value for {field.Label}.";
+            if (key == "SWEEP" && (number == 0 || Math.Abs(number) >= 360))
+                return "Use a nonzero sweep smaller than a full turn.";
+            if (field.Value == number) return null;
+            field.Write(number);
+        }
+
+        if (EntityInspection.Problem(entity) is { } error) return error;
+        if (entity.Kind == EntityKind.Text && TextGeometry.Corners(entity).Any(p => !Finite(p)))
+            return "Text bounds out of range.";
+        if (entity.Kind == EntityKind.Arc && ArcGeometry.TryCreate(entity.Points[0], entity.Points[1], entity.Points[2], out var arc))
+            entity.Radius = arc.Radius;
+        if (entity.Kind == EntityKind.Circle && (!double.IsFinite(entity.Points[0].X + entity.Radius) ||
+            !double.IsFinite(entity.Points[0].X - entity.Radius) || !double.IsFinite(entity.Points[0].Y + entity.Radius) ||
+            !double.IsFinite(entity.Points[0].Y - entity.Radius))) return "Circle bounds out of range.";
+        if (entity.Kind is EntityKind.Line or EntityKind.Dimension or EntityKind.Rectangle)
+            entity.Radius = EntityInspection.Distance(entity.Points[0], entity.Points[entity.Kind == EntityKind.Rectangle ? 2 : 1]);
+        return double.IsFinite(entity.Radius) ? null : "Size out of range.";
+    }
+
+    private static bool Finite(CadPoint p) => double.IsFinite(p.X) && double.IsFinite(p.Y);
+
+    private static IEnumerable<Field> Fields(DrawingEntity entity, int vertex)
+    {
+        var p = entity.Points;
+        switch (entity.Kind)
+        {
+            case EntityKind.Line:
+            case EntityKind.Dimension:
+                foreach (var field in Position("Start", p[0], point => p[0] = point)) yield return field;
+                foreach (var field in Position("End", p[1], point => p[1] = point)) yield return field;
+                var length = EntityInspection.Distance(p[0], p[1]);
+                var angle = Angle(p[0], p[1]);
+                yield return new("LENGTH", "Length", length, n => p[1] = Polar(p[0], n, angle), true);
+                yield return new("ANGLE", "Angle (°)", angle, n => p[1] = Polar(p[0], length, n));
+                break;
+            case EntityKind.Circle:
+                foreach (var field in Position("Center", p[0], point => Translate(p, p[0], point))) yield return field;
+                void Resize(double radius)
+                {
+                    if (p.Count == 2) p[1] = Polar(p[0], radius, Angle(p[0], p[1]));
+                    entity.Radius = radius;
+                }
+                yield return new("RADIUS", "Radius", entity.Radius, Resize, true);
+                yield return new("DIAMETER", "Diameter", 2 * entity.Radius, n => Resize(n / 2), true);
+                break;
+            case EntityKind.Text:
+                foreach (var field in Position("Insertion", p[0], point => p[0] = point)) yield return field;
+                yield return new("HEIGHT", "Height", TextGeometry.Height(entity), n => entity.TextHeight = n, true);
+                yield return new("ROTATION", "Rotation (°)", entity.TextRotationDegrees,
+                    n => entity.TextRotationDegrees = TextGeometry.NormalizeDegrees(n));
+                break;
+            case EntityKind.Polyline when vertex > 0 && vertex <= VertexCount(entity):
+                var closed = RepeatedStart(p);
+                foreach (var field in Position($"V{vertex}", p[vertex - 1], point =>
+                {
+                    p[vertex - 1] = point;
+                    if (closed && vertex == 1) p[^1] = point;
+                })) yield return field;
+                break;
+            case EntityKind.Rectangle:
+                var corners = RectangleGeometry.Corners(p);
+                var origin = corners[0];
+                var width = EntityInspection.Distance(origin, corners[1]);
+                var height = EntityInspection.Distance(origin, corners[3]);
+                var direction = Angle(origin, corners[1]);
+                var turn = Math.IEEERemainder(Angle(origin, corners[3]) - direction, 360) < 0 ? -90 : 90;
+                void Rectangle(CadPoint start, double w, double h, double degrees)
+                {
+                    var second = Polar(start, w, degrees);
+                    entity.Points = [start, second, Polar(second, h, degrees + turn), Polar(start, h, degrees + turn)];
+                }
+                foreach (var field in Position("Origin", origin, point => Rectangle(point, width, height, direction)))
+                    yield return field;
+                yield return new("WIDTH", "Width", width, n => Rectangle(origin, n, height, direction), true);
+                yield return new("HEIGHT", "Height", height, n => Rectangle(origin, width, n, direction), true);
+                yield return new("ANGLE", "Angle (°)", direction, n => Rectangle(origin, width, height, n));
+                break;
+            case EntityKind.Arc when ArcGeometry.TryCreate(p[0], p[1], p[2], out var arc):
+                foreach (var field in Position("Center", arc.Center, point => Translate(p, arc.Center, point))) yield return field;
+                yield return new("RADIUS", "Radius", arc.Radius, n =>
+                {
+                    for (var i = 0; i < p.Count; i++) p[i] = Polar(arc.Center, n, Angle(arc.Center, p[i]));
+                }, true);
+                var start = arc.StartAngle * 180 / Math.PI;
+                var sweep = arc.SweepAngle * 180 / Math.PI;
+                void SetArc(double a, double s) => entity.Points =
+                    [Polar(arc.Center, arc.Radius, a), Polar(arc.Center, arc.Radius, a + s / 2), Polar(arc.Center, arc.Radius, a + s)];
+                yield return new("STARTANGLE", "Start (°)", start, n => SetArc(n % 360, sweep));
+                yield return new("SWEEP", "Sweep (°)", sweep, n => SetArc(start, n));
+                break;
+        }
+    }
+
+    private static IEnumerable<Field> Position(string name, CadPoint point, Action<CadPoint> set)
+    {
+        yield return new(name.ToUpperInvariant() + "X", name + " X", point.X, n => set(point with { X = n }));
+        yield return new(name.ToUpperInvariant() + "Y", name + " Y", point.Y, n => set(point with { Y = n }));
+    }
+
+    private static void Translate(List<CadPoint> points, CadPoint from, CadPoint to)
+    {
+        for (var i = 0; i < points.Count; i++)
+            points[i] = new(to.X + (points[i].X - from.X), to.Y + (points[i].Y - from.Y));
+    }
+
+    private static double Angle(CadPoint a, CadPoint b) => 180 * double.Atan2Pi(b.Y - a.Y, b.X - a.X);
+
+    private static CadPoint Polar(CadPoint origin, double length, double degrees)
+    {
+        var (sin, cos) = double.SinCosPi(degrees % 360 / 180);
+        return new(origin.X + length * cos, origin.Y + length * sin);
+    }
+}

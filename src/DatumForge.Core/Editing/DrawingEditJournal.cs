@@ -176,15 +176,18 @@ public sealed partial class DrawingEditJournal
     public string? Undo(DrawingDocument drawing) => Replay(drawing, true, out _);
     public string? Redo(DrawingDocument drawing) => Replay(drawing, false, out _);
 
-    internal string? Replay(DrawingDocument drawing, bool undo, out bool script)
+    internal enum ReplayKind { Geometry, Script, Properties }
+
+    internal string? Replay(DrawingDocument drawing, bool undo, out ReplayKind kind)
     {
-        script = false;
+        kind = ReplayKind.Geometry;
         var state = StateFor(drawing.Id);
         var source = undo ? state.Undo : state.Redo;
         if (!source.TryPeek(out var edit) || (!undo && !CanRedo(drawing))) return null;
         if (undo) edit.Undo(drawing);
         else edit.Redo(drawing);
-        script = edit is ScriptEdit;
+        if (edit is ScriptEdit) kind = ReplayKind.Script;
+        if (edit is TransformEntitiesEdit { IsPropertyEdit: true }) kind = ReplayKind.Properties;
         drawing.GeometryChanged();
         source.Pop();
         (undo ? state.Redo : state.Undo).Push(edit);
@@ -216,6 +219,18 @@ public sealed partial class DrawingEditJournal
         Push(drawing, new TransformEntitiesEdit(description, before, after));
         return entities.Length;
     }
+
+    internal void ApplyProperties(DrawingDocument drawing, DrawingEntity[] originals, DrawingEntity[] changes)
+    {
+        var before = originals.Select(Clone).ToArray();
+        for (var i = 0; i < changes.Length; i++) ApplySnapshot(originals[i], changes[i]);
+        Push(drawing, new TransformEntitiesEdit("Edit properties of", before, changes, IsPropertyEdit: true));
+    }
+
+    internal static bool SameEntity(DrawingEntity a, DrawingEntity b) =>
+        a.Id == b.Id && a.Kind == b.Kind && a.LayerId == b.LayerId && a.Radius == b.Radius &&
+        a.Text == b.Text && a.TextHeight == b.TextHeight && a.TextRotationDegrees == b.TextRotationDegrees &&
+        a.Points.SequenceEqual(b.Points);
 
     private static bool HasFiniteGeometry(DrawingEntity entity) =>
         double.IsFinite(entity.Radius) && double.IsFinite(entity.TextHeight) && double.IsFinite(entity.TextRotationDegrees)
@@ -352,19 +367,24 @@ public sealed partial class DrawingEditJournal
     private sealed record TransformEntitiesEdit(
         string Action,
         IReadOnlyList<DrawingEntity> Before,
-        IReadOnlyList<DrawingEntity> After) : IDrawingEdit
+        IReadOnlyList<DrawingEntity> After,
+        bool IsPropertyEdit = false) : IDrawingEdit
     {
         public string Description => $"{Action} {(Before.Count == 1 ? "entity" : $"{Before.Count} entities")}";
         public void Undo(DrawingDocument drawing) => Apply(drawing, Before);
         public void Redo(DrawingDocument drawing) => Apply(drawing, After);
 
-        private static void Apply(DrawingDocument drawing, IEnumerable<DrawingEntity> snapshots)
+        private static void Apply(DrawingDocument drawing, IReadOnlyList<DrawingEntity> snapshots)
         {
-            foreach (var snapshot in snapshots)
+            if (snapshots.Count == 1)
             {
-                var entity = drawing.Entities.FirstOrDefault(item => item.Id == snapshot.Id);
-                if (entity is not null) ApplySnapshot(entity, snapshot);
+                var match = drawing.Entities.Find(e => e.Id == snapshots[0].Id);
+                if (match is not null) ApplySnapshot(match, snapshots[0]);
+                return;
             }
+            var byId = snapshots.ToDictionary(e => e.Id);
+            foreach (var entity in drawing.Entities)
+                if (byId.TryGetValue(entity.Id, out var snapshot)) ApplySnapshot(entity, snapshot);
         }
     }
 
