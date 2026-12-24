@@ -25,7 +25,7 @@
             <Setter Property="CornerRadius" Value="4" />
         </Style>
         <Style Selector="ToggleButton.layer-action">
-            <Setter Property="Width" Value="27" />
+            <Setter Property="Width" Value="26" />
             <Setter Property="Height" Value="30" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
@@ -77,7 +77,7 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:LayerItemViewModel">
                         <Border Classes="layer" Classes.current="{Binding IsActive}">
-                            <Grid ColumnDefinitions="*,27,27" Margin="0,0,3,0">
+                            <Grid ColumnDefinitions="*,26,26,26" Margin="0,0,3,0">
                                 <Button Classes="layer-action" Command="{Binding ActivateCommand}" Padding="8,7,3,7"
                                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                         AutomationProperties.Name="{Binding Name, StringFormat='Draw on {0}'}"
@@ -92,14 +92,20 @@
                                         </StackPanel>
                                     </Grid>
                                 </Button>
-                                <ToggleButton Grid.Column="1" Classes="layer-action eye" IsChecked="{Binding IsVisible, Mode=TwoWay}"
+                                <Button Grid.Column="1" Classes="layer-action" Width="26" Height="30" Click="EditLayer_OnClick"
+                                        AutomationProperties.Name="{Binding Name, StringFormat='Edit {0}'}"
+                                        ToolTip.Tip="{Binding Name, StringFormat='Edit {0}'}">
+                                    <Path Data="M2,14 L3,10 L12,1 L15,4 L6,13 Z M10,3 L13,6" Stroke="{Binding $parent[Button].Foreground}"
+                                          StrokeThickness="1.5" StrokeJoin="Round" StrokeLineCap="Round" />
+                                </Button>
+                                <ToggleButton Grid.Column="2" Classes="layer-action eye" IsChecked="{Binding IsVisible, Mode=TwoWay}"
                                               ToolTip.Tip="{Binding VisibilityAction}" AutomationProperties.Name="{Binding VisibilityAction}">
                                     <Canvas Width="18" Height="18">
                                         <Path Data="M1,9 Q9,-3 17,9 Q9,21 1,9 Z M6.5,9 A2.5,2.5 0 1 1 11.5,9 A2.5,2.5 0 1 1 6.5,9" />
                                         <Path Data="M2,2 L16,16" IsVisible="{Binding !IsVisible}" />
                                     </Canvas>
                                 </ToggleButton>
-                                <ToggleButton Grid.Column="2" Classes="layer-action lock" IsChecked="{Binding IsLocked, Mode=TwoWay}"
+                                <ToggleButton Grid.Column="3" Classes="layer-action lock" IsChecked="{Binding IsLocked, Mode=TwoWay}"
                                               ToolTip.Tip="{Binding LockAction}" AutomationProperties.Name="{Binding LockAction}">
                                     <Canvas Width="18" Height="18">
                                         <Path Data="M4,8 H14 V16 H4 Z M9,11 V13" />

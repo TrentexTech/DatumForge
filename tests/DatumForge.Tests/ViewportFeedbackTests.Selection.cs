@@ -76,7 +76,9 @@ public sealed partial class ViewportFeedbackTests
 
         using var before = CapturePixels(window);
         layer.Color = "#00FF00";
-        viewport.RevisionToken++;
+        layer.LineType = CadLineType.Dashed;
+        layer.LineWeightMm = 2;
+        viewport.LayerStyleRevision++;
         using var after = CapturePixels(window);
         layer.IsVisible = false;
         viewport.RevisionToken++;
@@ -84,7 +86,8 @@ public sealed partial class ViewportFeedbackTests
         foreach (var y in new[] { 100, 300 })
         {
             Assert.Equal(SkiaSharp.SKColors.Red, before.GetPixel(150, y));
-            Assert.Equal(SkiaSharp.SKColors.Lime, after.GetPixel(150, y));
+            Assert.Equal(SkiaSharp.SKColors.Lime, after.GetPixel(110, y + 2));
+            Assert.Equal(hidden.GetPixel(60, y), after.GetPixel(160, y));
             Assert.Equal(hidden.GetPixel(60, y), hidden.GetPixel(150, y));
         }
     });

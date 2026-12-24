@@ -122,6 +122,59 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task LayerDialogPreviewsEditsAndOnlyAppliesOnConfirmation() => InWorkspace((window, owner, _) =>
+    {
+        var panel = window.GetVisualDescendants().OfType<LayersPanel>().Single(p => p.IsEffectivelyVisible);
+        var viewer = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        var layer = Assert.Single(owner.Layers);
+        DatumForge.App.Views.LayerPropertiesDialog Edit()
+        {
+            Click(window, panel.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetName(b) == $"Edit {layer.Name}"));
+            Dispatcher.UIThread.RunJobs();
+            return window.OwnedWindows.OfType<DatumForge.App.Views.LayerPropertiesDialog>().Single();
+        }
+
+        owner.SelectToolCommand.Execute("Line");
+        Assert.True(viewer.SubmitCoordinate("-50,0").Success);
+        Assert.True(viewer.SubmitCoordinate("50,0").Completed);
+        owner.SelectToolCommand.Execute("Select");
+        Click(window, viewer);
+        Assert.Equal(1, owner.SelectedEntityCount);
+        var dialog = Edit();
+        dialog.FindControl<TextBox>("LayerName")!.Text = "Centerlines";
+        dialog.FindControl<TextBox>("ColorInput")!.Text = "#123";
+        var apply = dialog.FindControl<Button>("ApplyButton")!;
+        Assert.False(apply.IsEffectivelyEnabled);
+        Click(dialog, dialog.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetName(b) == "#46D9F0"));
+        Click(dialog, dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == $"{0.70:0.00}"));
+        Click(dialog, dialog.FindControl<ListBox>("LineTypesList")!.ContainerFromItem(CadLineType.Center)!);
+        Assert.True(apply.IsEffectivelyEnabled);
+        var stroke = dialog.GetVisualDescendants().OfType<LayerStroke>().Single(s => s.Weight == 0.70);
+        Assert.Equal(Avalonia.Media.Color.Parse("#46D9F0"), stroke.Color);
+        Assert.Equal(CadLineType.Center, stroke.LineType);
+        Assert.Equal("Layer 0", layer.Name);
+        Assert.Equal(CadLineType.Continuous, layer.Layer.LineType);
+        Click(dialog, apply);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(dialog.IsVisible);
+        Assert.Equal("Centerlines", layer.Name);
+        Assert.Equal("#46D9F0", layer.Color);
+        Assert.Equal($"Center · {0.70:0.00} mm", layer.StyleSummary);
+        Assert.Equal(1, viewer.LayerStyleRevision);
+        Assert.Contains(panel.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Centerlines");
+        Assert.Equal(1, owner.SelectedEntityCount);
+
+        dialog = Edit();
+        Assert.Equal(CadLineType.Center, dialog.FindControl<ListBox>("LineTypesList")!.SelectedItem);
+        dialog.FindControl<TextBox>("LayerName")!.Text = "Cancelled";
+        dialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Assert.False(dialog.IsVisible);
+        Assert.Equal("Centerlines", layer.Name);
+        Assert.Equal(1, viewer.LayerStyleRevision);
+    });
+
+    [Fact]
     public Task ArcMenuSelectsAndRemembersPointOrderForRibbonAndCommandBar() => InWorkspace((window, owner, _) =>
     {
         owner.SelectedRibbonTab = "Insert";

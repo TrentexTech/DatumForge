@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using DatumForge.Core.Models;
 
@@ -9,6 +10,19 @@ public partial class MainViewModel
     public ObservableCollection<LayerItemViewModel> Layers { get; } = [];
     public LayerItemViewModel? ActiveLayer { get; private set; }
     public bool HasDrawing => ActiveDrawing is not null;
+    [ObservableProperty] public partial int LayerStyleRevision { get; set; }
+
+    internal void UpdateLayerProperties(LayerItemViewModel item, string name, string color, CadLineType lineType, double weight)
+    {
+        var layer = item.Layer;
+        if (layer.Name == name && layer.Color == color && layer.LineType == lineType && layer.LineWeightMm == weight) return;
+
+        item.UpdateProperties(name, color, lineType, weight);
+        MarkActiveWorkDirty();
+        // A style change only needs a repaint. Geometry revisions also reset selection.
+        LayerStyleRevision++;
+        StatusText = $"Updated layer {name}";
+    }
 
     private void RefreshLayers(DrawingDocument? drawing)
     {

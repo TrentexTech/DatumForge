@@ -65,6 +65,87 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task EditingLayerPropertiesPreservesGeometryAndSavesInProjectsAndLooseDrawings()
+    {
+        var store = new ProjectStore();
+        var owner = new MainViewModel(store, new UserSettingsStore(Path.Combine(_directory, "settings")));
+        var workspace = await store.CreateAsync(Path.Combine(_directory, "layers"), "Layers");
+        await owner.OpenProjectAsync(workspace.ProjectFilePath);
+        var projectLayer = Assert.Single(owner.Layers);
+        var projectEdit = new LayerEditorViewModel(owner, projectLayer) { Name = "Outline", ColorText = "#55BA49" };
+        Assert.True(projectEdit.TryApply());
+        Assert.True(owner.HasUnsavedWork);
+        Assert.True(await owner.SaveAllUnsavedWorkAsync());
+        var project = await store.LoadProjectAsync(workspace.ProjectFilePath);
+        var saved = Assert.Single(Assert.Single(project.Drawings.Values).Layers);
+        Assert.Equal("Outline", saved.Name);
+        Assert.Equal("#55BA49", saved.Color);
+
+        var path = Path.Combine(_directory, "detail.dfdraw");
+        var other = new DrawingLayer { Name = "Axes", IsLocked = true, Opacity = 0.6 };
+        var line = new DrawingEntity { LayerId = other.Id, Kind = EntityKind.Line, Points = [new(0, 0), new(5, 0)] };
+        await store.SaveDrawingAsync(path, new DrawingDocument { Layers = [new DrawingLayer(), other], Entities = [line] });
+        await owner.OpenDrawingAsync(path);
+        projectEdit.Name = "Stale";
+        Assert.False(projectEdit.TryApply());
+        Assert.False(owner.HasUnsavedWork);
+        var revision = owner.ViewportRevision;
+        var edit = new LayerEditorViewModel(owner, owner.Layers[1])
+        {
+            Name = "  Centerlines  ",
+            ColorText = "abcd12",
+            WeightText = "0,375",
+            LineType = CadLineType.DashDot
+        };
+        Assert.True(edit.TryApply());
+        Assert.True(owner.HasUnsavedWork);
+        Assert.Equal(revision, owner.ViewportRevision);
+        Assert.Same(owner.Layers[0], owner.ActiveLayer);
+        Assert.True(await owner.SaveAllUnsavedWorkAsync());
+        var drawing = await store.LoadDrawingAsync(path);
+        Assert.Equal(other.Id, Assert.Single(drawing.Entities).LayerId);
+        var layer = drawing.Layers[1];
+        Assert.Equal(other.Id, layer.Id);
+        Assert.True(layer.IsLocked);
+        Assert.Equal(0.6, layer.Opacity);
+        Assert.Equal("Centerlines", layer.Name);
+        Assert.Equal("#ABCD12", layer.Color);
+        Assert.Equal(0.375, layer.LineWeightMm);
+        Assert.Equal(CadLineType.DashDot, layer.LineType);
+    }
+
+    [Fact]
+    public async Task InvalidAndUnchangedLayerEditsLeaveTheDrawingClean()
+    {
+        var store = new ProjectStore();
+        var owner = new MainViewModel(store, new UserSettingsStore(Path.Combine(_directory, "settings")));
+        var path = Path.Combine(_directory, "detail.dfdraw");
+        await store.SaveDrawingAsync(path, new DrawingDocument { Layers = [new DrawingLayer(), new DrawingLayer { Name = "Axes" }] });
+        await owner.OpenDrawingAsync(path);
+        var layer = owner.Layers[0];
+        var edit = new LayerEditorViewModel(owner, layer);
+        Assert.True(edit.TryApply());
+        edit.Name = " ";
+        Assert.False(edit.TryApply());
+        edit.Name = "  AXES  ";
+        Assert.False(edit.TryApply());
+        edit.Name = "Outline";
+        edit.ColorText = "#ZZZZZZ";
+        Assert.False(edit.TryApply());
+        edit.ColorText = "#FF00FF";
+        foreach (var weight in new[] { null, "", "0", "-1", "NaN", "Infinity", "1e90", "0.1.2" })
+        {
+            edit.WeightText = weight;
+            Assert.False(edit.TryApply());
+        }
+        Assert.Equal("Layer 0", layer.Name);
+        Assert.Equal("#E8EDF2", layer.Color);
+        Assert.Equal(0.25, layer.Layer.LineWeightMm);
+        Assert.Equal(0, owner.LayerStyleRevision);
+        Assert.False(owner.HasUnsavedWork);
+    }
+
+    [Fact]
     public async Task SaveAllKeepsOnlyFailedWorkDirtyAfterAPartialSave()
     {
         var viewModel = new MainViewModel(new ProjectStore(), new UserSettingsStore(Path.Combine(_directory, "settings")));

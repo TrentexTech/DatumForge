@@ -34,6 +34,7 @@
                                           ArcOrder="{Binding Owner.ArcOrder}"
                                           CommandText="{Binding Owner.CoordinateInputText, Mode=TwoWay}"
                                           RevisionToken="{Binding Owner.ViewportRevision}"
+                                          LayerStyleRevision="{Binding Owner.LayerStyleRevision}"
                                           LayoutRevision="{Binding Owner.LayoutRevision}"
                                           EntityCreated="Viewport_OnEntityCreated"
                                           SelectionChanged="Viewport_OnSelectionChanged"

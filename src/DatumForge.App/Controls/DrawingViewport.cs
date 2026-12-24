@@ -30,6 +30,8 @@ public sealed partial class DrawingViewport : Control
         AvaloniaProperty.Register<DrawingViewport, ArcPointOrder>(nameof(ArcOrder), ArcPointOrder.StartEndMid);
     public static readonly StyledProperty<int> RevisionTokenProperty =
         AvaloniaProperty.Register<DrawingViewport, int>(nameof(RevisionToken));
+    public static readonly StyledProperty<int> LayerStyleRevisionProperty =
+        AvaloniaProperty.Register<DrawingViewport, int>(nameof(LayerStyleRevision));
     public static readonly StyledProperty<int> LayoutRevisionProperty =
         AvaloniaProperty.Register<DrawingViewport, int>(nameof(LayoutRevision));
     public static readonly DirectProperty<DrawingViewport, string> CursorPositionTextProperty =
@@ -57,7 +59,8 @@ public sealed partial class DrawingViewport : Control
 
     static DrawingViewport()
     {
-        AffectsRender<DrawingViewport>(DrawingProperty, LayoutProperty, ActiveToolProperty, ArcOrderProperty, RevisionTokenProperty, LayoutRevisionProperty);
+        AffectsRender<DrawingViewport>(DrawingProperty, LayoutProperty, ActiveToolProperty, ArcOrderProperty,
+            RevisionTokenProperty, LayerStyleRevisionProperty, LayoutRevisionProperty);
         DrawingProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshDrawing());
         LayoutProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshLayout());
         LayoutRevisionProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshLayout());
@@ -77,6 +80,7 @@ public sealed partial class DrawingViewport : Control
     public string ActiveTool { get => GetValue(ActiveToolProperty); set => SetValue(ActiveToolProperty, value); }
     public ArcPointOrder ArcOrder { get => GetValue(ArcOrderProperty); set => SetValue(ArcOrderProperty, value); }
     public int RevisionToken { get => GetValue(RevisionTokenProperty); set => SetValue(RevisionTokenProperty, value); }
+    public int LayerStyleRevision { get => GetValue(LayerStyleRevisionProperty); set => SetValue(LayerStyleRevisionProperty, value); }
     public int LayoutRevision { get => GetValue(LayoutRevisionProperty); set => SetValue(LayoutRevisionProperty, value); }
     public bool IsAwaitingTextEntry => ActiveTool == "Text" && _anchor is not null;
     public bool HasPointTarget => _target is not null;

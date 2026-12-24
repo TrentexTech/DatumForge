@@ -26,11 +26,26 @@ public class LayerItemViewModel : ViewModelBase
     public string Name => Layer.Name;
     public string Color => Layer.Color;
     public string LineType => Layer.LineType.ToString();
-    public string LineWeight => $"{Layer.LineWeightMm:0.00} mm";
+    public string LineWeight => $"{Layer.LineWeightMm:0.00####} mm";
     public string StyleSummary => $"{LineType} · {LineWeight}";
     public string VisibilityAction => IsVisible ? $"Hide {Name}" : $"Show {Name}";
     public string LockAction => IsLocked ? $"Unlock {Name}" : $"Lock {Name}";
     public string Opacity => $"{Layer.Opacity:P0}";
+
+    internal void UpdateProperties(string name, string color, CadLineType lineType, double weight)
+    {
+        Layer.Name = name;
+        Layer.Color = color;
+        Layer.LineType = lineType;
+        Layer.LineWeightMm = weight;
+        OnPropertyChanged(nameof(Name));
+        OnPropertyChanged(nameof(VisibilityAction));
+        OnPropertyChanged(nameof(LockAction));
+        OnPropertyChanged(nameof(Color));
+        OnPropertyChanged(nameof(LineType));
+        OnPropertyChanged(nameof(LineWeight));
+        OnPropertyChanged(nameof(StyleSummary));
+    }
 
     public bool IsVisible
     {

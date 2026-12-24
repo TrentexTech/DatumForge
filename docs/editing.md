@@ -15,10 +15,12 @@ DatumForge keeps viewport interaction separate from drawing mutations. The viewp
 The **Layers** panel shows the current layer at the top and highlights its row in green. Click a layer name to draw on it, or click **+** to add a layer and make it current. If the panel is closed, restore it with **View → Layers**.
 
 - New geometry goes onto the layer that is current when you finish the operation. Changing the current layer leaves existing objects on their original layers.
+- Click the pencil on a layer to edit its name, color, line type and line weight. Names must be unique within the drawing. Choose a color swatch or type a six-digit hex value such as `#46D9F0`. Choose a weight preset or enter a positive value in millimeters using a decimal point or comma.
+- Check the stroke preview, then click **Apply** to update existing objects on the layer and future objects drawn on it. Editing a layer keeps the current layer and selection unchanged. **Cancel** or **Esc** discards the edits.
 - Use the eye to show or hide a layer. Use the padlock to protect its objects from edits. Visible locked layers remain available for object snapping.
 - Hiding or locking the current layer makes the first visible, unlocked layer current. If none are available, show and unlock a layer or add one to continue drawing.
 
-Each drawing remembers its own current layer when saved.
+Each drawing remembers its current layer and layer properties when saved.
 
 ## Selection
 

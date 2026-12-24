@@ -164,15 +164,7 @@ public sealed partial class DrawingViewport
         var thickness = Layout?.ShowLineWeights == false ? 1 : Math.Max(1, layer.LineWeightMm * 3 * (Layout?.Zoom ?? 1));
         var brush = ParseBrush(layer.Color, "#E8EDF2");
         brush.Opacity = Math.Clamp(layer.Opacity, 0, 1);
-        var dash = layer.LineType switch
-        {
-            CadLineType.Dashed => new DashStyle([8, 5], 0),
-            CadLineType.Dotted => new DashStyle([1, 4], 0),
-            CadLineType.DashDot => new DashStyle([8, 4, 1, 4], 0),
-            CadLineType.Center => new DashStyle([12, 4, 2, 4], 0),
-            _ => null
-        };
-        return new Pen(brush, thickness, dashStyle: dash);
+        return new Pen(brush, thickness, dashStyle: LayerStroke.Dashes(layer.LineType));
     }
 
     private void DrawEntity(DrawingContext context, DrawingEntity entity, IPen pen, bool selected)
