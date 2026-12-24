@@ -28,7 +28,7 @@ public sealed partial class DrawingViewport
         DrawSelectionWindow(context);
         DrawSnapGuide(context);
 
-        if (ActiveTool == "Polyline" && _polyline.IsActive)
+        if (ActiveTool == "Polyline" && Engine.Vertices.Count > 0)
             DrawPolylinePreview(context);
         else if (_anchor is { } previewAnchor && _target is { Point: var previewPoint })
             DrawInteractionPreview(context, previewAnchor, previewPoint);
@@ -57,7 +57,7 @@ public sealed partial class DrawingViewport
         switch (ActiveTool)
         {
             case "Arc":
-                if (TryPendingArc(target, out var arc, out _))
+                if (Engine.TryPendingArc(target, out var arc, out _))
                     DrawArc(context, pen, arc);
                 else
                 {
@@ -93,7 +93,7 @@ public sealed partial class DrawingViewport
 
     private void DrawPolylinePreview(DrawingContext context)
     {
-        var vertices = _polyline.Vertices;
+        var vertices = Engine.Vertices;
         DrawPolyline(context, PreviewPen, vertices);
         var anchor = ToScreen(vertices[^1]);
         DrawAlignmentGuides(context, anchor, false, 0.4);

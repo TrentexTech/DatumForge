@@ -1,5 +1,6 @@
 using System.Globalization;
 using CommunityToolkit.Mvvm.Input;
+using DatumForge.Core.Commands;
 using DatumForge.Core.Models;
 using DatumForge.Infrastructure.Persistence;
 
@@ -44,12 +45,7 @@ public partial class MainViewModel
     public bool SnapNearestEnabled { get => HasSnapMode(ObjectSnapMode.Nearest); set => SetSnapMode(ObjectSnapMode.Nearest, value); }
 
     [RelayCommand]
-    private void ToggleGrid()
-    {
-        if (SelectedLayout is null) return;
-        SelectedLayout.ShowGrid = !SelectedLayout.ShowGrid;
-        DrawingAidChanged();
-    }
+    private void ToggleGrid() => Commands.Execute(DrawingCommand.Grid);
 
     public bool TrySetGridSpacing(double spacing)
     {
@@ -80,38 +76,16 @@ public partial class MainViewModel
     }
 
     [RelayCommand]
-    private void ToggleOrtho()
-    {
-        if (SelectedLayout is null) return;
-        SelectedLayout.OrthographicTracking = !SelectedLayout.OrthographicTracking;
-        if (SelectedLayout.OrthographicTracking) SelectedLayout.PolarTracking = false;
-        DrawingAidChanged();
-    }
+    private void ToggleOrtho() => Commands.Execute(DrawingCommand.Ortho);
 
     [RelayCommand]
-    private void TogglePolar()
-    {
-        if (SelectedLayout is null) return;
-        SelectedLayout.PolarTracking = !SelectedLayout.PolarTracking;
-        if (SelectedLayout.PolarTracking) SelectedLayout.OrthographicTracking = false;
-        DrawingAidChanged();
-    }
+    private void TogglePolar() => Commands.Execute(DrawingCommand.Polar);
 
     [RelayCommand]
-    private void ToggleSnap()
-    {
-        if (SelectedLayout is null) return;
-        SelectedLayout.SnapToGrid = !SelectedLayout.SnapToGrid;
-        DrawingAidChanged();
-    }
+    private void ToggleSnap() => Commands.Execute(DrawingCommand.Snap);
 
     [RelayCommand]
-    private void ToggleObjectSnap()
-    {
-        if (SelectedLayout is null) return;
-        SelectedLayout.SnapToObjects = !SelectedLayout.SnapToObjects;
-        DrawingAidChanged();
-    }
+    private void ToggleObjectSnap() => Commands.Execute(DrawingCommand.Osnap);
 
     private void DrawingAidChanged()
     {

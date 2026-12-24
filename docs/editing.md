@@ -1,6 +1,6 @@
 # Editing workflow
 
-DatumForge keeps viewport interaction separate from drawing mutations. The viewport collects selection and reference points; `DrawingEditJournal` applies each mutation to the active `DrawingDocument` and records enough state to reverse it.
+The ribbon, command bar and viewport share a [drawing command engine](architecture.md#drawing-commands). You can start a tool in the ribbon, click a reference point, then type the next point in the command bar. Completed geometry edits share one undo history per drawing.
 
 ## Creating a drawing
 

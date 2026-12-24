@@ -19,20 +19,55 @@ DatumForge.Tests → App + Core + Infrastructure
 
 `App` uses MVVM for workspace state. The partial classes below group related code while keeping the same control and view model for Avalonia bindings.
 
+## Drawing commands
+
+`DatumForge.Core.Commands.DrawingCommandEngine` owns the current tool, selection, pending points, arc order and edit journal. Each workspace uses one session for the ribbon, shortcuts, command bar and active viewport. A standalone viewport creates its own session. Call the engine from one thread at a time.
+
+| Core entry point | Purpose |
+| --- | --- |
+| `Execute(DrawingCommand)` | Invoke a named action directly, including tool changes, history and drawing aids. |
+| `Execute(string?, MeasurementContext)` | Submit one command name, alias, coordinate, measurement or text entry. The context is optional. |
+| `SubmitPoint(CadPoint)` | Submit an exact world point after any host-side snapping. |
+| `SetSelection`, `ApplyTransform`, `MoveSelectionToLayer`, `DeleteLayer` | Supply entity IDs and execute edits with the same journal as interactive input. |
+| `Cancel()` | Discard pending construction points while keeping the tool active. |
+| `SetDrawing(drawing)` | Clear the selection, pending input and layout, return to Select and retain per-drawing history. Assign the new layout separately. |
+
+For example, a caller with a reference to `DatumForge.Core` can construct and undo a circle without starting Avalonia.
+
+```csharp
+using DatumForge.Core.Commands;
+using DatumForge.Core.Models;
+
+var drawing = new DrawingDocument { Layers = [new DrawingLayer()] };
+var engine = new DrawingCommandEngine(drawing);
+engine.Execute(DrawingCommand.Circle);
+engine.SubmitPoint(new CadPoint(0, 0));
+var result = engine.Execute("65");
+if (result.CreatedEntity is { } circle)
+{
+    Console.WriteLine(circle.Radius);
+    engine.Execute("undo");
+}
+```
+
+Each execution returns a `CommandResult` and raises `Executed` once. `Success` indicates accepted input. A successful result with `Completed == false` needs more input. `Effect` distinguishes tool activation, drawing edits and layout changes. The engine records completed geometry in the journal before publishing the result. Consumers can inspect `CreatedEntity` or `Transform` without applying the edit again.
+
+A text insertion consumes the next string literally, even if it matches an alias. An empty entry finishes a polyline. A bare length needs an aim direction except for a circle radius. `MeasurementContext` carries a raw world pointer and optional snapped aim. Explicit coordinates bypass both. Preview and commit use the same measurement and three-point arc calculations.
+
 ## Finding editing code
 
 | Area | Files in `src/DatumForge.App` |
 | --- | --- |
 | Pointer and keyboard events, navigation, snapping | `Controls/DrawingViewport.cs` |
-| Point entry, entity creation and transform requests | `DrawingViewport.Construction.cs` |
+| Forwarding point input and updating interactive previews | `DrawingViewport.Construction.cs` |
 | Click, window and crossing selection | `DrawingViewport.Selection.cs` |
-| Typed measurements and cursor feedback | `DrawingViewport.Distance.cs`, `DrawingViewport.Fields.cs`, `DrawingViewport.Rectangle.cs`, `DrawingViewport.Feedback.cs` |
+| Measurement editing, pointer direction and cursor feedback | `DrawingViewport.Distance.cs`, `DrawingViewport.Fields.cs`, `DrawingViewport.Feedback.cs` |
 | Preview and entity rendering | `DrawingViewport.Rendering.cs`, `DrawingViewport.Clipping.cs`, `ViewportClip.cs` |
 | Project tabs, recent files and saving | `ViewModels/MainViewModel.cs`, `WorkspaceTabs.cs` |
 | Tool commands, selection and edit history | `MainViewModel.Editing.cs` |
 | Drawing aids and viewport layout | `MainViewModel.DrawingAids.cs`, `MainViewModel.ViewportModules.cs`, `LayerItemViewModel.cs` |
 
-Mouse picks and typed coordinates both reach `ProcessInputPoint`. The viewport adds completed entities to the drawing and raises `EntityCreated`. The view model records the addition in the core edit journal. Transform requests go through that journal before the viewport redraws.
+The view model observes the engine's results to update command availability, dirty flags, counts and viewport revisions. File dialogs, persistence, keyboard focus and rendering stay in the host. The command bar can also submit exact inputs with the Viewer module closed.
 
 Rendering uses screen coordinates for clipping. Preview and finished geometry share the same stroke helpers. The viewport creates pens from the current layers once per frame so edits to a layer appear on the next redraw.
 

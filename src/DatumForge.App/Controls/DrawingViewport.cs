@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using DatumForge.Core.Commands;
 using DatumForge.Core.Editing;
 using DatumForge.Core.Models;
 
@@ -41,11 +42,16 @@ public sealed partial class DrawingViewport : Control
     public static readonly DirectProperty<DrawingViewport, bool> HasPointTargetProperty =
         AvaloniaProperty.RegisterDirect<DrawingViewport, bool>(nameof(HasPointTarget), control => control.HasPointTarget);
 
-    private CadPoint? _anchor;
-    private CadPoint? _arcStart;
-    private readonly PolylineConstruction _polyline = new();
+    // Standalone controls own a session. Hosted views use the same session as the ribbon.
+    public static readonly StyledProperty<DrawingCommandEngine?> CommandEngineProperty =
+        AvaloniaProperty.Register<DrawingViewport, DrawingCommandEngine?>(nameof(CommandEngine));
+    public DrawingCommandEngine? CommandEngine { get => GetValue(CommandEngineProperty); set => SetValue(CommandEngineProperty, value); }
+    private readonly DrawingCommandEngine _localEngine = new();
+    private DrawingCommandEngine Engine => CommandEngine ?? _localEngine;
+    private CadPoint? _anchor => Engine.Anchor;
+    private CadPoint? _arcStart => Engine.ArcStart;
     private PointerTarget? _target;
-    private CadPoint? _pivot;
+    private CadPoint? _pivot => Engine.Pivot;
     private Point? _lastPointerPosition;
     private Point? _lastPanPosition;
     private bool _panChangeReported;
@@ -67,6 +73,7 @@ public sealed partial class DrawingViewport : Control
         BoundsProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshPointerFeedback());
         RevisionTokenProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshFromModel());
         ActiveToolProperty.Changed.AddClassHandler<DrawingViewport>((control, change) => control.ChangeActiveTool(change.OldValue as string));
+        ArcOrderProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control._localEngine.ArcOrder = control.ArcOrder);
         CommandTextProperty.Changed.AddClassHandler<DrawingViewport>((control, _) =>
         {
             if (control.MeasurementLabel is null) return;
@@ -82,7 +89,7 @@ public sealed partial class DrawingViewport : Control
     public int RevisionToken { get => GetValue(RevisionTokenProperty); set => SetValue(RevisionTokenProperty, value); }
     public int LayerStyleRevision { get => GetValue(LayerStyleRevisionProperty); set => SetValue(LayerStyleRevisionProperty, value); }
     public int LayoutRevision { get => GetValue(LayoutRevisionProperty); set => SetValue(LayoutRevisionProperty, value); }
-    public bool IsAwaitingTextEntry => ActiveTool == "Text" && _anchor is not null;
+    public bool IsAwaitingTextEntry => Engine.IsAwaitingText;
     public bool HasPointTarget => _target is not null;
     public string CursorPositionText
     {
@@ -148,7 +155,6 @@ public sealed partial class DrawingViewport : Control
 
         var target = ResolvePointerPoint(ToWorld(pointer.Position));
         ProcessInputPoint(target.Point);
-        RefreshPointerFeedback();
     }
 
     protected override void OnPointerEntered(PointerEventArgs e)
@@ -261,7 +267,7 @@ public sealed partial class DrawingViewport : Control
             e.Handled = true;
             return;
         }
-        if (e.Key == Key.Enter && ActiveTool == "Polyline" && _polyline.IsActive)
+        if (e.Key == Key.Enter && ActiveTool == "Polyline" && Engine.Vertices.Count > 0)
         {
             FinishPolyline();
             e.Handled = true;
@@ -287,6 +293,7 @@ public sealed partial class DrawingViewport : Control
         switch (ViewportEscapeBehavior.Decide(Drawing is not null, _anchor is not null, ActiveTool))
         {
             case ViewportEscapeAction.CancelInteraction:
+                Engine.Cancel();
                 ResetInteraction();
                 RefreshPointerFeedback();
                 InteractionCancelled?.Invoke(this, EventArgs.Empty);
@@ -310,9 +317,6 @@ public sealed partial class DrawingViewport : Control
     {
         _snapGuide = null;
         ClearMeasurement(previousTool);
-        _anchor = null;
-        _arcStart = null;
-        _polyline.Reset();
         _hoveredEntityId = null;
         InvalidateVisual();
     }
@@ -320,15 +324,20 @@ public sealed partial class DrawingViewport : Control
     private void ChangeActiveTool(string? previousTool)
     {
         ResetInteraction(previousTool);
-        _pivot = ActiveTool is "Rotate" or "Scale" && Drawing is not null
-            ? DrawingEditJournal.EditableSelectionCenter(Drawing, _selectedEntityIds)
-            : null;
+        if (CommandEngine is null && DrawingCommands.TryResolveTool(ActiveTool, out var command))
+            _localEngine.Execute(command);
         RefreshPointerFeedback();
     }
 
     private void RefreshDrawing()
     {
         ResetInteraction();
+        if (CommandEngine is null)
+        {
+            _localEngine.SetDrawing(Drawing);
+            _localEngine.Layout = Layout;
+            if (DrawingCommands.TryResolveTool(ActiveTool, out var command)) _localEngine.Execute(command);
+        }
         RefreshFromModel();
     }
 
@@ -342,6 +351,7 @@ public sealed partial class DrawingViewport : Control
 
     private void RefreshLayout()
     {
+        _localEngine.Layout = Layout;
         _snapGuide = null;
         RefreshPointerFeedback();
     }
@@ -355,7 +365,7 @@ public sealed partial class DrawingViewport : Control
         if (ActiveTool == "Rectangle" && _lastPanPosition is null)
             _rectanglePointer = _anchor is null ? null : raw ?? _rectanglePointer;
         if (EditingMeasurement && Drawing is not null && _lastPanPosition is null)
-            _target = ResolveMeasurement(CommandText!, raw, out _measurementError, preview: true);
+            _target = PreviewMeasurement(CommandText!, raw, out _measurementError);
         if (_target is null && raw is { } point && Drawing is not null && _lastPanPosition is null)
         {
             if (_selectionDrag is { } drag && _lastPointerPosition is { } current)
@@ -435,16 +445,6 @@ public sealed partial class DrawingViewport : Control
         var pan = Layout?.Pan ?? default;
         return new CadPoint((point.X - Bounds.Width / 2) / zoom - pan.X, -(point.Y - Bounds.Height / 2) / zoom - pan.Y);
     }
-
-    private static string FormatPoint(CadPoint point) =>
-        FormattableString.Invariant($"{point.X:0.###;-0.###;0},{point.Y:0.###;-0.###;0}");
-}
-
-public sealed record CoordinateSubmissionResult(bool Success, bool Completed, string Message)
-{
-    public static CoordinateSubmissionResult Failure(string message) => new(false, false, message);
-    public static CoordinateSubmissionResult Accepted(string message) => new(true, false, message);
-    public static CoordinateSubmissionResult CompletedInput(string message) => new(true, true, message);
 }
 
 public sealed class EntityCreatedEventArgs(DrawingEntity entity) : EventArgs

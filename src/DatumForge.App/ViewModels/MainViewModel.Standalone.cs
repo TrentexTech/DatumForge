@@ -81,7 +81,7 @@ public partial class MainViewModel : IDisposable
         var wasActive = SelectedDrawingTab == tab;
         RemoveRecovery(tab);
         _dirtyStandaloneDrawings.Remove(tab.Document.Id);
-        _editJournal.Clear(tab.Document.Id);
+        Commands.ClearHistory(tab.Document.Id);
         DrawingTabs.RemoveAt(index);
         if (wasActive)
             SelectedDrawingTab = DrawingTabs.Count == 0 ? null : DrawingTabs[Math.Min(index, DrawingTabs.Count - 1)];

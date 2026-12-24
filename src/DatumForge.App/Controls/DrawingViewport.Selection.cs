@@ -28,12 +28,12 @@ public sealed partial class DrawingViewport
     {
         if (_selectedEntityIds.Count == 0) return;
         _selectedEntityIds.Clear();
-        _pivot = null;
         NotifySelectionChanged();
     }
 
     private void NotifySelectionChanged()
     {
+        if (CommandEngine is null) _localEngine.SetSelection(_selectedEntityIds);
         SelectionChanged?.Invoke(this, new EntitySelectionChangedEventArgs([.. _selectedEntityIds]));
         InvalidateVisual();
     }

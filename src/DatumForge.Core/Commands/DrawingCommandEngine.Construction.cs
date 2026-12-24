@@ -1,0 +1,163 @@
+using DatumForge.Core.Editing;
+using DatumForge.Core.Models;
+
+namespace DatumForge.Core.Commands;
+
+public sealed partial class DrawingCommandEngine
+{
+    private readonly PolylineConstruction _polyline = new();
+    public const string NoLayerMessage = "Drawing needs a visible, unlocked layer.";
+    public bool NeedsEditableLayer => Tool != DrawingCommand.Select && DrawingCommands.TransformKind(Tool) is null
+        && Drawing is not null && Drawing.GetActiveLayer() is null;
+    public CadPoint? Anchor { get; private set; }
+    public CadPoint? ArcStart { get; private set; }
+    public IReadOnlyList<CadPoint> Vertices => _polyline.Vertices;
+    public bool IsAwaitingText => Tool == DrawingCommand.Text && Anchor is not null;
+
+    public void Cancel()
+    {
+        Anchor = null;
+        ArcStart = null;
+        _polyline.Reset();
+    }
+
+    private CommandResult SubmitInput(string? input, MeasurementContext context)
+    {
+        if (Drawing is null) return CommandResult.Failure("Open a drawing before entering coordinates.");
+        if (NeedsEditableLayer) return CommandResult.Failure(NoLayerMessage);
+        if (IsAwaitingText)
+        {
+            var content = input?.Trim();
+            return string.IsNullOrEmpty(content)
+                ? CommandResult.Failure("Enter text content, or press Escape to cancel.")
+                : AddEntity(EntityKind.Text, [Anchor!.Value], text: content);
+        }
+        if (Tool == DrawingCommand.Select)
+            return CommandResult.Failure("Choose a drawing or modify tool before entering coordinates.");
+        if (Tool == DrawingCommand.Polyline && string.IsNullOrWhiteSpace(input))
+            return _polyline.TryComplete(out var vertices)
+                ? AddEntity(EntityKind.Polyline, vertices)
+                : CommandResult.Failure("A polyline needs at least two distinct vertices.");
+
+        if (CanMeasure && IsMeasurementText(input, Tool == DrawingCommand.Rectangle))
+        {
+            var target = ResolveMeasurement(input!, context, out var message);
+            return target is null ? CommandResult.Failure(message!) : ProcessPoint(target.Value.Point, target.Value.Distance);
+        }
+
+        return CoordinateParser.TryResolve(input, Anchor, out var point, out var error)
+            ? ProcessPoint(point)
+            : CommandResult.Failure(error);
+    }
+
+    private static bool IsFinite(CadPoint point) => double.IsFinite(point.X) && double.IsFinite(point.Y);
+
+    private CommandResult ProcessPoint(CadPoint point, double? distance = null)
+    {
+        if (Drawing is null) return CommandResult.Failure("Open a drawing before entering coordinates.");
+        if (NeedsEditableLayer) return CommandResult.Failure(NoLayerMessage);
+        if (!IsFinite(point)) return CommandResult.Failure("Point out of range.");
+        if (Tool == DrawingCommand.Select) return CommandResult.Failure("Choose a drawing or modify tool before entering coordinates.");
+        if (DrawingCommands.TransformKind(Tool) is { } transform)
+        {
+            if (_selection.Count == 0) return CommandResult.Failure("Select entities before entering transform coordinates.");
+            if (Anchor is not { } reference)
+            {
+                Anchor = point;
+                return CommandResult.Pending($"Reference point set to {FormatPoint(point)}; enter the target point.");
+            }
+            return Transform(transform, _selection, reference, point);
+        }
+
+        if (Tool == DrawingCommand.Text)
+        {
+            Anchor = point;
+            return CommandResult.Pending($"Text insertion point set to {FormatPoint(point)}; enter the text content.");
+        }
+        if (Tool == DrawingCommand.Arc) return ProcessArcPoint(point);
+        if (Tool == DrawingCommand.Polyline)
+        {
+            if (!_polyline.TryAddVertex(point))
+                return CommandResult.Failure("Choose a point different from the previous polyline vertex.");
+            Anchor = point;
+            return CommandResult.Pending(
+                $"Polyline vertex {Vertices.Count} set to {FormatPoint(point)}; add another point or press Enter to finish.");
+        }
+
+        if (Anchor is not { } first)
+        {
+            Anchor = point;
+            return CommandResult.Pending($"First point set to {FormatPoint(point)}; enter the next point.");
+        }
+
+        var radius = distance ?? EntityGeometry.Distance(first, point);
+        if (!double.IsFinite(radius)) return CommandResult.Failure("Distance out of range.");
+        return Tool switch
+        {
+            DrawingCommand.Circle when radius == 0 => CommandResult.Failure("Choose a point away from the circle center."),
+            DrawingCommand.Circle => AddEntity(EntityKind.Circle, [first, point], radius),
+            DrawingCommand.Dimension when !DimensionGeometry.TryCreate(first, point, out _) =>
+                CommandResult.Failure("A dimension needs two distinct points."),
+            DrawingCommand.Dimension => AddEntity(EntityKind.Dimension, [first, point], radius),
+            DrawingCommand.Rectangle => AddEntity(EntityKind.Rectangle, RectangleGeometry.FromOppositeCorners(first, point).ToList(), radius),
+            DrawingCommand.Line => AddEntity(EntityKind.Line, [first, point], radius),
+            _ => CommandResult.Failure("Choose a drawing tool.")
+        };
+    }
+
+    public string ArcPointPrompt => (ArcOrder, ArcStart) switch
+    {
+        (ArcPointOrder.StartEndMid, null) or (ArcPointOrder.StartMidEnd, not null) => "Pick end point",
+        _ => "Pick a point on the arc"
+    };
+
+    public bool TryPendingArc(CadPoint candidate, out CadArc arc, out (CadPoint Start, CadPoint Mid, CadPoint End) points)
+    {
+        arc = default;
+        points = default;
+        if (ArcStart is not { } start || Anchor is not { } second) return false;
+        points = ArcOrder == ArcPointOrder.StartEndMid ? (start, candidate, second) : (start, second, candidate);
+        return ArcGeometry.TryCreate(points.Start, points.Mid, points.End, out arc);
+    }
+
+    private CommandResult ProcessArcPoint(CadPoint point)
+    {
+        if (Anchor is not { } previous)
+        {
+            Anchor = point;
+            return CommandResult.Pending($"Arc start set to {FormatPoint(point)}. {ArcPointPrompt}.");
+        }
+        if (ArcStart is null)
+        {
+            if (point == previous) return CommandResult.Failure("Choose a point different from the arc start.");
+            ArcStart = previous;
+            Anchor = point;
+            return CommandResult.Pending($"Second point set to {FormatPoint(point)}. {ArcPointPrompt}.");
+        }
+        if (!TryPendingArc(point, out var arc, out var points))
+            return CommandResult.Failure("An arc needs three distinct, non-collinear points.");
+        return AddEntity(EntityKind.Arc, [points.Start, points.Mid, points.End], arc.Radius);
+    }
+
+    private CommandResult AddEntity(EntityKind kind, List<CadPoint> points, double radius = 0, string? text = null)
+    {
+        var layer = Drawing!.GetActiveLayer();
+        if (layer is null) return CommandResult.Failure(NoLayerMessage);
+        var entity = new DrawingEntity
+        {
+            Kind = kind,
+            LayerId = layer.Id,
+            Points = points,
+            Radius = radius,
+            Text = text,
+            TextHeight = text is null ? 0 : TextGeometry.DefaultHeight
+        };
+        Drawing.Entities.Add(entity);
+        Journal.RecordEntityAdded(Drawing, entity);
+        Cancel();
+        return CommandResult.Edited($"Created {kind}", entity);
+    }
+
+    public static string FormatPoint(CadPoint point) =>
+        FormattableString.Invariant($"{point.X:0.###;-0.###;0},{point.Y:0.###;-0.###;0}");
+}

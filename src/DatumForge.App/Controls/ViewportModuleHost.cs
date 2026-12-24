@@ -2,6 +2,7 @@ using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
 using DatumForge.App.ViewModels;
+using DatumForge.Core.Commands;
 
 namespace DatumForge.App.Controls;
 
@@ -31,15 +32,8 @@ public sealed class ViewportModuleHost : Grid
         set => SetValue(ItemsSourceProperty, value);
     }
 
-    public CoordinateSubmissionResult SubmitCoordinate(string? input)
-    {
-        var viewer = _moduleViews.FirstOrDefault(view => view.ViewModel?.IsViewer == true);
-        return viewer?.SubmitCoordinate(input)
-               ?? new CoordinateSubmissionResult(false, false, "Add the Viewer module before entering coordinates.");
-    }
-
-    public bool IsAwaitingTextEntry =>
-        _moduleViews.FirstOrDefault(view => view.ViewModel?.IsViewer == true)?.IsAwaitingTextEntry == true;
+    public CommandResult? SubmitCoordinate(string? input) =>
+        _moduleViews.FirstOrDefault(view => view.ViewModel?.IsViewer == true)?.SubmitCoordinate(input);
 
     public bool HandleEscape()
     {

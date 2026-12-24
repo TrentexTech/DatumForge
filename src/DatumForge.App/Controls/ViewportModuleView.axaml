@@ -34,6 +34,7 @@
             <Grid>
                 <controls:DrawingViewport x:Name="DrawingSurface"
                                           ClipToBounds="True"
+                                          CommandEngine="{Binding Owner.Commands}"
                                           Drawing="{Binding Owner.ActiveDrawing}"
                                           Layout="{Binding Owner.SelectedLayout}"
                                           ActiveTool="{Binding Owner.ActiveTool}"
@@ -42,9 +43,7 @@
                                           RevisionToken="{Binding Owner.ViewportRevision}"
                                           LayerStyleRevision="{Binding Owner.LayerStyleRevision}"
                                           LayoutRevision="{Binding Owner.LayoutRevision}"
-                                          EntityCreated="Viewport_OnEntityCreated"
                                           SelectionChanged="Viewport_OnSelectionChanged"
-                                          TransformRequested="Viewport_OnTransformRequested"
                                           ViewChanged="Viewport_OnViewChanged"
                                           InteractionCancelled="Viewport_OnInteractionCancelled"
                                           SelectToolRequested="Viewport_OnSelectToolRequested"

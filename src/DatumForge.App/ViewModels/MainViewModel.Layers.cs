@@ -65,37 +65,13 @@ public partial class MainViewModel
 
     public bool DeleteLayer(LayerItemViewModel item, LayerItemViewModel? destination = null, bool deleteObjects = false)
     {
-        if (ActiveDrawing is not { } drawing || !Layers.Contains(item) ||
-            (destination is not null && !Layers.Contains(destination)) ||
-            !_editJournal.DeleteLayer(drawing, item.Layer.Id, destination?.Layer.Id, deleteObjects)) return false;
-
-        ActiveTool = "Select";
-        ResetSelection();
-        NotifyDrawingChanged($"Deleted layer {item.Name}");
-        return true;
+        if (!Layers.Contains(item) || (destination is not null && !Layers.Contains(destination))) return false;
+        return Commands.DeleteLayer(item.Layer.Id, destination?.Layer.Id, deleteObjects).Success;
     }
 
     public void MoveSelectionToLayer(LayerItemViewModel destination)
     {
-        if (ActiveDrawing is not { } drawing || !HasSelection || !Layers.Contains(destination)) return;
-        if (!destination.IsEditable)
-        {
-            StatusText = "Choose a visible, unlocked destination layer";
-            return;
-        }
-
-        var moved = _editJournal.MoveToLayer(drawing, _selectedEntityIds, destination.Layer.Id);
-        if (moved == 0)
-        {
-            StatusText = $"Selection is locked or already on {destination.Name}";
-            return;
-        }
-
-        var unchanged = SelectedEntityCount - moved;
-        ActiveTool = "Select";
-        ResetSelection();
-        var status = $"Moved {moved} {(moved == 1 ? "object" : "objects")} to {destination.Name}";
-        NotifyDrawingChanged(unchanged == 0 ? status : $"{status} · {unchanged} unchanged");
+        if (HasSelection && Layers.Contains(destination)) Commands.MoveSelectionToLayer(destination.Layer.Id);
     }
 
     private void ActivateLayer(LayerItemViewModel item)

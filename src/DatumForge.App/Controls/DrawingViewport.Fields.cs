@@ -1,9 +1,9 @@
+using static DatumForge.Core.Commands.DrawingCommandEngine;
+
 namespace DatumForge.App.Controls;
 
 public sealed partial class DrawingViewport
 {
-    private const string RectangleCharacters = "0123456789.+-eExX×";
-    private const string DirectionCharacters = "0123456789.+-eE<°";
     private bool _editingFirstOfPair;
     private bool _replaceField;
 

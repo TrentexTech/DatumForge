@@ -1,0 +1,207 @@
+using DatumForge.Core.Editing;
+using DatumForge.Core.Models;
+
+namespace DatumForge.Core.Commands;
+
+/// <summary>One interactive command session. All input is serialized by the caller.</summary>
+public sealed partial class DrawingCommandEngine
+{
+    private HashSet<Guid> _selection = [];
+
+    public DrawingCommandEngine(DrawingDocument? drawing = null, DrawingEditJournal? journal = null)
+    {
+        Drawing = drawing;
+        Journal = journal ?? new DrawingEditJournal();
+    }
+
+    private DrawingEditJournal Journal { get; }
+    public DrawingDocument? Drawing { get; private set; }
+    public LayoutDefinition? Layout { get; set; }
+    public ArcPointOrder ArcOrder { get; set; }
+    public DrawingCommand Tool { get; private set; } = DrawingCommand.Select;
+    public IReadOnlySet<Guid> Selection => _selection;
+    public CadPoint? Pivot { get; private set; }
+    public bool CanUndo => Drawing is not null && Journal.CanUndo(Drawing.Id);
+    public bool CanRedo => Drawing is not null && Journal.CanRedo(Drawing);
+    public bool CanErase => Drawing is not null && _selection.Count != 0;
+
+    public event Action<CommandResult>? Executed;
+
+    public void ClearHistory(Guid drawingId) => Journal.Clear(drawingId);
+
+    public void SetDrawing(DrawingDocument? drawing)
+    {
+        ReturnToSelect();
+        _selection.Clear();
+        Layout = null;
+        Drawing = drawing;
+    }
+
+    public void SetSelection(IEnumerable<Guid> ids)
+    {
+        var next = ids.ToHashSet();
+        if (_selection.SetEquals(next)) return;
+        _selection = next;
+        if (DrawingCommands.TransformKind(Tool) is not null) Cancel();
+        UpdatePivot();
+    }
+
+    private void UpdatePivot() =>
+        Pivot = Tool is DrawingCommand.Rotate or DrawingCommand.Scale && Drawing is not null
+            ? DrawingEditJournal.EditableSelectionCenter(Drawing, _selection)
+            : null;
+
+    private void ReturnToSelect()
+    {
+        Cancel();
+        Tool = DrawingCommand.Select;
+        Pivot = null;
+    }
+
+    /// <summary>Literal text takes precedence over command names after an insertion point.</summary>
+    public CommandResult Execute(string? input, MeasurementContext context = default)
+    {
+        if (!IsAwaitingText && DrawingCommands.TryResolve(input, out var command)) return Execute(command);
+        return Publish(SubmitInput(input, context));
+    }
+
+    public CommandResult Execute(DrawingCommand command) => Publish(command switch
+    {
+        DrawingCommand.Undo or DrawingCommand.Redo or DrawingCommand.Erase => Edit(command),
+        DrawingCommand.Grid or DrawingCommand.Ortho or DrawingCommand.Polar or DrawingCommand.Snap
+            or DrawingCommand.Osnap => Toggle(command),
+        _ when DrawingCommands.IsTool(command) => Activate(command),
+        _ => CommandResult.Failure("Unknown command.")
+    });
+
+    public CommandResult SubmitPoint(CadPoint point) => Publish(ProcessPoint(point));
+
+    public CommandResult ApplyTransform(EntityTransformKind kind, IEnumerable<Guid> ids, CadPoint reference, CadPoint target) =>
+        Publish(Transform(kind, ids, reference, target));
+
+    /// <summary>For hosts that already appended an entity outside this session.</summary>
+    public CommandResult RecordEntityAdded(DrawingEntity entity)
+    {
+        if (Drawing is null || !Drawing.Entities.Contains(entity))
+            return Publish(CommandResult.Failure("The entity does not belong to this drawing."));
+        Journal.RecordEntityAdded(Drawing, entity);
+        return Publish(CommandResult.Edited($"Created {entity.Kind}", entity));
+    }
+
+    public CommandResult DeleteLayer(Guid layerId, Guid? destination = null, bool deleteObjects = false)
+    {
+        var layer = Drawing?.Layers.Find(item => item.Id == layerId);
+        if (Drawing is null || layer is null || !Journal.DeleteLayer(Drawing, layerId, destination, deleteObjects))
+            return Publish(CommandResult.Failure("Cannot delete the layer with the chosen options."));
+        ReturnToSelect();
+        return Publish(CommandResult.Edited($"Deleted layer {layer.Name}"));
+    }
+
+    public CommandResult MoveSelectionToLayer(Guid destination)
+    {
+        var layer = Drawing?.Layers.Find(item => item.Id == destination);
+        if (Drawing is null || layer is not { IsVisible: true, IsLocked: false })
+            return Publish(CommandResult.Failure("Choose a visible, unlocked destination layer"));
+        var moved = Journal.MoveToLayer(Drawing, _selection, destination);
+        if (moved == 0) return Publish(CommandResult.Failure($"Selection is locked or already on {layer.Name}"));
+
+        var unchanged = _selection.Count - moved;
+        var status = $"Moved {moved} {(moved == 1 ? "object" : "objects")} to {layer.Name}";
+        ReturnToSelect();
+        return Publish(CommandResult.Edited(unchanged == 0 ? status : $"{status} · {unchanged} unchanged"));
+    }
+
+    private CommandResult Publish(CommandResult result)
+    {
+        if (result.Effect == CommandEffect.Drawing)
+        {
+            _selection.Clear();
+            if (DrawingCommands.TransformKind(Tool) is not null) ReturnToSelect();
+        }
+        Executed?.Invoke(result);
+        return result;
+    }
+
+    public string ArcPrompt => ArcOrder == ArcPointOrder.StartEndMid ? "Arc · Start → End → Mid" : "Arc · Start → Mid → End";
+
+    private CommandResult Activate(DrawingCommand command)
+    {
+        if (Tool != command) Cancel();
+        if (DrawingCommands.TransformKind(command) is not null && _selection.Count == 0)
+        {
+            ReturnToSelect();
+            return CommandResult.Failure($"Select one or more editable entities before choosing {command}");
+        }
+
+        Tool = command;
+        UpdatePivot();
+        var message = Tool switch
+        {
+            DrawingCommand.Select => "Select entities",
+            DrawingCommand.Move or DrawingCommand.Copy => $"{Tool}: choose a base point, then a target point",
+            DrawingCommand.Rotate => "Rotate: choose a reference point, then type degrees or pick a target",
+            DrawingCommand.Scale => "Scale: choose reference and target points around the selection center",
+            DrawingCommand.Mirror => "Mirror: choose two distinct points on the reflection axis",
+            DrawingCommand.Rectangle => "Rectangle: pick the first corner, then type width and press Tab for height",
+            DrawingCommand.Arc => ArcPrompt,
+            DrawingCommand.Dimension => "Dimension: choose two points to measure their aligned distance",
+            DrawingCommand.Text => "Text: choose an insertion point, then enter content in the command bar",
+            _ => $"{Tool}: choose the first point"
+        };
+        return new(true, true, message, CommandEffect.Tool);
+    }
+
+    private CommandResult Edit(DrawingCommand command)
+    {
+        if (command == DrawingCommand.Erase)
+        {
+            if (Drawing is null || !CanErase) return CommandResult.Failure("Select editable entities before erasing");
+            var count = Journal.Erase(Drawing, _selection);
+            if (count == 0) return CommandResult.Failure("Selection is on a locked layer");
+            return CommandResult.Edited($"Erased {count} {(count == 1 ? "entity" : "entities")}");
+        }
+
+        var undo = command == DrawingCommand.Undo;
+        var description = Drawing is null ? null : undo ? Journal.Undo(Drawing) : Journal.Redo(Drawing);
+        return description is null
+            ? CommandResult.Failure(undo ? "Nothing to undo" : "Nothing to redo")
+            : CommandResult.Edited($"{(undo ? "Undid" : "Redid")}: {description}");
+    }
+
+    private CommandResult Transform(EntityTransformKind kind, IEnumerable<Guid> ids, CadPoint reference, CadPoint target)
+    {
+        if (Drawing is null) return CommandResult.Failure("Open a drawing first.");
+        if (!IsFinite(reference) || !IsFinite(target)) return CommandResult.Failure("Point out of range.");
+        var selected = ids.ToArray();
+        var (count, action) = kind switch
+        {
+            EntityTransformKind.Move => (Journal.Move(Drawing, selected, reference, target), "Moved"),
+            EntityTransformKind.Copy => (Journal.Copy(Drawing, selected, reference, target), "Copied"),
+            EntityTransformKind.Rotate => (Journal.Rotate(Drawing, selected, reference, target), "Rotated"),
+            EntityTransformKind.Scale => (Journal.Scale(Drawing, selected, reference, target), "Scaled"),
+            EntityTransformKind.Mirror => (Journal.Mirror(Drawing, selected, reference, target), "Mirrored"),
+            _ => (0, "")
+        };
+        if (count == 0) return CommandResult.Failure("Transform needs editable entities and two distinct reference points");
+        ReturnToSelect();
+        return CommandResult.Edited($"{action} {count} {(count == 1 ? "entity" : "entities")}",
+            transform: new(kind, selected, reference, target));
+    }
+
+    private CommandResult Toggle(DrawingCommand command)
+    {
+        if (Layout is not { } layout) return CommandResult.Failure("Select a layout first.");
+        (string name, bool enabled) = command switch
+        {
+            DrawingCommand.Grid => ("Grid", layout.ShowGrid = !layout.ShowGrid),
+            DrawingCommand.Snap => ("Grid snap", layout.SnapToGrid = !layout.SnapToGrid),
+            DrawingCommand.Osnap => ("Object snap", layout.SnapToObjects = !layout.SnapToObjects),
+            DrawingCommand.Ortho => ("Ortho", layout.OrthographicTracking = !layout.OrthographicTracking),
+            DrawingCommand.Polar => ("Polar", layout.PolarTracking = !layout.PolarTracking),
+            _ => throw new ArgumentOutOfRangeException(nameof(command))
+        };
+        if (command == DrawingCommand.Ortho && enabled) layout.PolarTracking = false;
+        if (command == DrawingCommand.Polar && enabled) layout.OrthographicTracking = false;
+        return new(true, true, $"{name} {(enabled ? "on" : "off")}", CommandEffect.Layout);
+    }
+}

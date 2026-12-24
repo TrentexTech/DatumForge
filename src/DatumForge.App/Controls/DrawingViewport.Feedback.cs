@@ -2,6 +2,7 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using static DatumForge.Core.Commands.DrawingCommandEngine;
 using DatumForge.Core.Editing;
 using DatumForge.Core.Models;
 
@@ -31,7 +32,7 @@ public sealed partial class DrawingViewport
             {
                 "Circle" => "Center",
                 "Rectangle" => "Corner",
-                "Polyline" => $"Vertex {_polyline.Vertices.Count}",
+                "Polyline" => $"Vertex {Engine.Vertices.Count}",
                 "Text" => "Insertion",
                 "Move" or "Copy" => "Base",
                 "Rotate" or "Scale" => "Reference",
@@ -109,9 +110,9 @@ public sealed partial class DrawingViewport
                     }
                     return $"W  {Length(Math.Abs(dx))}    H  {Length(Math.Abs(dy))}";
                 case "Arc" when _arcStart is null:
-                    return ArcPointPrompt;
+                    return Engine.ArcPointPrompt;
                 case "Arc":
-                    return TryPendingArc(point, out var arc, out _)
+                    return Engine.TryPendingArc(point, out var arc, out _)
                         ? $"Radius  {Length(arc.Radius)}    {Degrees(arc.SweepAngle)}"
                         : "Move off the line between the points";
                 case "Rotate" when _pivot is { } pivot:
@@ -128,7 +129,7 @@ public sealed partial class DrawingViewport
                     return $"ΔX  {Length(dx)}    ΔY  {Length(dy)}";
                 case "Dimension":
                     return $"Distance  {Length(distance)}";
-                case "Polyline" when distance == 0 && _polyline.CanComplete:
+                case "Polyline" when distance == 0 && Engine.Vertices.Count > 1:
                     return "Next vertex or Enter to finish";
                 default:
                     var label = ActiveTool == "Mirror" ? "Axis" : "Length";
@@ -261,7 +262,7 @@ public sealed partial class DrawingViewport
         var direction = DirectionText is { } source ? Text(source, SnapColor) : null;
         var action = MeasurementLabel switch
         {
-            _ when ActiveTool == "Arc" && _arcStart is not null => $"    ·    {ArcPointPrompt}",
+            _ when ActiveTool == "Arc" && _arcStart is not null => $"    ·    {Engine.ArcPointPrompt}",
             null => "",
             _ when HasMeasurementPair => $"    ·    {MeasurementPrompt()}",
             _ when _measurementError is not null => "    ·    Esc to clear",

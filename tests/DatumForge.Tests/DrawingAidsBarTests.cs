@@ -78,6 +78,68 @@ public sealed class DrawingAidsBarTests
     }
 
     [Fact]
+    public Task RibbonCanvasAndCommandBarShareOneSessionAndHistory() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        window.UpdateLayout();
+        var viewer = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        var input = window.FindControl<TextBox>("CoordinateInput")!;
+        void Submit(string text)
+        {
+            input.Focus();
+            input.Text = text;
+            Press(window, PhysicalKey.Enter);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        Assert.Same(owner.Commands, viewer.CommandEngine);
+        owner.SelectToolCommand.Execute("Circle");
+        Click(window, viewer);
+        Assert.NotNull(owner.Commands.Anchor);
+        Submit("-5");
+        Assert.Equal("-5", input.Text);
+        Assert.NotNull(owner.Commands.Anchor);
+        Assert.False(owner.UndoCommand.CanExecute(null));
+        Submit("65");
+        Assert.Empty(input.Text!);
+        Assert.Equal(65, Assert.Single(owner.ActiveDrawing!.Entities).Radius);
+        Assert.True(owner.HasUnsavedWork);
+        Submit("u");
+        Assert.Empty(owner.ActiveDrawing.Entities);
+        Assert.False(owner.UndoCommand.CanExecute(null));
+        owner.RedoCommand.Execute(null);
+        Assert.Single(owner.ActiveDrawing.Entities);
+        Submit("t");
+        Submit("10,20");
+        Submit("undo");
+        Assert.Equal("undo", owner.ActiveDrawing.Entities[1].Text);
+        Assert.Equal(2, owner.EntityCount);
+        Submit("pl");
+        Submit("0,0");
+        Submit("@0,10");
+        Submit("");
+        Assert.Equal(EntityKind.Polyline, owner.ActiveDrawing.Entities[2].Kind);
+        Assert.Equal(3, owner.EntityCount);
+
+        owner.RemoveViewportModuleCommand.Execute(owner.ViewportModules.Single(item => item.IsViewer));
+        Submit("l");
+        Submit("1,2");
+        Press(window, PhysicalKey.Escape);
+        Assert.Null(owner.Commands.Anchor);
+        Assert.Equal("Line", owner.ActiveTool);
+        Submit("2,3");
+        Submit("@5,0");
+        Assert.Equal([new CadPoint(2, 3), new(7, 3)], owner.ActiveDrawing.Entities[3].Points);
+        owner.AddViewportModuleCommand.Execute("Viewer");
+        window.UpdateLayout();
+        var restored = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        Assert.Same(owner.Commands, restored.CommandEngine);
+        owner.UndoCommand.Execute(null);
+        Assert.Equal(3, owner.EntityCount);
+        owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true);
+    });
+
+    [Fact]
     public async Task NewDrawingFromWelcomeOpensImmediatelyAndCtrlSFirstAsksForAFile()
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(DrawingAidsBarTests));

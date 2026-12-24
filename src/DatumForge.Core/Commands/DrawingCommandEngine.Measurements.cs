@@ -1,0 +1,193 @@
+using System.Globalization;
+using DatumForge.Core.Editing;
+using DatumForge.Core.Models;
+
+namespace DatumForge.Core.Commands;
+
+/// <param name="Pointer">Raw world point for quadrant and angle-only input.</param>
+/// <param name="Aim">Optional snapped direction or free-axis target supplied by an interactive host.</param>
+public readonly record struct MeasurementContext(CadPoint? Pointer, CadPoint? Aim = null);
+public readonly record struct MeasurementTarget(CadPoint Point, double? Distance = null, string? AngleText = null);
+
+public sealed partial class DrawingCommandEngine
+{
+    public const string RectangleCharacters = "0123456789.+-eExX×";
+    public const string DirectionCharacters = "0123456789.+-eE<°";
+
+    public bool CanMeasure => Anchor is not null && Tool is DrawingCommand.Circle or DrawingCommand.Rectangle
+        or DrawingCommand.Line or DrawingCommand.Polyline or DrawingCommand.Mirror or DrawingCommand.Dimension
+        or DrawingCommand.Move or DrawingCommand.Copy or DrawingCommand.Rotate;
+
+    public static bool IsMeasurementText(string? text, bool rectangle)
+    {
+        var value = text.AsSpan().Trim();
+        var characters = rectangle ? RectangleCharacters : DirectionCharacters;
+        return !value.IsEmpty && value[0] is not ('e' or 'E') && value.IndexOfAnyExcept(characters) < 0;
+    }
+
+    public static bool TryNumber(string text, out double value) =>
+        double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value) && double.IsFinite(value);
+
+    public MeasurementTarget? ResolveMeasurement(string input, MeasurementContext context, out string? error, bool preview = false)
+    {
+        if (!CanMeasure)
+        {
+            error = "Choose a reference point before entering a measurement.";
+            return null;
+        }
+        if (Tool == DrawingCommand.Rectangle) return ResolveRectangle(input, context, out error, preview);
+        var pointer = context.Pointer;
+
+        var anchor = Anchor!.Value;
+        input = input.Trim();
+        var separator = input.IndexOf('<');
+        if (separator < 0 && !input.EndsWith('°') && Tool != DrawingCommand.Rotate)
+            return ResolveDistance(anchor, input, context.Aim ?? pointer, out error, allowDefaultDirection: Tool == DrawingCommand.Circle);
+
+        if (Tool == DrawingCommand.Circle || Tool == DrawingCommand.Rotate && separator > 0)
+        {
+            error = Tool == DrawingCommand.Circle ? "Enter a radius" : "Enter only the rotation angle";
+            return null;
+        }
+
+        var angle = input[(separator + 1)..];
+        if (angle.EndsWith('°')) angle = angle[..^1];
+        if (!TryNumber(angle, out var degrees))
+        {
+            error = "Enter an angle in degrees";
+            // While editing the angle, keep aiming with the fixed length.
+            // Submission still requires a complete angle.
+            if (preview && separator > 0)
+                return ResolveDistance(anchor, input[..separator], context.Aim ?? pointer, out _, allowDefaultDirection: true);
+            return null;
+        }
+
+        var (sin, cos) = double.SinCosPi((degrees % 360) / 180);
+        if (Tool == DrawingCommand.Rotate)
+            return ResolveRotation(anchor, sin, cos, angle, out error);
+
+        // A typed angle fixes the direction. With no length, measure directly
+        // to the pointer so that snapping cannot pull the endpoint off the ray.
+        double distance = 0;
+        var invalidLength = separator > 0 && (!TryNumber(input[..separator], out distance) || distance <= 0);
+        if (invalidLength && !preview)
+        {
+            error = "Enter a positive distance";
+            return null;
+        }
+        if (separator <= 0 || invalidLength)
+        {
+            // Keep the chosen direction during partial edits such as ".<30".
+            distance = pointer is { } p ? double.Hypot(p.X - anchor.X, p.Y - anchor.Y) : 0;
+            if (distance == 0)
+            {
+                error = invalidLength ? "Enter a positive distance" : "Move the pointer or type a length";
+                return null;
+            }
+        }
+        var endpoint = new CadPoint(anchor.X + distance * cos, anchor.Y + distance * sin);
+        var target = TypedEndpoint(endpoint, distance, out error, angle: angle);
+        if (invalidLength) error = "Enter a positive distance";
+        return target;
+    }
+
+    private MeasurementTarget? ResolveDistance(CadPoint anchor, string input, CadPoint? pointer, out string? error,
+        bool allowDefaultDirection)
+    {
+        if (!TryNumber(input, out var value) || value <= 0)
+        {
+            error = "Enter a positive number";
+            return null;
+        }
+
+        // Aim along the pointer or a tracked direction, then apply the exact
+        // length once. Grid rounding would change the angle or the distance.
+        var aim = pointer ?? anchor;
+        var dx = aim.X - anchor.X;
+        var dy = aim.Y - anchor.Y;
+        var length = double.Hypot(dx, dy);
+        if (length == 0)
+        {
+            if (!allowDefaultDirection)
+            {
+                error = "Point away from the start or press Tab for angle";
+                return null;
+            }
+            // Use +X for a circle grip or a pending angle with no pointer direction.
+            dx = 1;
+            length = 1;
+        }
+
+        var point = new CadPoint(anchor.X + dx / length * value, anchor.Y + dy / length * value);
+        return TypedEndpoint(point, value, out error);
+    }
+
+    private MeasurementTarget? TypedEndpoint(CadPoint point, double value, out string? error,
+        string? angle = null)
+    {
+        if (!double.IsFinite(point.X) || !double.IsFinite(point.Y) || point == Anchor ||
+            !double.IsFinite(value * value))
+        {
+            error = "Distance out of range";
+            return null;
+        }
+
+        error = null;
+        return new MeasurementTarget(point, value, angle);
+    }
+
+    private MeasurementTarget? ResolveRotation(CadPoint reference, double sin, double cos, string angle, out string? error)
+    {
+        if (Pivot is not { } center || double.Hypot(reference.X - center.X, reference.Y - center.Y) < 1e-9)
+        {
+            error = "Choose a reference away from the pivot";
+            return null;
+        }
+
+        var x = reference.X - center.X;
+        var y = reference.Y - center.Y;
+        var point = new CadPoint(center.X + x * cos - y * sin, center.Y + x * sin + y * cos);
+        if (!double.IsFinite(point.X) || !double.IsFinite(point.Y) || point == reference)
+        {
+            error = "Enter a nonzero rotation";
+            return null;
+        }
+
+        error = null;
+        return new MeasurementTarget(point, AngleText: angle);
+    }
+
+    private MeasurementTarget? ResolveRectangle(string input, MeasurementContext context, out string? error, bool preview)
+    {
+        var anchor = Anchor!.Value;
+        input = input.Trim();
+        var separator = input.AsSpan().IndexOfAny('x', 'X', '×');
+        var (width, height) = separator < 0 ? (input, "") : (input[..separator], input[(separator + 1)..]);
+        var raw = context.Pointer;
+
+        static double? Endpoint(string field, double origin, double? mouse)
+        {
+            if (!TryNumber(field, out var size) || size <= 0 || !double.IsFinite(size * size)) return null;
+            var end = mouse < origin ? origin - size : origin + size;
+            return double.IsFinite(end) && end != origin ? end : null;
+        }
+
+        var x = Endpoint(width, anchor.X, raw?.X);
+        var y = Endpoint(height, anchor.Y, raw?.Y);
+        // A fixed side replaces tracking. Keep grid and object snaps on a free axis.
+        var free = context.Aim ?? raw ?? anchor;
+        var corner = new CadPoint(x ?? free.X, y ?? free.Y);
+        error = width.Length > 0 && x is null ? "Enter a positive width"
+            : height.Length > 0 && y is null ? "Enter a positive height"
+            : null;
+
+        // A partial edit keeps the other side fixed, but cannot create a flat rectangle.
+        if (!preview)
+        {
+            if (corner.X == anchor.X) error ??= "Set the width";
+            if (corner.Y == anchor.Y) error ??= "Set the height";
+            if (error is not null) return null;
+        }
+        return new MeasurementTarget(corner);
+    }
+}

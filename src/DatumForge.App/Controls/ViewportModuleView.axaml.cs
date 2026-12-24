@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
 using DatumForge.App.ViewModels;
+using DatumForge.Core.Commands;
 
 namespace DatumForge.App.Controls;
 
@@ -18,19 +19,12 @@ public partial class ViewportModuleView : UserControl
 
     public event EventHandler? TextEntryRequested;
 
-    public CoordinateSubmissionResult SubmitCoordinate(string? input) => DrawingSurface.SubmitCoordinate(input);
+    public CommandResult SubmitCoordinate(string? input) => DrawingSurface.SubmitCoordinate(input);
 
     public bool HandleEscape() => DrawingSurface.HandleEscape();
 
-    public bool IsAwaitingTextEntry => DrawingSurface.IsAwaitingTextEntry;
-
-    private void Viewport_OnEntityCreated(object? sender, EntityCreatedEventArgs e) => ViewModel?.Owner.RecordEntityCreated(e.Entity);
-
     private void Viewport_OnSelectionChanged(object? sender, EntitySelectionChangedEventArgs e) =>
         ViewModel?.Owner.UpdateSelection(e.EntityIds);
-
-    private void Viewport_OnTransformRequested(object? sender, EntityTransformRequestedEventArgs e) =>
-        ViewModel?.Owner.ApplyTransform(e.Kind, e.EntityIds, e.Reference, e.Target);
 
     private void Viewport_OnInteractionCancelled(object? sender, EventArgs e)
     {

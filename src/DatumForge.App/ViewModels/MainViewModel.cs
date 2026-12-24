@@ -23,6 +23,8 @@ public partial class MainViewModel : ViewModelBase
         _userSettingsStore = userSettingsStore;
         _recovery = new DrawingRecoveryStore(userSettingsStore.DataDirectoryPath);
         UserSettings = _userSettingsStore.Load();
+        Commands.ArcOrder = ArcOrder;
+        Commands.Executed += OnCommandExecuted;
         ProjectTabs.Add(ProjectTabViewModel.CreateWelcome());
         SelectedProjectTab = ProjectTabs[0];
         RefreshRecentItems();
@@ -41,7 +43,7 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] public partial ProjectTabViewModel? SelectedProjectTab { get; set; }
     [ObservableProperty] public partial DrawingTabViewModel? SelectedDrawingTab { get; set; }
     [ObservableProperty] public partial LayoutDefinition? SelectedLayout { get; set; }
-    [ObservableProperty] public partial string ActiveTool { get; set; } = "Select";
+    public string ActiveTool { get => Commands.Tool.ToString(); set => SelectTool(value); }
     [ObservableProperty] public partial string StatusText { get; set; } = "Ready";
     [ObservableProperty] public partial string? WarningMessage { get; set; }
     [ObservableProperty] public partial string ProjectSummary { get; set; } = "No project open";
@@ -103,8 +105,9 @@ public partial class MainViewModel : ViewModelBase
 
     partial void OnSelectedDrawingTabChanged(DrawingTabViewModel? value)
     {
+        Commands.SetDrawing(value?.Document);
         ResetSelection();
-        ActiveTool = "Select";
+        NotifyToolChanged();
         CoordinateInputText = string.Empty;
         EntityCount = value?.Document.Entities.Count ?? 0;
         RefreshLayers(value?.Document);
@@ -147,6 +150,7 @@ public partial class MainViewModel : ViewModelBase
 
     partial void OnSelectedLayoutChanged(LayoutDefinition? value)
     {
+        Commands.Layout = value;
         if (value is not null && SelectedDrawingTab is { } tab) tab.LastLayout = value;
         RefreshViewportModules();
         RefreshLayoutState();
@@ -257,6 +261,7 @@ public partial class MainViewModel : ViewModelBase
         UserSettings.RecentProjects = pending.RecentProjects;
         UserSettings.RecentDrawings = pending.RecentDrawings;
         RefreshRecentItems();
+        Commands.ArcOrder = ArcOrder;
         OnPropertyChanged(nameof(ArcOrder));
         OnPropertyChanged(nameof(IsArcEndSecond));
         OnPropertyChanged(nameof(SaveToolTip));
@@ -375,7 +380,7 @@ public partial class MainViewModel : ViewModelBase
             await SaveProjectAsync(workspace);
             NotifyUnsavedWorkChanged();
             foreach (var drawing in workspace.Drawings.Values)
-                _editJournal.Clear(drawing.Id);
+                Commands.ClearHistory(drawing.Id);
 
             var wasSelected = ReferenceEquals(SelectedProjectTab, tab);
             var tabIndex = ProjectTabs.IndexOf(tab);

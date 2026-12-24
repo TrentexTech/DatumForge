@@ -162,6 +162,15 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (ViewModel.Commands.Anchor is not null)
+        {
+            ViewModel.Commands.Cancel();
+            ViewModel.CoordinateInputText = string.Empty;
+            ViewModel.StatusText = $"Cancelled {ViewModel.ActiveTool} operation";
+            e.Handled = true;
+            return;
+        }
+
         if (ViewModel.ActiveTool == "Select") return;
         ViewModel.SelectToolCommand.Execute("Select");
         e.Handled = true;
@@ -177,14 +186,11 @@ public partial class MainWindow : Window
 
     private void SubmitCoordinate()
     {
-        if (!ViewportModulesHost.IsAwaitingTextEntry && ViewModel.TryExecuteTextCommand(ViewModel.CoordinateInputText))
-        {
-            CoordinateInput.Focus();
-            return;
-        }
-        var result = ViewportModulesHost.SubmitCoordinate(ViewModel.CoordinateInputText);
-        ViewModel.ReportCoordinateSubmission(result.Success, result.Completed, result.Message);
-        if (result.Success) CoordinateInput.Focus();
+        var input = ViewModel.CoordinateInputText;
+        var result = ViewportModulesHost.SubmitCoordinate(input) ?? ViewModel.Commands.Execute(input);
+        if (!result.Success) return;
+        ViewModel.CoordinateInputText = string.Empty;
+        CoordinateInput.Focus();
     }
 
     private async void NewProject_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
