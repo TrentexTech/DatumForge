@@ -23,7 +23,7 @@ The geometry editor now includes click, window, crossing, and additive selection
 
 Select an entity by clicking it with the Select tool. Hold Ctrl or Shift to toggle entities in the selection set. Drag with the middle mouse button to pan and use the mouse wheel to zoom around the pointer. Delete or Backspace erases the selection; Ctrl+Z undoes and Ctrl+Y or Ctrl+Shift+Z redoes while the viewport has focus.
 
-See [docs/editing.md](docs/editing.md) for command, coordinate, snap, transform, and journal behavior.
+Enter `CIRCLE 0,0 R65` in the command bar to draw a circle in one step. See [complete single-line commands](docs/editing.md#complete-single-line-commands) for examples covering geometry, selection, transforms, layers and drawing aids.
 
 ## Windows builds
 

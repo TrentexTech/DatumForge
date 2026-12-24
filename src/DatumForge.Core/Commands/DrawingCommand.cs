@@ -7,7 +7,7 @@ public enum DrawingCommand
 {
     Select, Line, Polyline, Circle, Arc, Rectangle, Text, Dimension,
     Move, Copy, Rotate, Scale, Mirror,
-    Undo, Redo, Erase, Grid, Snap, Ortho, Polar, Osnap
+    Undo, Redo, Erase, Grid, Snap, Ortho, Polar, Osnap, Layer
 }
 
 public static class DrawingCommands
@@ -37,6 +37,15 @@ public static class DrawingCommands
     public static bool TryResolve(string? input, out DrawingCommand command) =>
         Names.TryGetValue(input?.Trim() ?? "", out command);
 
+    public static bool TrySplit(string? input, out DrawingCommand command, out string arguments)
+    {
+        var line = input?.Trim() ?? "";
+        var separator = 0;
+        while (separator < line.Length && !char.IsWhiteSpace(line[separator])) separator++;
+        arguments = line[separator..].TrimStart();
+        return Names.TryGetValue(line[..separator], out command);
+    }
+
     public static bool TryResolveTool(string? input, out DrawingCommand tool) =>
         TryResolve(input, out tool) && IsTool(tool);
 
@@ -56,7 +65,7 @@ public static class DrawingCommands
     };
 }
 
-public enum CommandEffect { None, Tool, Drawing, Layout }
+public enum CommandEffect { None, Tool, Drawing, Layout, Selection, Layers }
 
 public sealed record TransformOperation(EntityTransformKind Kind, IReadOnlyCollection<Guid> EntityIds,
     CadPoint Reference, CadPoint Target);

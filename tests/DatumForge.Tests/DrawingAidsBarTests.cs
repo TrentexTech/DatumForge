@@ -78,6 +78,62 @@ public sealed class DrawingAidsBarTests
     }
 
     [Fact]
+    public Task SingleLineCommandsUpdateTheActiveDrawingAndKeepErrorsEditable() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        window.UpdateLayout();
+        var viewer = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        var input = window.FindControl<TextBox>("CoordinateInput")!;
+        void Submit(string text)
+        {
+            input.Focus();
+            input.Text = text;
+            Press(window, PhysicalKey.Enter);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        Submit("circle 0,0 R-1");
+        Assert.False(owner.HasUnsavedWork);
+        Assert.Equal("circle 0,0 R-1", input.Text);
+        Assert.Contains("positive", owner.StatusText);
+        Submit("layer create \"Outer edges\" color #46D9F0");
+        Assert.Equal("Outer edges", owner.ActiveLayer!.Name);
+        Assert.Equal(2, owner.Layers.Count);
+        Assert.True(owner.HasUnsavedWork);
+        Submit("CIRCLE 0,0 R65");
+        Assert.Empty(input.Text!);
+        var circle = Assert.Single(owner.ActiveDrawing!.Entities);
+        Assert.Equal(owner.ActiveLayer.Layer.Id, circle.LayerId);
+        Assert.Equal(65, circle.Radius);
+        Submit("select last");
+        Assert.True(owner.EraseCommand.CanExecute(null));
+        Assert.Equal(circle.Id, Assert.Single(viewer.CommandEngine!.Selection));
+        viewer.ClearSelection();
+        Assert.False(owner.HasSelection);
+        Click(window, viewer);
+        Submit("sel all");
+        Submit("copy @180,0");
+        Assert.Equal(2, owner.EntityCount);
+        Assert.False(owner.HasSelection);
+        Assert.Equal(new CadPoint(180, 0), owner.ActiveDrawing.Entities[1].Points[0]);
+        owner.UndoCommand.Execute(null);
+        Assert.Equal(1, owner.EntityCount);
+        Submit("layer current \"Layer 0\"");
+        Assert.Equal("Layer 0", owner.ActiveLayer.Name);
+        Submit("text 0,75 \"Step 1\" height 9");
+        Assert.Equal("Step 1", owner.ActiveDrawing.Entities[1].Text);
+        Assert.Equal(9, owner.ActiveDrawing.Entities[1].TextHeight);
+        Assert.Equal("Select", owner.ActiveTool);
+        Assert.Null(viewer.ReferenceText);
+        owner.RemoveViewportModuleCommand.Execute(owner.ViewportModules.Single(item => item.IsViewer));
+        Submit("L -65,0 65,0");
+        Assert.Equal(3, owner.EntityCount);
+        Assert.True(owner.TryExecuteTextCommand("grid off"));
+        Assert.False(owner.GridVisible);
+        owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true);
+    });
+
+    [Fact]
     public Task RibbonCanvasAndCommandBarShareOneSessionAndHistory() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();

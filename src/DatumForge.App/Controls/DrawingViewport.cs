@@ -345,7 +345,7 @@ public sealed partial class DrawingViewport : Control
     {
         _snapGuide = null;
         _spatialIndex?.OnDrawingChanged(Drawing);
-        ClearSelection();
+        if (CommandEngine is null) ClearSelection();
         RefreshPointerFeedback();
     }
 

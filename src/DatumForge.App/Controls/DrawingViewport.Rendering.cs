@@ -138,7 +138,7 @@ public sealed partial class DrawingViewport
             if (entity.Points.Count == 0 || !pens.TryGetValue(entity.LayerId, out var pen)) continue;
             if (!MayBeVisible(entity, pen.Thickness)) continue;
 
-            var selected = _selectedEntityIds.Contains(entity.Id);
+            var selected = Engine.Selection.Contains(entity.Id);
             if (_selectionDrag is { } drag && drag.PreviewIds.Contains(entity.Id))
                 pen = new Pen(new SolidColorBrush(drag.Color), pen.Thickness + 3);
             else if (selected)

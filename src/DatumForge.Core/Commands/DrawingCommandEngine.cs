@@ -61,13 +61,17 @@ public sealed partial class DrawingCommandEngine
     /// <summary>Literal text takes precedence over command names after an insertion point.</summary>
     public CommandResult Execute(string? input, MeasurementContext context = default)
     {
-        if (!IsAwaitingText && DrawingCommands.TryResolve(input, out var command)) return Execute(command);
+        if (input is not null && input.AsSpan().IndexOfAny('\r', '\n') >= 0)
+            return Publish(CommandResult.Failure("Enter one command per line."));
+        if (!IsAwaitingText && DrawingCommands.TrySplit(input, out var command, out var arguments))
+            return arguments.Length == 0 ? Execute(command) : Publish(ExecuteLine(command, arguments));
         return Publish(SubmitInput(input, context));
     }
 
     public CommandResult Execute(DrawingCommand command) => Publish(command switch
     {
         DrawingCommand.Undo or DrawingCommand.Redo or DrawingCommand.Erase => Edit(command),
+        DrawingCommand.Layer => CommandResult.Failure(LayerUsage),
         DrawingCommand.Grid or DrawingCommand.Ortho or DrawingCommand.Polar or DrawingCommand.Snap
             or DrawingCommand.Osnap => Toggle(command),
         _ when DrawingCommands.IsTool(command) => Activate(command),
@@ -97,18 +101,20 @@ public sealed partial class DrawingCommandEngine
         return Publish(CommandResult.Edited($"Deleted layer {layer.Name}"));
     }
 
-    public CommandResult MoveSelectionToLayer(Guid destination)
+    public CommandResult MoveSelectionToLayer(Guid destination) => Publish(MoveToLayer(destination));
+
+    private CommandResult MoveToLayer(Guid destination)
     {
         var layer = Drawing?.Layers.Find(item => item.Id == destination);
         if (Drawing is null || layer is not { IsVisible: true, IsLocked: false })
-            return Publish(CommandResult.Failure("Choose a visible, unlocked destination layer"));
+            return CommandResult.Failure("Choose a visible, unlocked destination layer");
         var moved = Journal.MoveToLayer(Drawing, _selection, destination);
-        if (moved == 0) return Publish(CommandResult.Failure($"Selection is locked or already on {layer.Name}"));
+        if (moved == 0) return CommandResult.Failure($"Selection is locked or already on {layer.Name}");
 
         var unchanged = _selection.Count - moved;
         var status = $"Moved {moved} {(moved == 1 ? "object" : "objects")} to {layer.Name}";
         ReturnToSelect();
-        return Publish(CommandResult.Edited(unchanged == 0 ? status : $"{status} · {unchanged} unchanged"));
+        return CommandResult.Edited(unchanged == 0 ? status : $"{status} · {unchanged} unchanged");
     }
 
     private CommandResult Publish(CommandResult result)

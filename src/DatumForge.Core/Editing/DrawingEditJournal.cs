@@ -107,6 +107,7 @@ public sealed class DrawingEditJournal
             copy.Points = copy.Points.Select(point => new CadPoint(point.X + dx, point.Y + dy)).ToList();
             return copy;
         }).ToArray();
+        if (!copies.All(HasFiniteGeometry)) return 0;
         drawing.Entities.AddRange(copies);
         Push(drawing, new AddEntitiesEdit("Copy", copies.Select(Clone).ToArray()), copies.Length);
         return copies.Length;
@@ -206,15 +207,33 @@ public sealed class DrawingEditJournal
     {
         var entities = EditableEntities(drawing, entityIds).ToArray();
         if (entities.Length == 0) return 0;
-        var before = entities.Select(Clone).ToArray();
-        foreach (var entity in entities)
+        // Validate the entire selection before changing any live geometry or undo state.
+        var after = entities.Select(Clone).ToArray();
+        foreach (var entity in after)
         {
             RectangleGeometry.Normalize(entity);
             transform(entity);
+            if (!HasFiniteGeometry(entity)) return 0;
         }
-        var after = entities.Select(Clone).ToArray();
+        var before = entities.Select(Clone).ToArray();
+        for (var i = 0; i < entities.Length; i++) ApplySnapshot(entities[i], after[i]);
         Push(drawing, new TransformEntitiesEdit(description, before, after));
         return entities.Length;
+    }
+
+    private static bool HasFiniteGeometry(DrawingEntity entity) =>
+        double.IsFinite(entity.Radius) && double.IsFinite(entity.TextHeight) && double.IsFinite(entity.TextRotationDegrees)
+        && entity.Points.All(point => double.IsFinite(point.X) && double.IsFinite(point.Y));
+
+    private static void ApplySnapshot(DrawingEntity entity, DrawingEntity snapshot)
+    {
+        entity.Kind = snapshot.Kind;
+        entity.LayerId = snapshot.LayerId;
+        entity.Points = [.. snapshot.Points];
+        entity.Radius = snapshot.Radius;
+        entity.Text = snapshot.Text;
+        entity.TextHeight = snapshot.TextHeight;
+        entity.TextRotationDegrees = snapshot.TextRotationDegrees;
     }
 
     public static CadPoint? EditableSelectionCenter(DrawingDocument drawing, IEnumerable<Guid> entityIds) =>
@@ -338,14 +357,7 @@ public sealed class DrawingEditJournal
             foreach (var snapshot in snapshots)
             {
                 var entity = drawing.Entities.FirstOrDefault(item => item.Id == snapshot.Id);
-                if (entity is null) continue;
-                entity.Kind = snapshot.Kind;
-                entity.LayerId = snapshot.LayerId;
-                entity.Points = [.. snapshot.Points];
-                entity.Radius = snapshot.Radius;
-                entity.Text = snapshot.Text;
-                entity.TextHeight = snapshot.TextHeight;
-                entity.TextRotationDegrees = snapshot.TextRotationDegrees;
+                if (entity is not null) ApplySnapshot(entity, snapshot);
             }
         }
     }

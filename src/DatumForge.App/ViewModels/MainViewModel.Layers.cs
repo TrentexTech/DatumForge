@@ -55,12 +55,7 @@ public partial class MainViewModel
         var number = drawing.Layers.Count;
         while (drawing.Layers.Any(l => string.Equals(l.Name, $"Layer {number}", StringComparison.OrdinalIgnoreCase)))
             number++;
-        var layer = new DrawingLayer { Name = $"Layer {number}" };
-        drawing.Layers.Add(layer);
-        var item = new LayerItemViewModel(layer, OnLayerChanged, ActivateLayer);
-        Layers.Add(item);
-        OnPropertyChanged(nameof(HasMultipleLayers));
-        ActivateLayer(item);
+        Commands.CreateLayer($"Layer {number}");
     }
 
     public bool DeleteLayer(LayerItemViewModel item, LayerItemViewModel? destination = null, bool deleteObjects = false)
@@ -76,18 +71,26 @@ public partial class MainViewModel
 
     private void ActivateLayer(LayerItemViewModel item)
     {
-        if (ActiveDrawing is not { } drawing || item == ActiveLayer || !Layers.Contains(item) ||
-            !item.IsEditable) return;
-        drawing.ActiveLayerId = item.Layer.Id;
+        if (item != ActiveLayer && Layers.Contains(item)) Commands.SetCurrentLayer(item.Layer.Id);
+    }
+
+    private void LayersChanged()
+    {
+        if (ActiveDrawing is not { } drawing) return;
+        if (drawing.Layers.Count > Layers.Count)
+        {
+            Layers.Add(new LayerItemViewModel(drawing.Layers[^1], OnLayerChanged, ActivateLayer));
+            OnPropertyChanged(nameof(HasMultipleLayers));
+        }
         SyncActiveLayer();
         MarkActiveWorkDirty();
-        StatusText = $"Drawing on {item.Name}";
     }
 
     private void OnLayerChanged()
     {
         var previous = ActiveLayer;
         SyncActiveLayer();
+        ResetSelection();
         MarkActiveWorkDirty();
         ViewportRevision++;
         RedoCommand.NotifyCanExecuteChanged();

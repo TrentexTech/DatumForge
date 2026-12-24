@@ -43,7 +43,7 @@ public partial class MainViewModel
 
     private void OnCommandExecuted(CommandResult result)
     {
-        if (result.Effect is CommandEffect.Tool or CommandEffect.Drawing || !result.Success)
+        if (result.Effect is CommandEffect.Tool or CommandEffect.Drawing or CommandEffect.Selection || !result.Success)
             NotifyToolChanged();
         if (result.Effect == CommandEffect.Drawing)
         {
@@ -52,14 +52,20 @@ public partial class MainViewModel
             return;
         }
         if (result.Effect == CommandEffect.Layout) DrawingAidChanged();
+        if (result.Effect == CommandEffect.Layers) LayersChanged();
+        if (result.Effect == CommandEffect.Selection)
+        {
+            SelectedEntityCount = Commands.Selection.Count;
+            EraseCommand.NotifyCanExecuteChanged();
+            ViewportRevision++;
+        }
         StatusText = result.Message;
     }
 
     public bool TryExecuteTextCommand(string? input)
     {
-        if (Commands.IsAwaitingText || !DrawingCommands.TryResolve(input, out var command)) return false;
-        Commands.Execute(command);
-        CoordinateInputText = string.Empty;
+        if (Commands.IsAwaitingText || !DrawingCommands.TrySplit(input, out _, out _)) return false;
+        if (Commands.Execute(input).Success) CoordinateInputText = string.Empty;
         return true;
     }
 

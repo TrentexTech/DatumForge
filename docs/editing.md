@@ -158,6 +158,51 @@ For a polyline, submit each vertex as a coordinate and then submit an empty comm
 
 Commands include `select` (`sel`), `line` (`l`), `polyline` (`pl`), `circle` (`c`), `arc` (`a`), `rectangle` (`rect`), `text` (`t`), `dimension` (`dim`), `move` (`m`), `copy` (`co`), `rotate` (`ro`), `scale` (`sc`), `mirror` (`mi`), `erase` (`e`), `undo` (`u`), `redo`, `grid`, `ortho`, `polar`, `snap`, and `osnap`.
 
+## Complete single-line commands
+
+Type a complete command in the command bar and press **Enter** once. For example, `CIRCLE 0,0 R65` draws a circle immediately. Entering `CIRCLE` alone still starts interactive picking. Command names, aliases and option keywords ignore case.
+
+Enter one command per submission. Use a decimal point for fractions, a comma between coordinates and spaces between arguments. Start with an absolute point. Subsequent points can use `@dx,dy` or `@distance<degrees` relative to the preceding point. Complete commands ignore the pointer and snapping. A rejected line stays available for correction and preserves an unfinished construction. A successful construction or transform returns to Select.
+
+### Draw
+
+| Example | Result |
+| --- | --- |
+| `LINE -65,0 65,0` | Draw a horizontal diameter. |
+| `L 5,0 30<90` | Draw a 30-unit line pointing up. |
+| `CIRCLE 0,0 R65` | Supply a radius as `R65`, `65`, `RADIUS 65` or a point such as `0,65`. |
+| `RECT 10,20 80x40` | Extend right and up. Use `RECT 10,20 @-80,40` for another quadrant. |
+| `PL 0,0 40,0 20,30 CLOSE` | Join three vertices and return to the start. Omit `CLOSE` for an open polyline. |
+| `ARC -5,0 5,0 0,5` | Use the current three-point order. The default takes start, end, then a point on the arc. |
+| `ARC START -5,0 MID 0,5 END 5,0` | Specify the order for this arc only. `START … END … MID …` also works. |
+| `ARC CENTER 32.5,0 START 0,65 END -40.17220926874,0` | Draw the shorter arc about the given center. Append `CW` or `CCW` to choose a direction. Both endpoints must have the same radius. |
+| `DIM 0,0 3,4` | Create an aligned dimension measuring five units. |
+| `TEXT 0,75 "Step 1" HEIGHT 10 ROTATION 0 ALIGN CENTER` | Place a label. All three options are optional and can appear in any order. |
+
+Use double quotes around text or layer names containing spaces. Inside a quoted value, type two double quotes for one literal quote. For example, `TEXT 0,0 "Point ""A"""` displays **Point "A"**. When the interactive Text tool is already waiting for content, the next entry remains literal.
+
+Text defaults to height 12, zero rotation and left alignment. `ALIGN LEFT`, `CENTER` and `RIGHT` position the label along its rotated baseline using the model's estimated character widths. The drawing stores the resulting insertion point. Actual font widths can vary.
+
+### Select and edit
+
+Select objects on the canvas or enter `SELECT ALL`, `SELECT LAST` or `SELECT NONE`. The first two use visible objects in drawing order. Locked objects can be selected for inspection and stay protected from edits. Each completed geometry edit takes one undo step.
+
+| Example | Result |
+| --- | --- |
+| `MOVE 0,0 @10,-5` | Move from a base point to a target. `MOVE @10,-5` uses the origin as the base. |
+| `COPY @180,0` | Copy the selection 180 units to the right. The two-point form also works. |
+| `ROTATE 90` | Rotate about the editable selection center. You can also give a reference point followed by degrees or a target point. |
+| `SCALE 2` | Double the size about the selection center. Two points instead specify reference and target distances from that center. |
+| `MIRROR 0,0 0,10` | Reflect across the line through the two axis points. |
+| `ERASE` | Remove the editable selection. Use `UNDO` or `REDO` to step through history. |
+
+### Layers and drawing aids
+
+- `LAYER CREATE "Compass arcs" COLOR #FFDA55 WEIGHT 0.35 TYPE Dashed` creates a layer and makes it current. All style options are optional. Line types are Continuous, Dashed, Dotted, DashDot and Center.
+- `LAYER CURRENT "Layer 0"` switches to a visible, unlocked layer. Layer creation and switching follow the Layers panel and sit outside geometry undo history.
+- `LAYER MOVE "Compass arcs"` moves the editable selection to that layer in one undo step.
+- `GRID OFF`, `SNAP ON`, `OSNAP ON`, `ORTHO OFF` and `POLAR ON` set explicit states. Omit `ON` or `OFF` to toggle. Enabling Ortho or Polar disables the other.
+
 ## Grid options and snapping aids
 
 The **View** ribbon and status bar share the same drawing aids. Click **Snapping aids** to pause or resume grid snapping, object snapping and tracking together. Grid visibility stays independent. Click the arrow beside **Snapping aids** to edit the settings without changing whether the aids are active. While paused, changes made in the menu or with shortcuts take effect when you resume.

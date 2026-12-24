@@ -1,0 +1,183 @@
+using DatumForge.Core.Editing;
+using DatumForge.Core.Models;
+
+namespace DatumForge.Core.Commands;
+
+public sealed partial class DrawingCommandEngine
+{
+    private CommandResult ExecuteLine(DrawingCommand command, string arguments)
+    {
+        if (!CommandArguments.TryRead(arguments, out var args, out var error))
+            return CommandResult.Failure(error);
+        if (command is DrawingCommand.Grid or DrawingCommand.Snap or DrawingCommand.Osnap
+            or DrawingCommand.Ortho or DrawingCommand.Polar)
+            return SetAid(command, args);
+        if (Drawing is null) return CommandResult.Failure("Open a drawing first.");
+        if (command == DrawingCommand.Select) return SelectEntities(args);
+        if (command == DrawingCommand.Layer) return LayerCommand(args);
+        if (!DrawingCommands.IsTool(command))
+            return CommandResult.Failure($"{command} takes no arguments.");
+
+        // Keep partially entered interactive points intact on a bad line. Each form checks
+        // its full argument count before the last input can commit to the shared journal.
+        var operation = new DrawingCommandEngine(Drawing, Journal) { ArcOrder = ArcOrder };
+        if (DrawingCommands.TransformKind(command) is not null) operation.SetSelection(Selection);
+        var activation = operation.Activate(command);
+        if (!activation.Success) return activation;
+        var result = operation.RunArguments(args);
+        if (result.Success) ReturnToSelect();
+        return result;
+    }
+
+    private CommandResult RunArguments(string[] args)
+    {
+        if (Tool == DrawingCommand.Text) return TextCommand(args);
+        if (Tool == DrawingCommand.Arc) return ArcCommand(args);
+        if (Tool == DrawingCommand.Polyline) return PolylineCommand(args);
+        if (Tool == DrawingCommand.Circle)
+        {
+            if (args.Length == 3 && (Is(args[1], "radius") || Is(args[1], "r")))
+            {
+                if (!TryNumber(args[2], out _)) return CommandResult.Failure("Enter a positive radius.");
+                args = [args[0], args[2]];
+            }
+            else if (args.Length == 2 && args[1].StartsWith("R", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!TryNumber(args[1][1..], out _)) return CommandResult.Failure("Use R followed by a positive radius.");
+                args[1] = args[1][1..];
+            }
+        }
+
+        if (args.Length == 1 && Tool is DrawingCommand.Move or DrawingCommand.Copy)
+            args = ["0,0", args[0]];
+        if (args.Length == 1 && Tool is DrawingCommand.Scale or DrawingCommand.Rotate)
+            return TransformAboutCenter(args[0]);
+
+        if (args.Length != 2)
+            return CommandResult.Failure(Tool switch
+            {
+                DrawingCommand.Circle => "Use CIRCLE center radius or CIRCLE center point.",
+                DrawingCommand.Rectangle => "Use RECT corner opposite or RECT corner widthxheight.",
+                DrawingCommand.Scale => "Use SCALE factor or SCALE reference target.",
+                DrawingCommand.Rotate => "Use ROTATE degrees or ROTATE reference target.",
+                _ => $"Use {Tool.ToString().ToUpperInvariant()} start end."
+            });
+
+        var first = SubmitInput(args[0], default);
+        if (!first.Success) return first;
+        return SubmitInput(args[1], default);
+    }
+
+    private CommandResult TransformAboutCenter(string input)
+    {
+        if (Pivot is not { } center) return CommandResult.Failure("Select editable geometry first.");
+        var reference = new CadPoint(center.X + 1, center.Y);
+        if (Tool == DrawingCommand.Rotate)
+        {
+            if (!TryNumber(input.TrimEnd('°'), out _)) return CommandResult.Failure("Use ROTATE degrees.");
+            var start = ProcessPoint(reference);
+            return start.Success ? SubmitInput(input, default) : start;
+        }
+        if (!TryNumber(input, out var factor) || factor <= 0)
+            return CommandResult.Failure("Use SCALE with a positive factor.");
+        return Transform(EntityTransformKind.Scale, Selection, reference, new(center.X + factor, center.Y));
+    }
+
+    private CommandResult PolylineCommand(string[] args)
+    {
+        var close = Is(args[^1], "close");
+        var count = args.Length - (close ? 1 : 0);
+        if (count < (close ? 3 : 2))
+            return CommandResult.Failure("Use POLYLINE p1 p2 ... [CLOSE] with at least three vertices for CLOSE.");
+        for (var i = 0; i < count; i++)
+        {
+            if (string.IsNullOrWhiteSpace(args[i])) return CommandResult.Failure("Enter a nonempty vertex.");
+            var result = SubmitInput(args[i], default);
+            if (!result.Success) return CommandResult.Failure($"Vertex {i + 1}: {result.Message}");
+        }
+        if (close)
+        {
+            if (Vertices.Distinct().Take(3).Count() < 3)
+                return CommandResult.Failure("A closed polyline needs three distinct vertices.");
+            if (Vertices[^1] != Vertices[0]) ProcessPoint(Vertices[0]);
+        }
+        return SubmitInput("", default);
+    }
+
+    private CommandResult ArcCommand(string[] args)
+    {
+        if (Is(args[0], "center")) return CenterArc(args);
+        if (args.Length == 6 && Is(args[0], "start"))
+        {
+            if (Is(args[2], "mid") && Is(args[4], "end")) ArcOrder = ArcPointOrder.StartMidEnd;
+            else if (Is(args[2], "end") && Is(args[4], "mid")) ArcOrder = ArcPointOrder.StartEndMid;
+            else return CommandResult.Failure("Use ARC START point MID point END point.");
+            args = [args[1], args[3], args[5]];
+        }
+        if (args.Length != 3) return CommandResult.Failure($"Enter three points in this order: {ArcPrompt}.");
+        var first = SubmitInput(args[0], default);
+        if (!first.Success) return first;
+        var second = SubmitInput(args[1], default);
+        return second.Success ? SubmitInput(args[2], default) : second;
+    }
+
+    private CommandResult CenterArc(string[] args)
+    {
+        if (args.Length is not (6 or 7) || !Is(args[2], "start") || !Is(args[4], "end")
+            || args.Length == 7 && !Is(args[6], "cw") && !Is(args[6], "ccw"))
+            return CommandResult.Failure("Use ARC CENTER point START point END point [CW|CCW].");
+        if (!CoordinateParser.TryResolve(args[1], null, out var center, out var error)
+            || !CoordinateParser.TryResolve(args[3], center, out var start, out error)
+            || !CoordinateParser.TryResolve(args[5], start, out var end, out error))
+            return CommandResult.Failure(error);
+
+        var radius = EntityGeometry.Distance(center, start);
+        var other = EntityGeometry.Distance(center, end);
+        if (!double.IsFinite(radius) || !double.IsFinite(other) || radius <= 0 || Math.Abs(radius - other) > radius * 1e-8)
+            return CommandResult.Failure("Arc endpoints must lie at the same positive radius from the center.");
+        var angle = Math.Atan2(start.Y - center.Y, start.X - center.X);
+        var sweep = ArcGeometry.NormalizePositive(Math.Atan2(end.Y - center.Y, end.X - center.X) - angle);
+        if (args.Length == 7 ? Is(args[6], "cw") : sweep > Math.PI) sweep -= Math.Tau;
+        var mid = new CadArc(center, radius, angle, sweep).PointAt(0.5);
+        if (!ArcGeometry.TryCreate(start, mid, end, out var arc))
+            return CommandResult.Failure("Choose distinct arc endpoints.");
+        return AddEntity(EntityKind.Arc, [start, mid, end], arc.Radius);
+    }
+
+    private CommandResult TextCommand(string[] args)
+    {
+        const string usage = "Use TEXT point \"content\" [HEIGHT size] [ROTATION degrees] [ALIGN left|center|right].";
+        if (args.Length < 2 || args.Length % 2 != 0 || string.IsNullOrWhiteSpace(args[1]))
+            return CommandResult.Failure(usage);
+        if (!CoordinateParser.TryResolve(args[0], null, out var point, out var error))
+            return CommandResult.Failure(error);
+        var height = TextGeometry.DefaultHeight;
+        var rotation = 0d;
+        var alignment = 0d;
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (var i = 2; i < args.Length; i += 2)
+        {
+            var value = args[i + 1];
+            if (!used.Add(args[i])) return CommandResult.Failure(usage);
+            switch (args[i].ToUpperInvariant())
+            {
+                case "HEIGHT":
+                    if (!TryNumber(value, out height) || height <= 0) return CommandResult.Failure("Enter a positive text height.");
+                    break;
+                case "ROTATION":
+                    if (!TryNumber(value, out rotation)) return CommandResult.Failure("Enter a text rotation in degrees.");
+                    break;
+                case "ALIGN":
+                    alignment = value.ToUpperInvariant() switch { "LEFT" => 0, "CENTER" => 0.5, "RIGHT" => 1, _ => -1 };
+                    if (alignment < 0) return CommandResult.Failure(usage);
+                    break;
+                default:
+                    return CommandResult.Failure(usage);
+            }
+        }
+        return AddEntity(EntityKind.Text, [point], text: args[1], textHeight: height,
+            rotation: TextGeometry.NormalizeDegrees(rotation), alignment: alignment);
+    }
+
+    private static bool Is(string value, string expected) => value.Equals(expected, StringComparison.OrdinalIgnoreCase);
+}

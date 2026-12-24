@@ -99,7 +99,10 @@ public sealed partial class DrawingCommandEngine
             DrawingCommand.Dimension when !DimensionGeometry.TryCreate(first, point, out _) =>
                 CommandResult.Failure("A dimension needs two distinct points."),
             DrawingCommand.Dimension => AddEntity(EntityKind.Dimension, [first, point], radius),
+            DrawingCommand.Rectangle when first.X == point.X || first.Y == point.Y =>
+                CommandResult.Failure("A rectangle needs nonzero width and height."),
             DrawingCommand.Rectangle => AddEntity(EntityKind.Rectangle, RectangleGeometry.FromOppositeCorners(first, point).ToList(), radius),
+            DrawingCommand.Line when first == point => CommandResult.Failure("A line needs two distinct points."),
             DrawingCommand.Line => AddEntity(EntityKind.Line, [first, point], radius),
             _ => CommandResult.Failure("Choose a drawing tool.")
         };
@@ -139,7 +142,8 @@ public sealed partial class DrawingCommandEngine
         return AddEntity(EntityKind.Arc, [points.Start, points.Mid, points.End], arc.Radius);
     }
 
-    private CommandResult AddEntity(EntityKind kind, List<CadPoint> points, double radius = 0, string? text = null)
+    private CommandResult AddEntity(EntityKind kind, List<CadPoint> points, double radius = 0, string? text = null,
+        double textHeight = TextGeometry.DefaultHeight, double rotation = 0, double alignment = 0)
     {
         var layer = Drawing!.GetActiveLayer();
         if (layer is null) return CommandResult.Failure(NoLayerMessage);
@@ -150,8 +154,18 @@ public sealed partial class DrawingCommandEngine
             Points = points,
             Radius = radius,
             Text = text,
-            TextHeight = text is null ? 0 : TextGeometry.DefaultHeight
+            TextHeight = text is null ? 0 : textHeight,
+            TextRotationDegrees = rotation
         };
+        if (kind == EntityKind.Text)
+        {
+            // Store the lower-left insertion point used by the existing drawing format.
+            var offset = alignment * TextGeometry.Width(entity);
+            var (sin, cos) = double.SinCosPi(rotation / 180);
+            var anchor = points[0];
+            points[0] = new(anchor.X - offset * cos, anchor.Y - offset * sin);
+            if (!TextGeometry.Corners(entity).All(IsFinite)) return CommandResult.Failure("Text bounds out of range.");
+        }
         Drawing.Entities.Add(entity);
         Journal.RecordEntityAdded(Drawing, entity);
         Cancel();

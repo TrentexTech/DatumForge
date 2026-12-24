@@ -26,7 +26,7 @@ DatumForge.Tests → App + Core + Infrastructure
 | Core entry point | Purpose |
 | --- | --- |
 | `Execute(DrawingCommand)` | Invoke a named action directly, including tool changes, history and drawing aids. |
-| `Execute(string?, MeasurementContext)` | Submit one command name, alias, coordinate, measurement or text entry. The context is optional. |
+| `Execute(string?, MeasurementContext)` | Submit a complete line, command name, alias, coordinate, measurement or text entry. The context is optional. |
 | `SubmitPoint(CadPoint)` | Submit an exact world point after any host-side snapping. |
 | `SetSelection`, `ApplyTransform`, `MoveSelectionToLayer`, `DeleteLayer` | Supply entity IDs and execute edits with the same journal as interactive input. |
 | `Cancel()` | Discard pending construction points while keeping the tool active. |
@@ -40,9 +40,7 @@ using DatumForge.Core.Models;
 
 var drawing = new DrawingDocument { Layers = [new DrawingLayer()] };
 var engine = new DrawingCommandEngine(drawing);
-engine.Execute(DrawingCommand.Circle);
-engine.SubmitPoint(new CadPoint(0, 0));
-var result = engine.Execute("65");
+var result = engine.Execute("CIRCLE 0,0 R65");
 if (result.CreatedEntity is { } circle)
 {
     Console.WriteLine(circle.Radius);
@@ -50,7 +48,9 @@ if (result.CreatedEntity is { } circle)
 }
 ```
 
-Each execution returns a `CommandResult` and raises `Executed` once. `Success` indicates accepted input. A successful result with `Completed == false` needs more input. `Effect` distinguishes tool activation, drawing edits and layout changes. The engine records completed geometry in the journal before publishing the result. Consumers can inspect `CreatedEntity` or `Transform` without applying the edit again.
+Each execution returns a `CommandResult` and raises `Executed` once. `Success` indicates accepted input. A successful result with `Completed == false` needs more input. `Effect` distinguishes tool activation, drawing edits, selection, layer and layout changes. The engine records completed geometry in the journal before publishing the result. Consumers can inspect `CreatedEntity` or `Transform` without applying the edit again.
+
+[Complete commands](editing.md#complete-single-line-commands) use `CommandArguments` for quoting and tokenization. Drawing and transform commands use a separate set of pending points with the same document and journal. Each form checks its argument count before the final point can commit an edit. A rejected line leaves the interactive tool, selection, pending points and redo history intact. Explicit layer, selection and drawing-aid commands use the active session directly.
 
 A text insertion consumes the next string literally, even if it matches an alias. An empty entry finishes a polyline. A bare length needs an aim direction except for a circle radius. `MeasurementContext` carries a raw world pointer and optional snapped aim. Explicit coordinates bypass both. Preview and commit use the same measurement and three-point arc calculations.
 

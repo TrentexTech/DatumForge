@@ -8,7 +8,6 @@ namespace DatumForge.App.Controls;
 
 public sealed partial class DrawingViewport
 {
-    private readonly HashSet<Guid> _selectedEntityIds = [];
     private Guid? _hoveredEntityId;
     private SelectionDrag? _selectionDrag;
 
@@ -26,15 +25,13 @@ public sealed partial class DrawingViewport
 
     public void ClearSelection()
     {
-        if (_selectedEntityIds.Count == 0) return;
-        _selectedEntityIds.Clear();
-        NotifySelectionChanged();
+        if (Engine.Selection.Count != 0) NotifySelectionChanged([]);
     }
 
-    private void NotifySelectionChanged()
+    private void NotifySelectionChanged(IReadOnlyCollection<Guid> selected)
     {
-        if (CommandEngine is null) _localEngine.SetSelection(_selectedEntityIds);
-        SelectionChanged?.Invoke(this, new EntitySelectionChangedEventArgs([.. _selectedEntityIds]));
+        Engine.SetSelection(selected);
+        SelectionChanged?.Invoke(this, new EntitySelectionChangedEventArgs(selected));
         InvalidateVisual();
     }
 
@@ -77,13 +74,13 @@ public sealed partial class DrawingViewport
             ? WindowMatches(drag)
             : HitEntity(ToWorld(end)) is { } hit ? [hit] : [];
 
-        if (drag.Toggle) _selectedEntityIds.SymmetricExceptWith(matches);
-        else
+        if (drag.Toggle)
         {
-            _selectedEntityIds.Clear();
-            _selectedEntityIds.UnionWith(matches);
+            var selected = Engine.Selection.ToHashSet();
+            selected.SymmetricExceptWith(matches);
+            NotifySelectionChanged(selected);
         }
-        NotifySelectionChanged();
+        else NotifySelectionChanged(matches);
         EndSelectionDrag(drag);
     }
 
