@@ -507,6 +507,129 @@ public sealed class ViewportFeedbackTests
     });
 
     [Fact]
+    public Task RectangleTabPreservesBothSidesAndAllowsRepeatedEdits() => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Rectangle";
+        Click(window, new Point(300, 200));
+        window.MouseMove(new Point(407, 127));
+        window.KeyTextInput("82,5");
+        Assert.Equal("X: 82.5   Y: 75", viewport.CursorPositionText);
+        Press(window, PhysicalKey.Tab);
+        Assert.True(viewport.IsFocused);
+        Assert.Equal("W  82.5 in    H  75 in", viewport.ToolHint);
+        window.KeyTextInput("34.25");
+        Assert.Equal("W  82.5 in    H  34.25 in", viewport.ToolHint);
+        using (var pixels = CapturePixels(window))
+            Assert.True(pixels.GetPixel(382, 166) is { Red: < 150, Green: > 190, Blue: > 150 },
+                "The preview crosshair should mark the typed opposite corner.");
+        Press(window, PhysicalKey.Tab);
+        Assert.Equal("82.5x34.25", viewport.CommandText);
+        window.KeyTextInput("61");
+        Assert.Equal("61x34.25", viewport.CommandText);
+        Press(window, PhysicalKey.Tab);
+        Press(window, PhysicalKey.Backspace);
+        Assert.Equal("61x34.2", viewport.CommandText);
+        window.MouseMove(new Point(215, 260));
+        Assert.Equal("X: -61   Y: -34.2", viewport.CursorPositionText);
+        Press(window, PhysicalKey.Enter);
+        var rectangle = Assert.Single(viewport.Drawing!.Entities);
+        Assert.Equal(EntityKind.Rectangle, rectangle.Kind);
+        Assert.Equal(RectangleGeometry.FromOppositeCorners(new(0, 0), new(-61, -34.2)), rectangle.Points);
+        Assert.Empty(viewport.CommandText!);
+
+        Click(window, new Point(300, 200));
+        window.KeyTextInput("42");
+        Assert.Equal("42", viewport.CommandText);
+    });
+
+    [Fact]
+    public Task RectangleHeightFirstSnapsOnlyTheFreeAxisAndClickConfirms() => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Rectangle";
+        viewport.Layout!.OrthographicTracking = true;
+        Click(window, new Point(300, 200));
+        Press(window, PhysicalKey.Tab);
+        window.KeyTextInput("17.125");
+        window.MouseMove(new Point(242, 120));
+        Assert.Equal("X: -50   Y: 17.125", viewport.CursorPositionText);
+        window.MouseMove(new Point(415, 260));
+        Assert.Equal("X: 125   Y: -17.125", viewport.CursorPositionText);
+        Click(window, new Point(415, 260));
+        var rectangle = Assert.Single(viewport.Drawing!.Entities);
+        Assert.Equal(RectangleGeometry.FromOppositeCorners(new(0, 0), new(125, -17.125)), rectangle.Points);
+        Assert.True(viewport.Layout.OrthographicTracking);
+    });
+
+    [Fact]
+    public Task RectangleFixedWidthUsesTheObjectSnapHeightOnly() => InViewport((window, viewport) =>
+    {
+        var drawing = viewport.Drawing!;
+        drawing.Entities.Add(new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Line,
+            Points = [new(117, 62), new(195, 62)]
+        });
+        viewport.ActiveTool = "Rectangle";
+        Click(window, new Point(300, 200));
+        window.MouseMove(new Point(420, 136));
+        window.KeyTextInput("80");
+        Press(window, PhysicalKey.Tab);
+        Assert.Equal("X: 80   Y: 62", viewport.CursorPositionText);
+        window.KeyTextInput("25");
+        Assert.Equal("X: 80   Y: 25", viewport.CursorPositionText);
+        Press(window, PhysicalKey.Backspace);
+        Press(window, PhysicalKey.Backspace);
+        Assert.Equal("X: 80   Y: 62", viewport.CursorPositionText);
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal(new CadPoint(80, 62), drawing.Entities[1].Points[2]);
+    });
+
+    [Fact]
+    public Task RectangleInvalidEntryKeepsTheCornerAndOtherDimension() => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Rectangle";
+        Click(window, new Point(300, 200));
+        window.KeyTextInput("20");
+        Press(window, PhysicalKey.Enter);
+        Assert.Empty(viewport.Drawing!.Entities);
+        Press(window, PhysicalKey.Tab);
+        window.KeyTextInput("0");
+        window.MouseMove(new Point(410, 145));
+        Assert.Equal("X: 20   Y: 50", viewport.CursorPositionText);
+        Press(window, PhysicalKey.Enter);
+        Assert.Empty(viewport.Drawing.Entities);
+        Press(window, PhysicalKey.Escape);
+        Assert.Equal("Corner  (0,0)", viewport.ReferenceText);
+        Assert.Empty(viewport.CommandText!);
+        window.KeyTextInput("40");
+        Press(window, PhysicalKey.Tab);
+        window.KeyTextInput("35");
+        viewport.ActiveTool = "Line";
+        Assert.Empty(viewport.CommandText!);
+        Assert.Null(viewport.ReferenceText);
+    });
+
+    [Fact]
+    public void RectangleSizeAndCoordinateInputRemainDistinct()
+    {
+        var viewport = new DrawingViewport
+        {
+            Drawing = new DrawingDocument { Layers = [new DrawingLayer()] },
+            ActiveTool = "Rectangle"
+        };
+        Assert.False(viewport.SubmitCoordinate("12x5").Success);
+        Assert.True(viewport.SubmitCoordinate("3,7").Success);
+        foreach (var invalid in new[] { "0x12", "8x-5", "23x.", "3xx1", "3x1e999", "1e308x2", "5x", "x6" })
+            Assert.False(viewport.SubmitCoordinate(invalid).Success);
+        Assert.True(viewport.SubmitCoordinate("12.5×5").Completed);
+        Assert.Equal(RectangleGeometry.FromOppositeCorners(new(3, 7), new(15.5, 12)), Assert.Single(viewport.Drawing.Entities).Points);
+        Assert.True(viewport.SubmitCoordinate("3,7").Success);
+        Assert.True(viewport.SubmitCoordinate("@-2,10").Completed);
+        Assert.Equal(RectangleGeometry.FromOppositeCorners(new(3, 7), new(1, 17)), viewport.Drawing.Entities[1].Points);
+    }
+
+    [Fact]
     public Task RectanglePreviewFollowsTheSnappedCornerInAllDirections() => InViewport((window, viewport) =>
     {
         viewport.ActiveTool = "Rectangle";

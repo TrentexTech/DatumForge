@@ -18,6 +18,7 @@ public sealed partial class DrawingViewport
     private string? MeasurementLabel => _anchor is null ? null : ActiveTool switch
     {
         "Circle" => "Radius",
+        "Rectangle" => _editingHeight ? "Height" : "Width",
         "Line" or "Polyline" or "Mirror" => "Length",
         "Dimension" or "Move" or "Copy" => "Distance",
         "Rotate" => "Rotation",
@@ -28,10 +29,11 @@ public sealed partial class DrawingViewport
 
     // Keep incomplete entries (e.g. "50<-" or "1e") editable without
     // intercepting commands, Cartesian coordinates or @relative coordinates.
-    private static bool IsMeasurementText(string? text)
+    private bool IsMeasurementText(string? text, string? tool = null)
     {
         var value = text.AsSpan().Trim();
-        return !value.IsEmpty && value[0] is not ('e' or 'E') && value.IndexOfAnyExcept("0123456789.+-eE<°") < 0;
+        var characters = (tool ?? ActiveTool) == "Rectangle" ? RectangleCharacters : "0123456789.+-eE<°";
+        return !value.IsEmpty && value[0] is not ('e' or 'E') && value.IndexOfAnyExcept(characters) < 0;
     }
 
     private bool EditingMeasurement => MeasurementLabel is not null && IsMeasurementText(CommandText);
@@ -44,7 +46,14 @@ public sealed partial class DrawingViewport
 
         // Decimal keys can produce a comma on localized keyboards. The command
         // bar still treats a comma as the separator in an X,Y coordinate pair.
-        var text = (EditingMeasurement ? CommandText : "") + e.Text.Replace(',', '.');
+        var input = e.Text.Replace(',', '.');
+        if (ActiveTool == "Rectangle")
+        {
+            e.Handled = EditRectangleField(input);
+            return;
+        }
+
+        var text = (EditingMeasurement ? CommandText : "") + input;
         if (!IsMeasurementText(text)) return;
         SetCurrentValue(CommandTextProperty, text);
         e.Handled = true;
@@ -52,6 +61,14 @@ public sealed partial class DrawingViewport
 
     private bool HandleMeasurementKey(KeyEventArgs e)
     {
+        if (ActiveTool == "Rectangle" && _anchor is not null &&
+            e.Key == Key.Tab && e.KeyModifiers is KeyModifiers.None or KeyModifiers.Shift &&
+            (EditingMeasurement || string.IsNullOrWhiteSpace(CommandText)))
+        {
+            SwitchRectangleField();
+            return true;
+        }
+
         if (e.Key == Key.Tab && e.KeyModifiers == KeyModifiers.None && CanEnterDirection)
         {
             var length = CommandText?.Trim();
@@ -65,7 +82,8 @@ public sealed partial class DrawingViewport
         switch (e.Key)
         {
             case Key.Back:
-                SetCurrentValue(CommandTextProperty, CommandText![..^1]);
+                if (ActiveTool == "Rectangle") EditRectangleField("", backspace: true);
+                else SetCurrentValue(CommandTextProperty, CommandText![..^1]);
                 return true;
             case Key.Enter:
                 SubmitCoordinate(CommandText);
@@ -75,9 +93,12 @@ public sealed partial class DrawingViewport
         }
     }
 
-    private void ClearMeasurement()
+    private void ClearMeasurement(string? previousTool = null)
     {
-        if (_anchor is not null && IsMeasurementText(CommandText)) SetCurrentValue(CommandTextProperty, string.Empty);
+        if (_anchor is not null && IsMeasurementText(CommandText, previousTool)) SetCurrentValue(CommandTextProperty, string.Empty);
+        _editingHeight = false;
+        _replaceDimension = false;
+        _rectanglePointer = null;
     }
 
     private static bool TryNumber(string text, out double value) =>
@@ -85,6 +106,8 @@ public sealed partial class DrawingViewport
 
     private PointerTarget? ResolveMeasurement(string input, CadPoint? pointer, out string? error, bool preview = false)
     {
+        if (ActiveTool == "Rectangle") return ResolveRectangle(input, pointer, out error, preview);
+
         var anchor = _anchor!.Value;
         input = input.Trim();
         var separator = input.IndexOf('<');

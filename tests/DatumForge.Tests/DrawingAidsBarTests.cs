@@ -99,6 +99,32 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task RectangleTabEntrySharesTheCommandBarAndCreatesOneUndoStep() => InWorkspace((window, owner, _) =>
+    {
+        owner.SelectToolCommand.Execute("Rectangle");
+        var viewer = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        Click(window, viewer);
+        window.KeyTextInput("80");
+        Press(window, PhysicalKey.Tab);
+        Assert.Equal("80x", owner.CoordinateInputText);
+        window.KeyTextInput("40");
+        Assert.Equal("80x40", owner.CoordinateInputText);
+        Assert.True(viewer.IsFocused);
+        owner.CoordinateInputText = "80x42.5";
+        Assert.Equal("W  80 mm    H  42.5 mm", viewer.ToolHint);
+        Press(window, PhysicalKey.Enter);
+        var rectangle = Assert.Single(owner.ActiveDrawing!.Entities);
+        Assert.Equal(EntityKind.Rectangle, rectangle.Kind);
+        Assert.Equal(80, rectangle.Points[2].X - rectangle.Points[0].X);
+        Assert.Equal(42.5, rectangle.Points[2].Y - rectangle.Points[0].Y);
+        Assert.Empty(owner.CoordinateInputText);
+        owner.UndoCommand.Execute(null);
+        Assert.Empty(owner.ActiveDrawing.Entities);
+        owner.RedoCommand.Execute(null);
+        Assert.Single(owner.ActiveDrawing.Entities);
+    });
+
+    [Fact]
     public Task TypedAngleOverridesPolarForOneLineWithoutChangingTheLayout() => InWorkspace((window, owner, bar) =>
     {
         Click(window, bar.FindControl<ToggleButton>("PolarToggle")!);

@@ -48,7 +48,7 @@ public sealed partial class DrawingViewport
         get
         {
             if (IsAwaitingTextEntry) return "Enter text in the command bar";
-            if (_measurementError is not null && _target?.Distance is null)
+            if (_measurementError is not null && ActiveTool != "Rectangle" && _target?.Distance is null)
                 return $"{CommandText}   ·   {_measurementError}";
             if (_target is not { Point: var point }) return null;
             if (_anchor is not { } anchor)
@@ -92,6 +92,13 @@ public sealed partial class DrawingViewport
                 case "Circle":
                     return $"Radius  {Length(distance)}";
                 case "Rectangle":
+                    if (EditingMeasurement)
+                    {
+                        var (width, height) = RectangleFields(CommandText);
+                        string Side(string text, double delta) => text.Length == 0
+                            ? Length(Math.Abs(delta)) : $"{text} {DimensionGeometry.UnitSymbol(Drawing!.Units)}";
+                        return $"W  {Side(width, dx)}    H  {Side(height, dy)}";
+                    }
                     return $"W  {Length(Math.Abs(dx))}    H  {Length(Math.Abs(dy))}";
                 case "Arc" when _arcThrough is null:
                     return "Pick a point on the arc";
@@ -206,6 +213,17 @@ public sealed partial class DrawingViewport
         context.DrawLine(pen, point.WithY(point.Y - 9), point.WithY(point.Y + 9));
     }
 
+    private string RectanglePrompt()
+    {
+        if (_measurementError is not null) return _measurementError;
+        var current = _editingHeight ? "height" : "width";
+        var next = _editingHeight ? "width" : "height";
+        var (width, height) = RectangleFields(EditingMeasurement ? CommandText : null);
+        if ((_editingHeight ? height : width).Length == 0) return $"Type {current} or Tab for {next}";
+        var flat = _target?.Point.X == _anchor?.X || _target?.Point.Y == _anchor?.Y;
+        return flat ? $"Tab for {next} or move mouse" : $"Tab for {next} or Enter to set";
+    }
+
     private void DrawReadout(DrawingContext context, Point point, IBrush accent, string mode, string? hint,
         string? coordinates = null, Point? aim = null)
     {
@@ -216,10 +234,17 @@ public sealed partial class DrawingViewport
         var title = Text(mode, accent, FontWeight.SemiBold);
         var position = coordinates is null ? null : Text(coordinates, Brushes.White);
         var measure = hint is null ? null : Text(hint, Brushes.White, FontWeight.SemiBold);
+        if (ActiveTool == "Rectangle" && _anchor is not null && measure is not null && hint is not null)
+        {
+            var split = hint.IndexOf("H  ", StringComparison.Ordinal);
+            if (split > 0)
+                measure.SetForegroundBrush(TargetColor, _editingHeight ? split : 0, _editingHeight ? hint.Length - split : split);
+        }
         var direction = DirectionText is { } source ? Text(source, SnapColor) : null;
         var action = MeasurementLabel switch
         {
             null => "",
+            _ when ActiveTool == "Rectangle" => $"    ·    {RectanglePrompt()}",
             _ when _measurementError is not null => "    ·    Esc to clear",
             _ when EditingMeasurement && CanEnterDirection && _target?.AngleText is null => "    ·    Tab for angle or Enter to set",
             _ when EditingMeasurement => "    ·    Enter to set",

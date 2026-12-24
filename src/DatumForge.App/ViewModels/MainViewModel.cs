@@ -491,6 +491,7 @@ public partial class MainViewModel : ViewModelBase
             "Rotate" => "Rotate: choose a reference point, then type degrees or pick a target",
             "Scale" => "Scale: choose reference and target points around the selection center",
             "Mirror" => "Mirror: choose two distinct points on the reflection axis",
+            "Rectangle" => "Rectangle: pick the first corner, then type width and press Tab for height",
             "Arc" => "Arc: choose the start, a point on the arc, and the end point",
             "Dimension" => "Dimension: choose two points to measure their aligned distance",
             "Text" => "Text: choose an insertion point, then enter content in the command bar",

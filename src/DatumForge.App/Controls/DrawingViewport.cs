@@ -66,7 +66,7 @@ public sealed partial class DrawingViewport : Control
         LayoutRevisionProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshPointerFeedback());
         BoundsProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshPointerFeedback());
         RevisionTokenProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshFromModel());
-        ActiveToolProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.ChangeActiveTool());
+        ActiveToolProperty.Changed.AddClassHandler<DrawingViewport>((control, change) => control.ChangeActiveTool(change.OldValue as string));
         CommandTextProperty.Changed.AddClassHandler<DrawingViewport>((control, _) =>
         {
             if (control.MeasurementLabel is null) return;
@@ -381,9 +381,9 @@ public sealed partial class DrawingViewport : Control
         return result;
     }
 
-    private void ResetInteraction()
+    private void ResetInteraction(string? previousTool = null)
     {
-        ClearMeasurement();
+        ClearMeasurement(previousTool);
         _anchor = null;
         _arcStart = null;
         _arcThrough = null;
@@ -392,9 +392,9 @@ public sealed partial class DrawingViewport : Control
         InvalidateVisual();
     }
 
-    private void ChangeActiveTool()
+    private void ChangeActiveTool(string? previousTool)
     {
-        ResetInteraction();
+        ResetInteraction(previousTool);
         _pivot = ActiveTool is "Rotate" or "Scale" && Drawing is not null
             ? DrawingEditJournal.EditableSelectionCenter(Drawing, _selectedEntityIds)
             : null;
@@ -420,6 +420,8 @@ public sealed partial class DrawingViewport : Control
         var previous = _target;
         _target = null;
         _measurementError = null;
+        if (ActiveTool == "Rectangle" && _lastPanPosition is null)
+            _rectanglePointer = _anchor is null ? null : raw ?? _rectanglePointer;
         if (EditingMeasurement && Drawing is not null && _lastPanPosition is null)
             _target = ResolveMeasurement(CommandText!, raw, out _measurementError, preview: true);
         if (_target is null && raw is { } point && Drawing is not null && _lastPanPosition is null)
@@ -600,7 +602,7 @@ public sealed partial class DrawingViewport : Control
         CadPoint Point, string Mode, ObjectSnapKind? ObjectKind = null,
         double? Distance = null, DirectionSnap? Direction = null, string? AngleText = null);
 
-    private PointerTarget ResolvePointerPoint(CadPoint point, bool forDistance = false)
+    private PointerTarget ResolvePointerPoint(CadPoint point, bool forDistance = false, bool track = true)
     {
         var snap = Layout?.SnapToObjects == true && Drawing is not null
             ? ObjectSnapper.FindNearest(
@@ -619,7 +621,7 @@ public sealed partial class DrawingViewport : Control
                 Math.Round(point.Y / spacing) * spacing);
         }
 
-        if (_anchor is { } anchor)
+        if (track && _anchor is { } anchor)
         {
             if (Layout?.OrthographicTracking == true)
                 return new(TrackingConstraints.ApplyOrthographic(anchor, point), spacing > 0 ? "Grid + Ortho" : "Ortho");

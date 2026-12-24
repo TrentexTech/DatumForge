@@ -67,6 +67,15 @@ With free aiming the direction follows the white mouse pointer. Grid rounding is
 
 Use **Backspace** to edit the number. **Escape** clears the number and keeps the first point. Press **Escape** again to cancel the operation. On the canvas, both a decimal point and a decimal comma work. In the command bar use a decimal point, since a comma separates coordinates. For directional distances, keep the pointer in the viewport when pressing **Enter**.
 
+## Type a rectangle's width and height
+
+Pick the first corner with **Rectangle**. Point toward the opposite corner, type the width, press **Tab**, then type the height. For example, `80` → **Tab** → `40` makes an 80 by 40 rectangle in drawing units. Press **Enter** or click to place it.
+
+- **Tab** switches between width and height. The active value is green. Press **Tab** before typing to start with height. When you return to a value, typing replaces it and **Backspace** removes its last digit.
+- Both sizes must be positive. The pointer chooses which side of the first corner to draw on. Moving it across the corner changes direction while keeping your typed sizes. If you leave one size blank, the mouse sets that side using grid and object snaps.
+- You can also enter `80x40` in the command bar. Without a pointer direction, the rectangle extends right and up. Use `@-80,40` for an explicit displacement left and up.
+- Press **Escape** to clear both sizes and keep the first corner. Press it again to cancel the rectangle.
+
 ## Type an angle
 
 After picking the first point, use **Tab** on the canvas to enter an angle in degrees. Zero points right, 90° points up, and negative angles run clockwise.
