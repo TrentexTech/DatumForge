@@ -815,7 +815,11 @@ public sealed partial class DrawingViewport : Control
                 context.DrawEllipse(null, pen, new Rect(first.X - radius, first.Y - radius, radius * 2, radius * 2));
                 break;
             case "Rectangle":
-                context.DrawRectangle(null, pen, new Rect(first, second));
+                var bounds = new Rect(first, second).Normalize();
+                if (bounds.Width == 0 || bounds.Height == 0)
+                    context.DrawLine(pen, first, second);
+                else
+                    context.DrawRectangle(null, pen, bounds);
                 break;
             case "Line":
             case "Move":

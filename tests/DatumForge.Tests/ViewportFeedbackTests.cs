@@ -50,13 +50,18 @@ public sealed class ViewportFeedbackTests
         window.KeyReleaseQwerty(key, RawInputModifiers.None);
     }
 
-    private static void AssertDirectionMarkers(Window window, PixelPoint aim, PixelPoint endpoint, PixelPoint mouse)
+    private static SkiaSharp.SKBitmap CapturePixels(Window window)
     {
         using var frame = window.CaptureRenderedFrame();
         Assert.NotNull(frame);
         using var stream = new MemoryStream();
         frame.Save(stream, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
-        using var pixels = SkiaSharp.SKBitmap.Decode(stream.ToArray());
+        return SkiaSharp.SKBitmap.Decode(stream.ToArray());
+    }
+
+    private static void AssertDirectionMarkers(Window window, PixelPoint aim, PixelPoint endpoint, PixelPoint mouse)
+    {
+        using var pixels = CapturePixels(window);
         // Sample the solid centers, away from antialiased glyph edges.
         Assert.True(pixels.GetPixel(aim.X, aim.Y) is { Red: > 220, Green: > 150, Blue: < 150 }, "Missing gold direction marker");
         Assert.True(pixels.GetPixel(endpoint.X, endpoint.Y) is { Red: < 150, Green: > 190, Blue: > 150 }, "Missing green endpoint");
@@ -499,6 +504,33 @@ public sealed class ViewportFeedbackTests
         Assert.Null(viewport.ToolHint);
         Assert.False(viewport.HasPointTarget);
         Assert.Equal("X: 104   Y: 54", viewport.CursorPositionText);
+    });
+
+    [Fact]
+    public Task RectanglePreviewFollowsTheSnappedCornerInAllDirections() => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Rectangle";
+        Click(window, new Point(300, 200));
+        foreach (var (dx, dy) in new[] { (150, 100), (150, -100), (-150, -100), (-150, 100), (-150, 0), (0, 100) })
+        {
+            window.MouseMove(new Point(300 + dx + 3, 200 + dy + 4));
+            Assert.Equal($"W  {Math.Abs(dx)} in    H  {Math.Abs(dy)} in", viewport.ToolHint);
+            using var pixels = CapturePixels(window);
+            // Look for a bright preview dash, not the dim full-width alignment guide.
+            bool IsDash(int x, int y) => pixels.GetPixel(x, y) is { Green: > 125, Red: < 115 };
+            if (dx != 0)
+            {
+                foreach (var y in new[] { 200, 200 + dy })
+                    Assert.True(Enumerable.Range(300 + dx / 2 - 12, 24).Any(x => IsDash(x, y)),
+                        $"Missing horizontal edge at y={y} for offset ({dx}, {dy})");
+            }
+            if (dy != 0)
+            {
+                foreach (var x in new[] { 300, 300 + dx })
+                    Assert.True(Enumerable.Range(200 + dy / 2 - 12, 24).Any(y => IsDash(x, y)),
+                        $"Missing vertical edge at x={x} for offset ({dx}, {dy})");
+            }
+        }
     });
 
     [Fact]
