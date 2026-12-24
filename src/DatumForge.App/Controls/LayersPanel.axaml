@@ -56,7 +56,7 @@
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
     </UserControl.Styles>
-    <Grid RowDefinitions="Auto,Auto,*" Margin="8,12,8,4">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="8,12,8,4">
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" Margin="4,0,2,10">
             <StackPanel Spacing="3" VerticalAlignment="Center">
                 <TextBlock Text="CURRENT LAYER" FontSize="9" LetterSpacing="0.7" FontWeight="SemiBold" Foreground="#91A4AF" />
@@ -119,5 +119,56 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
+        <Button Grid.Row="3" x:Name="MoveToLayer" IsVisible="{Binding HasSelection}"
+                AutomationProperties.Name="Move selection to layer" Margin="0,6,0,4" Padding="10,8"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" CornerRadius="5"
+                Background="#18362F" BorderBrush="#306854" Foreground="#91EBC8">
+            <Button.Flyout>
+                <Flyout FlyoutPresenterClasses="aids" Placement="TopEdgeAlignedLeft" VerticalOffset="-5">
+                    <StackPanel Width="188" Spacing="6">
+                        <TextBlock Text="MOVE SELECTION TO" FontSize="10" FontWeight="SemiBold"
+                                   Foreground="#9AAEBB" LetterSpacing="0.7" Margin="6,0" />
+                        <ScrollViewer MaxHeight="300" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding Layers}">
+                                <ItemsControl.Styles>
+                                    <Style Selector="Button:disabled /template/ ContentPresenter">
+                                        <Setter Property="Background" Value="Transparent" />
+                                        <Setter Property="Opacity" Value="0.7" />
+                                    </Style>
+                                    <Style Selector="Button:not(:disabled):pointerover /template/ ContentPresenter">
+                                        <Setter Property="Background" Value="#205646" />
+                                    </Style>
+                                </ItemsControl.Styles>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="vm:LayerItemViewModel">
+                                        <Button Click="MoveSelection_OnClick" IsEnabled="{Binding IsEditable}"
+                                                AutomationProperties.Name="{Binding Name, StringFormat='Move selection to {0}'}"
+                                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                                Background="Transparent" BorderThickness="0" Padding="7,8" CornerRadius="4">
+                                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                                <Border Width="11" Height="11" CornerRadius="2" Background="{Binding Color}"
+                                                        BorderThickness="1" BorderBrush="#55FFFFFF" VerticalAlignment="Center" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis"
+                                                           ToolTip.Tip="{Binding Name}" ToolTip.Placement="Top" />
+                                                <TextBlock Grid.Column="2" Text="{Binding EditRestriction}" VerticalAlignment="Center"
+                                                           FontSize="11" Foreground="#B4C3CC" />
+                                            </Grid>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+                    </StackPanel>
+                </Flyout>
+            </Button.Flyout>
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
+                <Border Background="#285548" CornerRadius="4" Padding="6,2">
+                    <TextBlock Text="{Binding SelectedEntityCount}" FontWeight="SemiBold" FontSize="12" />
+                </Border>
+                <TextBlock Grid.Column="1" Text="Move to layer" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" />
+                <Path Grid.Column="2" Data="M1,6 L6,1 L11,6" Stroke="#91EBC8" StrokeThickness="1.5"
+                      StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center" />
+            </Grid>
+        </Button>
     </Grid>
 </UserControl>

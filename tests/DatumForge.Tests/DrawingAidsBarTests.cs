@@ -122,6 +122,47 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task LayersPanelMovesTheSelectionWithoutSwitchingTheCurrentLayer() => InWorkspace((window, owner, _) =>
+    {
+        var panel = window.GetVisualDescendants().OfType<LayersPanel>().Single(p => p.IsEffectivelyVisible);
+        var viewer = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        var move = panel.FindControl<Button>("MoveToLayer")!;
+        Assert.False(move.IsEffectivelyVisible);
+        owner.AddLayerCommand.Execute(null);
+        owner.Layers[1].IsLocked = true;
+        owner.AddLayerCommand.Execute(null);
+        owner.Layers[2].IsVisible = false;
+        owner.AddLayerCommand.Execute(null);
+        var source = owner.Layers[3];
+        owner.SelectToolCommand.Execute("Line");
+        Assert.True(viewer.SubmitCoordinate("-50,0").Success);
+        Assert.True(viewer.SubmitCoordinate("50,0").Completed);
+        var line = Assert.Single(owner.ActiveDrawing!.Entities);
+        Assert.Equal(source.Layer.Id, line.LayerId);
+        owner.SelectToolCommand.Execute("Select");
+        Click(window, viewer);
+        Assert.True(move.IsEffectivelyVisible);
+        Click(window, move);
+        Dispatcher.UIThread.RunJobs();
+        Button Destination(int index) => window.GetVisualDescendants().OfType<Button>()
+            .Single(b => AutomationProperties.GetName(b) == $"Move selection to Layer {index}");
+        Assert.False(Destination(1).IsEffectivelyEnabled);
+        Assert.False(Destination(2).IsEffectivelyEnabled);
+        Click(window, Destination(0));
+        Assert.Equal(owner.Layers[0].Layer.Id, line.LayerId);
+        Assert.Same(source, owner.ActiveLayer);
+        Assert.False(move.IsEffectivelyVisible);
+        Assert.False(move.Flyout!.IsOpen);
+        Assert.Contains("Moved 1 object to Layer 0", owner.StatusText);
+        window.KeyPressQwerty(PhysicalKey.Z, RawInputModifiers.Control);
+        window.KeyReleaseQwerty(PhysicalKey.Z, RawInputModifiers.Control);
+        Assert.Equal(source.Layer.Id, line.LayerId);
+        window.KeyPressQwerty(PhysicalKey.Y, RawInputModifiers.Control);
+        window.KeyReleaseQwerty(PhysicalKey.Y, RawInputModifiers.Control);
+        Assert.Equal(owner.Layers[0].Layer.Id, line.LayerId);
+    });
+
+    [Fact]
     public Task LayerDialogPreviewsEditsAndOnlyAppliesOnConfirmation() => InWorkspace((window, owner, _) =>
     {
         var panel = window.GetVisualDescendants().OfType<LayersPanel>().Single(p => p.IsEffectivelyVisible);

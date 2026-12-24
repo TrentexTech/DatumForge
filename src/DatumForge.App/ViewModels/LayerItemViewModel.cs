@@ -12,7 +12,7 @@ public class LayerItemViewModel : ViewModelBase
     {
         Layer = layer;
         _onChanged = onChanged;
-        ActivateCommand = new RelayCommand(() => activate?.Invoke(this), () => IsVisible && !IsLocked);
+        ActivateCommand = new RelayCommand(() => activate?.Invoke(this), () => IsEditable);
     }
 
     public DrawingLayer Layer { get; }
@@ -24,6 +24,8 @@ public class LayerItemViewModel : ViewModelBase
     }
 
     public string Name => Layer.Name;
+    public bool IsEditable => IsVisible && !IsLocked;
+    public string? EditRestriction => !IsVisible ? "Hidden" : IsLocked ? "Locked" : null;
     public string Color => Layer.Color;
     public string LineType => Layer.LineType.ToString();
     public string LineWeight => $"{Layer.LineWeightMm:0.00####} mm";
@@ -69,6 +71,8 @@ public class LayerItemViewModel : ViewModelBase
 
     private void LayerChanged()
     {
+        OnPropertyChanged(nameof(IsEditable));
+        OnPropertyChanged(nameof(EditRestriction));
         OnPropertyChanged(nameof(VisibilityAction));
         OnPropertyChanged(nameof(LockAction));
         ActivateCommand.NotifyCanExecuteChanged();

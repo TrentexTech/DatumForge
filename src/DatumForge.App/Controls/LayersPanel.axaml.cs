@@ -9,6 +9,15 @@ public partial class LayersPanel : UserControl
 {
     public LayersPanel() => InitializeComponent();
 
+    private void MoveSelection_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: LayerItemViewModel item } ||
+            DataContext is not MainViewModel owner) return;
+
+        MoveToLayer.Flyout?.Hide();
+        owner.MoveSelectionToLayer(item);
+    }
+
     private async void EditLayer_OnClick(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button { DataContext: LayerItemViewModel item } ||

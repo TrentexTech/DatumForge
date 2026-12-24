@@ -45,7 +45,9 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] public partial string? WarningMessage { get; set; }
     [ObservableProperty] public partial string ProjectSummary { get; set; } = "No project open";
     [ObservableProperty] public partial int EntityCount { get; set; }
-    [ObservableProperty] public partial int SelectedEntityCount { get; set; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSelection))]
+    public partial int SelectedEntityCount { get; set; }
+    public bool HasSelection => SelectedEntityCount > 0;
     [ObservableProperty] public partial int ViewportRevision { get; set; }
     [ObservableProperty] public partial int LayoutRevision { get; set; }
     [ObservableProperty] public partial string CoordinateInputText { get; set; } = string.Empty;

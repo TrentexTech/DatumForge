@@ -15,6 +15,8 @@ DatumForge keeps viewport interaction separate from drawing mutations. The viewp
 The **Layers** panel shows the current layer at the top and highlights its row in green. Click a layer name to draw on it, or click **+** to add a layer and make it current. If the panel is closed, restore it with **View → Layers**.
 
 - New geometry goes onto the layer that is current when you finish the operation. Changing the current layer leaves existing objects on their original layers.
+- To reassign existing objects, select them in the viewport, click **Move to layer** at the bottom of **Layers**, then choose a visible, unlocked layer. The number on the button is the selection count. The objects keep their positions and take on the destination layer’s appearance. The current drawing layer stays the same.
+- Locked objects and objects already on the destination layer stay where they are. After a successful move the selection clears. **Undo** restores all moved objects to their original layers in one step.
 - Click the pencil on a layer to edit its name, color, line type and line weight. Names must be unique within the drawing. Choose a color swatch or type a six-digit hex value such as `#46D9F0`. Choose a weight preset or enter a positive value in millimeters using a decimal point or comma.
 - Check the stroke preview, then click **Apply** to update existing objects on the layer and future objects drawn on it. Editing a layer keeps the current layer and selection unchanged. **Cancel** or **Esc** discards the edits.
 - Use the eye to show or hide a layer. Use the padlock to protect its objects from edits. Visible locked layers remain available for object snapping.
@@ -171,6 +173,6 @@ Hover over a different edge to change the reference. Click to accept the project
 
 ## Undo and redo
 
-Creation, erase, move, copy, rotate, and scale are journaled independently per drawing. Use **Ctrl+Z** to undo and **Ctrl+Y** or **Ctrl+Shift+Z** to redo while the viewport has focus. A new edit clears that drawing's redo stack.
+Each drawing has its own undo history for creating, erasing, transforming and moving objects between layers. Use **Ctrl+Z** to undo and **Ctrl+Y** or **Ctrl+Shift+Z** to redo while the viewport has focus. A new edit clears that drawing's redo stack.
 
 The in-memory edit journal is distinct from saved project history. Saving still creates durable project and drawing snapshots under `.datumforge/history`.

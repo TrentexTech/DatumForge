@@ -60,10 +60,33 @@ public partial class MainViewModel
         ActivateLayer(item);
     }
 
+    public void MoveSelectionToLayer(LayerItemViewModel destination)
+    {
+        if (ActiveDrawing is not { } drawing || !HasSelection || !Layers.Contains(destination)) return;
+        if (!destination.IsEditable)
+        {
+            StatusText = "Choose a visible, unlocked destination layer";
+            return;
+        }
+
+        var moved = _editJournal.MoveToLayer(drawing, _selectedEntityIds, destination.Layer.Id);
+        if (moved == 0)
+        {
+            StatusText = $"Selection is locked or already on {destination.Name}";
+            return;
+        }
+
+        var unchanged = SelectedEntityCount - moved;
+        ActiveTool = "Select";
+        ResetSelection();
+        var status = $"Moved {moved} {(moved == 1 ? "object" : "objects")} to {destination.Name}";
+        NotifyDrawingChanged(unchanged == 0 ? status : $"{status} · {unchanged} unchanged");
+    }
+
     private void ActivateLayer(LayerItemViewModel item)
     {
         if (ActiveDrawing is not { } drawing || item == ActiveLayer || !Layers.Contains(item) ||
-            !item.IsVisible || item.IsLocked) return;
+            !item.IsEditable) return;
         drawing.ActiveLayerId = item.Layer.Id;
         SyncActiveLayer();
         MarkActiveWorkDirty();

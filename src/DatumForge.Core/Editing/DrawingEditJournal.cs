@@ -31,6 +31,26 @@ public sealed class DrawingEditJournal
         return removed.Length;
     }
 
+    public int MoveToLayer(DrawingDocument drawing, IEnumerable<Guid> entityIds, Guid destinationId)
+    {
+        var editable = drawing.Layers.Where(layer => layer.IsVisible && !layer.IsLocked)
+            .Select(layer => layer.Id).ToHashSet();
+        if (!editable.Contains(destinationId)) return 0;
+
+        var requested = entityIds.ToHashSet();
+        var originalLayers = new Dictionary<Guid, Guid>();
+        foreach (var entity in drawing.Entities)
+        {
+            if (!requested.Contains(entity.Id) || entity.LayerId == destinationId || !editable.Contains(entity.LayerId))
+                continue;
+            originalLayers.Add(entity.Id, entity.LayerId);
+            entity.LayerId = destinationId;
+        }
+
+        if (originalLayers.Count > 0) Push(drawing, new ChangeLayerEdit(originalLayers, destinationId));
+        return originalLayers.Count;
+    }
+
     public int Move(DrawingDocument drawing, IEnumerable<Guid> entityIds, CadPoint reference, CadPoint target)
     {
         var dx = target.X - reference.X;
@@ -231,6 +251,22 @@ public sealed class DrawingEditJournal
         }
 
         public void Redo(DrawingDocument drawing) => drawing.Entities.AddRange(Entities.Select(Clone));
+    }
+
+    private sealed record ChangeLayerEdit(IReadOnlyDictionary<Guid, Guid> OriginalLayers, Guid DestinationId) : IDrawingEdit
+    {
+        public string Description => OriginalLayers.Count == 1 ? "Change layer of 1 object" : $"Change layer of {OriginalLayers.Count} objects";
+
+        public void Undo(DrawingDocument drawing) => Apply(drawing, null);
+        public void Redo(DrawingDocument drawing) => Apply(drawing, DestinationId);
+
+        private void Apply(DrawingDocument drawing, Guid? destination)
+        {
+            // Erase and restore can replace entity instances between the move and its undo.
+            foreach (var entity in drawing.Entities)
+                if (OriginalLayers.TryGetValue(entity.Id, out var original))
+                    entity.LayerId = destination ?? original;
+        }
     }
 
     private sealed record TransformEntitiesEdit(

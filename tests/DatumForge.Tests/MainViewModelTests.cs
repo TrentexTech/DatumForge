@@ -65,6 +65,43 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task MovingASelectionToALayerSavesOnlyActualChanges()
+    {
+        var store = new ProjectStore();
+        var owner = new MainViewModel(store, new UserSettingsStore(Path.Combine(_directory, "settings")));
+        var path = Path.Combine(_directory, "detail.dfdraw");
+        var source = new DrawingLayer();
+        var locked = new DrawingLayer { Name = "Reference", IsLocked = true };
+        var target = new DrawingLayer { Name = "Walls" };
+        var line = new DrawingEntity { LayerId = source.Id, Points = [new(0, 0), new(10, 0)] };
+        var reference = new DrawingEntity { LayerId = locked.Id, Points = [new(0, 1), new(10, 1)] };
+        await store.SaveDrawingAsync(path, new DrawingDocument
+        {
+            Layers = [source, locked, target],
+            Entities = [line, reference],
+            ActiveLayerId = source.Id
+        });
+        await owner.OpenDrawingAsync(path);
+        owner.UpdateSelection([line.Id, reference.Id]);
+        owner.MoveSelectionToLayer(owner.Layers[0]);
+        owner.MoveSelectionToLayer(owner.Layers[1]);
+        Assert.False(owner.HasUnsavedWork);
+        Assert.False(owner.UndoCommand.CanExecute(null));
+        Assert.Equal(2, owner.SelectedEntityCount);
+
+        owner.MoveSelectionToLayer(owner.Layers[2]);
+        Assert.Contains("Moved 1 object to Walls · 1 unchanged", owner.StatusText);
+        Assert.False(owner.HasSelection);
+        Assert.True(owner.UndoCommand.CanExecute(null));
+        Assert.True(owner.HasUnsavedWork);
+        Assert.True(await owner.SaveAllUnsavedWorkAsync());
+        var saved = await store.LoadDrawingAsync(path);
+        Assert.Equal(source.Id, saved.ActiveLayerId);
+        Assert.Equal([line.Id, reference.Id], saved.Entities.Select(entity => entity.Id));
+        Assert.Equal([target.Id, locked.Id], saved.Entities.Select(entity => entity.LayerId));
+    }
+
+    [Fact]
     public async Task EditingLayerPropertiesPreservesGeometryAndSavesInProjectsAndLooseDrawings()
     {
         var store = new ProjectStore();

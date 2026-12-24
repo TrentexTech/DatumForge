@@ -284,6 +284,42 @@ public sealed class DrawingEditJournalTests
     }
 
     [Fact]
+    public void MoveToLayerRestoresMultipleSourceLayersInOneUndoWithoutChangingGeometry()
+    {
+        var drawing = DrawingWithLayer(out var source);
+        var other = new DrawingLayer();
+        var target = new DrawingLayer();
+        var locked = new DrawingLayer { IsLocked = true };
+        var hidden = new DrawingLayer { IsVisible = false };
+        drawing.Layers.AddRange([other, target, locked, hidden]);
+        var rectangle = new DrawingEntity { Kind = EntityKind.Rectangle, LayerId = source.Id, Points = [new(0, 0), new(5, 6)] };
+        var text = new DrawingEntity { Kind = EntityKind.Text, LayerId = other.Id, Text = "Note", Points = [new(3, 5)] };
+        var unselected = new DrawingEntity { LayerId = source.Id };
+        drawing.Entities.AddRange([rectangle, text, unselected, new() { LayerId = target.Id },
+            new() { LayerId = locked.Id }, new() { LayerId = hidden.Id }]);
+        var before = drawing.Entities.Select(entity => entity.LayerId).ToArray();
+        var points = rectangle.Points;
+        var selected = drawing.Entities.Where(entity => entity != unselected).Select(entity => entity.Id);
+        var journal = new DrawingEditJournal();
+
+        Assert.Equal(2, journal.MoveToLayer(drawing, selected, target.Id));
+        Assert.Equal([target.Id, target.Id, source.Id, target.Id, locked.Id, hidden.Id], drawing.Entities.Select(entity => entity.LayerId));
+        Assert.Same(points, rectangle.Points);
+        Assert.Equal(2, points.Count);
+        Assert.Equal("Note", text.Text);
+        Assert.Equal(0, journal.MoveToLayer(drawing, selected, target.Id));
+        Assert.NotNull(journal.Undo(drawing));
+        Assert.Equal(before, drawing.Entities.Select(entity => entity.LayerId));
+        Assert.False(journal.CanUndo(drawing.Id));
+        foreach (var invalid in new[] { locked.Id, hidden.Id, Guid.NewGuid() })
+            Assert.Equal(0, journal.MoveToLayer(drawing, selected, invalid));
+        Assert.NotNull(journal.Redo(drawing));
+        Assert.Equal(target.Id, rectangle.LayerId);
+        Assert.Equal(target.Id, text.LayerId);
+        Assert.Same(points, rectangle.Points);
+    }
+
+    [Fact]
     public void NewEditClearsRedoHistory()
     {
         var drawing = DrawingWithLayer(out var layer);
