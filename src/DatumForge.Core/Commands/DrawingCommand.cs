@@ -8,7 +8,7 @@ public enum DrawingCommand
     Select, Line, Polyline, Circle, Arc, Rectangle, Text, Dimension,
     Move, Copy, Rotate, Scale, Mirror,
     Undo, Redo, Erase, Grid, Snap, Ortho, Polar, Osnap, Layer,
-    Let, Calc, Vars
+    Let, Calc, Vars, Point
 }
 
 public static class DrawingCommands
@@ -40,7 +40,8 @@ public static class DrawingCommands
             ["mi"] = DrawingCommand.Mirror,
             ["u"] = DrawingCommand.Undo,
             ["delete"] = DrawingCommand.Erase,
-            ["e"] = DrawingCommand.Erase
+            ["e"] = DrawingCommand.Erase,
+            ["length"] = DrawingCommand.Let
         };
         foreach (var command in Enum.GetValues<DrawingCommand>()) names.Add(command.ToString(), command);
         return names;

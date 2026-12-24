@@ -25,6 +25,9 @@ public sealed record ScriptResult(int CommandsCompleted, ScriptError? Error)
 
 public sealed partial class DrawingCommandEngine
 {
+    private sealed record ResumeState(int Line, string Prefix, CommandExpressions Expressions);
+    private ResumeState? _resume;
+
     /// <summary>
     /// Execute complete commands starting at a one-based line number. Atomic runs
     /// publish one result after validation. LineByLine keeps every successful prefix.
@@ -66,7 +69,10 @@ public sealed partial class DrawingCommandEngine
 
     private ScriptResult RunLines(string script, int startLine, ScriptExecutionMode mode)
     {
-        var numbers = new NumericExpressions();
+        var resume = mode == ScriptExecutionMode.LineByLine && _resume is { } saved &&
+            saved.Line == startLine && script.StartsWith(saved.Prefix, StringComparison.Ordinal) ? saved : null;
+        _resume = null;
+        var expressions = resume?.Expressions ?? new CommandExpressions(Drawing);
         string? lastOutput = null;
         var completed = 0;
         var lineNumber = 0;
@@ -84,27 +90,33 @@ public sealed partial class DrawingCommandEngine
             if (input.Length == 0 || input[0] is '#' or ';' || input.StartsWith("//", StringComparison.Ordinal))
                 continue;
 
-            // Resume rebuilds the local bindings without replaying edits or publishing them twice.
+            // A live resume keeps the original entity IDs and computed point values.
+            // A fresh start at a later line can reconstruct pure assignments only.
             if (lineNumber < startLine)
             {
-                if (DrawingCommands.TrySplit(input, out var previous, out var arguments) && previous == DrawingCommand.Let)
+                if (resume is null && DrawingCommands.TrySplit(input, out var previous, out var arguments) &&
+                    previous is DrawingCommand.Let or DrawingCommand.Point)
                 {
-                    try { numbers.Assign(arguments); }
+                    try { expressions.Assign(arguments, previous == DrawingCommand.Point); }
                     catch (ExpressionError error) { return new(0, new(lineNumber, start, line, error.Message)); }
                 }
                 continue;
             }
 
-            var result = ExecuteScriptLine(input, mode, numbers, out var command);
+            var result = ExecuteScriptLine(input, mode, expressions, out var command);
             if (!result.Success)
+            {
+                if (mode == ScriptExecutionMode.LineByLine && lineNumber > 1)
+                    _resume = new(lineNumber, script[..start], expressions);
                 return new(completed, new(lineNumber, start, line, result.Message));
+            }
             if (command is DrawingCommand.Calc or DrawingCommand.Vars) lastOutput = result.Message;
             completed++;
         }
         return new(completed, null) { LastOutput = lastOutput };
     }
 
-    private CommandResult ExecuteScriptLine(string input, ScriptExecutionMode mode, NumericExpressions numbers,
+    private CommandResult ExecuteScriptLine(string input, ScriptExecutionMode mode, CommandExpressions expressions,
         out DrawingCommand command)
     {
         var recognized = DrawingCommands.TrySplit(input, out command, out var arguments);
@@ -119,6 +131,6 @@ public sealed partial class DrawingCommandEngine
         if (arguments.Length == 0 && DrawingCommands.IsTool(command) && command != DrawingCommand.Select)
             return Publish(CommandResult.Failure($"Supply all arguments for {command} on one line."));
 
-        return ExecuteCommand(command, arguments, numbers);
+        return ExecuteCommand(command, arguments, expressions);
     }
 }

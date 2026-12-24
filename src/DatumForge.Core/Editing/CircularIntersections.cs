@@ -7,7 +7,7 @@ internal static class CircularIntersections
 {
     private const double RelativeTolerance = 1e-14;
 
-    public static IEnumerable<CadPoint> WithSegment(CadArc curve, CadPoint start, CadPoint end)
+    public static IEnumerable<CadPoint> WithSegment(CadArc curve, CadPoint start, CadPoint end, bool bounded = true)
     {
         var length = double.Hypot(end.X - start.X, end.Y - start.Y);
         if (length == 0) yield break;
@@ -31,7 +31,7 @@ internal static class CircularIntersections
             if (sign == 1 && halfChord == 0) yield break;
             var offset = sign * halfChord;
             var position = along + offset;
-            if (position < -epsilon || position > length + epsilon) continue;
+            if (bounded && (position < -epsilon || position > length + epsilon)) continue;
             var point = new CadPoint(foot.X + offset * ux, foot.Y + offset * uy);
             if (OnSweep(curve, point)) yield return point;
         }

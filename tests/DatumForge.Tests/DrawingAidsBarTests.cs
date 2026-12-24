@@ -92,6 +92,9 @@ public sealed class DrawingAidsBarTests
             Dispatcher.UIThread.RunJobs();
         }
 
+        Submit("POINT A = (0,0)");
+        Submit("CALC MIDPOINT(A,(2,4))");
+        Assert.Equal("(1,2)", owner.StatusText);
         Submit("LET span = 5 * 2");
         Submit("CALC span / 4");
         Assert.Equal("2.5", owner.StatusText);
@@ -102,7 +105,7 @@ public sealed class DrawingAidsBarTests
         Assert.False(owner.HasUnsavedWork);
         Assert.False(owner.UndoCommand.CanExecute(null));
         Submit("LINE");
-        Submit("0,0");
+        Submit("A");
         var viewer = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
         window.MouseMove(viewer.TranslatePoint(new Point(viewer.Bounds.Width * .75, viewer.Bounds.Height * .5), window)!.Value);
         Submit("span / 0");
@@ -241,7 +244,7 @@ public sealed class DrawingAidsBarTests
         Click(window, singleUndo);
         Assert.False(singleUndo.IsChecked);
         editor.Focus();
-        editor.Text = "LET offset = 5 * 2\r\nLAYER CREATE Compass\r\nL 0,0 1,1\r\nBAD\r\nSELECT LAST\r\nCOPY @offset,0";
+        editor.Text = "LET offset = 5 * 2\r\nLAYER CREATE Compass\r\nL Edge = 0,0 1,1\r\nBAD\r\nSELECT Edge\r\nCOPY @offset,0";
         window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.Control);
         window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.Control);
         Dispatcher.UIThread.RunJobs();
@@ -251,17 +254,18 @@ public sealed class DrawingAidsBarTests
         Assert.Equal("BAD", editor.SelectedText);
         Assert.True(resume.IsVisible);
         Assert.Equal("Resume at line 4", resume.Content);
-        editor.SelectedText = "C 0,0 3";
+        editor.SelectedText = "C END(Edge) 3";
         Dispatcher.UIThread.RunJobs();
         Click(window, resume);
         Assert.Equal(3, owner.EntityCount);
+        Assert.Equal(new CadPoint(1, 1), owner.ActiveDrawing!.Entities[1].Points[0]);
         Assert.Equal(new CadPoint(10, 0), owner.ActiveDrawing!.Entities[^1].Points[0]);
         Assert.False(resume.IsVisible);
         Assert.False(owner.HasSelection);
         Assert.StartsWith("3 commands completed", owner.StatusText);
         Click(window, toggle);
         Assert.False(panel.IsVisible);
-        Assert.Contains("C 0,0 3", editor.Text);
+        Assert.Contains("C END(Edge) 3", editor.Text);
         editor.Text = "";
         owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true);
     });

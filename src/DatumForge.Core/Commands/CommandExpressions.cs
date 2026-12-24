@@ -1,34 +1,45 @@
 using System.Globalization;
+using DatumForge.Core.Models;
 
 namespace DatumForge.Core.Commands;
 
 internal sealed class ExpressionError(string message) : Exception(message);
 
-/// <summary>Scalar values for one command session or one script invocation.</summary>
-internal sealed class NumericExpressions
+/// <summary>Construction names for one command session or one script invocation.</summary>
+internal sealed partial class CommandExpressions(DrawingDocument? drawing)
 {
     private const int MaxLength = 4096;
     private readonly Dictionary<string, double> _values = new(StringComparer.OrdinalIgnoreCase);
 
     public static string Format(double value) => value.ToString("R", CultureInfo.InvariantCulture);
 
-    public string Assign(string assignment)
+    public string Assign(string assignment, bool point = false)
     {
         var equals = assignment.IndexOf('=');
-        if (equals < 1) throw new ExpressionError("Use LET name = expression.");
+        if (equals < 1) throw new ExpressionError(point ? "Use POINT name = (x,y)." : "Use LET name = expression.");
         var name = assignment[..equals].Trim();
-        if (name.Length == 0 || !IsInitial(name[0]) || !name.All(IsIdentifier))
-            throw new ExpressionError("Start a variable name with a letter or underscore, then use letters, digits or underscores.");
-        if (Constant(name) is not null) throw new ExpressionError($"Cannot redefine constant '{name}'.");
-
+        CheckName(name);
+        if (_entities.ContainsKey(name) || (point ? _values.ContainsKey(name) : _points.ContainsKey(name)))
+            throw new ExpressionError($"'{name}' already names a different kind of value.");
+        if (point)
+        {
+            var location = RequirePoint(assignment[(equals + 1)..]);
+            _points[name] = location;
+            return $"{name} = ({PointText(location)})";
+        }
         var value = Evaluate(assignment[(equals + 1)..]);
         _values[name] = value;
         return $"{name} = {Format(value)}";
     }
 
-    public string Describe() => _values.Count == 0 ? "No variables defined."
-        : string.Join(" · ", _values.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
-            .Select(pair => $"{pair.Key} = {Format(pair.Value)}"));
+    public string Describe()
+    {
+        var entries = _values.Select(pair => $"{pair.Key} = {Format(pair.Value)}")
+            .Concat(_points.Select(pair => $"{pair.Key} = ({PointText(pair.Value)})"))
+            .Concat(_entities.Select(pair => $"{pair.Key} = {pair.Value.Kind}"));
+        var result = string.Join(" · ", entries.Order(StringComparer.OrdinalIgnoreCase));
+        return result.Length == 0 ? "No variables defined." : result;
+    }
 
     private static bool IsInitial(char c) => char.IsAsciiLetter(c) || c == '_';
     private static bool IsIdentifier(char c) => IsInitial(c) || char.IsAsciiDigit(c);
@@ -39,11 +50,20 @@ internal sealed class NumericExpressions
         _ => null
     };
 
-    public double Evaluate(string text)
+    public double Evaluate(string text) => NumberValue(Parse(text));
+
+    public string Calculate(string text) => Parse(text) switch
+    {
+        double value => Format(value),
+        CadPoint point => $"({PointText(point)})",
+        _ => throw new ExpressionError("CALC expects a number or point.")
+    };
+
+    private object Parse(string text)
     {
         if (text.Length > MaxLength) throw new ExpressionError($"Expression exceeds {MaxLength} characters.");
         if (DrawingCommandEngine.TryNumber(text, out var value)) return value;
-        return new Parser(text, _values).Parse();
+        return new Parser(text, this).Parse();
     }
 
     public bool HasRadiusPrefix(string input)
@@ -59,7 +79,7 @@ internal sealed class NumericExpressions
     {
         var end = 0;
         while (end < input.Length && IsIdentifier(input[end])) end++;
-        return _values.ContainsKey(input[..end]);
+        return _values.ContainsKey(input[..end]) || _points.ContainsKey(input[..end]);
     }
 
     // Reduce numeric fields to round-trip literals for the existing point and
@@ -91,14 +111,16 @@ internal sealed class NumericExpressions
             var height = sizeSeparator == text.Length - 1 ? "" : Scalar(text[(sizeSeparator + 1)..]);
             return width + "x" + height;
         }
-        return prefix + Angle(text);
+        if (text.EndsWith('°')) return prefix + Angle(text);
+        var value = Parse(text);
+        return prefix + (value is CadPoint p ? PointText(p) : Format(NumberValue(value)));
     }
 
     private bool IsSizeSeparator(string text, int i)
     {
         if (text[i] == '×') return true;
         if (text[i] is not ('x' or 'X')) return false;
-        if (i == 0) return text.Length > 1 && (char.IsAsciiDigit(text[1]) || text[1] is '.' or '(') && !StartsWithVariable(text);
+        if (i == 0) return text.Length > 1 && (char.IsAsciiDigit(text[1]) || text[1] == '.') && !StartsWithVariable(text);
         if (char.IsAsciiDigit(text[i - 1]) || text[i - 1] == ')') return true;
         return !_values.ContainsKey(text) && _values.ContainsKey(text[..i]) && _values.ContainsKey(text[(i + 1)..]);
     }
@@ -106,14 +128,17 @@ internal sealed class NumericExpressions
     private string Angle(string text) => text.EndsWith('°') ? Scalar(text[..^1]) + "°" : Scalar(text);
     private string Scalar(string text) => Format(Evaluate(text));
 
-    // Only numeric fields enter this grammar. No command, text or file expansion.
-    private sealed class Parser(string text, Dictionary<string, double> values)
+    private static double NumberValue(object value) => value is double number
+        ? number : throw new ExpressionError("Expected a number. Use X(point) or Y(point) for a coordinate.");
+
+    // Values are numbers, points or curves. Only numeric operands can enter arithmetic.
+    private sealed class Parser(string text, CommandExpressions scope)
     {
         private int _index;
         private char Current => _index < text.Length ? text[_index] : '\0';
         private ExpressionError Error(string message) => new($"{message} (expression column {_index + 1})");
 
-        public double Parse()
+        public object Parse()
         {
             var value = Sum(0);
             if (_index != text.Length) throw Error($"Unexpected '{Current}'.");
@@ -136,69 +161,83 @@ internal sealed class NumericExpressions
         private double Finite(double value) => double.IsFinite(value) ? value
             : throw Error("Result is outside the finite real numbers.");
 
-        private double Sum(int depth)
+        private object Sum(int depth)
         {
             var value = Product(depth);
             while (true)
             {
-                if (Take('+')) value = Finite(value + Product(depth));
-                else if (Take('-')) value = Finite(value - Product(depth));
+                if (Take('+')) value = Finite(NumberValue(value) + NumberValue(Product(depth)));
+                else if (Take('-')) value = Finite(NumberValue(value) - NumberValue(Product(depth)));
                 else return value;
             }
         }
 
-        private double Product(int depth)
+        private object Product(int depth)
         {
             var value = Unary(depth);
             while (true)
             {
-                if (Take('*')) value = Finite(value * Unary(depth));
+                if (Take('*')) value = Finite(NumberValue(value) * NumberValue(Unary(depth)));
                 else if (Take('/'))
                 {
-                    var divisor = Unary(depth);
+                    var divisor = NumberValue(Unary(depth));
                     if (divisor == 0) throw Error("Division by zero.");
-                    value = Finite(value / divisor);
+                    value = Finite(NumberValue(value) / divisor);
                 }
                 else return value;
             }
         }
 
         // Powers associate right to left and bind more tightly than a leading sign.
-        private double Unary(int depth)
+        private object Unary(int depth)
         {
             if (depth >= 64) throw Error("Expression is nested too deeply.");
-            if (Take('-')) return -Unary(depth + 1);
-            if (Take('+')) return Unary(depth + 1);
+            if (Take('-')) return -NumberValue(Unary(depth + 1));
+            if (Take('+')) return NumberValue(Unary(depth + 1));
             var value = Primary(depth);
-            return Take('^') ? Finite(Math.Pow(value, Unary(depth + 1))) : value;
+            return Take('^') ? Finite(Math.Pow(NumberValue(value), NumberValue(Unary(depth + 1)))) : value;
         }
 
-        private double Primary(int depth)
+        private object Primary(int depth)
         {
             if (Take('('))
             {
                 var value = Sum(depth + 1);
+                if (Take(',')) value = new CadPoint(NumberValue(value), NumberValue(Sum(depth + 1)));
                 if (!Take(')')) throw Error("Expected ')'.");
                 return value;
             }
             if (char.IsAsciiDigit(Current) || Current == '.') return Number();
 
             var variable = Take('$');
-            if (!IsInitial(Current)) throw Error("Expected a number, variable or function.");
+            var name = Identifier();
+            if (!variable && Take('(')) return Call(name.ToUpperInvariant(), depth + 1);
+            return scope.Lookup(name);
+        }
+
+        private string Identifier()
+        {
+            SkipSpaces();
+            if (!IsInitial(Current)) throw Error("Expected a number, name or function.");
             var start = _index;
             while (IsIdentifier(Current)) _index++;
-            var name = text[start.._index];
-            if (!variable && Take('('))
-            {
-                var first = Sum(depth + 1);
-                double? second = Take(',') ? Sum(depth + 1) : null;
-                if (!Take(')')) throw Error($"Expected ')' after arguments to {name}.");
-                return Function(name, first, second);
-            }
+            return text[start.._index];
+        }
 
-            if (Constant(name) is { } constant) return constant;
-            if (values.TryGetValue(name, out var number)) return number;
-            throw Error($"Unknown variable '{name}'.");
+        private object Call(string name, int depth)
+        {
+            var args = new List<object>(3) { Sum(depth) };
+            while (Take(','))
+            {
+                if (args.Count == 3) throw Error($"Too many arguments for {name}.");
+                if (args.Count == 2 && name is "INTERSECTION" or "TANGENT")
+                    args.Add(Identifier().ToUpperInvariant());
+                else args.Add(Sum(depth));
+            }
+            if (!Take(')')) throw Error($"Expected ')' after arguments to {name}.");
+            if (args is [double a]) return Function(name, a, null);
+            if (args is [double b, double c]) return Function(name, b, c);
+            return GeometryFunction(name, args);
         }
 
         private double Number()

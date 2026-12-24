@@ -185,7 +185,7 @@ Text defaults to height 12, zero rotation and left alignment. `ALIGN LEFT`, `CEN
 
 ### Select and edit
 
-Select objects on the canvas or enter `SELECT ALL`, `SELECT LAST` or `SELECT NONE`. The first two use visible objects in drawing order. Locked objects can be selected for inspection and stay protected from edits. Each completed geometry edit takes one undo step.
+Select objects on the canvas or enter `SELECT ALL`, `SELECT LAST`, `SELECT NONE` or `SELECT name` for a [named object](#named-geometry-and-construction-functions). The first two use visible objects in drawing order. Locked objects can be selected for inspection and stay protected from edits. Each completed geometry edit takes one undo step.
 
 | Example | Result |
 | --- | --- |
@@ -241,9 +241,52 @@ Use spaces freely in `LET` and `CALC`. Within a drawing command, put expressions
 
 ### Where variables live
 
-Individual command-bar submissions share variables until you switch drawings. Each multiline submission or script starts with a fresh set of variables. Define all required values inside the script. **Resume** reconstructs them from earlier assignments. A successful script displays the last `CALC` or `VARS` output alongside the completion count.
+Individual command-bar submissions share names until you switch drawings. Each multiline submission or script starts with a fresh set of names. Define all required values inside the script. **Resume** keeps the values and named objects from completed lines when the preceding text is unchanged. A successful script displays the last `CALC` or `VARS` output alongside the completion count.
 
 Variables are temporary and do not add undo steps. Drawing files store the resulting geometry. Changing a variable affects subsequent commands only. To resize the [pentagon example](../samples/regular-pentagon.dfscript), change `LET radius = 65` at the top, then run it in a blank drawing.
+
+## Named geometry and construction functions
+
+Paste these commands together to construct the compass opening for a regular pentagon. The second circle is centered halfway along the right radius. Its left intersection with the horizontal axis gives P. The length AP is one side of the pentagon.
+
+```text
+POINT O = (0,0)
+POINT A = (0,65)
+POINT B = (65,0)
+POINT M = MIDPOINT(O,B)
+CIRCLE C1 = CENTER(O) THROUGH(A)
+CIRCLE C2 = CENTER(M) THROUGH(A)
+POINT P = INTERSECTION(C2,XAXIS,LEFT)
+LENGTH S = DISTANCE(A,P)
+LINE Chord = A P
+CALC S
+```
+
+`POINT` remembers a location without adding a mark or an undo step. Use a named point wherever a command accepts coordinates, including when a tool is waiting for a point. `CALC P` displays the coordinates. `LENGTH` is an alias for `LET`. Use `VARS` to see numbers, points and named objects in the current scope.
+
+To name an editable object, put `name =` before the usual arguments of `LINE`, `CIRCLE`, `ARC`, `RECT`, `PL`, `TEXT` or `DIM`. For example, `CIRCLE Rim = O 65` draws a circle. Use `SELECT Rim` before a move or copy. Hidden objects cannot be selected and locked layers keep their usual protection.
+
+Numbers and points can each be reassigned within their own type. Choose a fresh name for each drawn object. The name follows that object through edits and undo. Erasing it makes the reference unavailable until the object is restored. A previously calculated point keeps its coordinates even if the source moves. Drawing files save the resulting objects. Save the script to keep the names and construction steps.
+
+### Construction reference
+
+| Expression | Result |
+| --- | --- |
+| `X(P)`, `Y(P)`, `DISTANCE(A,B)` | A coordinate or the distance between two points. |
+| `ANGLE(A,B)`, `ANGLE(A,O,B)` | Signed direction from A to B measured from positive X, or the smaller angle at O, in degrees. |
+| `MIDPOINT(A,B)`, `MIDPOINT(edge)` | The midpoint of two points, a line or an arc. |
+| `START(edge)`, `END(edge)` | Endpoints of a line or arc, or the first and last stored vertices of a polyline. |
+| `CENTER(curve)`, `RADIUS(curve)` | Center or radius of a circle or arc. |
+| `ROTATE(P,O,90)`, `OFFSET(P,dx,dy)` | Rotate P counterclockwise about O or shift its coordinates. |
+| `LINE(A,B)`, `CIRCLE(O,r)`, `CIRCLE(O,A)` | An infinite helper line or a helper circle defined by radius or through point. These create no drawing objects. |
+| `PROJECTION(P,edge)` | Foot of the perpendicular from P to the infinite line through the edge. |
+| `PARALLEL(P,edge)`, `PERPENDICULAR(P,edge)` | A helper line through P. Add a third argument to get a point at that signed distance from P, along the edge direction or 90 degrees counterclockwise from it. |
+| `INTERSECTION(first,second,LEFT)` | A common point of lines, circles or arcs. Drawn lines stop at their endpoints and arcs stop at their sweep limits. `XAXIS` and `YAXIS` extend indefinitely. |
+| `TANGENT(P,curve,TOP)` | Contact point of a tangent from an external point P to a circle or arc. |
+
+Omit the last argument of `INTERSECTION` or `TANGENT` for a single solution. When there are two, choose `LEFT` or `RIGHT` by X, or `BOTTOM` or `TOP` by Y. If the two points tie on an axis, choose the other axis. Missing or ambiguous solutions stop the command.
+
+To keep the second circle invisible, replace the `CIRCLE C2` and `POINT P` lines above with `POINT P = INTERSECTION(CIRCLE(M,A),XAXIS,LEFT)`. The [five-stage example](../samples/regular-pentagon.dfscript) uses helper circles to step the chord around the rim.
 
 ## Drawing scripts
 

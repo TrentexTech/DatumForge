@@ -20,6 +20,8 @@
 - multiline command execution and [drawing scripts](editing.md#drawing-scripts) — complete
 - group script edits into one undo and redo transaction with rollback on error — complete
 - [numeric variables and mathematical expressions](editing.md#variables-and-expressions) in the command bar and scripts — complete
+- [named geometry and construction functions](editing.md#named-geometry-and-construction-functions) — complete
+- entity inspection and validation in commands and scripts
 - extend the transaction journal to property edits
 - endpoint, midpoint, center, and intersection snaps for straight segments, circles, and arcs — complete
 - orthographic and polar tracking — complete
@@ -34,7 +36,7 @@
 
 ## Extensibility and production readiness
 
-- plugin API, named geometry, construction functions and command discovery
+- plugin API and command discovery
 - large-drawing performance benchmarks
 - accessibility, localization, signing, installers, and crash recovery
 

@@ -27,9 +27,9 @@ public sealed partial class DrawingCommandEngine
             : Toggle(command);
     }
 
-    private CommandResult SelectEntities(string[] args)
+    private CommandResult SelectEntities(string[] args, CommandExpressions expressions)
     {
-        const string usage = "Use SELECT ALL, SELECT LAST or SELECT NONE.";
+        const string usage = "Use SELECT ALL, SELECT LAST, SELECT NONE or SELECT name.";
         if (args.Length != 1) return CommandResult.Failure(usage);
         var visible = Drawing!.Layers.Where(layer => layer.IsVisible).Select(layer => layer.Id).ToHashSet();
         var ids = Drawing.Entities.Where(entity => visible.Contains(entity.LayerId)).Select(entity => entity.Id);
@@ -38,13 +38,17 @@ public sealed partial class DrawingCommandEngine
             case "ALL": SetSelection(ids); break;
             case "LAST": SetSelection(ids.TakeLast(1)); break;
             case "NONE": SetSelection([]); break;
-            default: return CommandResult.Failure(usage);
+            default:
+                var entity = expressions.Entity(args[0]);
+                if (!visible.Contains(entity.LayerId)) return CommandResult.Failure("The named entity is hidden.");
+                SetSelection([entity.Id]);
+                break;
         }
         ReturnToSelect();
         return new(true, true, Selection.Count == 0 ? "No selection" : $"{Selection.Count} selected", CommandEffect.Selection);
     }
 
-    private CommandResult LayerCommand(string[] args, NumericExpressions numbers)
+    private CommandResult LayerCommand(string[] args, CommandExpressions expressions)
     {
         if (args.Length < 2 || args.Length % 2 != 0 || string.IsNullOrWhiteSpace(args[1]))
             return CommandResult.Failure(LayerUsage);
@@ -65,7 +69,7 @@ public sealed partial class DrawingCommandEngine
                         layer.Color = value.ToUpperInvariant();
                         break;
                     case "WEIGHT":
-                        var weight = numbers.Evaluate(value);
+                        var weight = expressions.Evaluate(value);
                         if (weight <= 0 ||
                             !float.IsFinite((float)(weight * 3 * ViewportNavigation.MaximumZoom)))
                             return CommandResult.Failure("Enter a positive line weight in millimeters.");

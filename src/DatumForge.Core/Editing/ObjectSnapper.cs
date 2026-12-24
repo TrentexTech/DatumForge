@@ -256,37 +256,13 @@ public static class ObjectSnapper
             yield return new Segment(entity.Id, entity.Points[index - 1], entity.Points[index]);
     }
 
-    private static bool TryIntersect(Segment first, Segment second, out CadPoint intersection)
-    {
-        intersection = default;
-        var firstDx = first.End.X - first.Start.X;
-        var firstDy = first.End.Y - first.Start.Y;
-        var secondDx = second.End.X - second.Start.X;
-        var secondDy = second.End.Y - second.Start.Y;
-        var productX = firstDx * secondDy;
-        var productY = firstDy * secondDx;
-        var denominator = productX - productY;
-        // A fixed area cutoff discards short segments even at right angles.
-        if (Math.Abs(denominator) <= 1e-14 * (Math.Abs(productX) + Math.Abs(productY))) return false;
-
-        var deltaX = second.Start.X - first.Start.X;
-        var deltaY = second.Start.Y - first.Start.Y;
-        var firstPosition = (deltaX * secondDy - deltaY * secondDx) / denominator;
-        var secondPosition = (deltaX * firstDy - deltaY * firstDx) / denominator;
-        const double epsilon = 1e-14;
-        if (firstPosition < -epsilon || firstPosition > 1 + epsilon ||
-            secondPosition < -epsilon || secondPosition > 1 + epsilon) return false;
-
-        intersection = new CadPoint(
-            first.Start.X + firstPosition * firstDx,
-            first.Start.Y + firstPosition * firstDy);
-        return true;
-    }
+    private static bool TryIntersect(Segment first, Segment second, out CadPoint intersection) =>
+        new ConstructionLine(first.Start, first.End, true).TryIntersect(new(second.Start, second.End, true), out intersection);
 
     private static CadPoint Midpoint(CadPoint first, CadPoint second) =>
         new((first.X + second.X) / 2, (first.Y + second.Y) / 2);
 
-    private static bool TryGetCurve(DrawingEntity entity, out CadArc curve)
+    internal static bool TryGetCurve(DrawingEntity entity, out CadArc curve)
     {
         if (entity.Kind != EntityKind.Circle || entity.Points.Count == 0) return TryGetArc(entity, out curve);
         curve = new CadArc(entity.Points[0], Math.Abs(entity.Radius), 0, Math.Tau);

@@ -55,11 +55,15 @@ Each `Execute` call returns a `CommandResult` and raises `Executed` once. `Succe
 
 A text insertion consumes the next string literally, even if it matches an alias. An empty entry finishes a polyline. A bare length needs an aim direction except for a circle radius. `MeasurementContext` carries a raw world pointer and optional snapped aim. Explicit coordinates bypass both. Preview and commit use the same measurement and three-point arc calculations.
 
-### Numeric expressions
+### Expressions and named geometry
 
-`NumericExpressions` evaluates a fixed arithmetic grammar with double precision and invariant decimal notation. Each command session has a case-insensitive numeric scope that resets on a drawing change. A script gets its own scope in either execution mode. When resuming, the runner rebuilds the scope from earlier `LET` lines without repeating drawing operations, incrementing the completed count or publishing those assignments again.
+`CommandExpressions` parses numbers, point pairs, function calls and names. Arithmetic uses finite doubles and invariant decimal notation. Numbers, point values and entity references share a case-insensitive namespace. The engine resets the command-bar scope on a drawing change. Each script starts with a private scope in either execution mode.
 
-The tokenizer keeps parentheses together across spaces. Only numeric arguments are evaluated. Point and measurement fields convert to round-trip invariant literals before entering the ordinary coordinate and measurement code. Text, layer names, colors and command names remain literal. Assignments update a binding only after successful evaluation. Expression errors become ordinary command failures with script line diagnostics. Successful scripts expose the last `CALC` or `VARS` result in `ScriptResult.LastOutput`.
+The tokenizer keeps parentheses together across spaces. Point and measurement fields convert to round-trip invariant literals before entering the ordinary coordinate and measurement code. Text, layer names, colors and command names remain literal. Expression errors become ordinary command failures with script line diagnostics. Successful scripts expose the last `CALC` or `VARS` result in `ScriptResult.LastOutput`.
+
+Assignments store values after successful evaluation. A named drawing command validates its name before editing, then records the created entity's ID on success. A lookup reads the current entity from the drawing so a transform or journal replay can replace instances safely. Point assignments capture coordinates at evaluation time. Neither names nor helper geometry enter the drawing format. Object snapping and expressions share `ConstructionLine`, `CircularIntersections` and the tangent calculation in `DirectionalSnaps`.
+
+After a line-by-line error, the engine retains the scope, failed line number and exact preceding text. Resuming at that line with the same prefix preserves point values and entity IDs without replaying edits. A fresh start at a later line can rebuild earlier value assignments only. A drawing change clears the saved scope.
 
 ### Scripts
 
