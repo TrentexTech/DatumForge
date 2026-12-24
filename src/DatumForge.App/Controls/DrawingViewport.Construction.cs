@@ -6,9 +6,14 @@ namespace DatumForge.App.Controls;
 
 public sealed partial class DrawingViewport
 {
+    private const string NoLayerMessage = "Drawing needs a visible, unlocked layer.";
+    private bool NeedsEditableLayer => ActiveTool is ("Line" or "Polyline" or "Circle" or "Arc" or "Rectangle" or "Text" or "Dimension")
+        && Drawing is not null && Drawing.GetActiveLayer() is null;
+
     public CoordinateSubmissionResult SubmitCoordinate(string? input)
     {
         if (Drawing is null) return CoordinateSubmissionResult.Failure("Open a drawing before entering coordinates.");
+        if (NeedsEditableLayer) return CoordinateSubmissionResult.Failure(NoLayerMessage);
         if (IsAwaitingTextEntry) return FinishText(input);
         if (ActiveTool == "Select") return CoordinateSubmissionResult.Failure("Choose a drawing or modify tool before entering coordinates.");
         if (ActiveTool == "Polyline" && string.IsNullOrWhiteSpace(input)) return FinishPolyline();
@@ -123,6 +128,7 @@ public sealed partial class DrawingViewport
 
     private CoordinateSubmissionResult FinishPolyline()
     {
+        if (NeedsEditableLayer) return CoordinateSubmissionResult.Failure(NoLayerMessage);
         if (!_polyline.TryComplete(out var points))
             return CoordinateSubmissionResult.Failure("A polyline needs at least two distinct vertices.");
 
@@ -182,8 +188,8 @@ public sealed partial class DrawingViewport
         string? text = null,
         double textHeight = 0)
     {
-        var layer = Drawing!.Layers.FirstOrDefault(item => item.IsVisible && !item.IsLocked);
-        if (layer is null) return CoordinateSubmissionResult.Failure("No visible, unlocked layer is available.");
+        var layer = Drawing!.GetActiveLayer();
+        if (layer is null) return CoordinateSubmissionResult.Failure(NoLayerMessage);
         var entity = new DrawingEntity
         {
             Kind = kind,

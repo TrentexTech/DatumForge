@@ -76,6 +76,52 @@ public sealed class DrawingAidsBarTests
     }
 
     [Fact]
+    public Task LayersPanelTargetsNewGeometryWithoutMovingExistingEntities() => InWorkspace((window, owner, _) =>
+    {
+        window.Width = window.MinWidth;
+        var panel = window.GetVisualDescendants().OfType<LayersPanel>().Single(p => p.IsEffectivelyVisible);
+        var viewer = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        Button Action(string name) => panel.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetName(b) == name);
+        var original = Assert.Single(owner.Layers);
+        Assert.True(original.IsActive);
+        Click(window, Action("Add layer"));
+        var added = owner.Layers[1];
+        Assert.True(added.IsActive);
+        owner.SelectToolCommand.Execute("Line");
+        Click(window, viewer);
+        window.KeyTextInput("50");
+        Click(window, Action("Draw on Layer 0"));
+        Assert.True(original.IsActive);
+        Assert.False(added.IsActive);
+        Assert.Equal("50", owner.CoordinateInputText);
+        var center = viewer.TranslatePoint(new Rect(viewer.Bounds.Size).Center, window)!.Value;
+        window.MouseMove(center + new Vector(100, 0));
+        Assert.True(viewer.IsFocused);
+        Press(window, PhysicalKey.Enter);
+        var line = Assert.Single(owner.ActiveDrawing!.Entities);
+        Assert.Equal(original.Layer.Id, line.LayerId);
+        Click(window, Action("Draw on Layer 1"));
+        Assert.True(viewer.SubmitCoordinate("0,0").Success);
+        Assert.True(viewer.SubmitCoordinate("5,5").Completed);
+        Assert.Equal(added.Layer.Id, owner.ActiveDrawing.Entities[1].LayerId);
+        Assert.Equal(original.Layer.Id, line.LayerId);
+        Click(window, Action("Lock Layer 1"));
+        Assert.True(added.IsLocked);
+        Assert.True(original.IsActive);
+        Assert.False(Action("Draw on Layer 1").IsEffectivelyEnabled);
+        Click(window, Action("Hide Layer 0"));
+        Assert.Null(owner.ActiveLayer);
+        Assert.Contains(panel.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "None");
+        Click(window, viewer);
+        Assert.Null(viewer.ReferenceText);
+        Assert.Contains("unlocked layer", viewer.ToolHint);
+        Click(window, Action("Unlock Layer 1"));
+        Assert.True(added.IsActive);
+        Click(window, Action("Show Layer 0"));
+        Assert.True(added.IsActive);
+    });
+
+    [Fact]
     public Task ArcMenuSelectsAndRemembersPointOrderForRibbonAndCommandBar() => InWorkspace((window, owner, _) =>
     {
         owner.SelectedRibbonTab = "Insert";

@@ -27,6 +27,44 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task CurrentLayerIsSavedPerDrawingAndSelectionAloneMarksItDirty()
+    {
+        var store = new ProjectStore();
+        var owner = new MainViewModel(store, new UserSettingsStore(Path.Combine(_directory, "settings")));
+        var workspace = await store.CreateAsync(Path.Combine(_directory, "layers"), "Layers");
+        await owner.OpenProjectAsync(workspace.ProjectFilePath);
+        var projectTab = owner.SelectedDrawingTab!;
+        var first = Assert.Single(owner.Layers);
+        Assert.Same(first, owner.ActiveLayer);
+        first.ActivateCommand.Execute(null);
+        Assert.False(owner.HasUnsavedWork);
+        owner.AddLayerCommand.Execute(null);
+        var added = owner.Layers[1];
+        Assert.Same(added, owner.ActiveLayer);
+        Assert.True(await owner.SaveAllUnsavedWorkAsync());
+        var saved = await store.LoadProjectAsync(workspace.ProjectFilePath);
+        Assert.Equal(added.Layer.Id, Assert.Single(saved.Drawings.Values).ActiveLayerId);
+
+        var standalonePath = Path.Combine(_directory, "detail.dfdraw");
+        var standalone = new DrawingDocument { Layers = [new DrawingLayer(), new DrawingLayer { Name = "Walls" }] };
+        await store.SaveDrawingAsync(standalonePath, standalone);
+        await owner.OpenDrawingAsync(standalonePath);
+        var standaloneTab = owner.SelectedDrawingTab!;
+        Assert.False(owner.HasUnsavedWork);
+        owner.Layers[1].ActivateCommand.Execute(null);
+        Assert.True(owner.HasUnsavedWork);
+        owner.SelectedDrawingTab = projectTab;
+        Assert.Same(added.Layer, owner.ActiveLayer!.Layer);
+        owner.Layers[0].ActivateCommand.Execute(null);
+        owner.SelectedDrawingTab = standaloneTab;
+        Assert.Equal("Walls", owner.ActiveLayer!.Name);
+        Assert.True(await owner.SaveAllUnsavedWorkAsync());
+        Assert.Equal(standalone.Layers[1].Id, (await store.LoadDrawingAsync(standalonePath)).ActiveLayerId);
+        saved = await store.LoadProjectAsync(workspace.ProjectFilePath);
+        Assert.Equal(first.Layer.Id, Assert.Single(saved.Drawings.Values).ActiveLayerId);
+    }
+
+    [Fact]
     public async Task SaveAllKeepsOnlyFailedWorkDirtyAfterAPartialSave()
     {
         var viewModel = new MainViewModel(new ProjectStore(), new UserSettingsStore(Path.Combine(_directory, "settings")));

@@ -114,6 +114,13 @@ public sealed partial class DrawingViewport : Control
             return;
         }
 
+        if (NeedsEditableLayer)
+        {
+            RefreshPointerFeedback();
+            e.Handled = true;
+            return;
+        }
+
         if (ActiveTool == "Polyline" && properties.IsRightButtonPressed)
         {
             FinishPolyline();
@@ -146,7 +153,7 @@ public sealed partial class DrawingViewport : Control
         // Resume keyboard entry without a click that would place the next point.
         if (MeasurementLabel is not null && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Visual focused
             && (focused.FindAncestorOfType<DrawingAidsBar>() is not null
-                || focused.Classes.Contains("drawing-aid")))
+                || focused.FindAncestorOfType<LayersPanel>() is not null || focused.Classes.Contains("drawing-aid")))
             Focus();
         _lastPointerPosition = e.GetPosition(this);
         RefreshPointerFeedback();

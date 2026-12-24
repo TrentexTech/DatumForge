@@ -11,9 +11,23 @@ public sealed class DrawingDocument
     public string Name { get; set; } = "Drawing 1";
     public DrawingUnits Units { get; set; } = DrawingUnits.Millimeters;
     public List<DrawingLayer> Layers { get; set; } = [];
+    public Guid? ActiveLayerId { get; set; }
     public List<DrawingEntity> Entities { get; set; } = [];
     public int Revision { get; set; }
     public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+
+    public DrawingLayer? GetActiveLayer()
+    {
+        // Older drawings have no active layer ID. Preserve their insertion order.
+        DrawingLayer? firstEditable = null;
+        foreach (var layer in Layers)
+        {
+            if (!layer.IsVisible || layer.IsLocked) continue;
+            if (layer.Id == ActiveLayerId) return layer;
+            firstEditable ??= layer;
+        }
+        return firstEditable;
+    }
 
     // In-memory edits can change bounds between saves. Revision tracks the file instead.
     internal int GeometryRevision { get; private set; }

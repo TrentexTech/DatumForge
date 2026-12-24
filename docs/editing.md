@@ -10,6 +10,16 @@ DatumForge keeps viewport interaction separate from drawing mutations. The viewp
 - The viewport skips offscreen geometry and clips long strokes and curves before rendering, including live previews. Panning reveals the rest of the geometry. Measurements, snapping, and saved coordinates use the full drawing.
 - Pan and zoom are remembered per project and layout in the user's local DatumForge settings; they are not written to the portable project file.
 
+## Layers
+
+The **Layers** panel shows the current layer at the top and highlights its row in green. Click a layer name to draw on it, or click **+** to add a layer and make it current. If the panel is closed, restore it with **View → Layers**.
+
+- New geometry goes onto the layer that is current when you finish the operation. Changing the current layer leaves existing objects on their original layers.
+- Use the eye to show or hide a layer. Use the padlock to protect its objects from edits. Visible locked layers remain available for object snapping.
+- Hiding or locking the current layer makes the first visible, unlocked layer current. If none are available, show and unlock a layer or add one to continue drawing.
+
+Each drawing remembers its own current layer when saved.
+
 ## Selection
 
 - Click an entity with **Select** to replace the current selection.

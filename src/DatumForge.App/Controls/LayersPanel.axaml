@@ -1,0 +1,117 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DatumForge.App.ViewModels"
+             x:Class="DatumForge.App.Controls.LayersPanel"
+             x:DataType="vm:MainViewModel">
+    <UserControl.Styles>
+        <Style Selector="Border.layer">
+            <Setter Property="Background" Value="#151D23" />
+            <Setter Property="BorderBrush" Value="#26343D" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="Margin" Value="0,0,0,4" />
+        </Style>
+        <Style Selector="Border.layer.current">
+            <Setter Property="Background" Value="#143C34" />
+            <Setter Property="BorderBrush" Value="#28755E" />
+        </Style>
+        <Style Selector=":is(Button).layer-action">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Foreground" Value="#9AAEBB" />
+            <Setter Property="CornerRadius" Value="4" />
+        </Style>
+        <Style Selector="ToggleButton.layer-action">
+            <Setter Property="Width" Value="27" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="ToggleButton.layer-action:checked /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector=":is(Button).layer-action:not(:disabled):pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#504B687A" />
+        </Style>
+        <Style Selector="Button.layer-action:disabled /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Opacity" Value="0.7" />
+        </Style>
+        <Style Selector="ToggleButton.layer-action Path">
+            <Setter Property="Stroke" Value="{Binding $parent[ToggleButton].Foreground}" />
+            <Setter Property="StrokeThickness" Value="1.5" />
+            <Setter Property="StrokeJoin" Value="Round" />
+            <Setter Property="StrokeLineCap" Value="Round" />
+        </Style>
+        <Style Selector="ToggleButton.eye:checked">
+            <Setter Property="Foreground" Value="#D4E1E9" />
+        </Style>
+        <Style Selector="ToggleButton.lock:checked">
+            <Setter Property="Foreground" Value="#FFCA72" />
+        </Style>
+        <Style Selector="TextBlock.current">
+            <Setter Property="Foreground" Value="#91EBC8" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+    </UserControl.Styles>
+    <Grid RowDefinitions="Auto,Auto,*" Margin="8,12,8,4">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" Margin="4,0,2,10">
+            <StackPanel Spacing="3" VerticalAlignment="Center">
+                <TextBlock Text="CURRENT LAYER" FontSize="9" LetterSpacing="0.7" FontWeight="SemiBold" Foreground="#91A4AF" />
+                <TextBlock Text="{Binding ActiveLayer.Name, TargetNullValue='None', FallbackValue='None'}"
+                           ToolTip.Tip="{Binding ActiveLayer.Name, TargetNullValue='Show, unlock or add a layer to draw.'}"
+                           FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <Button x:Name="AddLayer" Grid.Column="1" Command="{Binding AddLayerCommand}" IsEnabled="{Binding HasDrawing}"
+                    Width="30" Height="30" Padding="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    Background="#203D35" BorderBrush="#306854" CornerRadius="5"
+                    ToolTip.Tip="Add a layer and make it current" AutomationProperties.Name="Add layer">
+                <Path Data="M1,7 H13 M7,1 V13" Stroke="#91EBC8" StrokeThickness="1.7" StrokeLineCap="Round" />
+            </Button>
+        </Grid>
+        <Border Grid.Row="1" Height="1" Background="#29333B" Margin="0,0,0,10" />
+        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding Layers}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:LayerItemViewModel">
+                        <Border Classes="layer" Classes.current="{Binding IsActive}">
+                            <Grid ColumnDefinitions="*,27,27" Margin="0,0,3,0">
+                                <Button Classes="layer-action" Command="{Binding ActivateCommand}" Padding="8,7,3,7"
+                                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                        AutomationProperties.Name="{Binding Name, StringFormat='Draw on {0}'}"
+                                        ToolTip.Tip="{Binding Name, StringFormat='Draw on {0}'}">
+                                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                                        <Border Width="10" Height="10" CornerRadius="2" Background="{Binding Color}"
+                                                BorderThickness="1" BorderBrush="#55FFFFFF" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" Spacing="2">
+                                            <TextBlock Text="{Binding Name}" Classes.current="{Binding IsActive}"
+                                                       FontSize="12" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding StyleSummary}" Foreground="#9BAFB9" FontSize="10" TextTrimming="CharacterEllipsis" />
+                                        </StackPanel>
+                                    </Grid>
+                                </Button>
+                                <ToggleButton Grid.Column="1" Classes="layer-action eye" IsChecked="{Binding IsVisible, Mode=TwoWay}"
+                                              ToolTip.Tip="{Binding VisibilityAction}" AutomationProperties.Name="{Binding VisibilityAction}">
+                                    <Canvas Width="18" Height="18">
+                                        <Path Data="M1,9 Q9,-3 17,9 Q9,21 1,9 Z M6.5,9 A2.5,2.5 0 1 1 11.5,9 A2.5,2.5 0 1 1 6.5,9" />
+                                        <Path Data="M2,2 L16,16" IsVisible="{Binding !IsVisible}" />
+                                    </Canvas>
+                                </ToggleButton>
+                                <ToggleButton Grid.Column="2" Classes="layer-action lock" IsChecked="{Binding IsLocked, Mode=TwoWay}"
+                                              ToolTip.Tip="{Binding LockAction}" AutomationProperties.Name="{Binding LockAction}">
+                                    <Canvas Width="18" Height="18">
+                                        <Path Data="M4,8 H14 V16 H4 Z M9,11 V13" />
+                                        <Path Data="M6,8 V5 A3,3 0 0 1 12,5 V8" IsVisible="{Binding IsLocked}" />
+                                        <Path Data="M6,8 V5 A3,3 0 0 1 12,5" IsVisible="{Binding !IsLocked}" />
+                                    </Canvas>
+                                </ToggleButton>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

@@ -890,7 +890,7 @@ public sealed partial class ViewportFeedbackTests
         viewport.SubmitCoordinate("0,50");
         window.MouseMove(new Point(350, 200));
         Assert.Equal("Radius  50 in    -180°", viewport.ToolHint);
-        viewport.Drawing = new DrawingDocument();
+        viewport.Drawing = new DrawingDocument { Layers = [new DrawingLayer()] };
         Assert.Null(viewport.ReferenceText);
         Assert.Equal("Pick start point", viewport.ToolHint);
     });

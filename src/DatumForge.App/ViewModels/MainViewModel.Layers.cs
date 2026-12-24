@@ -1,0 +1,68 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.Input;
+using DatumForge.Core.Models;
+
+namespace DatumForge.App.ViewModels;
+
+public partial class MainViewModel
+{
+    public ObservableCollection<LayerItemViewModel> Layers { get; } = [];
+    public LayerItemViewModel? ActiveLayer { get; private set; }
+    public bool HasDrawing => ActiveDrawing is not null;
+
+    private void RefreshLayers(DrawingDocument? drawing)
+    {
+        Layers.Clear();
+        if (drawing is not null)
+            foreach (var layer in drawing.Layers)
+                Layers.Add(new LayerItemViewModel(layer, OnLayerChanged, ActivateLayer));
+        SyncActiveLayer();
+        OnPropertyChanged(nameof(HasDrawing));
+    }
+
+    private void SyncActiveLayer()
+    {
+        var current = ActiveDrawing?.GetActiveLayer();
+        if (ActiveDrawing is { } drawing) drawing.ActiveLayerId = current?.Id;
+        var next = current is null ? null : Layers.First(item => item.Layer == current);
+        if (ActiveLayer == next) return;
+        if (ActiveLayer is not null) ActiveLayer.IsActive = false;
+        ActiveLayer = next;
+        if (ActiveLayer is not null) ActiveLayer.IsActive = true;
+        OnPropertyChanged(nameof(ActiveLayer));
+    }
+
+    [RelayCommand]
+    private void AddLayer()
+    {
+        if (ActiveDrawing is not { } drawing) return;
+        var number = drawing.Layers.Count;
+        while (drawing.Layers.Any(l => string.Equals(l.Name, $"Layer {number}", StringComparison.OrdinalIgnoreCase)))
+            number++;
+        var layer = new DrawingLayer { Name = $"Layer {number}" };
+        drawing.Layers.Add(layer);
+        var item = new LayerItemViewModel(layer, OnLayerChanged, ActivateLayer);
+        Layers.Add(item);
+        ActivateLayer(item);
+    }
+
+    private void ActivateLayer(LayerItemViewModel item)
+    {
+        if (ActiveDrawing is not { } drawing || item == ActiveLayer || !Layers.Contains(item) ||
+            !item.IsVisible || item.IsLocked) return;
+        drawing.ActiveLayerId = item.Layer.Id;
+        SyncActiveLayer();
+        MarkActiveWorkDirty();
+        StatusText = $"Drawing on {item.Name}";
+    }
+
+    private void OnLayerChanged()
+    {
+        var previous = ActiveLayer;
+        SyncActiveLayer();
+        MarkActiveWorkDirty();
+        ViewportRevision++;
+        if (ActiveLayer != previous)
+            StatusText = ActiveLayer is null ? "Show or unlock a layer to draw" : $"Drawing on {ActiveLayer.Name}";
+    }
+}

@@ -47,6 +47,7 @@ public sealed partial class DrawingViewport
     {
         get
         {
+            if (NeedsEditableLayer) return NoLayerMessage;
             if (IsAwaitingTextEntry) return "Enter text in the command bar";
             if (_measurementError is not null && ActiveTool != "Rectangle" && _target?.Distance is null)
             {

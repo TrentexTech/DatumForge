@@ -20,35 +20,8 @@
             </Grid>
         </Border>
 
-        <Border Grid.Row="1" Classes="panel" BorderThickness="0" Padding="12" IsVisible="{Binding IsLayers}">
-            <Grid RowDefinitions="Auto,Auto,*">
-                <Grid ColumnDefinitions="*,Auto" Margin="4,2,4,10">
-                    <StackPanel>
-                        <TextBlock Text="LAYERS" FontSize="11" FontWeight="Bold" />
-                        <TextBlock Text="Visibility &amp; styling" FontSize="10" Foreground="#71838F" />
-                    </StackPanel>
-                    <Button Grid.Column="1" Content="＋" Command="{Binding Owner.AddLayerCommand}" Padding="9,4" />
-                </Grid>
-                <Grid Grid.Row="1" ColumnDefinitions="28,28,*,52" Margin="0,0,0,4">
-                    <TextBlock Grid.Column="2" Text="NAME" FontSize="9" Foreground="#657680" />
-                    <TextBlock Grid.Column="3" Text="WEIGHT" FontSize="9" Foreground="#657680" />
-                </Grid>
-                <ListBox Grid.Row="2" ItemsSource="{Binding Owner.Layers}" Background="Transparent" BorderThickness="0">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="vm:LayerItemViewModel">
-                            <Grid ColumnDefinitions="28,28,*,52" Margin="0,3">
-                                <CheckBox IsChecked="{Binding IsVisible}" ToolTip.Tip="Visible" />
-                                <CheckBox Grid.Column="1" IsChecked="{Binding IsLocked}" ToolTip.Tip="Locked" />
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock Text="{Binding Name}" />
-                                    <TextBlock Text="{Binding LineType}" FontSize="9" Foreground="#738590" />
-                                </StackPanel>
-                                <TextBlock Grid.Column="3" Text="{Binding LineWeight}" FontSize="9" Foreground="#91A2AC" VerticalAlignment="Center" />
-                            </Grid>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-            </Grid>
+        <Border Grid.Row="1" Classes="panel" BorderThickness="0" IsVisible="{Binding IsLayers}">
+            <controls:LayersPanel DataContext="{Binding Owner}" />
         </Border>
 
         <Border Grid.Row="1" Background="#101419" IsVisible="{Binding IsViewer}" ClipToBounds="True">

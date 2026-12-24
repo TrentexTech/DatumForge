@@ -1,3 +1,4 @@
+using CommunityToolkit.Mvvm.Input;
 using DatumForge.Core.Models;
 
 namespace DatumForge.App.ViewModels;
@@ -5,18 +6,30 @@ namespace DatumForge.App.ViewModels;
 public class LayerItemViewModel : ViewModelBase
 {
     private readonly Action? _onChanged;
+    private bool _isActive;
 
-    public LayerItemViewModel(DrawingLayer layer, Action? onChanged = null)
+    public LayerItemViewModel(DrawingLayer layer, Action? onChanged = null, Action<LayerItemViewModel>? activate = null)
     {
         Layer = layer;
         _onChanged = onChanged;
+        ActivateCommand = new RelayCommand(() => activate?.Invoke(this), () => IsVisible && !IsLocked);
     }
 
     public DrawingLayer Layer { get; }
+    public IRelayCommand ActivateCommand { get; }
+    public bool IsActive
+    {
+        get => _isActive;
+        internal set => SetProperty(ref _isActive, value);
+    }
+
     public string Name => Layer.Name;
     public string Color => Layer.Color;
     public string LineType => Layer.LineType.ToString();
     public string LineWeight => $"{Layer.LineWeightMm:0.00} mm";
+    public string StyleSummary => $"{LineType} · {LineWeight}";
+    public string VisibilityAction => IsVisible ? $"Hide {Name}" : $"Show {Name}";
+    public string LockAction => IsLocked ? $"Unlock {Name}" : $"Lock {Name}";
     public string Opacity => $"{Layer.Opacity:P0}";
 
     public bool IsVisible
@@ -25,7 +38,7 @@ public class LayerItemViewModel : ViewModelBase
         set
         {
             if (SetProperty(Layer.IsVisible, value, Layer, static (layer, enabled) => layer.IsVisible = enabled))
-                _onChanged?.Invoke();
+                LayerChanged();
         }
     }
 
@@ -35,7 +48,15 @@ public class LayerItemViewModel : ViewModelBase
         set
         {
             if (SetProperty(Layer.IsLocked, value, Layer, static (layer, enabled) => layer.IsLocked = enabled))
-                _onChanged?.Invoke();
+                LayerChanged();
         }
+    }
+
+    private void LayerChanged()
+    {
+        OnPropertyChanged(nameof(VisibilityAction));
+        OnPropertyChanged(nameof(LockAction));
+        ActivateCommand.NotifyCanExecuteChanged();
+        _onChanged?.Invoke();
     }
 }

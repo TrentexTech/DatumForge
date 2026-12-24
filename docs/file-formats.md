@@ -10,6 +10,8 @@ The project manifest contains a stable project ID, settings and arbitrary proper
 
 A drawing contains its stable ID, optional owning project ID, units, layers, and geometry entities. Entities refer to layers by ID. The entity schema supports line, polyline, circle, arc, rectangle, text, and dimension kinds using points plus optional geometry fields. An arc stores three ordered points: start, a point on the arc, and end. A rectangle stores its four ordered corners so rotation and reflection preserve its shape. Text stores its content, insertion point, model-space height, and rotation in degrees.
 
+The optional `activeLayerId` identifies the layer for new geometry. If the ID is missing, unknown, hidden or locked, DatumForge uses the first visible, unlocked layer in drawing order. If no layer qualifies, the drawing has no current layer until one becomes editable.
+
 ## Compatibility and history
 
 Each document has a numeric `formatVersion`. The application reads its current or older versions and rejects newer versions to avoid silent data loss. Newly introduced optional layout fields use safe defaults when loading files created before those fields existed.

@@ -102,6 +102,60 @@ public sealed class PolylineConstructionTests
     }
 }
 
+public sealed class DrawingViewportLayerTests
+{
+    [Theory]
+    [InlineData("Line", "8,5")]
+    [InlineData("Circle", "10")]
+    [InlineData("Rectangle", "8,5")]
+    [InlineData("Dimension", "8,5")]
+    [InlineData("Polyline", "8,5", "")]
+    [InlineData("Arc", "8,0", "4,4")]
+    [InlineData("Text", "Detail")]
+    public void AllCreationToolsUseTheActiveLayer(string tool, string second, string? third = null)
+    {
+        var layer = new DrawingLayer { Name = "Detail" };
+        var drawing = new DrawingDocument { Layers = [new DrawingLayer(), layer], ActiveLayerId = layer.Id };
+        var viewport = new DrawingViewport { Drawing = drawing, ActiveTool = tool };
+        Assert.True(viewport.SubmitCoordinate("0,0").Success);
+        var result = viewport.SubmitCoordinate(second);
+        if (third is not null) result = viewport.SubmitCoordinate(third);
+        Assert.True(result.Completed);
+        Assert.Equal(layer.Id, Assert.Single(drawing.Entities).LayerId);
+    }
+
+    [Fact]
+    public void MissingOrUnavailableLayerFallsBackToTheFirstEditableLayer()
+    {
+        var layer = new DrawingLayer { Name = "Detail" };
+        var drawing = new DrawingDocument
+        {
+            Layers = [new DrawingLayer { IsVisible = false }, new DrawingLayer { IsLocked = true }, layer]
+        };
+        Assert.Same(layer, drawing.GetActiveLayer());
+        drawing.ActiveLayerId = Guid.NewGuid();
+        Assert.Same(layer, drawing.GetActiveLayer());
+        drawing.ActiveLayerId = drawing.Layers[1].Id;
+        Assert.Same(layer, drawing.GetActiveLayer());
+        layer.IsVisible = false;
+        Assert.Null(drawing.GetActiveLayer());
+    }
+
+    [Fact]
+    public void TemporarilyLosingTheLastEditableLayerPreservesAStartedLine()
+    {
+        var drawing = new DrawingDocument { Layers = [new DrawingLayer()] };
+        var viewport = new DrawingViewport { Drawing = drawing, ActiveTool = "Line" };
+        viewport.SubmitCoordinate("10,25");
+        drawing.Layers[0].IsLocked = true;
+        Assert.False(viewport.SubmitCoordinate("30,45").Success);
+        Assert.Empty(drawing.Entities);
+        drawing.Layers[0].IsLocked = false;
+        Assert.True(viewport.SubmitCoordinate("30,45").Completed);
+        Assert.Equal(new CadPoint(10, 25), Assert.Single(drawing.Entities).Points[0]);
+    }
+}
+
 public sealed class DrawingViewportPolylineTests
 {
     [Fact]

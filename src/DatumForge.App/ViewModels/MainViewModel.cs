@@ -34,7 +34,6 @@ public partial class MainViewModel : ViewModelBase
     public ObservableCollection<ProjectTabViewModel> ProjectTabs { get; } = [];
     public ObservableCollection<DrawingTabViewModel> DrawingTabs { get; } = [];
     public ObservableCollection<LayoutDefinition> Layouts { get; } = [];
-    public ObservableCollection<LayerItemViewModel> Layers { get; } = [];
     public ObservableCollection<RecentFileEntry> RecentProjects { get; } = [];
     public ObservableCollection<RecentFileEntry> RecentDrawings { get; } = [];
 
@@ -345,17 +344,6 @@ public partial class MainViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void AddLayer()
-    {
-        if (ActiveDrawing is null) return;
-        var layer = new DrawingLayer { Name = $"Layer {ActiveDrawing.Layers.Count}" };
-        ActiveDrawing.Layers.Add(layer);
-        Layers.Add(new LayerItemViewModel(layer, OnLayerChanged));
-        MarkActiveWorkDirty();
-        StatusText = $"Added {layer.Name}";
-    }
-
-    [RelayCommand]
     private void DismissWarning() => WarningMessage = null;
 
     private async Task OpenWorkspaceAsync(ProjectWorkspace workspace)
@@ -387,7 +375,6 @@ public partial class MainViewModel : ViewModelBase
     {
         DrawingTabs.Clear();
         Layouts.Clear();
-        Layers.Clear();
         ViewportModules.Clear();
         SelectedDrawingTab = null;
         SelectedLayout = null;
@@ -406,19 +393,6 @@ public partial class MainViewModel : ViewModelBase
         SelectedDrawingTab = DrawingTabs.FirstOrDefault();
         SelectedLayout = Layouts.FirstOrDefault();
         ProjectSummary = BuildSummary(workspace);
-    }
-
-    private void RefreshLayers(DrawingDocument? drawing)
-    {
-        Layers.Clear();
-        if (drawing is null) return;
-        foreach (var layer in drawing.Layers) Layers.Add(new LayerItemViewModel(layer, OnLayerChanged));
-    }
-
-    private void OnLayerChanged()
-    {
-        MarkActiveWorkDirty();
-        ViewportRevision++;
     }
 
     private void MarkActiveWorkDirty()
