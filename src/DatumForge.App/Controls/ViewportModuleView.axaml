@@ -59,6 +59,7 @@
                                           Layout="{Binding Owner.SelectedLayout}"
                                           ActiveTool="{Binding Owner.ActiveTool}"
                                           RevisionToken="{Binding Owner.ViewportRevision}"
+                                          LayoutRevision="{Binding Owner.LayoutRevision}"
                                           EntityCreated="Viewport_OnEntityCreated"
                                           SelectionChanged="Viewport_OnSelectionChanged"
                                           TransformRequested="Viewport_OnTransformRequested"
@@ -68,6 +69,7 @@
                                           TextEntryRequested="Viewport_OnTextEntryRequested"
                                           Focusable="True" />
                 <Border HorizontalAlignment="Right"
+                        IsVisible="{Binding !HasPointTarget, ElementName=DrawingSurface}"
                         VerticalAlignment="Bottom"
                         Margin="0,0,10,9"
                         Padding="8,4"
@@ -77,9 +79,9 @@
                         CornerRadius="3"
                         IsHitTestVisible="False">
                     <TextBlock Text="{Binding CursorPositionText, ElementName=DrawingSurface}"
-                               Foreground="#A8B7C0"
+                               Foreground="#D2E0E7"
                                FontFamily="Consolas"
-                               FontSize="10" />
+                               FontSize="12" />
                 </Border>
             </Grid>
         </Border>

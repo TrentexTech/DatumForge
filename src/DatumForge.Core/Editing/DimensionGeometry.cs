@@ -37,10 +37,10 @@ public static class DimensionGeometry
     }
 
     public static string Label(CadDimension dimension, DrawingUnits units) =>
-        $"{FormatLength(dimension.Length)} {UnitSymbol(units)}";
+        FormatLength(dimension.Length, units);
 
-    private static string FormatLength(double length) =>
-        FormattableString.Invariant($"{length:0.###}");
+    public static string FormatLength(double length, DrawingUnits units) =>
+        FormattableString.Invariant($"{length:0.###;-0.###;0} {UnitSymbol(units)}");
 
     private static string UnitSymbol(DrawingUnits units) => units switch
     {

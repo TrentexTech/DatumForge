@@ -53,6 +53,7 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] public partial int EntityCount { get; set; }
     [ObservableProperty] public partial int SelectedEntityCount { get; set; }
     [ObservableProperty] public partial int ViewportRevision { get; set; }
+    [ObservableProperty] public partial int LayoutRevision { get; set; }
     [ObservableProperty] public partial string CoordinateInputText { get; set; } = string.Empty;
     [ObservableProperty] public partial string SelectedRibbonTab { get; set; } = "File";
 
@@ -676,7 +677,7 @@ public partial class MainViewModel : ViewModelBase
 
     private void RefreshLayoutState()
     {
-        ViewportRevision++;
+        LayoutRevision++;
         OnPropertyChanged(nameof(GridStatus));
         OnPropertyChanged(nameof(OrthoStatus));
         OnPropertyChanged(nameof(PolarStatus));

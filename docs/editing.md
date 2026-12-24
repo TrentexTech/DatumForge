@@ -21,6 +21,14 @@ DatumForge keeps viewport interaction separate from drawing mutations. The viewp
 - Hidden-layer entities are not selectable. Locked-layer entities may be selected for inspection but are excluded from editing operations.
 - Press **Escape** while a point operation is active to cancel that operation and keep its tool. With no operation active, **Escape** returns to Select; in Select it clears the current selection.
 
+## Cursor and live measurements
+
+The crosshair marks the point the next click will use. A small white dot shows the mouse position when it moves away from that point. A dotted line connects them over larger distances. Green indicates free positioning, grid snapping or tracking. Gold identifies an object snap, with its name and symbol at the target. The floating readout shows the target coordinates and moves away from the starting point when space allows. Select and pan use the bottom-right mouse coordinates.
+
+With **Circle**, pick a center or type its coordinates. The center stays marked while you move the pointer. The dashed radius and the displayed value both end at the crosshair. Clicking the center again keeps the operation open so you can choose a nonzero radius.
+
+Lines and polyline segments show length and direction, rectangles show width and height, and three-point arcs show radius and signed sweep once the points define an arc. Move and Copy show the displacement along each axis. Rotate and Scale mark the center of the editable selection and show the rotation angle or scale factor. Lengths use the drawing's units. Press **Escape** to abandon the current operation.
+
 ## Modify tools
 
 Select entities before choosing a modify tool. Object snapping is evaluated before grid snapping for pointer input.

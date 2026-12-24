@@ -75,6 +75,6 @@ public static class EntityGeometry
         foreach (var point in entity.Points) yield return point;
     }
 
-    private static double Distance(CadPoint first, CadPoint second) =>
+    public static double Distance(CadPoint first, CadPoint second) =>
         Math.Sqrt(Math.Pow(first.X - second.X, 2) + Math.Pow(first.Y - second.Y, 2));
 }

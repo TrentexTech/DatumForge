@@ -9,9 +9,10 @@ using CadRectangleGeometry = DatumForge.Core.Editing.RectangleGeometry;
 
 namespace DatumForge.App.Controls;
 
-public sealed class DrawingViewport : Control
+public sealed partial class DrawingViewport : Control
 {
-    private static Cursor? _panningCursor;
+    private Cursor? _panningCursor;
+    private Cursor? _pointCursor;
 
     public event EventHandler<EntityCreatedEventArgs>? EntityCreated;
     public event EventHandler<EntitySelectionChangedEventArgs>? SelectionChanged;
@@ -29,17 +30,21 @@ public sealed class DrawingViewport : Control
         AvaloniaProperty.Register<DrawingViewport, string>(nameof(ActiveTool), "Select");
     public static readonly StyledProperty<int> RevisionTokenProperty =
         AvaloniaProperty.Register<DrawingViewport, int>(nameof(RevisionToken));
+    public static readonly StyledProperty<int> LayoutRevisionProperty =
+        AvaloniaProperty.Register<DrawingViewport, int>(nameof(LayoutRevision));
     public static readonly DirectProperty<DrawingViewport, string> CursorPositionTextProperty =
         AvaloniaProperty.RegisterDirect<DrawingViewport, string>(
             nameof(CursorPositionText),
             control => control.CursorPositionText);
+    public static readonly DirectProperty<DrawingViewport, bool> HasPointTargetProperty =
+        AvaloniaProperty.RegisterDirect<DrawingViewport, bool>(nameof(HasPointTarget), control => control.HasPointTarget);
 
     private CadPoint? _anchor;
     private CadPoint? _arcStart;
     private CadPoint? _arcThrough;
     private readonly PolylineConstruction _polyline = new();
-    private CadPoint? _previewPoint;
-    private ObjectSnapResult? _snapResult;
+    private PointerTarget? _target;
+    private CadPoint? _pivot;
     private Guid? _hoveredEntityId;
     private readonly HashSet<Guid> _selectedEntityIds = [];
     private readonly HashSet<Guid> _selectionPreviewEntityIds = [];
@@ -54,9 +59,11 @@ public sealed class DrawingViewport : Control
 
     static DrawingViewport()
     {
-        AffectsRender<DrawingViewport>(DrawingProperty, LayoutProperty, ActiveToolProperty, RevisionTokenProperty);
+        AffectsRender<DrawingViewport>(DrawingProperty, LayoutProperty, ActiveToolProperty, RevisionTokenProperty, LayoutRevisionProperty);
         DrawingProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshDrawing());
         LayoutProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshPointerFeedback());
+        LayoutRevisionProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshPointerFeedback());
+        BoundsProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshPointerFeedback());
         RevisionTokenProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshFromModel());
         ActiveToolProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.ChangeActiveTool());
     }
@@ -65,7 +72,9 @@ public sealed class DrawingViewport : Control
     public LayoutDefinition? Layout { get => GetValue(LayoutProperty); set => SetValue(LayoutProperty, value); }
     public string ActiveTool { get => GetValue(ActiveToolProperty); set => SetValue(ActiveToolProperty, value); }
     public int RevisionToken { get => GetValue(RevisionTokenProperty); set => SetValue(RevisionTokenProperty, value); }
+    public int LayoutRevision { get => GetValue(LayoutRevisionProperty); set => SetValue(LayoutRevisionProperty, value); }
     public bool IsAwaitingTextEntry => ActiveTool == "Text" && _anchor is not null;
+    public bool HasPointTarget => _target is not null;
     public string CursorPositionText
     {
         get => _cursorPositionText;
@@ -97,25 +106,15 @@ public sealed class DrawingViewport : Control
 
         if (ActiveTool == "Polyline" && _polyline.IsActive)
             DrawPolylinePreview(context);
-        else if (_anchor is { } previewAnchor && _previewPoint is { } previewPoint)
+        else if (_anchor is { } previewAnchor && _target is { Point: var previewPoint })
             DrawInteractionPreview(context, previewAnchor, previewPoint);
-        else if (_previewPoint is { } firstPoint)
-            DrawFirstPointPreview(context, firstPoint);
-
-        if (_snapResult is not null) DrawObjectSnapMarker(context, _snapResult);
-
-        if (_anchor is { } anchor)
-        {
-            var marker = ToScreen(anchor);
-            var markerPen = new Pen(new SolidColorBrush(Color.Parse("#F4B95E")), 1.5);
-            context.DrawEllipse(null, markerPen, new Rect(marker.X - 5, marker.Y - 5, 10, 10));
-            context.DrawLine(markerPen, new Point(marker.X - 8, marker.Y), new Point(marker.X + 8, marker.Y));
-            context.DrawLine(markerPen, new Point(marker.X, marker.Y - 8), new Point(marker.X, marker.Y + 8));
-        }
+        else if (_target is { } first)
+            DrawAlignmentGuides(context, ToScreen(first.Point), false, 0.65);
 
         var origin = ToScreen(new CadPoint(0, 0));
         context.DrawLine(new Pen(Brushes.IndianRed, 1), origin, new Point(origin.X + 36, origin.Y));
         context.DrawLine(new Pen(Brushes.MediumSeaGreen, 1), origin, new Point(origin.X, origin.Y - 36));
+        DrawPointerFeedback(context);
     }
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
@@ -123,14 +122,11 @@ public sealed class DrawingViewport : Control
         base.OnPointerPressed(e);
         Focus();
         _lastPointerPosition = e.GetPosition(this);
-        UpdateCursorPositionText();
         if (Layout is not null && e.GetCurrentPoint(this).Properties.IsMiddleButtonPressed)
         {
-            _previewPoint = null;
-            _snapResult = null;
-            _hoveredEntityId = null;
-            _lastPanPosition = e.GetPosition(this);
+            _lastPanPosition = _lastPointerPosition;
             _panChangeReported = false;
+            RefreshPointerFeedback();
             Cursor = _panningCursor ??= new Cursor(StandardCursorType.Hand);
             InvalidateVisual();
             e.Pointer.Capture(this);
@@ -140,7 +136,6 @@ public sealed class DrawingViewport : Control
 
         if (Drawing is null) return;
         var properties = e.GetCurrentPoint(this).Properties;
-        var point = ToWorld(e.GetPosition(this));
         if (ActiveTool == "Select")
         {
             if (!properties.IsLeftButtonPressed) return;
@@ -171,15 +166,22 @@ public sealed class DrawingViewport : Control
             return;
         }
 
-        point = ResolvePointerPoint(point);
-        ProcessInputPoint(point);
+        var target = ResolvePointerPoint(ToWorld(_lastPointerPosition.Value));
+        ProcessInputPoint(target.Point);
+        RefreshPointerFeedback();
+    }
+
+    protected override void OnPointerEntered(PointerEventArgs e)
+    {
+        base.OnPointerEntered(e);
+        _lastPointerPosition = e.GetPosition(this);
+        RefreshPointerFeedback();
     }
 
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
         _lastPointerPosition = e.GetPosition(this);
-        UpdateCursorPositionText();
         if (_lastPanPosition is { } previous && Layout is not null)
         {
             var current = _lastPointerPosition.Value;
@@ -188,8 +190,7 @@ public sealed class DrawingViewport : Control
             if (delta.X != 0 || delta.Y != 0)
             {
                 Layout.Pan = ViewportNavigation.PanByPixels(Layout.Pan, delta.X, delta.Y, Layout.Zoom);
-                UpdateCursorPositionText();
-                _snapResult = null;
+                RefreshPointerFeedback();
                 InvalidateVisual();
                 _panChangeReported = true;
             }
@@ -198,40 +199,15 @@ public sealed class DrawingViewport : Control
             return;
         }
 
-        if (_selectionDragStart is not null)
-        {
-            _selectionDragCurrent = _lastPointerPosition;
-            _hoveredEntityId = null;
-            UpdateSelectionWindowPreview();
-            InvalidateVisual();
-            e.Handled = true;
-            return;
-        }
-
-        if (Drawing is null)
-        {
-            ClearPointerFeedback();
-            return;
-        }
-
-        if (ActiveTool == "Select")
-        {
-            UpdateSelectionPreview(ToWorld(_lastPointerPosition.Value));
-            return;
-        }
-
-        _hoveredEntityId = null;
-        var pointer = ToWorld(_lastPointerPosition.Value);
-        _previewPoint = ResolvePointerPoint(pointer);
-        InvalidateVisual();
+        RefreshPointerFeedback();
+        if (_selectionDragStart is not null) e.Handled = true;
     }
 
     protected override void OnPointerExited(PointerEventArgs e)
     {
         base.OnPointerExited(e);
         _lastPointerPosition = null;
-        UpdateCursorPositionText();
-        ClearPointerFeedback();
+        RefreshPointerFeedback();
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
@@ -282,7 +258,6 @@ public sealed class DrawingViewport : Control
         if (Layout is null || e.Delta.Y == 0) return;
         var pointer = e.GetPosition(this);
         _lastPointerPosition = pointer;
-        UpdateCursorPositionText();
         var view = ViewportNavigation.ZoomAt(
             Layout.Pan,
             Layout.Zoom,
@@ -294,13 +269,7 @@ public sealed class DrawingViewport : Control
         if (view.Zoom == Layout.Zoom && view.Pan == Layout.Pan) return;
         Layout.Zoom = view.Zoom;
         Layout.Pan = view.Pan;
-        UpdateCursorPositionText();
-        _previewPoint = Drawing is not null && ActiveTool != "Select"
-            ? ResolvePointerPoint(ToWorld(pointer))
-            : null;
-        if (_previewPoint is null) _snapResult = null;
-        if (_selectionDragStart is not null) UpdateSelectionWindowPreview();
-        else if (ActiveTool == "Select" && Drawing is not null) UpdateSelectionPreview(ToWorld(pointer));
+        RefreshPointerFeedback();
         InvalidateVisual();
         ViewChanged?.Invoke(this, EventArgs.Empty);
         e.Handled = true;
@@ -355,6 +324,7 @@ public sealed class DrawingViewport : Control
     {
         if (_selectedEntityIds.Count == 0) return;
         _selectedEntityIds.Clear();
+        _pivot = null;
         SelectionChanged?.Invoke(this, new EntitySelectionChangedEventArgs([]));
         InvalidateVisual();
     }
@@ -369,7 +339,7 @@ public sealed class DrawingViewport : Control
             return CoordinateSubmissionResult.Failure(error);
 
         var result = ProcessInputPoint(point);
-        InvalidateVisual();
+        RefreshPointerFeedback();
         return result;
     }
 
@@ -379,8 +349,6 @@ public sealed class DrawingViewport : Control
         _arcStart = null;
         _arcThrough = null;
         _polyline.Reset();
-        _previewPoint = null;
-        _snapResult = null;
         _hoveredEntityId = null;
         InvalidateVisual();
     }
@@ -388,11 +356,15 @@ public sealed class DrawingViewport : Control
     private void ChangeActiveTool()
     {
         ResetInteraction();
+        _pivot = ActiveTool is "Rotate" or "Scale" && Drawing is not null
+            ? DrawingEditJournal.EditableSelectionCenter(Drawing, _selectedEntityIds)
+            : null;
         RefreshPointerFeedback();
     }
 
     private void RefreshDrawing()
     {
+        ResetInteraction();
         ClearSelection();
         RefreshPointerFeedback();
     }
@@ -405,30 +377,34 @@ public sealed class DrawingViewport : Control
 
     private void RefreshPointerFeedback()
     {
-        UpdateCursorPositionText();
-        if (_lastPointerPosition is { } pointer && Drawing is not null)
+        CadPoint? raw = _lastPointerPosition is { } pointer ? ToWorld(pointer) : null;
+        var previous = _target;
+        _target = null;
+        if (raw is { } point && Drawing is not null && _lastPanPosition is null)
         {
-            if (ActiveTool == "Select")
+            if (_selectionDragStart is not null)
             {
-                _previewPoint = null;
-                _snapResult = null;
-                UpdateSelectionPreview(ToWorld(pointer));
-                return;
+                _selectionDragCurrent = _lastPointerPosition;
+                UpdateSelectionWindowPreview();
+                InvalidateVisual();
             }
-
+            else if (ActiveTool == "Select") UpdateSelectionPreview(point);
+            else _target = ResolvePointerPoint(point);
+        }
+        else if (_hoveredEntityId is not null)
+        {
             _hoveredEntityId = null;
-            _previewPoint = ResolvePointerPoint(ToWorld(pointer));
             InvalidateVisual();
-            return;
         }
 
-        ClearPointerFeedback();
-    }
-
-    private void UpdateCursorPositionText()
-    {
-        CursorPositionText = ViewportCoordinateDisplay.Format(
-            _lastPointerPosition is { } pointer ? ToWorld(pointer) : null);
+        CursorPositionText = ViewportCoordinateDisplay.Format(_target?.Point ?? raw);
+        if (previous.HasValue != HasPointTarget)
+        {
+            if (_lastPanPosition is null)
+                Cursor = HasPointTarget ? _pointCursor ??= new Cursor(StandardCursorType.None) : null;
+            RaisePropertyChanged(HasPointTargetProperty, previous.HasValue, HasPointTarget);
+        }
+        if (previous is not null || _target is not null) InvalidateVisual();
     }
 
     private void UpdateSelectionPreview(CadPoint point)
@@ -441,15 +417,6 @@ public sealed class DrawingViewport : Control
         InvalidateVisual();
     }
 
-    private void ClearPointerFeedback()
-    {
-        if (_previewPoint is null && _snapResult is null && _hoveredEntityId is null) return;
-        _previewPoint = null;
-        _snapResult = null;
-        _hoveredEntityId = null;
-        InvalidateVisual();
-    }
-
     private CoordinateSubmissionResult ProcessInputPoint(CadPoint point)
     {
         if (Enum.TryParse<EntityTransformKind>(ActiveTool, out var transformKind))
@@ -459,7 +426,6 @@ public sealed class DrawingViewport : Control
             if (_anchor is null)
             {
                 _anchor = point;
-                _previewPoint = point;
                 InvalidateVisual();
                 return CoordinateSubmissionResult.Accepted($"Reference point set to {FormatPoint(point)}; enter the target point.");
             }
@@ -476,17 +442,18 @@ public sealed class DrawingViewport : Control
         if (_anchor is null)
         {
             _anchor = point;
-            _previewPoint = point;
             InvalidateVisual();
             return CoordinateSubmissionResult.Accepted($"First point set to {FormatPoint(point)}; enter the next point.");
         }
 
         var first = _anchor.Value;
+        var radius = EntityGeometry.Distance(first, point);
+        if (ActiveTool == "Circle" && radius == 0)
+            return CoordinateSubmissionResult.Failure("Choose a point away from the circle center.");
         if (ActiveTool == "Dimension" && !DimensionGeometry.TryCreate(first, point, out _))
             return CoordinateSubmissionResult.Failure("A dimension needs two distinct points.");
 
         _anchor = null;
-        _previewPoint = null;
         var kind = ActiveTool switch
         {
             "Circle" => EntityKind.Circle,
@@ -494,7 +461,6 @@ public sealed class DrawingViewport : Control
             "Dimension" => EntityKind.Dimension,
             _ => EntityKind.Line
         };
-        var radius = Math.Sqrt(Math.Pow(point.X - first.X, 2) + Math.Pow(point.Y - first.Y, 2));
         var points = kind == EntityKind.Rectangle
             ? CadRectangleGeometry.FromOppositeCorners(first, point).ToList()
             : new List<CadPoint> { first, point };
@@ -509,7 +475,6 @@ public sealed class DrawingViewport : Control
             return CoordinateSubmissionResult.Failure("Choose a point different from the previous polyline vertex.");
 
         _anchor = point;
-        _previewPoint = point;
         InvalidateVisual();
         return CoordinateSubmissionResult.Accepted(
             $"Polyline vertex {_polyline.Vertices.Count} set to {FormatPoint(point)}; add another point or press Enter to finish.");
@@ -518,8 +483,6 @@ public sealed class DrawingViewport : Control
     private CoordinateSubmissionResult BeginText(CadPoint point)
     {
         _anchor = point;
-        _previewPoint = point;
-        _snapResult = null;
         InvalidateVisual();
         TextEntryRequested?.Invoke(this, EventArgs.Empty);
         return CoordinateSubmissionResult.Accepted(
@@ -538,8 +501,7 @@ public sealed class DrawingViewport : Control
             return CoordinateSubmissionResult.Failure("No visible, unlocked layer is available.");
 
         _anchor = null;
-        _previewPoint = null;
-        _snapResult = null;
+        RefreshPointerFeedback();
         InvalidateVisual();
         return CoordinateSubmissionResult.CompletedInput("Text created.");
     }
@@ -550,9 +512,9 @@ public sealed class DrawingViewport : Control
             return CoordinateSubmissionResult.Failure("A polyline needs at least two distinct vertices.");
 
         _anchor = null;
-        _previewPoint = null;
-        _snapResult = null;
-        return AddEntity(EntityKind.Polyline, points, 0, null)
+        var created = AddEntity(EntityKind.Polyline, points, 0, null);
+        RefreshPointerFeedback();
+        return created
             ? CoordinateSubmissionResult.CompletedInput($"Polyline created with {points.Count} vertices.")
             : CoordinateSubmissionResult.Failure("No visible, unlocked layer is available.");
     }
@@ -563,7 +525,6 @@ public sealed class DrawingViewport : Control
         {
             _arcStart = point;
             _anchor = point;
-            _previewPoint = point;
             InvalidateVisual();
             return CoordinateSubmissionResult.Accepted($"Arc start set to {FormatPoint(point)}; enter a point on the arc.");
         }
@@ -572,7 +533,6 @@ public sealed class DrawingViewport : Control
         {
             _arcThrough = point;
             _anchor = point;
-            _previewPoint = point;
             InvalidateVisual();
             return CoordinateSubmissionResult.Accepted($"Arc point set to {FormatPoint(point)}; enter the end point.");
         }
@@ -585,34 +545,39 @@ public sealed class DrawingViewport : Control
         _anchor = null;
         _arcStart = null;
         _arcThrough = null;
-        _previewPoint = null;
         return AddEntity(EntityKind.Arc, [start, through, point], arc.Radius, null)
             ? CoordinateSubmissionResult.CompletedInput("Arc created.")
             : CoordinateSubmissionResult.Failure("No visible, unlocked layer is available.");
     }
 
-    private CadPoint ResolvePointerPoint(CadPoint point)
+    private readonly record struct PointerTarget(CadPoint Point, string Mode, ObjectSnapKind? ObjectKind = null);
+
+    private PointerTarget ResolvePointerPoint(CadPoint point)
     {
-        _snapResult = Layout?.SnapToObjects == true && Drawing is not null
+        var snap = Layout?.SnapToObjects == true && Drawing is not null
             ? ObjectSnapper.FindNearest(
                 Drawing,
                 point,
                 12 / Math.Max(0.001, Layout.Zoom),
                 Layout.ObjectSnaps)
             : null;
-        if (_snapResult is not null) return _snapResult.Point;
-        if (Layout?.SnapToGrid == true && Layout.GridSpacing > 0)
+        if (snap is not null) return new(snap.Point, snap.Kind.ToString(), snap.Kind);
+        var spacing = Layout?.SnapToGrid == true ? Layout.GridSpacing : 0;
+        if (spacing > 0)
         {
             point = new CadPoint(
-                Math.Round(point.X / Layout.GridSpacing) * Layout.GridSpacing,
-                Math.Round(point.Y / Layout.GridSpacing) * Layout.GridSpacing);
+                Math.Round(point.X / spacing) * spacing,
+                Math.Round(point.Y / spacing) * spacing);
         }
 
-        if (_anchor is not { } anchor) return point;
-        if (Layout?.OrthographicTracking == true) return TrackingConstraints.ApplyOrthographic(anchor, point);
-        return Layout?.PolarTracking == true
-            ? TrackingConstraints.ApplyPolar(anchor, point, Layout.PolarIncrementDegrees)
-            : point;
+        if (_anchor is { } anchor)
+        {
+            if (Layout?.OrthographicTracking == true)
+                return new(TrackingConstraints.ApplyOrthographic(anchor, point), spacing > 0 ? "Grid + Ortho" : "Ortho");
+            if (Layout is { PolarTracking: true, PolarIncrementDegrees: > 0 and <= 180 })
+                return new(TrackingConstraints.ApplyPolar(anchor, point, Layout.PolarIncrementDegrees), spacing > 0 ? "Grid + Polar" : "Polar");
+        }
+        return new(point, spacing > 0 ? "Grid" : "Free");
     }
 
     private void RequestTransform(EntityTransformKind kind, CadPoint point)
@@ -627,7 +592,6 @@ public sealed class DrawingViewport : Control
 
         var reference = _anchor.Value;
         _anchor = null;
-        _previewPoint = null;
         TransformRequested?.Invoke(this, new EntityTransformRequestedEventArgs(
             kind, [.. _selectedEntityIds], reference, point));
         InvalidateVisual();
@@ -741,12 +705,10 @@ public sealed class DrawingViewport : Control
         return true;
     }
 
-    private void DrawObjectSnapMarker(DrawingContext context, ObjectSnapResult snap)
+    private static void DrawObjectSnapMarker(DrawingContext context, Point point, ObjectSnapKind kind, IPen pen)
     {
-        var point = ToScreen(snap.Point);
-        var pen = new Pen(new SolidColorBrush(Color.Parse("#F4B95E")), 1.5);
-        const double size = 6;
-        switch (snap.Kind)
+        const double size = 7;
+        switch (kind)
         {
             case ObjectSnapKind.Endpoint:
                 context.DrawRectangle(null, pen, new Rect(point.X - size, point.Y - size, size * 2, size * 2));
@@ -799,8 +761,8 @@ public sealed class DrawingViewport : Control
                 }
                 break;
             case "Circle":
-                var radius = Math.Sqrt(Math.Pow(target.X - anchor.X, 2) + Math.Pow(target.Y - anchor.Y, 2)) *
-                             (Layout?.Zoom ?? 1);
+                var radius = EntityGeometry.Distance(anchor, target) * (Layout?.Zoom ?? 1);
+                context.DrawLine(pen, first, second);
                 context.DrawEllipse(null, pen, new Rect(first.X - radius, first.Y - radius, radius * 2, radius * 2));
                 break;
             case "Rectangle":
@@ -817,11 +779,7 @@ public sealed class DrawingViewport : Control
             case "Dimension":
                 DrawDimension(context, pen, anchor, target, null);
                 break;
-            default:
-                return;
         }
-
-        context.DrawEllipse(brush, null, new Rect(second.X - 3, second.Y - 3, 6, 6));
     }
 
     private void DrawPolylinePreview(DrawingContext context)
@@ -834,26 +792,11 @@ public sealed class DrawingViewport : Control
 
         var anchor = ToScreen(vertices[^1]);
         DrawAlignmentGuides(context, anchor, false, 0.4);
-        if (_previewPoint is not { } preview || preview == vertices[^1]) return;
+        if (_target is not { Point: var preview } || preview == vertices[^1]) return;
 
         var target = ToScreen(preview);
         DrawAlignmentGuides(context, target, false, 0.75);
         context.DrawLine(pen, anchor, target);
-        context.DrawEllipse(brush, null, new Rect(target.X - 3, target.Y - 3, 6, 6));
-    }
-
-    private void DrawFirstPointPreview(DrawingContext context, CadPoint point)
-    {
-        if (ActiveTool == "Select") return;
-        var screen = ToScreen(point);
-        var brush = new SolidColorBrush(Color.Parse("#67D6AD")) { Opacity = 0.85 };
-        var pen = new Pen(brush, 1.25);
-        const double radius = 5;
-        const double arm = 9;
-        DrawAlignmentGuides(context, screen, false, 0.65);
-        context.DrawEllipse(null, pen, new Rect(screen.X - radius, screen.Y - radius, radius * 2, radius * 2));
-        context.DrawLine(pen, new Point(screen.X - arm, screen.Y), new Point(screen.X + arm, screen.Y));
-        context.DrawLine(pen, new Point(screen.X, screen.Y - arm), new Point(screen.X, screen.Y + arm));
     }
 
     private void DrawAlignmentGuides(DrawingContext context, Point point, bool isTransform, double opacity)
@@ -1101,7 +1044,7 @@ public sealed class DrawingViewport : Control
     }
 
     private static string FormatPoint(CadPoint point) =>
-        FormattableString.Invariant($"{point.X:0.###},{point.Y:0.###}");
+        FormattableString.Invariant($"{point.X:0.###;-0.###;0},{point.Y:0.###;-0.###;0}");
 }
 
 public sealed record CoordinateSubmissionResult(bool Success, bool Completed, string Message)

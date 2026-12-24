@@ -163,6 +163,9 @@ public sealed class DrawingEditJournal
         return entities.Length;
     }
 
+    public static CadPoint? EditableSelectionCenter(DrawingDocument drawing, IEnumerable<Guid> entityIds) =>
+        EntityGeometry.SelectionCenter(drawing, EditableEntities(drawing, entityIds).Select(entity => entity.Id));
+
     private static IEnumerable<DrawingEntity> EditableEntities(DrawingDocument drawing, IEnumerable<Guid> entityIds)
     {
         var requestedIds = entityIds.ToHashSet();

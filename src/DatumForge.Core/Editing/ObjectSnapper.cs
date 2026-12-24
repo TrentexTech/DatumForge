@@ -22,25 +22,34 @@ public static class ObjectSnapper
             .Select(layer => layer.Id)
             .ToHashSet();
         var entities = drawing.Entities.Where(entity => visibleLayerIds.Contains(entity.LayerId)).ToArray();
-        var candidates = entities.SelectMany(entity => EntityCandidates(entity, modes, pointer)).ToList();
+        var candidates = entities.SelectMany(entity => EntityCandidates(entity, modes, pointer));
 
         if (modes.HasFlag(ObjectSnapMode.Intersection))
         {
-            var segments = entities.SelectMany(Segments).ToArray();
-            for (var first = 0; first < segments.Length; first++)
-                for (var second = first + 1; second < segments.Length; second++)
-                    if (segments[first].EntityId != segments[second].EntityId &&
-                        TryIntersect(segments[first], segments[second], out var intersection))
-                        candidates.Add(new ObjectSnapResult(intersection, ObjectSnapKind.Intersection, null, 0));
+            // Both segments must pass through the snap window. Avoid testing distant
+            // pairs on every mouse move, even when their endpoints are far off screen.
+            var segments = entities.SelectMany(Segments)
+                .Where(segment => Math.Min(segment.Start.X, segment.End.X) <= pointer.X + tolerance &&
+                                  Math.Max(segment.Start.X, segment.End.X) >= pointer.X - tolerance &&
+                                  Math.Min(segment.Start.Y, segment.End.Y) <= pointer.Y + tolerance &&
+                                  Math.Max(segment.Start.Y, segment.End.Y) >= pointer.Y - tolerance)
+                .ToArray();
+            candidates = candidates.Concat(Intersections(segments));
         }
 
-        return candidates
-            .Select(candidate => candidate with { Distance = Distance(candidate.Point, pointer) })
-            .Where(candidate => candidate.Distance <= tolerance)
-            .OrderBy(candidate => candidate.Kind == ObjectSnapKind.Nearest)
-            .ThenBy(candidate => candidate.Distance)
-            .ThenBy(candidate => candidate.Kind)
-            .FirstOrDefault();
+        return candidates.Select(candidate => (Candidate: candidate, Distance: Distance(candidate.Point, pointer)))
+            .Where(item => item.Distance <= tolerance)
+            .Select(item => item.Candidate with { Distance = item.Distance })
+            .MinBy(candidate => (candidate.Kind == ObjectSnapKind.Nearest, candidate.Distance, candidate.Kind));
+    }
+
+    private static IEnumerable<ObjectSnapResult> Intersections(Segment[] segments)
+    {
+        for (var first = 0; first < segments.Length; first++)
+            for (var second = first + 1; second < segments.Length; second++)
+                if (segments[first].EntityId != segments[second].EntityId &&
+                    TryIntersect(segments[first], segments[second], out var intersection))
+                    yield return new ObjectSnapResult(intersection, ObjectSnapKind.Intersection, null, 0);
     }
 
     private static IEnumerable<ObjectSnapResult> EntityCandidates(

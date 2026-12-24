@@ -250,6 +250,22 @@ public sealed class ObjectSnapperTests
     }
 
     [Fact]
+    public void LongSegmentsCanIntersectAtTheEdgeOfTheSnapWindow()
+    {
+        var drawing = DrawingWithLayer(out var layer);
+        drawing.Entities.Add(Line(layer.Id, new(-10000, 0), new(10000, 0)));
+        drawing.Entities.Add(Line(layer.Id, new(5, -10000), new(5, 10000)));
+        drawing.Entities.Add(Line(layer.Id, new(50, -10000), new(50, 10000)));
+
+        var result = ObjectSnapper.FindNearest(drawing, new(0, 0), 5, ObjectSnapMode.Intersection);
+
+        Assert.NotNull(result);
+        Assert.Equal(new CadPoint(5, 0), result.Point);
+        Assert.Equal(5, result.Distance);
+        Assert.Null(ObjectSnapper.FindNearest(drawing, new(0, 0), 4, ObjectSnapMode.Intersection));
+    }
+
+    [Fact]
     public void IgnoresGeometryOnHiddenLayers()
     {
         var drawing = DrawingWithLayer(out var layer);
