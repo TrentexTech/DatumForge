@@ -177,24 +177,47 @@ public partial class MainViewModel : ViewModelBase
             SelectedDrawingTab = existing;
             return;
         }
-        var drawing = await _store.LoadDrawingAsync(path);
-        if (SelectedProjectTab?.Workspace is null)
+        var drawing = await _store.LoadDrawingAsync(fullPath);
+        if (!HasProject) SelectStandaloneWorkspace();
+        await ShowStandaloneDrawingAsync(drawing, fullPath);
+    }
+
+    public async Task CreateStandaloneDrawingAsync(string path)
+    {
+        var fullPath = Path.GetFullPath(path);
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        if (ProjectTabs.Any(tab => tab.Drawings.Any(drawing => string.Equals(drawing.SourcePath, fullPath, comparison)) ||
+            tab.Workspace is { } workspace && workspace.Project.Drawings.Any(reference =>
+                string.Equals(Path.GetFullPath(reference.RelativePath, workspace.RootDirectory), fullPath, comparison))))
+            throw new IOException("An open drawing or project already uses this file. Choose a different name or folder.");
+        if (Path.Exists(fullPath))
+            throw new IOException("This file already exists. Choose a different name or folder.");
+
+        var drawing = await _store.CreateStandaloneDrawingAsync(fullPath);
+        SelectStandaloneWorkspace();
+        await ShowStandaloneDrawingAsync(drawing, fullPath);
+    }
+
+    private void SelectStandaloneWorkspace()
+    {
+        var looseTab = ProjectTabs.FirstOrDefault(tab => tab.IsLooseDrawings);
+        if (looseTab is null)
         {
-            var looseTab = ProjectTabs.FirstOrDefault(tab => tab.IsLooseDrawings);
-            if (looseTab is null)
-            {
-                looseTab = ProjectTabViewModel.CreateLooseDrawings();
-                ProjectTabs.Add(looseTab);
-            }
-            SelectedProjectTab = looseTab;
-            ProjectSummary = "Opened independently from a project";
+            looseTab = ProjectTabViewModel.CreateLooseDrawings();
+            ProjectTabs.Add(looseTab);
         }
+        SelectedProjectTab = looseTab;
+    }
+
+    private async Task ShowStandaloneDrawingAsync(DrawingDocument drawing, string fullPath)
+    {
         var tab = new DrawingTabViewModel(drawing, fullPath, true);
         DrawingTabs.Add(tab);
         SelectedDrawingTab = tab;
-        UserSettings.RememberDrawing(path, drawing.Name);
-        await SaveRecentItemsAsync();
+        UserSettings.RememberDrawing(fullPath, drawing.Name);
         StatusText = HasWarning ? "Drawing opened outside its project" : $"Opened {drawing.Name}";
+        try { await SaveRecentItemsAsync(); }
+        catch (Exception exception) { StatusText = $"Opened {drawing.Name} but could not save recent files: {exception.Message}"; }
     }
 
     public Task SaveUserSettingsAsync() => _userSettingsStore.SaveAsync(UserSettings);
@@ -297,7 +320,12 @@ public partial class MainViewModel : ViewModelBase
     {
         if (SelectedDrawingTab is { IsStandalone: true } standaloneTab)
         {
-            await SaveStandaloneDrawingAsync(standaloneTab);
+            try { await SaveStandaloneDrawingAsync(standaloneTab); }
+            catch (Exception exception)
+            {
+                StatusText = $"Could not save {standaloneTab.Document.Name}: {exception.Message}";
+                return;
+            }
             NotifyUnsavedWorkChanged();
             StatusText = $"Saved {standaloneTab.Document.Name} revision {standaloneTab.Document.Revision} at {DateTime.Now:t}";
             return;

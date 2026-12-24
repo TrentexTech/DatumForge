@@ -83,6 +83,40 @@ public sealed class ProjectStore
         finally { workspace.IsSaving = false; }
     }
 
+    internal static string? DrawingNameError(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || name is "." or "..") return "Enter a drawing name.";
+        if (name.Any(char.IsControl) || name.IndexOfAny(['/', '\\', ':', '*', '?', '"', '<', '>', '|']) >= 0)
+            return "Choose a name without file path characters.";
+        return null;
+    }
+
+    internal static bool IsDeviceName(string name)
+    {
+        var device = name.Split('.')[0].TrimEnd().ToUpperInvariant();
+        return device is "CON" or "AUX" or "PRN" or "NUL" ||
+            device is ['C', 'O', 'M', >= '1' and <= '9'] or ['L', 'P', 'T', >= '1' and <= '9'];
+    }
+
+    public static string? StandaloneNameError(string name)
+    {
+        if (DrawingNameError(name) is { } error) return error;
+        return IsDeviceName(name) ? "Choose a different file name." : null;
+    }
+
+    public async Task<DrawingDocument> CreateStandaloneDrawingAsync(string path, CancellationToken cancellationToken = default)
+    {
+        if (!string.Equals(Path.GetExtension(path), DrawingExtension, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException($"Choose a {DrawingExtension} file.", nameof(path));
+        var name = Path.GetFileNameWithoutExtension(path);
+        if (StandaloneNameError(name) is { } error) throw new ArgumentException(error, nameof(path));
+
+        var layer = new DrawingLayer();
+        var drawing = new DrawingDocument { Name = name, Layers = [layer], ActiveLayerId = layer.Id, Revision = 1 };
+        await WriteAtomicAsync(Path.GetFullPath(path), drawing, cancellationToken, overwrite: false);
+        return drawing;
+    }
+
     public async Task SaveDrawingAsync(string drawingFilePath, DrawingDocument drawing, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(drawingFilePath);

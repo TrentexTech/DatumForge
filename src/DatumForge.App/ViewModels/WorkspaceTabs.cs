@@ -44,5 +44,5 @@ public sealed class DrawingTabViewModel
     public string SourcePath { get; }
     public bool IsStandalone { get; }
     internal LayoutDefinition? LastLayout { get; set; }
-    public string Title => IsStandalone ? $"{Document.Name}  ⚠" : Document.Name;
+    public string Title => IsStandalone && Document.ProjectId is not null ? $"{Document.Name}  ⚠" : Document.Name;
 }

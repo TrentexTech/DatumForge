@@ -2,9 +2,14 @@
 
 DatumForge keeps viewport interaction separate from drawing mutations. The viewport collects selection and reference points; `DrawingEditJournal` applies each mutation to the active `DrawingDocument` and records enough state to reverse it.
 
-## Project drawings
+## Creating a drawing
 
-Open or create a project, then click **+** beside **Drawings** or choose **File → New drawing**. Accept the suggested name or enter a unique name and press **Enter**. Each drawing starts with the project's default units, an empty **Layer 0**, and a **Model** layout.
+Choose **New drawing** on the Welcome screen or File ribbon, or click **+** beside **Drawings**. Enter a name and confirm with **Create drawing** or **Enter**.
+
+- **Standalone drawing** is the default when no project is active. Type a folder path or click **Browse**. Creating the drawing immediately writes a new `.dfdraw` file and opens it under **Standalone drawings**. The drawing starts in millimeters with an empty **Layer 0**. **Save** updates just that file.
+- **Project drawing** is the default when a project is active. Choose a name unique to the project. Each drawing starts with the project's default units, an empty **Layer 0**, and a **Model** layout. You can also choose **Standalone drawing** to create a file independent of the current project.
+
+## Project drawings
 
 Use the drawing tabs above the viewport to switch drawings. Switching clears the current selection and any unfinished point entry. Each drawing keeps its own layers, geometry and undo history. The layout tabs below the viewport belong to the selected drawing. Their **+** adds another view of that drawing. When you switch between open projects, DatumForge remembers the last drawing and layout you used in each.
 

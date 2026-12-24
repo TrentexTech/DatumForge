@@ -397,6 +397,59 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task CreatingStandaloneDrawingKeepsTheActiveProjectSeparateAndSupportsDirectSave()
+    {
+        var store = new ProjectStore();
+        var settings = new UserSettingsStore(Path.Combine(_directory, "settings"));
+        var owner = new MainViewModel(store, settings);
+        await owner.CreateProjectAsync(Path.Combine(_directory, "workshop"), "Workshop");
+        var project = owner.SelectedProjectTab!;
+        var original = owner.SelectedDrawingTab!;
+        var workspace = project.Workspace!;
+        var path = Path.Combine(_directory, "Drawing 1.dfdraw");
+        await owner.CreateStandaloneDrawingAsync(path);
+        Assert.False(owner.HasUnsavedWork);
+        Assert.False(owner.HasProject);
+        Assert.False(owner.HasWarning);
+        Assert.True(owner.SelectedDrawingTab!.IsStandalone);
+        Assert.Equal("Drawing 1", owner.SelectedDrawingTab.Title);
+        Assert.NotEqual(original.Document.Id, owner.ActiveDrawing!.Id);
+        Assert.Null(owner.ActiveDrawing.ProjectId);
+        Assert.Equal(path, Assert.Single(owner.RecentDrawings).Path);
+        Assert.Single(workspace.Drawings);
+        Assert.Single(workspace.Project.Layouts);
+        owner.AddLayerCommand.Execute(null);
+        await owner.SaveCommand.ExecuteAsync(null);
+        Assert.False(owner.HasUnsavedWork);
+        owner.SelectedProjectTab = project;
+        Assert.Same(original, owner.SelectedDrawingTab);
+        Assert.Single(owner.Layers);
+        var reopened = new MainViewModel(store, settings);
+        await reopened.OpenRecentDrawingCommand.ExecuteAsync(Assert.Single(reopened.RecentDrawings));
+        Assert.Equal(2, reopened.Layers.Count);
+        Assert.Null(reopened.ActiveDrawing!.ProjectId);
+        Assert.False(reopened.HasWarning);
+    }
+
+    [Fact]
+    public async Task StandaloneCreationProtectsExistingAndPendingFilesWithoutSwitchingTabs()
+    {
+        var owner = new MainViewModel(new ProjectStore(), new UserSettingsStore(Path.Combine(_directory, "settings")));
+        await owner.CreateProjectAsync(Path.Combine(_directory, "project"), "Workshop");
+        Assert.True(owner.AddDrawing("Pending"));
+        var original = owner.SelectedDrawingTab!;
+        await Assert.ThrowsAsync<IOException>(() => owner.CreateStandaloneDrawingAsync(original.SourcePath));
+        Assert.False(File.Exists(original.SourcePath));
+        var path = Path.Combine(_directory, "Existing.dfdraw");
+        await File.WriteAllTextAsync(path, "existing data");
+        await Assert.ThrowsAsync<IOException>(() => owner.CreateStandaloneDrawingAsync(path));
+        Assert.Equal("existing data", await File.ReadAllTextAsync(path));
+        Assert.Same(original, owner.SelectedDrawingTab);
+        Assert.Empty(owner.RecentDrawings);
+        Assert.True(owner.HasUnsavedWork);
+    }
+
+    [Fact]
     public async Task StandaloneDrawingChangesAreSavedBySaveAll()
     {
         var store = new ProjectStore();

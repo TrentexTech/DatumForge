@@ -220,11 +220,8 @@ public partial class MainWindow : Window
 
     private async void NewDrawing_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        if (ViewModel.SelectedProjectTab?.Workspace is not { } workspace) return;
-        var dialog = new NewDrawingDialog(workspace);
-        var name = await dialog.ShowDialog<string?>(this);
-        if (name is not null && ViewModel.SelectedProjectTab?.Workspace == workspace)
-            ViewModel.AddDrawing(name);
+        var dialog = new NewDrawingDialog(ViewModel);
+        await dialog.ShowDialog(this);
     }
 
     private async void OpenDrawing_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)

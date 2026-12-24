@@ -77,10 +77,63 @@ public sealed class DrawingAidsBarTests
     }
 
     [Fact]
+    public async Task NewDrawingFromWelcomeCreatesStandaloneFileAndOpensItsTab()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(DrawingAidsBarTests));
+        await session.Dispatch<bool>(async () =>
+        {
+            var directory = Directory.CreateTempSubdirectory("DatumForge.NewDrawing.");
+            var store = new ProjectStore();
+            var owner = new MainViewModel(store, new UserSettingsStore(directory.FullName));
+            owner.UserSettings.Window.IsMaximized = false;
+            var window = new DatumForge.App.Views.MainWindow { DataContext = owner };
+            window.Show();
+            try
+            {
+                var button = window.GetVisualDescendants().OfType<Button>()
+                    .Single(b => AutomationProperties.GetName(b) == "New drawing");
+                Click(window, button);
+                Dispatcher.UIThread.RunJobs();
+                var dialog = window.OwnedWindows.OfType<DatumForge.App.Views.NewDrawingDialog>().Single();
+                Assert.False(dialog.FindControl<RadioButton>("ProjectOption")!.IsEffectivelyEnabled);
+                Assert.True(dialog.FindControl<RadioButton>("StandaloneOption")!.IsChecked);
+                var folder = dialog.FindControl<TextBox>("Folder")!;
+                var create = dialog.FindControl<Button>("CreateDrawing")!;
+                Assert.True(folder.IsEffectivelyVisible);
+                folder.Text = "";
+                Dispatcher.UIThread.RunJobs();
+                Assert.False(create.IsEffectivelyEnabled);
+                folder.Text = directory.FullName;
+                dialog.FindControl<TextBox>("DrawingName")!.Text = "Sketch.dfdraw";
+                Dispatcher.UIThread.RunJobs();
+                var closed = new TaskCompletionSource();
+                dialog.Closed += (_, _) => closed.TrySetResult();
+                Click(dialog, create);
+                await closed.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                Assert.True(owner.SelectedProjectTab!.IsLooseDrawings);
+                Assert.False(owner.HasWarning);
+                Assert.False(owner.HasUnsavedWork);
+                Assert.Equal("Sketch", Assert.Single(owner.DrawingTabs).Title);
+                var saved = await store.LoadDrawingAsync(Path.Combine(directory.FullName, "Sketch.dfdraw"));
+                Assert.Null(saved.ProjectId);
+                Assert.Equal(owner.ActiveDrawing!.Id, saved.Id);
+                Assert.Equal(Assert.Single(saved.Layers).Id, saved.ActiveLayerId);
+                Assert.True(window.FindControl<Button>("AddDrawing")!.IsEffectivelyVisible);
+                return true;
+            }
+            finally
+            {
+                window.Close();
+                directory.Delete(true);
+            }
+        }, CancellationToken.None);
+    }
+
+    [Fact]
     public Task NewDrawingDialogCreatesAndSwitchesProjectDrawingTabs() => InWorkspace((window, owner, _) =>
     {
         var add = window.FindControl<Button>("AddDrawing")!;
-        Assert.False(add.IsEffectivelyVisible);
+        Assert.True(add.IsEffectivelyVisible);
         var workspace = new ProjectWorkspace("Workshop.dfproj", new ProjectDocument { Name = "Workshop" }, []);
         var original = workspace.AddDrawing("Drawing 1");
         var project = new ProjectTabViewModel(workspace.Project.Name, workspace);
@@ -100,8 +153,20 @@ public sealed class DrawingAidsBarTests
         var name = dialog.FindControl<TextBox>("DrawingName")!;
         var create = dialog.FindControl<Button>("CreateDrawing")!;
         Assert.Equal("Drawing 2", name.Text);
+        var projectOption = dialog.FindControl<RadioButton>("ProjectOption")!;
+        var standaloneOption = dialog.FindControl<RadioButton>("StandaloneOption")!;
+        var folder = dialog.FindControl<TextBox>("Folder")!;
+        Assert.True(projectOption.IsChecked);
+        Assert.False(folder.IsEffectivelyVisible);
         name.Text = " drawing 1 ";
         Dispatcher.UIThread.RunJobs();
+        Assert.False(create.IsEffectivelyEnabled);
+        Click(dialog, standaloneOption);
+        folder.Text = Path.GetTempPath();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(folder.IsEffectivelyVisible);
+        Assert.True(create.IsEffectivelyEnabled);
+        Click(dialog, projectOption);
         Assert.False(create.IsEffectivelyEnabled);
         name.Text = "Roof plan";
         Dispatcher.UIThread.RunJobs();
@@ -122,7 +187,7 @@ public sealed class DrawingAidsBarTests
         Assert.Equal("Roof plan", Viewer().Drawing!.Name);
         owner.SelectedProjectTab = owner.ProjectTabs.Single(tab => tab.IsLooseDrawings);
         window.UpdateLayout();
-        Assert.False(add.IsEffectivelyVisible);
+        Assert.True(add.IsEffectivelyVisible);
         Assert.Single(owner.DrawingTabs);
         owner.SelectedProjectTab = project;
         window.UpdateLayout();

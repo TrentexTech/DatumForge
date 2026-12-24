@@ -1,16 +1,40 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="DatumForge.App.Views.NewDrawingDialog"
-        Title="New drawing" Width="420" SizeToContent="Height" CanResize="False"
+        Title="New drawing" Width="460" SizeToContent="Height" CanResize="False"
         ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
-    <StackPanel Margin="22" Spacing="16">
-        <StackPanel Spacing="5">
-            <TextBlock Text="New drawing" FontSize="20" FontWeight="SemiBold" />
-            <TextBlock x:Name="ProjectInfo" FontSize="13" Foreground="#AEBBC3" TextTrimming="CharacterEllipsis" />
-        </StackPanel>
+    <StackPanel x:Name="Form" Margin="22" Spacing="16">
+        <TextBlock Text="New drawing" FontSize="20" FontWeight="SemiBold" />
+        <Border Classes="panel" Padding="12,10" CornerRadius="6">
+            <StackPanel Spacing="10">
+                <RadioButton x:Name="ProjectOption" GroupName="Kind" HorizontalContentAlignment="Stretch"
+                             AutomationProperties.Name="Project drawing">
+                    <StackPanel Spacing="3">
+                        <TextBlock Text="Project drawing" FontWeight="SemiBold" />
+                        <TextBlock x:Name="ProjectInfo" FontSize="12" Foreground="#AEBBC3" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </RadioButton>
+                <Border Background="#29323A" Height="1" />
+                <RadioButton x:Name="StandaloneOption" GroupName="Kind" AutomationProperties.Name="Standalone drawing">
+                    <StackPanel Spacing="3">
+                        <TextBlock Text="Standalone drawing" FontWeight="SemiBold" />
+                        <TextBlock Text="Save a separate .dfdraw file · Millimeters" FontSize="12" Foreground="#AEBBC3" />
+                    </StackPanel>
+                </RadioButton>
+            </StackPanel>
+        </Border>
         <StackPanel Spacing="6">
             <TextBlock Text="Drawing name" FontWeight="SemiBold" FontSize="13" />
             <TextBox x:Name="DrawingName" AutomationProperties.Name="Drawing name" />
+        </StackPanel>
+        <StackPanel x:Name="Location" Spacing="6">
+            <TextBlock Text="Save in" FontWeight="SemiBold" FontSize="13" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBox x:Name="Folder" PlaceholderText="Choose a folder" AutomationProperties.Name="Save folder" />
+                <Button Grid.Column="1" Content="Browse…" Click="Browse_OnClick" />
+            </Grid>
+        </StackPanel>
+        <StackPanel Spacing="5">
             <TextBlock x:Name="Feedback" TextWrapping="Wrap" FontSize="12" Foreground="#FF9B91" MinHeight="16" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">

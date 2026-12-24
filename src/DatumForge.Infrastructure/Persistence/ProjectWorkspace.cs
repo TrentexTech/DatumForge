@@ -24,13 +24,9 @@ public sealed class ProjectWorkspace(string projectFilePath, ProjectDocument pro
     public string? DrawingNameError(string? value)
     {
         if (IsSaving) return "Wait for the project to finish saving.";
-        var name = value?.Trim();
-        if (string.IsNullOrEmpty(name)) return "Enter a drawing name.";
-        if (NameTaken(name)) return "This project already has a drawing with that name.";
-        if (name.Any(char.IsControl) || name.IndexOfAny(['/', '\\', ':', '*', '?', '"', '<', '>', '|']) >= 0)
-            return "Choose a name without file path characters.";
-        if (name is "." or "..") return "Enter a drawing name.";
-        return null;
+        var name = value?.Trim() ?? "";
+        if (ProjectStore.DrawingNameError(name) is { } error) return error;
+        return NameTaken(name) ? "This project already has a drawing with that name." : null;
     }
 
     public DrawingDocument AddDrawing(string name)
@@ -55,9 +51,7 @@ public sealed class ProjectWorkspace(string projectFilePath, ProjectDocument pro
     {
         // Keep the display name intact even when it cannot be a portable file name.
         var stem = drawing.Name;
-        var device = stem.Split('.')[0].TrimEnd().ToUpperInvariant();
-        if (System.Text.Encoding.UTF8.GetByteCount(stem) > 190 || device is "CON" or "AUX" or "PRN" or "NUL" ||
-            device is ['C', 'O', 'M', >= '1' and <= '9'] or ['L', 'P', 'T', >= '1' and <= '9'])
+        if (System.Text.Encoding.UTF8.GetByteCount(stem) > 190 || ProjectStore.IsDeviceName(stem))
             stem = $"Drawing-{drawing.Id:N}";
 
         var reserved = Project.Drawings.Select(reference => reference.RelativePath.Replace('\\', '/'))
