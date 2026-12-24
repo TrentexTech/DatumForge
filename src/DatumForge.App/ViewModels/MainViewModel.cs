@@ -166,16 +166,24 @@ public partial class MainViewModel : ViewModelBase
         StatusText = $"Opened {Path.GetFileName(path)}";
     }
 
-    public async Task OpenDrawingAsync(string path)
+    private (ProjectTabViewModel Project, DrawingTabViewModel Drawing)? FindOpenDrawing(string fullPath)
     {
-        var fullPath = Path.GetFullPath(path);
         foreach (var projectTab in ProjectTabs)
         {
             var existing = projectTab.Drawings.FirstOrDefault(tab => string.Equals(tab.SourcePath, fullPath,
                 OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal));
-            if (existing is null) continue;
-            SelectedProjectTab = projectTab;
-            SelectedDrawingTab = existing;
+            if (existing is not null) return (projectTab, existing);
+        }
+        return null;
+    }
+
+    public async Task OpenDrawingAsync(string path)
+    {
+        var fullPath = Path.GetFullPath(path);
+        if (FindOpenDrawing(fullPath) is { } existing)
+        {
+            SelectedProjectTab = existing.Project;
+            SelectedDrawingTab = existing.Drawing;
             return;
         }
         var drawing = await _store.LoadDrawingAsync(fullPath);
@@ -373,14 +381,50 @@ public partial class MainViewModel : ViewModelBase
             return false;
         }
 
-        var drawing = workspace.AddDrawing(name);
+        ShowNewProjectDrawing(workspace, workspace.AddDrawing(name), "Added");
+        return true;
+    }
+
+    public async Task<bool> ImportDrawingAsync(string path)
+    {
+        if (SelectedProjectTab?.Workspace is not { } workspace)
+        {
+            StatusText = "Open a project before importing a drawing.";
+            return false;
+        }
+
+        DrawingDocument drawing;
+        try
+        {
+            if (!string.Equals(Path.GetExtension(path), ProjectStore.DrawingExtension, StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException($"Choose a {ProjectStore.DrawingExtension} file.");
+            var fullPath = Path.GetFullPath(path);
+            var source = FindOpenDrawing(fullPath)?.Drawing.Document ?? await _store.LoadDrawingAsync(fullPath);
+            if (SelectedProjectTab?.Workspace != workspace)
+            {
+                StatusText = "Import cancelled because the active project changed.";
+                return false;
+            }
+            drawing = workspace.ImportDrawing(source, DrawingTabs.Where(tab => tab.IsStandalone).Select(tab => tab.Name));
+        }
+        catch (Exception exception)
+        {
+            StatusText = $"Could not import drawing: {exception.Message}";
+            return false;
+        }
+
+        ShowNewProjectDrawing(workspace, drawing, "Imported");
+        return true;
+    }
+
+    private void ShowNewProjectDrawing(ProjectWorkspace workspace, DrawingDocument drawing, string action)
+    {
         var tab = new DrawingTabViewModel(workspace, workspace.Project.Drawings[^1], drawing);
         DrawingTabs.Add(tab);
         SelectedDrawingTab = tab;
         MarkActiveWorkDirty();
         ProjectSummary = BuildSummary(workspace);
-        StatusText = $"Added {drawing.Name} to {workspace.Project.Name} · unsaved";
-        return true;
+        StatusText = $"{action} {drawing.Name} to {workspace.Project.Name} · unsaved";
     }
 
     [RelayCommand]

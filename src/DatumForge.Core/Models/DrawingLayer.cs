@@ -14,4 +14,6 @@ public sealed class DrawingLayer
     public double LineWeightMm { get; set; } = 0.25;
     public double Opacity { get; set; } = 1;
     public string? Group { get; set; }
+
+    public DrawingLayer Clone() => (DrawingLayer)MemberwiseClone();
 }

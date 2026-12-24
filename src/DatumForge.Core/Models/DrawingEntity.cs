@@ -12,4 +12,11 @@ public sealed class DrawingEntity
     public string? Text { get; set; }
     public double TextHeight { get; set; }
     public double TextRotationDegrees { get; set; }
+
+    public DrawingEntity Clone()
+    {
+        var copy = (DrawingEntity)MemberwiseClone();
+        copy.Points = [.. Points];
+        return copy;
+    }
 }

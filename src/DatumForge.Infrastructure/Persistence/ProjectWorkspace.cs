@@ -32,15 +32,54 @@ public sealed class ProjectWorkspace(string projectFilePath, ProjectDocument pro
     public DrawingDocument AddDrawing(string name)
     {
         if (DrawingNameError(name) is { } error) throw new ArgumentException(error, nameof(name));
-        name = name.Trim();
-        var drawing = new DrawingDocument
+        return RegisterDrawing(new DrawingDocument
         {
-            Name = name,
-            ProjectId = Project.Id,
+            Name = name.Trim(),
             Units = Project.Settings.DefaultUnits,
             Layers = [new DrawingLayer()]
-        };
-        Project.Drawings.Add(new DrawingReference { DrawingId = drawing.Id, Name = name, RelativePath = AvailablePath(drawing) });
+        });
+    }
+
+    public DrawingDocument ImportDrawing(DrawingDocument source, IEnumerable<string>? reservedNames = null)
+    {
+        ValidateImport(source);
+        var taken = Project.Drawings.Select(reference => reference.Name.Trim())
+            .Concat(reservedNames ?? []).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var stem = source.Name?.Trim() ?? "";
+        var name = stem;
+        for (var suffix = 2; taken.Contains(name); suffix++) name = $"{stem} ({suffix})";
+        if (DrawingNameError(name) is { } error) throw new InvalidDataException(error);
+
+        // Layer and entity IDs are local to the drawing. Keep their relationships intact.
+        return RegisterDrawing(new DrawingDocument
+        {
+            Name = name,
+            Units = source.Units,
+            Layers = source.Layers.ConvertAll(layer => layer.Clone()),
+            ActiveLayerId = source.ActiveLayerId,
+            Entities = source.Entities.ConvertAll(entity => entity.Clone())
+        });
+    }
+
+    private static void ValidateImport(DrawingDocument source)
+    {
+        if (source.ProjectId is not null)
+            throw new InvalidDataException("This drawing already belongs to a project. Choose a standalone drawing.");
+        if (source.Layers is not { Count: > 0 } || source.Entities is null)
+            throw new InvalidDataException("The drawing is missing its layers or entities.");
+
+        var layerIds = new HashSet<Guid>();
+        if (source.Layers.Any(layer => layer is null || !layerIds.Add(layer.Id)))
+            throw new InvalidDataException("The drawing contains missing or duplicate layers.");
+        var entityIds = new HashSet<Guid>(source.Entities.Count);
+        if (source.Entities.Any(entity => entity?.Points is null || !layerIds.Contains(entity.LayerId) || !entityIds.Add(entity.Id)))
+            throw new InvalidDataException("The drawing contains invalid entities or layer references.");
+    }
+
+    private DrawingDocument RegisterDrawing(DrawingDocument drawing)
+    {
+        drawing.ProjectId = Project.Id;
+        Project.Drawings.Add(new DrawingReference { DrawingId = drawing.Id, Name = drawing.Name, RelativePath = AvailablePath(drawing) });
         Project.Layouts.Add(new LayoutDefinition { ActiveDrawingId = drawing.Id });
         drawings.Add(drawing.Id, drawing);
         NewDrawingIds.Add(drawing.Id);

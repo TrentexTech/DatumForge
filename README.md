@@ -53,6 +53,8 @@ Use **File → New drawing** or the **+** beside **Drawings**. Without an active
 
 With a project active, **Project drawing** is selected by default. **Save** writes all project drawings and their layouts. Each drawing has its own file in the project folder. Choose **Standalone drawing** to start a separate untitled drawing instead.
 
+To copy an existing standalone `.dfdraw` into the active project, choose **File → Import drawing**. The [imported drawing](docs/editing.md#importing-a-standalone-drawing) opens in its own tab. Press **Ctrl+S** to save it with the project.
+
 ```text
 My Project/
 ├── My Project.dfproj

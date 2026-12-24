@@ -226,6 +226,25 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task ImportDrawingRequiresAnActiveProject() => InWorkspace((window, owner, _) =>
+    {
+        var import = window.GetVisualDescendants().OfType<Button>()
+            .Single(button => AutomationProperties.GetName(button) == "Import drawing");
+        Assert.True(import.IsEffectivelyVisible);
+        Assert.False(import.IsEffectivelyEnabled);
+        var workspace = new ProjectWorkspace("Workshop.dfproj", new ProjectDocument { Name = "Workshop" }, []);
+        workspace.AddDrawing("Drawing 1");
+        var project = new ProjectTabViewModel(workspace.Project.Name, workspace);
+        owner.ProjectTabs.Add(project);
+        owner.SelectedProjectTab = project;
+        window.UpdateLayout();
+        Assert.True(import.IsEffectivelyEnabled);
+        owner.SelectedProjectTab = owner.ProjectTabs[0];
+        window.UpdateLayout();
+        Assert.False(import.IsEffectivelyEnabled);
+    });
+
+    [Fact]
     public Task NewDrawingDialogCreatesAndSwitchesProjectDrawingTabs() => InWorkspace((window, owner, _) =>
     {
         var add = window.FindControl<Button>("AddDrawing")!;

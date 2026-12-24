@@ -20,6 +20,14 @@ Use the drawing tabs above the viewport to switch drawings. Switching clears the
 
 **Save** from a project drawing writes the whole project, including newly created drawings. Reopening the project restores the drawing tabs in project order. **File → Open drawing** switches to an already open file or opens a separate drawing without adding it to the project.
 
+## Importing a standalone drawing
+
+Select the destination project, choose **File → Import drawing**, and pick a standalone `.dfdraw` file. If the drawing is already open, the copy includes its current edits. Save an untitled drawing first so you can select its file.
+
+The copy opens in a new drawing tab with its original units, layers, and geometry, a fresh **Model** layout, and an empty undo history. If the name is already in use in that project or its open tabs, DatumForge adds a number such as **Detail (2)**.
+
+Press **Ctrl+S** on the imported tab to write the copy to the project's `drawings` folder. Importing and saving the project leave the source file unchanged. Each copy can be edited independently.
+
 ## View navigation
 
 - Drag with the **middle mouse button** to pan without changing the active drawing or modify tool.

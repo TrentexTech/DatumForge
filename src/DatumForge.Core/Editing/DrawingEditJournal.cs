@@ -237,17 +237,7 @@ public sealed class DrawingEditJournal
         return state;
     }
 
-    private static DrawingEntity Clone(DrawingEntity source) => new()
-    {
-        Id = source.Id,
-        Kind = source.Kind,
-        LayerId = source.LayerId,
-        Points = [.. source.Points],
-        Radius = source.Radius,
-        Text = source.Text,
-        TextHeight = source.TextHeight,
-        TextRotationDegrees = source.TextRotationDegrees
-    };
+    private static DrawingEntity Clone(DrawingEntity source) => source.Clone();
 
     private sealed class JournalState
     {

@@ -164,6 +164,14 @@
                                     <Button Classes="ribbon-command" Width="86" Click="OpenDrawing_OnClick" ToolTip.Tip="Open a drawing without its project" AutomationProperties.Name="Open drawing">
                                         <StackPanel Spacing="2"><TextBlock Classes="ribbon-icon" Text="▤" /><TextBlock Classes="ribbon-command-label" Text="Open drawing" /></StackPanel>
                                     </Button>
+                                    <Button Classes="ribbon-command" Width="98" Click="ImportDrawing_OnClick" IsEnabled="{Binding HasProject}"
+                                            ToolTip.Tip="Copy a standalone drawing into the active project" AutomationProperties.Name="Import drawing">
+                                        <StackPanel Spacing="5">
+                                            <Path Data="M7,9 V1 H16 L22,7 V22 H7 V19 M16,1 V7 H22 M1,14 H15 M11,10 L15,14 L11,18"
+                                                  Stroke="#91EBC8" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" HorizontalAlignment="Center" />
+                                            <TextBlock Classes="ribbon-command-label" Text="Import drawing" />
+                                        </StackPanel>
+                                    </Button>
                                 </StackPanel>
                                 <TextBlock Grid.Row="1" Classes="ribbon-group-label" Text="PROJECT" />
                             </Grid>

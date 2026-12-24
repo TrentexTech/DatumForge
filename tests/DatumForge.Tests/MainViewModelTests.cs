@@ -71,6 +71,143 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task ImportDrawingPreservesContentAndSavesIndependentProjectFiles()
+    {
+        var store = new ProjectStore();
+        using var owner = new MainViewModel(store, new UserSettingsStore(Path.Combine(_directory, "settings")));
+        await owner.CreateProjectAsync(_directory, "Workshop");
+        var workspace = owner.SelectedProjectTab!.Workspace!;
+        var path = Path.Combine(_directory, "drawings", "Detail.dfdraw");
+        var source = await store.CreateStandaloneDrawingAsync(path);
+        var layer = new DrawingLayer { Name = "Axes", Color = "#33BB99", LineType = CadLineType.Center, LineWeightMm = 0.7 };
+        source.Layers[0].IsLocked = true;
+        source.Layers.Add(layer);
+        source.ActiveLayerId = layer.Id;
+        source.Units = DrawingUnits.Inches;
+        source.Entities.Add(new DrawingEntity { LayerId = layer.Id, Points = [new(1, 2), new(3, 4)] });
+        await store.SaveDrawingAsync(path, source);
+        var original = await File.ReadAllBytesAsync(path);
+
+        Assert.True(await owner.ImportDrawingAsync(path));
+        var tab = owner.SelectedDrawingTab!;
+        Assert.False(tab.IsStandalone);
+        Assert.Equal("Detail", tab.Title);
+        Assert.NotEqual(source.Id, tab.Document.Id);
+        Assert.Equal(workspace.Project.Id, tab.Document.ProjectId);
+        Assert.Equal(0, tab.Document.Revision);
+        Assert.Equal(layer.Id, owner.ActiveLayer!.Layer.Id);
+        Assert.Equal(tab.Document.Id, Assert.Single(owner.Layouts).ActiveDrawingId);
+        Assert.Equal("Model", owner.SelectedLayout!.Name);
+        Assert.Equal(1, owner.EntityCount);
+        Assert.True(owner.HasUnsavedWork);
+        Assert.Empty(owner.RecentDrawings);
+        Assert.NotEqual(path, tab.SourcePath);
+        Assert.False(File.Exists(tab.SourcePath));
+        Assert.Single((await store.LoadProjectAsync(workspace.ProjectFilePath)).Drawings);
+
+        Assert.True(await owner.ImportDrawingAsync(path));
+        Assert.Equal("Detail (2)", owner.SelectedDrawingTab!.Title);
+        Assert.NotEqual(tab.Document.Id, owner.ActiveDrawing!.Id);
+        Assert.NotEqual(tab.SourcePath, owner.SelectedDrawingTab.SourcePath);
+        Assert.True(await owner.SaveAllUnsavedWorkAsync());
+        Assert.False(owner.HasUnsavedWork);
+        Assert.Equal(original, await File.ReadAllBytesAsync(path));
+        var reopened = await store.LoadProjectAsync(workspace.ProjectFilePath);
+        Assert.Equal(3, reopened.Drawings.Count);
+        var copy = reopened.Drawings[tab.Document.Id];
+        Assert.Equal(1, copy.Revision);
+        Assert.Equal(DrawingUnits.Inches, copy.Units);
+        Assert.Equal(layer.Id, copy.ActiveLayerId);
+        Assert.True(copy.Layers[0].IsLocked);
+        Assert.Equal(layer.Color, copy.Layers[1].Color);
+        Assert.Equal(layer.LineType, copy.Layers[1].LineType);
+        Assert.Equal(layer.LineWeightMm, copy.Layers[1].LineWeightMm);
+        var line = Assert.Single(copy.Entities);
+        Assert.Equal(layer.Id, line.LayerId);
+        Assert.Equal(source.Entities[0].Points, line.Points);
+    }
+
+    [Fact]
+    public async Task ImportDrawingCopiesOpenEditsWithoutSharingUndoOrSavingTheOriginal()
+    {
+        var store = new ProjectStore();
+        using var owner = new MainViewModel(store, new UserSettingsStore(Path.Combine(_directory, "settings")));
+        var path = Path.Combine(_directory, "drawing 1.dfdraw");
+        await owner.CreateStandaloneDrawingAsync(path);
+        var source = owner.SelectedDrawingTab!;
+        var line = new DrawingEntity { LayerId = owner.ActiveLayer!.Layer.Id, Points = [new(0, 0), new(10, 0)] };
+        source.Document.Entities.Add(line);
+        owner.RecordEntityCreated(line);
+        await owner.CreateProjectAsync(Path.Combine(_directory, "workshop"), "Workshop");
+        Assert.True(await owner.ImportDrawingAsync(path));
+        var copy = owner.ActiveDrawing!;
+        Assert.Equal("drawing 1 (2)", copy.Name);
+        Assert.False(owner.UndoCommand.CanExecute(null));
+        Assert.NotSame(source.Document.Layers[0], copy.Layers[0]);
+        var imported = Assert.Single(copy.Entities);
+        Assert.NotSame(line.Points, imported.Points);
+        owner.ApplyTransform(DatumForge.Core.Editing.EntityTransformKind.Move, [imported.Id], new(0, 0), new(2, 3));
+        Assert.Equal(new CadPoint(2, 3), imported.Points[0]);
+        Assert.Equal(new CadPoint(0, 0), line.Points[0]);
+        await owner.SaveCommand.ExecuteAsync(null);
+        Assert.True(source.IsDirty);
+        Assert.Empty((await store.LoadDrawingAsync(path)).Entities);
+        await owner.OpenDrawingAsync(path);
+        Assert.Same(source, owner.SelectedDrawingTab);
+        owner.UndoCommand.Execute(null);
+        Assert.Empty(source.Document.Entities);
+        Assert.Single(copy.Entities);
+    }
+
+    [Fact]
+    public async Task ImportDrawingDistinguishesTheCopyFromAStandaloneTabInTheSameProject()
+    {
+        var store = new ProjectStore();
+        using var owner = new MainViewModel(store, new UserSettingsStore(Path.Combine(_directory, "settings")));
+        await owner.CreateProjectAsync(_directory, "Workshop");
+        var path = Path.Combine(_directory, "Detail.dfdraw");
+        await store.CreateStandaloneDrawingAsync(path);
+        await owner.OpenDrawingAsync(path);
+        var original = owner.SelectedDrawingTab!;
+        Assert.True(await owner.ImportDrawingAsync(path));
+        Assert.Equal(["Drawing 1", "Detail", "Detail (2)"], owner.DrawingTabs.Select(tab => tab.Title));
+        Assert.False(owner.SelectedDrawingTab!.IsStandalone);
+        Assert.True(original.IsStandalone);
+        Assert.Null(original.Document.ProjectId);
+        Assert.Equal(2, owner.SelectedProjectTab!.Workspace!.Project.Drawings.Count);
+    }
+
+    [Fact]
+    public async Task FailedImportsLeaveTheProjectAndSelectionUntouched()
+    {
+        using var owner = new MainViewModel(new ProjectStore(), new UserSettingsStore(Path.Combine(_directory, "settings")));
+        var path = Path.Combine(_directory, "Bad.dfdraw");
+        Assert.False(await owner.ImportDrawingAsync(path));
+        Assert.Contains("Open a project", owner.StatusText);
+        await owner.CreateProjectAsync(_directory, "Workshop");
+        var workspace = owner.SelectedProjectTab!.Workspace!;
+        var first = owner.SelectedDrawingTab!;
+        var layout = owner.SelectedLayout;
+        Assert.False(await owner.ImportDrawingAsync(first.SourcePath));
+        Assert.Contains("belongs to a project", owner.StatusText);
+        Assert.False(await owner.ImportDrawingAsync(workspace.ProjectFilePath));
+        Assert.False(await owner.ImportDrawingAsync(path));
+        foreach (var json in new[] { "{", "{}", """{"formatVersion":999}""", """{"layers":[{}],"entities":[{}]}""" })
+        {
+            await File.WriteAllTextAsync(path, json);
+            Assert.False(await owner.ImportDrawingAsync(path));
+            Assert.Contains("Could not import", owner.StatusText);
+        }
+        Assert.Same(first, owner.SelectedDrawingTab);
+        Assert.Same(layout, owner.SelectedLayout);
+        Assert.Single(owner.DrawingTabs);
+        Assert.Single(workspace.Project.Drawings);
+        Assert.Single(workspace.Drawings);
+        Assert.Single(workspace.Project.Layouts);
+        Assert.False(owner.HasUnsavedWork);
+    }
+
+    [Fact]
     public async Task NewDrawingDoesNotOverwriteAFileCreatedBeforeTheFirstProjectSave()
     {
         var store = new ProjectStore();

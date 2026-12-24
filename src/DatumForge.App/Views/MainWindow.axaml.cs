@@ -255,18 +255,36 @@ public partial class MainWindow : Window
         ViewModel.CloseStandaloneDrawing(tab, discard: choice == UnsavedChangesChoice.Discard);
     }
 
-    private async void OpenDrawing_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    private async Task<string?> PickDrawingAsync(string title)
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
         {
-            Title = "Open DatumForge drawing",
+            Title = title,
             AllowMultiple = false,
             FileTypeFilter = [new FilePickerFileType("DatumForge drawing") { Patterns = [$"*{ProjectStore.DrawingExtension}"] }]
         });
-        var path = files.FirstOrDefault()?.TryGetLocalPath();
-        if (path is null) return;
+        return files.FirstOrDefault()?.TryGetLocalPath();
+    }
 
-        try { await ViewModel.OpenDrawingAsync(path); }
+    private async void OpenDrawing_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        try
+        {
+            if (await PickDrawingAsync("Open DatumForge drawing") is { } path)
+                await ViewModel.OpenDrawingAsync(path);
+        }
         catch (Exception exception) { ViewModel.StatusText = $"Could not open drawing: {exception.Message}"; }
+    }
+
+    private async void ImportDrawing_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (ViewModel.SelectedProjectTab?.Workspace is not { } workspace) return;
+        try
+        {
+            var path = await PickDrawingAsync($"Import standalone drawing into {workspace.Project.Name}");
+            if (path is not null && ViewModel.SelectedProjectTab?.Workspace == workspace)
+                await ViewModel.ImportDrawingAsync(path);
+        }
+        catch (Exception exception) { ViewModel.StatusText = $"Could not import drawing: {exception.Message}"; }
     }
 }
