@@ -162,7 +162,7 @@ Commands include `select` (`sel`), `line` (`l`), `polyline` (`pl`), `circle` (`c
 
 Type a complete command in the command bar and press **Enter** once. For example, `CIRCLE 0,0 R65` draws a circle immediately. Entering `CIRCLE` alone still starts interactive picking. Command names, aliases and option keywords ignore case.
 
-Enter one command per submission. Use a decimal point for fractions, a comma between coordinates and spaces between arguments. Start with an absolute point. Subsequent points can use `@dx,dy` or `@distance<degrees` relative to the preceding point. Complete commands ignore the pointer and snapping. A rejected line stays available for correction and preserves an unfinished construction. A successful construction or transform returns to Select.
+Enter one command per line. Use a decimal point for fractions, a comma between coordinates and spaces between arguments. Start with an absolute point. Subsequent points can use `@dx,dy` or `@distance<degrees` relative to the preceding point. Complete commands ignore the pointer and snapping. A rejected line stays available for correction and preserves an unfinished construction. A successful construction or transform returns to Select.
 
 ### Draw
 
@@ -202,6 +202,33 @@ Select objects on the canvas or enter `SELECT ALL`, `SELECT LAST` or `SELECT NON
 - `LAYER CURRENT "Layer 0"` switches to a visible, unlocked layer. Layer creation and switching follow the Layers panel and sit outside geometry undo history.
 - `LAYER MOVE "Compass arcs"` moves the editable selection to that layer in one undo step.
 - `GRID OFF`, `SNAP ON`, `OSNAP ON`, `ORTHO OFF` and `POLAR ON` set explicit states. Omit `ON` or `OFF` to toggle. Enabling Ortho or Polar disables the other.
+
+## Drawing scripts
+
+Paste these lines into the command bar in a blank drawing and press **Enter**. To type several lines yourself, use **Shift+Enter** between commands.
+
+```text
+# Two circles with the same radius
+LAYER CREATE Compass COLOR #FFDA55
+CIRCLE 0,0 R65
+SELECT LAST
+COPY @180,0
+TEXT 90,75 "Radius 65" HEIGHT 10 ALIGN CENTER
+```
+
+For longer scripts, select **Script** beside the command bar. Paste into the editor or use **Open** to load a UTF-8 `.dfscript` file. Opening a file only displays the text. Review it and the target drawing, then choose **Run all** or press **Ctrl+Enter** in the editor. The editor uses plain **Enter** for new lines.
+
+Toggle **Script** to hide the editor and keep your draft. Use **Save As** to save the script separately from your drawing. DatumForge prompts you about unsaved script text when you open another script or close the application.
+
+Try [regular-pentagon.dfscript](../samples/regular-pentagon.dfscript) in a new drawing. Zoom out to see the five stages. The arc centered at M meets the left radius at P. Set the compass to AP to step off the five equal sides.
+
+### Execution and errors
+
+- Each line uses one [complete command](#complete-single-line-commands). Finish or cancel pending point or text entry first. Interactive instructions such as `LINE` followed by coordinates on other lines are rejected.
+- Blank lines and lines beginning with `#`, `;` or `//` after indentation are ignored. Put comments on their own lines. Quoted text and hexadecimal colors keep their punctuation.
+- Commands act on the current drawing, selection, layers, layout and history. Review commands such as `ERASE`, `UNDO` and `REDO` before running a file.
+- Execution stops at the first error. The line number includes blank lines and comments. Earlier edits remain in place. Each journaled edit has its usual undo step.
+- The command bar keeps the failed line and the remaining commands. Correct the error and press **Enter**. The editor selects the failed line in the full script. Use **Resume at line…** after correcting it to avoid repeating earlier commands. This option requires the same drawing and unchanged preceding lines. **Run all** always starts at the beginning.
 
 ## Grid options and snapping aids
 

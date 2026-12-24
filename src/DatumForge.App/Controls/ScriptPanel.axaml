@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DatumForge.App.ViewModels"
+             x:Class="DatumForge.App.Controls.ScriptPanel"
+             x:DataType="vm:MainViewModel">
+    <Border Background="{DynamicResource DfChrome}" BorderBrush="{DynamicResource DfDivider}"
+            BorderThickness="0,1,0,0" Padding="10,8">
+        <Grid RowDefinitions="Auto,134,Auto" RowSpacing="6">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+                <TextBlock Text="SCRIPT" FontSize="10" FontWeight="Bold" VerticalAlignment="Center"
+                           Foreground="{DynamicResource DfAccentText}" />
+                <TextBlock Grid.Column="1" x:Name="FileName" Text="Untitled.dfscript" VerticalAlignment="Center"
+                           ToolTip.Tip="Use Save As before closing DatumForge. Scripts are separate from drawing files."
+                           TextTrimming="CharacterEllipsis" FontSize="12" />
+                <Button Grid.Column="2" x:Name="OpenScript" Content="Open…" Click="Open_OnClick" Padding="12,4" />
+                <Button Grid.Column="3" Content="Save As…" Click="Save_OnClick" Padding="12,4" />
+                <Button Grid.Column="4" x:Name="ResumeScript" IsVisible="False" Click="Resume_OnClick" Padding="12,4" />
+                <Button Grid.Column="5" x:Name="RunScript" Content="Run all" Classes="primary" Padding="14,4"
+                        IsEnabled="{Binding HasDrawing}" Click="Run_OnClick" ToolTip.Tip="Run from the beginning (Ctrl+Enter)" />
+            </Grid>
+            <TextBox Grid.Row="1" x:Name="Editor" AutomationProperties.Name="Drawing script"
+                     AcceptsReturn="True" TextWrapping="NoWrap" VerticalContentAlignment="Top"
+                     ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     PlaceholderText="One complete command per line. Start a comment with #."
+                     FontFamily="Cascadia Mono, Consolas, DejaVu Sans Mono, monospace" FontSize="13" Padding="8,5" />
+            <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                <TextBlock x:Name="Feedback" Text="Ctrl+Enter runs all commands. Earlier edits remain if a line fails."
+                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding #Feedback.Text}"
+                           FontSize="12" Foreground="{DynamicResource DfMuted}" />
+                <TextBlock Grid.Column="1" Text="{Binding ActiveDrawing.Name, StringFormat='Target · {0}'}"
+                           MaxWidth="260" TextTrimming="CharacterEllipsis" FontSize="12" Foreground="{DynamicResource DfAccentText}" />
+            </Grid>
+        </Grid>
+    </Border>
+</UserControl>

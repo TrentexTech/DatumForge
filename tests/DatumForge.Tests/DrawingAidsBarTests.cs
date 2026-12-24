@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Input.Platform;
 using Avalonia.Layout;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -76,6 +77,121 @@ public sealed class DrawingAidsBarTests
             }
         }, CancellationToken.None);
     }
+
+    [Fact]
+    public Task MultilineCommandBarRunsOnEnterAndKeepsOnlyTheFailedSuffix() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        window.UpdateLayout();
+        var input = window.FindControl<TextBox>("CoordinateInput")!;
+        input.Focus();
+        window.Clipboard!.SetTextAsync("L 0,0 1,0\n# skip\nCIRCLE 0,0 -1\nSELECT LAST").GetAwaiter().GetResult();
+        window.KeyPressQwerty(PhysicalKey.V, RawInputModifiers.Control);
+        window.KeyReleaseQwerty(PhysicalKey.V, RawInputModifiers.Control);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("SELECT LAST", input.Text);
+        Assert.False(owner.HasUnsavedWork);
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal(1, owner.EntityCount);
+        Assert.StartsWith("Line 3", owner.StatusText);
+        Assert.False(owner.HasSelection);
+        Assert.Equal("CIRCLE 0,0 -1\nSELECT LAST", input.Text);
+        input.Text = input.Text!.Replace("-1", "5");
+        Press(window, PhysicalKey.Enter);
+        Assert.Empty(input.Text!);
+        Assert.True(owner.HasSelection);
+        Assert.Equal(2, owner.EntityCount);
+        owner.UndoCommand.Execute(null);
+        Assert.Equal(1, owner.EntityCount);
+        owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true);
+    });
+
+    [Fact]
+    public Task ShiftEnterAddsALineAndScriptsCanRunWithoutAViewer() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        owner.RemoveViewportModuleCommand.Execute(owner.ViewportModules.Single(item => item.IsViewer));
+        window.UpdateLayout();
+        var input = window.FindControl<TextBox>("CoordinateInput")!;
+        input.Focus();
+        input.Text = "L 0,0 1,1";
+        input.CaretIndex = input.Text.Length;
+        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.Shift);
+        window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.Shift);
+        Assert.EndsWith("\n", input.Text);
+        Assert.Equal(0, owner.EntityCount);
+        input.Text += "GRID OFF";
+        Press(window, PhysicalKey.Enter);
+        Assert.False(owner.GridVisible);
+        Assert.Equal(1, owner.EntityCount);
+        Assert.True(owner.TryExecuteTextCommand("SELECT ALL\nCOPY @1,2"));
+        Assert.Equal(2, owner.EntityCount);
+        owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true);
+    });
+
+    [Fact]
+    public Task ScriptEditorSelectsErrorsAndResumesWithoutRepeatingEarlierLines() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        window.UpdateLayout();
+        var toggle = window.FindControl<ToggleButton>("ScriptToggle")!;
+        var panel = window.FindControl<ScriptPanel>("Scripts")!;
+        Assert.False(panel.IsVisible);
+        Click(window, toggle);
+        Assert.True(panel.IsVisible);
+        var editor = panel.FindControl<TextBox>("Editor")!;
+        var resume = panel.FindControl<Button>("ResumeScript")!;
+        editor.Focus();
+        editor.Text = "LAYER CREATE Compass\r\nL 0,0 1,1\r\nBAD\r\nSELECT LAST\r\nCOPY @10,0";
+        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.Control);
+        window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.Control);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(owner.HasUnsavedWork);
+        Assert.Equal("Compass", owner.ActiveLayer!.Name);
+        Assert.Equal(1, owner.EntityCount);
+        Assert.Equal("BAD", editor.SelectedText);
+        Assert.True(resume.IsVisible);
+        Assert.Equal("Resume at line 3", resume.Content);
+        editor.SelectedText = "C 0,0 3";
+        Dispatcher.UIThread.RunJobs();
+        Click(window, resume);
+        Assert.Equal(3, owner.EntityCount);
+        Assert.Equal(new CadPoint(10, 0), owner.ActiveDrawing!.Entities[^1].Points[0]);
+        Assert.False(resume.IsVisible);
+        Assert.False(owner.HasSelection);
+        Assert.StartsWith("3 commands completed", owner.StatusText);
+        Click(window, toggle);
+        Assert.False(panel.IsVisible);
+        Assert.Contains("C 0,0 3", editor.Text);
+        editor.Text = "";
+        owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true);
+    });
+
+    [Fact]
+    public Task UnsavedScriptCanBeKeptWhenOpeningAnotherFileOrClosingTheWindow() => InWorkspace((window, owner, _) =>
+    {
+        var panel = window.FindControl<ScriptPanel>("Scripts")!;
+        var toggle = window.FindControl<ToggleButton>("ScriptToggle")!;
+        Click(window, toggle);
+        var editor = panel.FindControl<TextBox>("Editor")!;
+        editor.Text = "C 0,0 65";
+        void CancelPrompt()
+        {
+            Dispatcher.UIThread.RunJobs();
+            var prompt = Assert.Single(window.OwnedWindows.OfType<DatumForge.App.Views.UnsavedChangesDialog>());
+            prompt.Close(DatumForge.App.Views.UnsavedChangesChoice.Cancel);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal("C 0,0 65", editor.Text);
+            Assert.True(window.IsVisible);
+            Assert.False(owner.HasUnsavedWork);
+        }
+        Click(window, panel.FindControl<Button>("OpenScript")!);
+        CancelPrompt();
+        Click(window, toggle);
+        window.Close();
+        CancelPrompt();
+        editor.Text = "";
+    });
 
     [Fact]
     public Task SingleLineCommandsUpdateTheActiveDrawingAndKeepErrorsEditable() => InWorkspace((window, owner, _) =>

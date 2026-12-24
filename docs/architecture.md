@@ -48,11 +48,17 @@ if (result.CreatedEntity is { } circle)
 }
 ```
 
-Each execution returns a `CommandResult` and raises `Executed` once. `Success` indicates accepted input. A successful result with `Completed == false` needs more input. `Effect` distinguishes tool activation, drawing edits, selection, layer and layout changes. The engine records completed geometry in the journal before publishing the result. Consumers can inspect `CreatedEntity` or `Transform` without applying the edit again.
+Each `Execute` call returns a `CommandResult` and raises `Executed` once. `Success` indicates accepted input. A successful result with `Completed == false` needs more input. `Effect` distinguishes tool activation, drawing edits, selection, layer and layout changes. The engine records completed geometry in the journal before publishing the result. Consumers can inspect `CreatedEntity` or `Transform` without applying the edit again.
 
 [Complete commands](editing.md#complete-single-line-commands) use `CommandArguments` for quoting and tokenization. Drawing and transform commands use a separate set of pending points with the same document and journal. Each form checks its argument count before the final point can commit an edit. A rejected line leaves the interactive tool, selection, pending points and redo history intact. Explicit layer, selection and drawing-aid commands use the active session directly.
 
 A text insertion consumes the next string literally, even if it matches an alias. An empty entry finishes a polyline. A bare length needs an aim direction except for a circle radius. `MeasurementContext` carries a raw world pointer and optional snapped aim. Explicit coordinates bypass both. Preview and commit use the same measurement and three-point arc calculations.
+
+### Scripts
+
+`DrawingCommandEngine.ExecuteScript(source, startLine: 1)` takes text and a one-based starting line. It runs synchronously on the caller's thread. Every attempted command publishes one `Executed` result, including the first failure. Blank lines and whole-line comments produce no events. The returned `ScriptResult` counts successful commands. Its optional `ScriptError` contains the original line, its one-based number, its zero-based UTF-16 offset in the source and the diagnostic. Skipping lines keeps the original numbering.
+
+The runner shares command dispatch, selection, layout and journal with interactive editing. The host can resume at the failed line without replaying successful edits. The command bar retains the unexecuted suffix. `ScriptPanel` keeps the full draft and checks the drawing and previously executed text before resuming. `CommandScriptFile` reads UTF-8 and writes through a temporary file. Only the host opens or saves files, and loading text never executes commands.
 
 ## Finding editing code
 

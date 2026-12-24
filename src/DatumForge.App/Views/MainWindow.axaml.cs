@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using DatumForge.App.ViewModels;
@@ -17,6 +18,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        CoordinateInput.AddHandler(KeyDownEvent, CoordinateInput_OnKeyDown, RoutingStrategies.Tunnel);
         DataContextChanged += (_, _) =>
         {
             if (DataContext is MainViewModel owner) App.ApplyTheme(owner.UserSettings.Preferences.Theme);
@@ -94,7 +96,7 @@ public partial class MainWindow : Window
 
     private async void MainWindow_OnClosing(object? sender, WindowClosingEventArgs e)
     {
-        if (_closeApproved || !ViewModel.HasUnsavedWork)
+        if (_closeApproved || (!ViewModel.HasUnsavedWork && !Scripts.HasUnsavedScript))
         {
             SaveWindowSettings();
             return;
@@ -106,11 +108,15 @@ public partial class MainWindow : Window
         _closePromptOpen = true;
         try
         {
-            var choice = await new UnsavedChangesDialog(ViewModel.UnsavedWorkSummary)
-                .ShowDialog<UnsavedChangesChoice>(this);
-            if (choice == UnsavedChangesChoice.Cancel) return;
-            if (choice == UnsavedChangesChoice.Save && !await ViewModel.SaveAllUnsavedWorkAsync()) return;
-            if (choice == UnsavedChangesChoice.Discard) ViewModel.DiscardRecoveryCopies();
+            if (!await Scripts.ConfirmCloseAsync(this)) return;
+            if (ViewModel.HasUnsavedWork)
+            {
+                var choice = await new UnsavedChangesDialog(ViewModel.UnsavedWorkSummary)
+                    .ShowDialog<UnsavedChangesChoice>(this);
+                if (choice == UnsavedChangesChoice.Cancel) return;
+                if (choice == UnsavedChangesChoice.Save && !await ViewModel.SaveAllUnsavedWorkAsync()) return;
+                if (choice == UnsavedChangesChoice.Discard) ViewModel.DiscardRecoveryCopies();
+            }
 
             _closeApproved = true;
             Close();
@@ -148,7 +154,7 @@ public partial class MainWindow : Window
 
     private void CoordinateInput_OnKeyDown(object? sender, KeyEventArgs e)
     {
-        if (e.Key != Key.Enter) return;
+        if (e.Key != Key.Enter || e.KeyModifiers.HasFlag(KeyModifiers.Shift)) return;
         SubmitCoordinate();
         e.Handled = true;
     }
@@ -187,6 +193,12 @@ public partial class MainWindow : Window
     private void SubmitCoordinate()
     {
         var input = ViewModel.CoordinateInputText;
+        if (ViewModel.TrySubmitScript(input))
+        {
+            CoordinateInput.Focus();
+            CoordinateInput.CaretIndex = 0;
+            return;
+        }
         var result = ViewportModulesHost.SubmitCoordinate(input) ?? ViewModel.Commands.Execute(input);
         if (!result.Success) return;
         ViewModel.CoordinateInputText = string.Empty;

@@ -25,6 +25,8 @@ Select an entity by clicking it with the Select tool. Hold Ctrl or Shift to togg
 
 Enter `CIRCLE 0,0 R65` in the command bar to draw a circle in one step. See [complete single-line commands](docs/editing.md#complete-single-line-commands) for examples covering geometry, selection, transforms, layers and drawing aids.
 
+Paste several commands into the command bar and press **Enter** to run them together. To try a [drawing script](docs/editing.md#drawing-scripts), create a blank drawing, click **Script** beside the command bar, open [regular-pentagon.dfscript](samples/regular-pentagon.dfscript) and choose **Run all**. The example draws five construction stages side by side.
+
 ## Windows builds
 
 Every successful `main` CI run publishes an unsigned, self-contained Windows x64 artifact. The artifact and executable names include the seven-character source commit, for example `DatumForge-win-x64-acc9c42-unsigned` and `DatumForge-acc9c42-win-x64.exe`.

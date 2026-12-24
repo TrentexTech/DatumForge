@@ -572,20 +572,24 @@
         </Grid>
 
         <!-- Command line and layout bar -->
-        <Grid Grid.Row="5" RowDefinitions="Auto,Auto" IsVisible="{Binding IsWorkspaceVisible}">
-            <Border Background="{DynamicResource DfWindow}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,1,0,0" Padding="10,5">
-                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+        <Grid Grid.Row="5" RowDefinitions="Auto,Auto,Auto" IsVisible="{Binding IsWorkspaceVisible}">
+            <controls:ScriptPanel x:Name="Scripts" IsVisible="{Binding #ScriptToggle.IsChecked}" />
+            <Border Grid.Row="1" Background="{DynamicResource DfWindow}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,1,0,0" Padding="10,5">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="8">
                     <TextBlock Text="COMMAND" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource DfAccentText}" VerticalAlignment="Center" />
                     <TextBox x:Name="CoordinateInput"
                              Grid.Column="1"
                              Text="{Binding CoordinateInputText}"
                              PlaceholderText="Command (e.g. LINE 0,0 100,50), coordinate, distance, length&lt;angle, width×height, or text"
-                             KeyDown="CoordinateInput_OnKeyDown"
+                             AcceptsReturn="True" MaxHeight="90" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             ToolTip.Tip="Enter to submit · Shift+Enter for another line · Paste several commands to run a script"
                              Padding="8,4" />
                     <Button Grid.Column="2" Content="Enter" Click="CoordinateSubmit_OnClick" Padding="12,4" />
+                    <ToggleButton Grid.Column="3" x:Name="ScriptToggle" Content="Script" Padding="12,4"
+                                  ToolTip.Tip="Edit, open and save .dfscript files" />
                 </Grid>
             </Border>
-            <Border Grid.Row="1" Background="{DynamicResource DfChrome}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,1,0,0" Padding="10,5">
+            <Border Grid.Row="2" Background="{DynamicResource DfChrome}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,1,0,0" Padding="10,5">
                 <Border.Styles>
                     <Style Selector=":is(Button), TextBlock">
                         <Setter Property="ToolTip.Placement" Value="Top" />

@@ -17,6 +17,8 @@
 - command line plus absolute, relative Cartesian, and relative polar point entry — complete
 - shared command engine for interactive and UI-independent drawing input — complete
 - complete single-line commands for geometry, transforms, selection, layers and drawing aids — complete
+- multiline command execution and [drawing scripts](editing.md#drawing-scripts) — complete
+- group script edits into one undo and redo transaction
 - extend the transaction journal to property edits
 - endpoint, midpoint, center, and intersection snaps for straight segments, circles, and arcs — complete
 - orthographic and polar tracking — complete
@@ -31,7 +33,7 @@
 
 ## Extensibility and production readiness
 
-- plugin API, scripting, and command discovery
+- plugin API, script variables and mathematical expressions, and command discovery
 - large-drawing performance benchmarks
 - accessibility, localization, signing, installers, and crash recovery
 

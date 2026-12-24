@@ -62,8 +62,25 @@ public partial class MainViewModel
         StatusText = result.Message;
     }
 
+    public ScriptResult RunScript(string script, int startLine = 1)
+    {
+        var result = Commands.ExecuteScript(script, startLine);
+        StatusText = result.Message;
+        return result;
+    }
+
+    internal bool TrySubmitScript(string? input)
+    {
+        if (input is null || input.AsSpan().IndexOfAny('\r', '\n') < 0) return false;
+        var result = RunScript(input);
+        // Keep only the unexecuted suffix so correcting a typo cannot replay earlier edits.
+        CoordinateInputText = result.Error is { } error ? input[error.Offset..] : string.Empty;
+        return true;
+    }
+
     public bool TryExecuteTextCommand(string? input)
     {
+        if (TrySubmitScript(input)) return true;
         if (Commands.IsAwaitingText || !DrawingCommands.TrySplit(input, out _, out _)) return false;
         if (Commands.Execute(input).Success) CoordinateInputText = string.Empty;
         return true;

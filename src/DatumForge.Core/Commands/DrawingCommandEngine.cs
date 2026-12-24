@@ -64,9 +64,12 @@ public sealed partial class DrawingCommandEngine
         if (input is not null && input.AsSpan().IndexOfAny('\r', '\n') >= 0)
             return Publish(CommandResult.Failure("Enter one command per line."));
         if (!IsAwaitingText && DrawingCommands.TrySplit(input, out var command, out var arguments))
-            return arguments.Length == 0 ? Execute(command) : Publish(ExecuteLine(command, arguments));
+            return ExecuteCommand(command, arguments);
         return Publish(SubmitInput(input, context));
     }
+
+    private CommandResult ExecuteCommand(DrawingCommand command, string arguments) =>
+        arguments.Length == 0 ? Execute(command) : Publish(ExecuteLine(command, arguments));
 
     public CommandResult Execute(DrawingCommand command) => Publish(command switch
     {
