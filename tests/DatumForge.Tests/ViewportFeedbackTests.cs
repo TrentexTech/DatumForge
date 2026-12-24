@@ -157,6 +157,92 @@ public sealed class ViewportFeedbackTests
     });
 
     [Fact]
+    public Task AngleFirstAllowsLengthEntryAndBackspaceEditsOnlyTheSelectedField() => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Dimension";
+        Click(window, new Point(300, 200));
+        window.MouseMove(new Point(330, 160));
+        Press(window, PhysicalKey.Tab);
+        window.KeyTextInput("90");
+        Assert.Equal("X: 0   Y: 50", viewport.CursorPositionText);
+        Press(window, PhysicalKey.Tab);
+        Assert.Equal("<90", viewport.CommandText);
+        window.KeyTextInput("12,5");
+        Assert.Equal("12.5<90", viewport.CommandText);
+        Assert.Equal("X: 0   Y: 12.5", viewport.CursorPositionText);
+        Press(window, PhysicalKey.Tab);
+        Press(window, PhysicalKey.Backspace);
+        Assert.Equal("12.5<9", viewport.CommandText);
+        window.KeyTextInput("0");
+        Press(window, PhysicalKey.Tab);
+        Press(window, PhysicalKey.Backspace);
+        Assert.Equal("12.<90", viewport.CommandText);
+        window.KeyTextInput("75");
+        Assert.Equal("Distance  12.75 in    Angle  90°", viewport.ToolHint);
+        Click(window, new Point(173, 275));
+        Assert.Equal(new CadPoint(0, 12.75), Assert.Single(viewport.Drawing!.Entities).Points[1]);
+    });
+
+    [Fact]
+    public Task ShiftTabKeepsTheAngleWhileReplacingAnIncompleteLength() => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Line";
+        Click(window, new Point(300, 200));
+        window.KeyTextInput("50<90");
+        Assert.Equal("Length  50 in    Angle  90°", viewport.ToolHint);
+        window.KeyPressQwerty(PhysicalKey.Tab, RawInputModifiers.Shift);
+        window.KeyReleaseQwerty(PhysicalKey.Tab, RawInputModifiers.Shift);
+        Assert.Equal("Length  50 in    Angle  90°", viewport.ToolHint);
+        window.MouseMove(new Point(330, 160));
+        window.KeyTextInput(".");
+        Assert.Equal(".<90", viewport.CommandText);
+        Assert.Equal("X: 0   Y: 50", viewport.CursorPositionText);
+        Press(window, PhysicalKey.Enter);
+        Assert.Empty(viewport.Drawing!.Entities);
+        window.KeyTextInput("5");
+        Assert.Equal("X: 0   Y: 0.5", viewport.CursorPositionText);
+        Press(window, PhysicalKey.Escape);
+        Assert.Empty(viewport.CommandText!);
+        Assert.NotNull(viewport.ReferenceText);
+        window.KeyTextInput("80");
+        Assert.Equal("80", viewport.CommandText);
+    });
+
+    [Fact]
+    public Task TabReturnsFromAnEmptyAngleToMouseAiming() => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Line";
+        Click(window, new Point(300, 200));
+        window.MouseMove(new Point(330, 160));
+        window.KeyTextInput("75");
+        Press(window, PhysicalKey.Tab);
+        Press(window, PhysicalKey.Tab);
+        Assert.Equal("75", viewport.CommandText);
+        Assert.Equal("X: 45   Y: 60", viewport.CursorPositionText);
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal(new CadPoint(45, 60), Assert.Single(viewport.Drawing!.Entities).Points[1]);
+    });
+
+    [Fact]
+    public Task SwitchingFieldsSupportsDirectPolarInputAndResetsBetweenVertices() => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Polyline";
+        Click(window, new Point(300, 200));
+        window.KeyTextInput("20<-90");
+        Press(window, PhysicalKey.Tab);
+        window.KeyTextInput("15");
+        Assert.Equal("15<-90", viewport.CommandText);
+        Press(window, PhysicalKey.Enter);
+        window.KeyTextInput("180°");
+        Press(window, PhysicalKey.Tab);
+        window.KeyTextInput("30");
+        Assert.Equal("30<180°", viewport.CommandText);
+        Press(window, PhysicalKey.Enter);
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal([new CadPoint(0, 0), new(0, -15), new(-30, -15)], Assert.Single(viewport.Drawing!.Entities).Points);
+    });
+
+    [Fact]
     public Task AngleOnlyUsesMouseDistanceAndEscapeRestoresTracking() => InViewport((window, viewport) =>
     {
         viewport.ActiveTool = "Dimension";

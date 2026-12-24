@@ -80,11 +80,13 @@ Pick the first corner with **Rectangle**. Point toward the opposite corner, type
 
 After picking the first point, use **Tab** on the canvas to enter an angle in degrees. Zero points right, 90° points up, and negative angles run clockwise.
 
+Press **Tab** or **Shift+Tab** to switch between length and angle as often as you like. The active value is green. Typing replaces the selected value and **Backspace** edits it one character at a time. The other value stays fixed. If you leave the angle blank, press **Tab** again to return to aiming with the mouse.
+
 - **Set both length and angle.** Type `50`, press **Tab**, type `30`, then press **Enter**. You can also type `50<30` directly on the canvas or in the command bar. The pointer can stay at the start point.
 - **Set only the angle.** Press **Tab** first and type `-30`, or type `<-30` or `-30°`. The endpoint stays on that ray. Its distance from the start follows the distance to the mouse. Click or press **Enter** to accept.
 - **Rotate a selection.** After choosing the reference point, type `-22.5` and press **Enter** to turn the selection clockwise by 22.5° from its current orientation.
 
-Direction entry works with **Line**, **Polyline**, **Dimension**, **Move**, **Copy**, and the **Mirror** axis. Each new polyline segment starts at the last vertex and uses the same horizontal zero direction. A typed angle overrides snapping and tracking for this point only. **Backspace** edits the entry and **Escape** clears it while keeping the reference point.
+Direction entry works with **Line**, **Polyline**, **Dimension**, **Move**, **Copy**, and the **Mirror** axis. Each new polyline segment starts at the last vertex and uses the same horizontal zero direction. A typed angle overrides snapping and tracking for this point only. **Escape** clears both values while keeping the reference point.
 
 ## Command and coordinate entry
 

@@ -49,7 +49,14 @@ public sealed partial class DrawingViewport
         {
             if (IsAwaitingTextEntry) return "Enter text in the command bar";
             if (_measurementError is not null && ActiveTool != "Rectangle" && _target?.Distance is null)
+            {
+                if (CanEnterDirection && MeasurementFields(CommandText) is ("", var angle) &&
+                    TryNumber(angle.TrimEnd('°'), out _))
+                {
+                    return $"{MeasurementLabel}  …    Angle  {angle.TrimEnd('°')}°";
+                }
                 return $"{CommandText}   ·   {_measurementError}";
+            }
             if (_target is not { Point: var point }) return null;
             if (_anchor is not { } anchor)
                 return ActiveTool switch
@@ -94,7 +101,7 @@ public sealed partial class DrawingViewport
                 case "Rectangle":
                     if (EditingMeasurement)
                     {
-                        var (width, height) = RectangleFields(CommandText);
+                        var (width, height) = MeasurementFields(CommandText);
                         string Side(string text, double delta) => text.Length == 0
                             ? Length(Math.Abs(delta)) : $"{text} {DimensionGeometry.UnitSymbol(Drawing!.Units)}";
                         return $"W  {Side(width, dx)}    H  {Side(height, dy)}";
@@ -213,14 +220,20 @@ public sealed partial class DrawingViewport
         context.DrawLine(pen, point.WithY(point.Y - 9), point.WithY(point.Y + 9));
     }
 
-    private string RectanglePrompt()
+    private string MeasurementPrompt()
     {
-        if (_measurementError is not null) return _measurementError;
-        var current = _editingHeight ? "height" : "width";
-        var next = _editingHeight ? "width" : "height";
-        var (width, height) = RectangleFields(EditingMeasurement ? CommandText : null);
-        if ((_editingHeight ? height : width).Length == 0) return $"Type {current} or Tab for {next}";
-        var flat = _target?.Point.X == _anchor?.X || _target?.Point.Y == _anchor?.Y;
+        var (first, second) = CanEnterDirection ? ("length", "angle") : ("width", "height");
+        var (current, next) = EditingSecondField ? (second, first) : (first, second);
+        var fields = MeasurementFields(EditingMeasurement ? CommandText : null);
+        if (_measurementError is not null)
+        {
+            if (!CanEnterDirection || _target?.AngleText is not null) return _measurementError;
+            if (fields.First.Length == 0 && !EditingSecondField) return $"Type {first} or Tab for {second}";
+            return $"Tab for {next} or Esc to clear";
+        }
+        if ((EditingSecondField ? fields.Second : fields.First).Length == 0)
+            return $"Type {current} or Tab for {next}";
+        var flat = ActiveTool == "Rectangle" && (_target?.Point.X == _anchor?.X || _target?.Point.Y == _anchor?.Y);
         return flat ? $"Tab for {next} or move mouse" : $"Tab for {next} or Enter to set";
     }
 
@@ -234,21 +247,19 @@ public sealed partial class DrawingViewport
         var title = Text(mode, accent, FontWeight.SemiBold);
         var position = coordinates is null ? null : Text(coordinates, Brushes.White);
         var measure = hint is null ? null : Text(hint, Brushes.White, FontWeight.SemiBold);
-        if (ActiveTool == "Rectangle" && _anchor is not null && measure is not null && hint is not null)
+        if (HasMeasurementPair && measure is not null && hint is not null && (ActiveTool == "Rectangle" || EditingMeasurement))
         {
-            var split = hint.IndexOf("H  ", StringComparison.Ordinal);
+            var split = hint.IndexOf("    ", StringComparison.Ordinal);
             if (split > 0)
-                measure.SetForegroundBrush(TargetColor, _editingHeight ? split : 0, _editingHeight ? hint.Length - split : split);
+                measure.SetForegroundBrush(TargetColor, EditingSecondField ? split : 0, EditingSecondField ? hint.Length - split : split);
         }
         var direction = DirectionText is { } source ? Text(source, SnapColor) : null;
         var action = MeasurementLabel switch
         {
             null => "",
-            _ when ActiveTool == "Rectangle" => $"    ·    {RectanglePrompt()}",
+            _ when HasMeasurementPair => $"    ·    {MeasurementPrompt()}",
             _ when _measurementError is not null => "    ·    Esc to clear",
-            _ when EditingMeasurement && CanEnterDirection && _target?.AngleText is null => "    ·    Tab for angle or Enter to set",
             _ when EditingMeasurement => "    ·    Enter to set",
-            _ when CanEnterDirection => "    ·    Type length or Tab for angle",
             "Rotation" => "    ·    Type angle",
             var label => $"    ·    Type {label.ToLowerInvariant()}"
         };

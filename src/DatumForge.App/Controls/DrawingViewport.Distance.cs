@@ -18,7 +18,7 @@ public sealed partial class DrawingViewport
     private string? MeasurementLabel => _anchor is null ? null : ActiveTool switch
     {
         "Circle" => "Radius",
-        "Rectangle" => _editingHeight ? "Height" : "Width",
+        "Rectangle" => EditingSecondField ? "Height" : "Width",
         "Line" or "Polyline" or "Mirror" => "Length",
         "Dimension" or "Move" or "Copy" => "Distance",
         "Rotate" => "Rotation",
@@ -32,7 +32,7 @@ public sealed partial class DrawingViewport
     private bool IsMeasurementText(string? text, string? tool = null)
     {
         var value = text.AsSpan().Trim();
-        var characters = (tool ?? ActiveTool) == "Rectangle" ? RectangleCharacters : "0123456789.+-eE<°";
+        var characters = (tool ?? ActiveTool) == "Rectangle" ? RectangleCharacters : DirectionCharacters;
         return !value.IsEmpty && value[0] is not ('e' or 'E') && value.IndexOfAnyExcept(characters) < 0;
     }
 
@@ -47,9 +47,9 @@ public sealed partial class DrawingViewport
         // Decimal keys can produce a comma on localized keyboards. The command
         // bar still treats a comma as the separator in an X,Y coordinate pair.
         var input = e.Text.Replace(',', '.');
-        if (ActiveTool == "Rectangle")
+        if (HasMeasurementPair)
         {
-            e.Handled = EditRectangleField(input);
+            e.Handled = EditMeasurementField(input);
             return;
         }
 
@@ -61,20 +61,10 @@ public sealed partial class DrawingViewport
 
     private bool HandleMeasurementKey(KeyEventArgs e)
     {
-        if (ActiveTool == "Rectangle" && _anchor is not null &&
-            e.Key == Key.Tab && e.KeyModifiers is KeyModifiers.None or KeyModifiers.Shift &&
+        if (HasMeasurementPair && e.Key == Key.Tab && e.KeyModifiers is KeyModifiers.None or KeyModifiers.Shift &&
             (EditingMeasurement || string.IsNullOrWhiteSpace(CommandText)))
         {
-            SwitchRectangleField();
-            return true;
-        }
-
-        if (e.Key == Key.Tab && e.KeyModifiers == KeyModifiers.None && CanEnterDirection)
-        {
-            var length = CommandText?.Trim();
-            if (!string.IsNullOrEmpty(length) && (!TryNumber(length, out var value) || value <= 0))
-                return false;
-            SetCurrentValue(CommandTextProperty, length + "<");
+            SwitchMeasurementField();
             return true;
         }
 
@@ -82,7 +72,7 @@ public sealed partial class DrawingViewport
         switch (e.Key)
         {
             case Key.Back:
-                if (ActiveTool == "Rectangle") EditRectangleField("", backspace: true);
+                if (HasMeasurementPair) EditMeasurementField("", backspace: true);
                 else SetCurrentValue(CommandTextProperty, CommandText![..^1]);
                 return true;
             case Key.Enter:
@@ -96,8 +86,8 @@ public sealed partial class DrawingViewport
     private void ClearMeasurement(string? previousTool = null)
     {
         if (_anchor is not null && IsMeasurementText(CommandText, previousTool)) SetCurrentValue(CommandTextProperty, string.Empty);
-        _editingHeight = false;
-        _replaceDimension = false;
+        _editingFirstOfPair = false;
+        _replaceField = false;
         _rectanglePointer = null;
     }
 
@@ -138,26 +128,27 @@ public sealed partial class DrawingViewport
 
         // A typed angle fixes the direction. With no length, measure directly
         // to the pointer so that snapping cannot pull the endpoint off the ray.
-        double distance;
-        if (separator > 0)
+        double distance = 0;
+        var invalidLength = separator > 0 && (!TryNumber(input[..separator], out distance) || distance <= 0);
+        if (invalidLength && !preview)
         {
-            if (!TryNumber(input[..separator], out distance) || distance <= 0)
-            {
-                error = "Enter a positive distance";
-                return null;
-            }
+            error = "Enter a positive distance";
+            return null;
         }
-        else
+        if (separator <= 0 || invalidLength)
         {
+            // Keep the chosen direction during partial edits such as ".<30".
             distance = pointer is { } p ? double.Hypot(p.X - anchor.X, p.Y - anchor.Y) : 0;
             if (distance == 0)
             {
-                error = "Move the pointer to set length";
+                error = invalidLength ? "Enter a positive distance" : "Move the pointer or type a length";
                 return null;
             }
         }
         var endpoint = new CadPoint(anchor.X + distance * cos, anchor.Y + distance * sin);
-        return TypedEndpoint(endpoint, distance, out error, angle: angle);
+        var target = TypedEndpoint(endpoint, distance, out error, angle: angle);
+        if (invalidLength) error = "Enter a positive distance";
+        return target;
     }
 
     private PointerTarget? ResolveDistance(CadPoint anchor, string input, CadPoint? pointer, out string? error,
