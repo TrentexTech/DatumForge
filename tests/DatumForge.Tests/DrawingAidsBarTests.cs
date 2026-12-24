@@ -269,6 +269,23 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task RotateIconStaysCenteredWithAnOddWidthLabel() => InWorkspace((window, owner, _) =>
+    {
+        owner.SelectedRibbonTab = "Modify";
+        window.UpdateLayout();
+        var button = window.GetVisualDescendants().OfType<Button>()
+            .Single(b => b.Classes.Contains("ribbon-command") && AutomationProperties.GetName(b) == "Rotate");
+        var label = button.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("ribbon-command-label"));
+        var icon = button.GetVisualDescendants().OfType<IconPath>().Single(i => i.Classes.Contains("ribbon-icon"));
+
+        // Force both centering steps onto half pixels, independent of platform font metrics.
+        label.Width = 33;
+        window.UpdateLayout();
+        var center = icon.TranslatePoint(icon.Data!.Bounds.Center, button)!.Value;
+        Assert.InRange(Math.Abs(center.X - button.Bounds.Width / 2), 0, 1);
+    });
+
+    [Fact]
     public Task ProjectWarningIconStaysOnTheDrawingTabAfterDismissingTheBanner() => InWorkspace((window, owner, _) =>
     {
         var drawing = new DrawingDocument { Name = "Plan", ProjectId = Guid.NewGuid(), Layers = [new DrawingLayer()] };

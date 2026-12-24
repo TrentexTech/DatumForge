@@ -232,7 +232,7 @@
                                                 <TextBlock Classes="ribbon-command-label" Text="Arc" />
                                             </StackPanel>
                                         </Button>
-                                        <Button x:Name="ArcOrderButton" Classes="ribbon-command" Width="22" Padding="4,0"
+                                        <Button x:Name="ArcOrderButton" Classes="ribbon-command" Width="22" Padding="4,0" HorizontalContentAlignment="Center"
                                                 ToolTip.Tip="Choose arc point order" ToolTip.Placement="Bottom" AutomationProperties.Name="Arc point order">
                                             <Path Data="M1,2 L5,6 L9,2" Stroke="{DynamicResource DfLabel}" StrokeThickness="1.5" />
                                             <Button.Flyout>
@@ -359,7 +359,7 @@
                         <Border BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,1,0" Padding="7,3,7,0">
                             <Grid RowDefinitions="*,18">
                                 <StackPanel Orientation="Horizontal" Spacing="1">
-                                    <Button x:Name="RibbonGridOptions" Classes="ribbon-command drawing-aid" Width="98" IsEnabled="{Binding HasLayout}"
+                                    <Button x:Name="RibbonGridOptions" Classes="ribbon-command drawing-aid" Width="98" IsEnabled="{Binding HasLayout}" HorizontalContentAlignment="Center"
                                             AutomationProperties.Name="Grid options">
                                         <StackPanel Spacing="6">
                                             <Path Data="M1,1 H21 V21 H1 Z M7.67,1 V21 M14.33,1 V21 M1,7.67 H21 M1,14.33 H21"
@@ -384,7 +384,7 @@
                                             </StackPanel>
                                         </ToggleButton>
                                         <Button x:Name="RibbonSnappingSettings" Classes="ribbon-command drawing-aid expand" Classes.active="{Binding SnappingAidsEnabled}"
-                                                Width="26" CornerRadius="0,4,4,0" BorderThickness="0,1,1,1"
+                                                Width="26" CornerRadius="0,4,4,0" BorderThickness="0,1,1,1" HorizontalContentAlignment="Center"
                                                 ToolTip.Tip="Configure snapping and tracking" AutomationProperties.Name="Snapping aids settings">
                                             <Path Data="M1,1 L5,5 L9,1" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" />
                                             <Button.Flyout>
