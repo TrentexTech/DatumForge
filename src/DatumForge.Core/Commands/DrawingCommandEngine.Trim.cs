@@ -51,17 +51,23 @@ public sealed partial class DrawingCommandEngine
         if (source is null || EntitySplitter.Locate(source, point, EntitySplitter.Tolerance) is not { } pick)
             return CommandResult.Failure("Pick a point on the selected object.");
 
-        var visible = Drawing!.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();
-        if (specified is not null && specified.Any(e => e == source || !visible.Contains(e.LayerId) ||
-            !EntityTrimmer.Supports(e.Kind) || EntityInspection.Problem(e) is not null))
+        if (ResolveBoundaries(source, specified) is not { } cutters)
             return CommandResult.Failure("Use other visible lines, polylines, arcs, circles or rectangles as cutters.");
-        var boundaries = EntityTrimmer.Boundaries(source, specified ?? Drawing.Entities.Where(e => visible.Contains(e.LayerId)));
+        var boundaries = EntityTrimmer.Boundaries(source, cutters);
         var plan = EntityTrimmer.Plan(source, boundaries, pick, out var problem);
         if (plan is null) return CommandResult.Failure(problem);
 
         var kind = source.Kind;
-        Journal.ReplacePath(Drawing, "Trim", source, plan.First, plan.Second);
+        Journal.ReplacePath(Drawing!, "Trim", source, plan.First, plan.Second);
         ReturnToSelect();
         return CommandResult.Edited($"Trimmed {kind}.");
+    }
+
+    private IEnumerable<DrawingEntity>? ResolveBoundaries(DrawingEntity source, DrawingEntity[]? specified)
+    {
+        var visible = Drawing!.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();
+        if (specified is null) return Drawing.Entities.Where(e => visible.Contains(e.LayerId));
+        return specified.All(e => e != source && visible.Contains(e.LayerId) && EntityTrimmer.Supports(e.Kind) &&
+            EntityInspection.Problem(e) is null) ? specified : null;
     }
 }

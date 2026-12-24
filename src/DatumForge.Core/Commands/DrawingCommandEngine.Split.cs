@@ -22,6 +22,10 @@ public sealed partial class DrawingCommandEngine
     private string? PathProblem(DrawingEntity? source, DrawingCommand command)
     {
         if (source is null) return $"Select exactly one object to {command.ToString().ToLowerInvariant()}.";
+        if (command == DrawingCommand.Extend &&
+            (source.Kind is not (EntityKind.Line or EntityKind.Polyline or EntityKind.Arc) ||
+             source.Points.Count > 1 && source.Points[0] == source.Points[^1]))
+            return "Extend needs a line, arc or open polyline.";
         if (!EntityTrimmer.Supports(source.Kind))
             return $"{command} supports lines, polylines, arcs, circles and rectangles.";
         if (Drawing!.Layers.Find(l => l.Id == source.LayerId) is not { IsVisible: true, IsLocked: false })

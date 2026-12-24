@@ -20,6 +20,7 @@ public sealed partial class DrawingCommandEngine
         ArcStart = null;
         _polyline.Reset();
         _trimCache = null;
+        _extendCache = null;
     }
 
     private CommandResult SubmitInput(string? input, MeasurementContext context)
@@ -35,6 +36,8 @@ public sealed partial class DrawingCommandEngine
         }
         if (Tool == DrawingCommand.Select)
             return CommandResult.Failure("Choose a drawing or modify tool before entering coordinates.");
+        if (Tool == DrawingCommand.Extend && ParseExtendEnd(input) is { } atStart)
+            return ExtendAt(null, atStart);
         if (Tool == DrawingCommand.Polyline && string.IsNullOrWhiteSpace(input))
             return _polyline.TryComplete(out var vertices)
                 ? AddEntity(EntityKind.Polyline, vertices)
@@ -62,6 +65,7 @@ public sealed partial class DrawingCommandEngine
         if (Tool == DrawingCommand.Select) return CommandResult.Failure("Choose a drawing or modify tool before entering coordinates.");
         if (Tool == DrawingCommand.Split) return SplitAt(point);
         if (Tool == DrawingCommand.Trim) return TrimAt(point);
+        if (Tool == DrawingCommand.Extend) return ExtendAt(point);
         if (DrawingCommands.TransformKind(Tool) is { } transform)
         {
             if (_selection.Count == 0) return CommandResult.Failure("Select entities before entering transform coordinates.");

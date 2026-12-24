@@ -16,6 +16,7 @@
 - move/copy/rotate/scale with two-point viewport input and undo/redo — complete
 - [Split](editing.md#split) for open and closed geometry with two-piece previews and undo/redo — complete
 - [Trim](editing.md#trim) to visible intersections or specified cutters, with a live preview and undo/redo — complete
+- [Extend](editing.md#extend) lines, arcs and open polylines to visible or specified boundaries, with a live preview and undo/redo — complete
 - command line plus absolute, relative Cartesian, and relative polar point entry — complete
 - shared command engine for interactive and UI-independent drawing input — complete
 - complete single-line commands for geometry, transforms, selection, layers and drawing aids — complete

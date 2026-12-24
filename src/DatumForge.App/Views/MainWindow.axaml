@@ -328,6 +328,12 @@
                                             <TextBlock Classes="ribbon-command-label" Text="Trim" />
                                         </StackPanel>
                                     </Button>
+                                    <Button Classes="ribbon-command" Width="58" Command="{Binding SelectToolCommand}" CommandParameter="Extend" ToolTip.Tip="Extend the picked end of a selected line, arc or open polyline to the next visible boundary" AutomationProperties.Name="Extend">
+                                        <StackPanel Spacing="5">
+                                            <Path Classes="ribbon-icon" Data="M21,2 V22 M2,12 H8 M11,12 H18 M14,8 L18,12 L14,16" />
+                                            <TextBlock Classes="ribbon-command-label" Text="Extend" />
+                                        </StackPanel>
+                                    </Button>
                                     <Button Classes="ribbon-command" Width="54" Command="{Binding EraseCommand}" ToolTip.Tip="{Binding EraseToolTip}" AutomationProperties.Name="Erase">
                                         <StackPanel Spacing="5">
                                             <Path Classes="ribbon-icon" Data="M8,20 L3,15 Q1,13 3,11 L14,2 L22,10 L12,20 H8 M7,8 L16,17 M10,20 H22" />

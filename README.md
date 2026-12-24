@@ -32,6 +32,8 @@ Use [Modify → Split](docs/editing.md#split) to divide a selected object into t
 
 Use [Modify → Trim](docs/editing.md#trim) to remove a portion of one selected object up to its nearest intersections. Hover over the part to remove, check the red preview, then click. The green portions stay on the original layer.
 
+Use [Modify → Extend](docs/editing.md#extend) to lengthen a selected line, arc or open polyline. Hover near either end to preview the extension in green, then click to reach the next visible boundary.
+
 Use [variables and expressions](docs/editing.md#variables-and-expressions) to reuse dimensions. Enter `LET radius = 65`, then `CALC 2 * radius * SIN(36)` to check a regular pentagon's side length. Change the radius at the top of the sample script to resize all five stages.
 
 Use [named geometry and construction functions](docs/editing.md#named-geometry-and-construction-functions) to draw from points, lines and curves. Try `CIRCLE Rim = 0,0 65`, then `LINE CENTER(Rim) INTERSECTION(Rim,XAXIS,LEFT)` to draw the left radius.

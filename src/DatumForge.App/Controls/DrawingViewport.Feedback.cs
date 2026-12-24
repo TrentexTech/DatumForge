@@ -62,7 +62,9 @@ public sealed partial class DrawingViewport
             }
             if (_target is not { Point: var point }) return null;
             if (ActiveTool == "Split") return Engine.SplitPrompt;
-            if (ActiveTool == "Trim") return _trimPreview is null ? _trimError : "Click to remove the red portion";
+            if (ActiveTool == "Trim") return _trimPreview is null ? _pathError : "Click to remove the red portion";
+            if (ActiveTool == "Extend") return _extendPreview is { } extension
+                ? $"Extend {(extension.AtStart ? "start" : "end")} to {FormatPoint(extension.To)}" : _pathError;
             if (_anchor is not { } anchor)
                 return ActiveTool switch
                 {

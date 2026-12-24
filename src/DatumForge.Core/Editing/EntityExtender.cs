@@ -1,0 +1,116 @@
+using DatumForge.Core.Models;
+
+namespace DatumForge.Core.Editing;
+
+/// <summary>The portion added beyond one endpoint. An arc follows the outward direction.</summary>
+public sealed record ExtendPreview(bool AtStart, CadPoint From, CadPoint To, CadArc? AddedArc);
+
+internal static class EntityExtender
+{
+    // Use distance along the path so a folded polyline or major arc has a predictable halfway point.
+    public static bool? PickStart(DrawingEntity source, CadPoint point)
+    {
+        var toStart = EntityInspection.Distance(point, source.Points[0]);
+        var toEnd = EntityInspection.Distance(point, source.Points[^1]);
+        if (Math.Min(toStart, toEnd) <= EntitySplitter.Tolerance) return toStart < toEnd;
+        if (EntitySplitter.Locate(source, point, EntitySplitter.Tolerance) is not { } pick) return null;
+        if (ObjectSnapper.TryGetCurve(source, out var arc))
+            return pick.Position < Math.Abs(arc.SweepAngle) / 2 - 1e-14;
+
+        var path = source.Points;
+        var along = 0d;
+        var total = 0d;
+        for (var i = 1; i < path.Count; i++)
+        {
+            var length = EntityInspection.Distance(path[i - 1], path[i]);
+            if (i <= pick.Position) along += length;
+            else if (i - 1 < pick.Position) along += EntityInspection.Distance(path[i - 1], pick.Point);
+            total += length;
+        }
+        return along < total / 2;
+    }
+
+    public static ExtendPreview? Plan(DrawingEntity source, bool atStart, IEnumerable<DrawingEntity> boundaries,
+        out DrawingEntity? extended, out string error)
+    {
+        extended = null;
+        error = "No boundary ahead of this endpoint.";
+        var points = source.Points;
+        var endpoint = atStart ? points[0] : points[^1];
+        var inner = atStart ? points[1] : points[^2];
+        var line = new ConstructionLine(inner, endpoint);
+        var curved = ObjectSnapper.TryGetCurve(source, out var arc);
+        var direction = line.Direction();
+        var angle = atStart ? arc.StartAngle : arc.StartAngle + arc.SweepAngle;
+        var sense = Math.Sign(arc.SweepAngle) * (atStart ? -1 : 1);
+        // Only the missing part of the circle is eligible. A complete turn cannot be a three-point arc.
+        var limit = curved ? Math.Tau - Math.Abs(arc.SweepAngle) : double.PositiveInfinity;
+        var circle = arc with { SweepAngle = Math.Tau };
+        CadPoint? nearest = null;
+
+        foreach (var other in boundaries)
+        {
+            if (other.Id == source.Id || !EntityTrimmer.Supports(other.Kind) || EntityInspection.Problem(other) is not null)
+                continue;
+            if (ObjectSnapper.TryGetCurve(other, out var boundary))
+            {
+                var hits = curved ? CircularIntersections.Between(circle, boundary)
+                    : CircularIntersections.WithSegment(boundary, inner, endpoint, bounded: false);
+                foreach (var hit in hits) Consider(hit);
+                continue;
+            }
+
+            var path = EntityInspection.Path(other);
+            for (var i = 1; i < path.Count; i++)
+            {
+                var edge = new ConstructionLine(path[i - 1], path[i], true);
+                if (curved)
+                {
+                    foreach (var hit in CircularIntersections.WithSegment(circle, edge.Start, edge.End)) Consider(hit);
+                }
+                else if (line.TryIntersect(edge, out var hit)) Consider(hit);
+            }
+        }
+
+        if (nearest is not { } target) return null;
+        error = "The extension cannot be represented accurately.";
+        var result = source.Clone();
+        CadArc? added = null;
+        if (curved)
+        {
+            var extra = sense * limit;
+            var start = atStart ? angle + extra : arc.StartAngle;
+            var sweep = arc.SweepAngle + Math.CopySign(limit, arc.SweepAngle);
+            if (!EntitySplitter.SetArc(result, arc, atStart ? target : points[0], atStart ? points[^1] : target,
+                start, sweep)) return null;
+            added = arc with { StartAngle = angle, SweepAngle = extra };
+        }
+        else
+        {
+            result.Points[atStart ? 0 : points.Count - 1] = target;
+            if (result.Kind == EntityKind.Line) result.Radius = EntityInspection.Distance(inner, target);
+        }
+        if (EntityInspection.Problem(result) is not null) return null;
+        extended = result;
+        error = "";
+        return new(atStart, endpoint, target, added);
+
+        void Consider(CadPoint hit)
+        {
+            if (EntitySplitter.Near(hit, endpoint)) return;
+            double distance;
+            if (curved)
+            {
+                if (EntitySplitter.Near(hit, atStart ? points[^1] : points[0])) return;
+                var heading = Math.Atan2(hit.Y - arc.Center.Y, hit.X - arc.Center.X);
+                distance = ArcGeometry.NormalizePositive(sense * (heading - angle));
+            }
+            else if (direction is { } unit)
+                distance = (hit.X - endpoint.X) * unit.X + (hit.Y - endpoint.Y) * unit.Y;
+            else return;
+            if (!(distance > 0 && distance < limit)) return;
+            limit = distance;
+            nearest = hit;
+        }
+    }
+}

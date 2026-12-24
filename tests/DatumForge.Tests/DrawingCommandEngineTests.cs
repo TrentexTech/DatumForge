@@ -19,7 +19,7 @@ public sealed class DrawingCommandEngineTests
         foreach (var input in new[] { null, "", "2", "Line,Arc", "line 1,2" })
             Assert.False(DrawingCommands.TryResolve(input, out _));
 
-        Assert.Equal(Enum.GetNames<EntityTransformKind>().Append("Split").Append("Trim"), DrawingCommands.ModifyTools);
+        Assert.Equal(Enum.GetNames<EntityTransformKind>().Append("Split").Append("Trim").Append("Extend"), DrawingCommands.ModifyTools);
         Assert.Equal(Enum.GetNames<EntityKind>(), DrawingCommands.DrawingTools.Skip(1));
     }
 

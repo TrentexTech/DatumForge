@@ -79,6 +79,45 @@ public sealed class DrawingAidsBarTests
     }
 
     [Fact]
+    public Task ExtendRibbonProjectsThePickAndPreviewsOnlyTheAddedSegment() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        try
+        {
+            owner.SelectedRibbonTab = "Modify";
+            owner.RunScript("LINE -325,50 -90,50\nCIRCLE 200,50 100\nSELECT #001");
+            owner.SelectedLayout!.SnapToGrid = true;
+            owner.SelectedLayout.SnapToObjects = true;
+            window.UpdateLayout();
+            Click(window, window.GetVisualDescendants().OfType<Button>().Single(b => b.CommandParameter as string == "Extend"));
+            Assert.Equal("Extend", owner.ActiveTool);
+            var viewport = window.GetVisualDescendants().OfType<DrawingViewport>().Single(p => p.IsEffectivelyVisible);
+            var center = viewport.TranslatePoint(new Rect(viewport.Bounds.Size).Center, window)!.Value;
+            var cursor = center + new Vector(-120, -47);
+            window.MouseMove(cursor);
+            Assert.Equal("Extend", viewport.SnapModeText);
+            Assert.Equal("Extend end to 100,50", viewport.ToolHint);
+            using var frame = window.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            using var stream = new MemoryStream();
+            frame.Save(stream, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+            using var image = SkiaSharp.SKBitmap.Decode(stream.ToArray());
+            var added = image.GetPixel((int)center.X + 30, (int)center.Y - 50);
+            Assert.True(added.Green > added.Red);
+            var line = owner.ActiveDrawing!.Entities[0];
+            Assert.Equal(-90, line.Points[1].X);
+            window.MouseDown(cursor, MouseButton.Left);
+            window.MouseUp(cursor, MouseButton.Left);
+            Assert.Equal(new CadPoint(100, 50), line.Points[1]);
+            Assert.Equal("Select", owner.ActiveTool);
+            Assert.False(owner.HasSelection);
+            owner.UndoCommand.Execute(null);
+            Assert.Equal(new CadPoint(-90, 50), line.Points[1]);
+        }
+        finally { owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true); }
+    });
+
+    [Fact]
     public Task TrimRibbonPreviewsAndRemovesThePickedSideNearAnIntersection() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();

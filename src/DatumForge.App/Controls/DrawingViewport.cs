@@ -59,7 +59,8 @@ public sealed partial class DrawingViewport : Control
     private CadPoint? _arcStart => Engine.ArcStart;
     private PointerTarget? _target;
     private TrimPreview? _trimPreview;
-    private string? _trimError;
+    private ExtendPreview? _extendPreview;
+    private string? _pathError;
     private CadPoint? _pivot => Engine.Pivot;
     private Point? _lastPointerPosition;
     private Point? _lastPanPosition;
@@ -388,9 +389,11 @@ public sealed partial class DrawingViewport : Control
             InvalidateVisual();
         }
 
-        _trimError = null;
+        _pathError = null;
         _trimPreview = ActiveTool == "Trim" && _target is { } trim
-            ? Engine.PreviewTrim(trim.Point, out _trimError) : null;
+            ? Engine.PreviewTrim(trim.Point, out _pathError) : null;
+        _extendPreview = ActiveTool == "Extend" && _target is { } extend
+            ? Engine.PreviewExtend(extend.Point, out _pathError) : null;
         CursorPositionText = ViewportCoordinateDisplay.Format(_target?.Point ?? raw);
         if (_lastPanPosition is null)
         {
@@ -410,7 +413,11 @@ public sealed partial class DrawingViewport : Control
 
     private PointerTarget ResolvePointerPoint(CadPoint point, bool forDistance = false, bool track = true)
     {
-        // Trim picks a side of an intersection. Snapping to the intersection would lose that choice.
+        // Pick along the selected object without a grid or nearby snap changing the chosen side.
+        if (ActiveTool == "Extend")
+            return Engine.ProjectExtendPoint(point, 12 / EffectiveZoom) is { } location
+                ? new(location, "Extend", ObjectSnapKind.Nearest)
+                : new(point, "Off object");
         if (ActiveTool == "Trim")
             return Engine.ProjectTrimPoint(point, 12 / EffectiveZoom) is { } pick
                 ? new(pick, "Trim", ObjectSnapKind.Nearest)

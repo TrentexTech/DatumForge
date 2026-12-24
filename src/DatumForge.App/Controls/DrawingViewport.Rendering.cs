@@ -47,12 +47,20 @@ public sealed partial class DrawingViewport
             if (trim.Second is not null) DrawEntity(context, trim.Second, RetainedPen, false);
             DrawEntity(context, trim.Removed, TrimRemovedPen, false);
         }
+        if (_extendPreview is { } extension)
+        {
+            var destination = ToScreen(extension.To);
+            if (extension.AddedArc is { } arc) DrawArc(context, RetainedPen, arc);
+            else DrawSegment(context, RetainedPen, ToScreen(extension.From), destination);
+            if (MarkerVisible(destination, 6))
+                context.DrawEllipse(Brushes.Black, RetainedPen, destination, 4, 4);
+        }
 
         if (ActiveTool == "Polyline" && Engine.Vertices.Count > 0)
             DrawPolylinePreview(context);
         else if (_anchor is { } previewAnchor && _target is { Point: var previewPoint })
             DrawInteractionPreview(context, previewAnchor, previewPoint);
-        else if (ActiveTool != "Trim" && _target is { } first)
+        else if (ActiveTool is not ("Trim" or "Extend") && _target is { } first)
             DrawAlignmentGuides(context, ToScreen(first.Point), false, 0.65);
 
         var origin = ToScreen(new CadPoint(0, 0));

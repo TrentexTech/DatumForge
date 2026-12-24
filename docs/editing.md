@@ -119,6 +119,7 @@ Select entities before choosing a modify tool. Object snapping is evaluated befo
 - **Mirror**: choose two distinct points to define the reflection axis. The selected entities are reflected across that axis while circles retain their radius.
 - **Split** divides [one selected object](#split) into two pieces.
 - **Trim** removes [the picked portion](#trim) up to the nearest intersections.
+- **Extend** lengthens [one end of an open path](#extend) to the next boundary.
 - **Erase**: click the toolbar action or press **Delete** or **Backspace**.
 
 Degenerate operations, such as a zero-distance move or a rotation reference at the pivot, do not create journal entries.
@@ -173,6 +174,25 @@ SELECT Rail
 TRIM 10,0 BY Rim
 ```
 
+### Extend
+
+Select one line, arc or open polyline on an editable layer. Choose **Modify → Extend** or enter `EXTEND` (`EX`). Hover over the half of the path you want to lengthen. The green preview shows the added portion and a ring marks the new endpoint. Click to apply or press **Esc** to cancel. You can assign a shortcut in Settings.
+
+Extend picks within 12 screen pixels of the selected path, independently of grid and object snaps. The halfway point is measured along the path and belongs to the end half. For an exact choice, enter `START` or `END` while the tool is active.
+
+- A line continues straight. On a polyline only the first or last segment grows. An arc follows the same circle and direction and must stay short of a full turn.
+- The first intersection ahead wins. Other visible lines, polylines, rectangles, arcs and circles supply boundaries, including objects on locked layers. Only the drawn portions count. Hidden objects, coincident stretches and intersections at the current endpoint are skipped.
+- If no boundary lies ahead, the drawing stays unchanged. Try the other end or choose specific boundaries. A successful edit keeps the object's ID and layer and takes one Undo step.
+
+To restrict the search, follow the pick with `TO` and one or more names or drawing numbers. `BY` also works. This script extends the line to the near side of the circle at `15,0`.
+
+```text
+LINE Arm = 0,0 10,0
+CIRCLE Rim = 20,0 5
+SELECT Arm
+EXTEND END TO Rim
+```
+
 ## Type a radius or distance
 
 After you pick the first point, type a positive number directly on the canvas. The preview updates as you type. Press **Enter** or click to accept it.
@@ -223,7 +243,7 @@ While the Text tool is waiting for content, the command bar accepts the entry li
 
 For a polyline, submit each vertex as a coordinate and then submit an empty command line to finish it.
 
-Commands include `select` (`sel`), `line` (`l`), `polyline` (`pl`), `circle` (`c`), `arc` (`a`), `rectangle` (`rect`), `text` (`t`), `dimension` (`dim`), `move` (`m`), `copy` (`co`), `rotate` (`ro`), `scale` (`sc`), `mirror` (`mi`), `split` (`spl`), `trim` (`tr`), `erase` (`e`), `undo` (`u`), `redo`, `grid`, `ortho`, `polar`, `snap`, and `osnap`.
+Commands include `select` (`sel`), `line` (`l`), `polyline` (`pl`), `circle` (`c`), `arc` (`a`), `rectangle` (`rect`), `text` (`t`), `dimension` (`dim`), `move` (`m`), `copy` (`co`), `rotate` (`ro`), `scale` (`sc`), `mirror` (`mi`), `split` (`spl`), `trim` (`tr`), `extend` (`ex`), `erase` (`e`), `undo` (`u`), `redo`, `grid`, `ortho`, `polar`, `snap`, and `osnap`.
 
 ## Complete single-line commands
 
@@ -265,6 +285,9 @@ Select objects on the canvas or enter `SELECT ALL`, `SELECT LAST`, `SELECT NONE`
 | `SPLIT 5,0 -5,0` | Divide a selected circle centered at `0,0` with radius 5 into two semicircles. |
 | `TRIM 10,0` | Remove the portion containing the pick, bounded by the nearest visible intersections or an endpoint. |
 | `TRIM 10,0 BY #002 #003` | Use only objects 2 and 3 as cutting edges. |
+| `EXTEND 9,0` | Pick a point on the selected path to choose the end to lengthen. |
+| `EXTEND START` | Continue from the first point to the nearest visible boundary. |
+| `EXTEND END TO #002 #003` | Continue from the last point until it reaches object 2 or 3. |
 | `ERASE` | Remove the editable selection. Use `UNDO` or `REDO` to step through history. |
 
 ### Layers and drawing aids

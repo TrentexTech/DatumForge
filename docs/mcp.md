@@ -63,6 +63,8 @@ For `SPLIT`, supply one point for an open path or two for a closed path. Both pi
 
 For [`TRIM`](editing.md#trim), pass the target ID as `entityId` and pick a point on the portion to remove, for example `TRIM 10,0`. Use `TRIM 10,0 BY #002 #003` to restrict the cutting edges. Trimming a middle portion can insert a new entity immediately after the target. Refresh object numbers before the next edit.
 
+For [`EXTEND`](editing.md#extend), pass the line, arc or open polyline ID as `entityId`. Use `EXTEND START` or `EXTEND END` to reach the nearest visible boundary in that direction. Use `EXTEND END TO #002 #003` to limit the search to two objects. The target keeps its ID and drawing number.
+
 The save permission adds `drawing.save`, which takes the active `drawingId`. Apply or cancel property previews, finish pending commands, close dialogs and wait for saves to finish before changing drawings. If you switch tabs, refresh the active ID before continuing.
 
 ## Example construction

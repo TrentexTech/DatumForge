@@ -108,7 +108,7 @@ internal static class EntitySplitter
         piece.Radius = piece.Kind == EntityKind.Line ? EntityInspection.Distance(points[0], points[^1]) : 0;
     }
 
-    private static bool SetArc(DrawingEntity piece, CadArc original, CadPoint from, CadPoint to, double start, double sweep)
+    internal static bool SetArc(DrawingEntity piece, CadArc original, CadPoint from, CadPoint to, double start, double sweep)
     {
         var part = original with { StartAngle = start, SweepAngle = sweep };
         var mid = part.PointAt(0.5);

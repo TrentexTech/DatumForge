@@ -161,7 +161,8 @@ public sealed partial class DrawingCommandEngine
 
     private CommandResult Activate(DrawingCommand command)
     {
-        if (command is DrawingCommand.Split or DrawingCommand.Trim && PathProblem(SelectedPath, command) is { } error)
+        if (command is DrawingCommand.Split or DrawingCommand.Trim or DrawingCommand.Extend &&
+            PathProblem(SelectedPath, command) is { } error)
             return CommandResult.Failure(error);
         if (Tool != command) Cancel();
         if (DrawingCommands.TransformKind(command) is not null && _selection.Count == 0)
@@ -181,6 +182,7 @@ public sealed partial class DrawingCommandEngine
             DrawingCommand.Mirror => "Mirror: choose two distinct points on the reflection axis",
             DrawingCommand.Split => SplitPrompt,
             DrawingCommand.Trim => "Pick the portion to trim between visible intersections.",
+            DrawingCommand.Extend => "Pick near the end to extend, or enter START or END.",
             DrawingCommand.Rectangle => "Rectangle: pick the first corner, then type width and press Tab for height",
             DrawingCommand.Arc => ArcPrompt,
             DrawingCommand.Dimension => "Dimension: choose two points to measure their aligned distance",
