@@ -9,6 +9,88 @@ public sealed class MainViewModelTests : IDisposable
     private readonly string _directory = Path.Combine(Path.GetTempPath(), $"DatumForge.ViewModelTests.{Guid.NewGuid():N}");
 
     [Fact]
+    public async Task ProjectDrawingsKeepTheirOwnLayersLayoutsAndHistoryAcrossTabSwitches()
+    {
+        var store = new ProjectStore();
+        var settings = new UserSettingsStore(Path.Combine(_directory, "settings"));
+        var owner = new MainViewModel(store, settings);
+        Assert.False(owner.AddDrawing("No project"));
+        await owner.CreateProjectAsync(Path.Combine(_directory, "workshop"), "Workshop");
+        var project = owner.SelectedProjectTab!;
+        var first = Assert.Single(owner.DrawingTabs);
+        Assert.False(owner.AddDrawing("  DRAWING 1  "));
+        Assert.False(owner.HasUnsavedWork);
+        var line = new DrawingEntity { LayerId = owner.ActiveLayer!.Layer.Id, Points = [new(0, 0), new(10, 0)] };
+        first.Document.Entities.Add(line);
+        owner.RecordEntityCreated(line);
+        owner.AddLayoutCommand.Execute(null);
+        var detail = owner.SelectedLayout!;
+        detail.GridSpacing = 3;
+        detail.Zoom = 2.5;
+        owner.UpdateSelection([line.Id]);
+        Assert.True(owner.AddDrawing(" Section A "));
+        var second = owner.SelectedDrawingTab!;
+        Assert.Equal("Section A", second.Title);
+        Assert.False(second.IsStandalone);
+        Assert.False(owner.HasSelection);
+        Assert.Empty(second.Document.Entities);
+        Assert.False(owner.UndoCommand.CanExecute(null));
+        Assert.Equal(second.Document.Id, Assert.Single(owner.Layouts).ActiveDrawingId);
+        Assert.Equal(1, owner.SelectedLayout!.Zoom);
+        owner.AddLayerCommand.Execute(null);
+        var secondLayerId = owner.ActiveLayer!.Layer.Id;
+        owner.SelectedDrawingTab = first;
+        Assert.Same(detail, owner.SelectedLayout);
+        Assert.Equal(2, owner.Layouts.Count);
+        Assert.Equal(2.5, owner.SelectedLayout.Zoom);
+        Assert.Equal(line.LayerId, Assert.Single(owner.Layers).Layer.Id);
+        owner.UndoCommand.Execute(null);
+        Assert.Empty(first.Document.Entities);
+        owner.RedoCommand.Execute(null);
+        owner.SelectedDrawingTab = second;
+        Assert.Equal(secondLayerId, owner.ActiveLayer!.Layer.Id);
+        await owner.CreateProjectAsync(Path.Combine(_directory, "other"), "Other");
+        Assert.Single(owner.DrawingTabs);
+        owner.SelectedProjectTab = project;
+        Assert.Same(second, owner.SelectedDrawingTab);
+        Assert.True(owner.HasUnsavedWork);
+        await owner.SaveCommand.ExecuteAsync(null);
+        Assert.False(owner.HasUnsavedWork);
+
+        var reopened = new MainViewModel(store, settings);
+        await reopened.OpenProjectAsync(project.Workspace!.ProjectFilePath);
+        Assert.Equal(["Drawing 1", "Section A"], reopened.DrawingTabs.Select(tab => tab.Title));
+        Assert.Equal(line.Id, Assert.Single(reopened.ActiveDrawing!.Entities).Id);
+        Assert.Equal(3, reopened.Layouts[1].GridSpacing);
+        await reopened.OpenDrawingAsync(second.SourcePath);
+        Assert.Equal(2, reopened.DrawingTabs.Count);
+        Assert.Same(reopened.DrawingTabs[1], reopened.SelectedDrawingTab);
+        Assert.Equal(secondLayerId, reopened.ActiveLayer!.Layer.Id);
+        Assert.Equal(second.Document.Id, Assert.Single(reopened.Layouts).ActiveDrawingId);
+        Assert.False(reopened.HasUnsavedWork);
+    }
+
+    [Fact]
+    public async Task NewDrawingDoesNotOverwriteAFileCreatedBeforeTheFirstProjectSave()
+    {
+        var store = new ProjectStore();
+        var owner = new MainViewModel(store, new UserSettingsStore(Path.Combine(_directory, "settings")));
+        await owner.CreateProjectAsync(Path.Combine(_directory, "workshop"), "Workshop");
+        Assert.True(owner.AddDrawing("Detail"));
+        var path = owner.SelectedDrawingTab!.SourcePath;
+        await File.WriteAllTextAsync(path, "existing file");
+        await owner.SaveCommand.ExecuteAsync(null);
+        Assert.True(owner.HasUnsavedWork);
+        Assert.Contains("already exists", owner.StatusText);
+        Assert.Equal("existing file", await File.ReadAllTextAsync(path));
+        var workspace = owner.SelectedProjectTab!.Workspace!;
+        Assert.Single((await store.LoadProjectAsync(workspace.ProjectFilePath)).Drawings);
+        File.Move(path, path + ".bak");
+        Assert.True(await owner.SaveAllUnsavedWorkAsync());
+        Assert.Equal(2, (await store.LoadProjectAsync(workspace.ProjectFilePath)).Drawings.Count);
+    }
+
+    [Fact]
     public async Task ProjectChangesAreTrackedAndSaveAllClearsDirtyState()
     {
         var store = new ProjectStore();

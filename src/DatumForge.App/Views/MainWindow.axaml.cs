@@ -218,6 +218,15 @@ public partial class MainWindow : Window
         catch (Exception exception) { ViewModel.StatusText = $"Could not open project: {exception.Message}"; }
     }
 
+    private async void NewDrawing_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (ViewModel.SelectedProjectTab?.Workspace is not { } workspace) return;
+        var dialog = new NewDrawingDialog(workspace);
+        var name = await dialog.ShowDialog<string?>(this);
+        if (name is not null && ViewModel.SelectedProjectTab?.Workspace == workspace)
+            ViewModel.AddDrawing(name);
+    }
+
     private async void OpenDrawing_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions

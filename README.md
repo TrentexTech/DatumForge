@@ -8,7 +8,7 @@ DatumForge is an open-source, cross-platform 2D CAD workspace built with C#, .NE
 ## Current milestone
 
 - CAD-style top ribbon with file actions and drawing tools
-- separate tabs for welcome/open projects and open drawings
+- multiple named drawings per project, with separate drawing tabs, layouts, layers and undo histories
 - interactive 2D viewport with a crosshair at the snap target, live coordinates and tool measurements, grid snapping, endpoint, midpoint, center, intersection, quadrant, perpendicular, tangent, extension, parallel and nearest object snaps, zoom-aware rendering, and line, polyline, circle, three-point arc, rectangle, model-space text, and aligned dimension entities
 - direct radius and distance entry on the canvas, plus a command bar supporting absolute, relative Cartesian, and relative polar points
 - per-project layouts with an Excel-like bottom switcher and layout-specific display options
@@ -49,11 +49,14 @@ dotnet test DatumForge.slnx --configuration Release --no-build
 
 ## Project folder
 
+Use **File → New drawing** or the **+** beside **Drawings** to add a blank drawing to the current project. **Save** writes all project drawings and their layouts. Each drawing has its own file in the project folder.
+
 ```text
 My Project/
 ├── My Project.dfproj
 ├── drawings/
-│   └── Drawing 1.dfdraw
+│   ├── Drawing 1.dfdraw
+│   └── Roof plan.dfdraw
 └── .datumforge/
     └── history/
 ```

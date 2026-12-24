@@ -22,7 +22,7 @@ public partial class MainViewModel : ViewModelBase
         _store = store;
         _userSettingsStore = userSettingsStore;
         UserSettings = _userSettingsStore.Load();
-        ProjectTabs.Add(ProjectTabViewModel.Welcome);
+        ProjectTabs.Add(ProjectTabViewModel.CreateWelcome());
         SelectedProjectTab = ProjectTabs[0];
         RefreshRecentItems();
         if (!string.IsNullOrWhiteSpace(_userSettingsStore.RecoveryNotice))
@@ -32,7 +32,7 @@ public partial class MainViewModel : ViewModelBase
     public UserSettings UserSettings { get; }
     public string UserDataDirectory => _userSettingsStore.DataDirectoryPath;
     public ObservableCollection<ProjectTabViewModel> ProjectTabs { get; } = [];
-    public ObservableCollection<DrawingTabViewModel> DrawingTabs { get; } = [];
+    public ObservableCollection<DrawingTabViewModel> DrawingTabs { get; private set; } = [];
     public ObservableCollection<LayoutDefinition> Layouts { get; } = [];
     public ObservableCollection<RecentFileEntry> RecentProjects { get; } = [];
     public ObservableCollection<RecentFileEntry> RecentDrawings { get; } = [];
@@ -55,6 +55,8 @@ public partial class MainViewModel : ViewModelBase
 
     public bool IsWelcomeVisible => SelectedProjectTab?.IsWelcome != false;
     public bool IsWorkspaceVisible => !IsWelcomeVisible;
+    public bool HasProject => SelectedProjectTab?.Workspace is not null;
+    public bool CanAddLayout => HasProject && SelectedDrawingTab is { IsStandalone: false };
     public bool HasWarning => !string.IsNullOrWhiteSpace(WarningMessage);
     public bool HasRecentProjects => RecentProjects.Count > 0;
     public bool HasRecentDrawings => RecentDrawings.Count > 0;
@@ -90,7 +92,9 @@ public partial class MainViewModel : ViewModelBase
 
     partial void OnSelectedProjectTabChanged(ProjectTabViewModel? value)
     {
-        RefreshWorkspace(value?.Workspace);
+        RefreshWorkspace(value);
+        OnPropertyChanged(nameof(HasProject));
+        OnPropertyChanged(nameof(CanAddLayout));
         OnPropertyChanged(nameof(IsWelcomeVisible));
         OnPropertyChanged(nameof(IsWorkspaceVisible));
         OnPropertyChanged(nameof(WindowTitle));
@@ -99,18 +103,31 @@ public partial class MainViewModel : ViewModelBase
     partial void OnSelectedDrawingTabChanged(DrawingTabViewModel? value)
     {
         ResetSelection();
+        ActiveTool = "Select";
+        CoordinateInputText = string.Empty;
         EntityCount = value?.Document.Entities.Count ?? 0;
         RefreshLayers(value?.Document);
-        if (value?.Document is { } drawing)
+        SelectedLayout = null;
+        Layouts.Clear();
+        WarningMessage = null;
+        if (value is not null)
         {
-            var matchingLayout = Layouts.FirstOrDefault(layout => layout.ActiveDrawingId == drawing.Id);
-            if (matchingLayout is null && value.IsStandalone)
+            if (SelectedProjectTab is { } tab && DrawingTabs.Contains(value)) tab.LastDrawing = value;
+            var project = SelectedProjectTab?.Workspace?.Project;
+            if (value.IsStandalone)
             {
-                matchingLayout = new LayoutDefinition { Name = drawing.Name, ActiveDrawingId = drawing.Id };
-                Layouts.Add(matchingLayout);
+                WarningMessage = DrawingAssociationInspector.Assess(value.Document, project?.Id).Message;
+                Layouts.Add(value.LastLayout ?? new LayoutDefinition { Name = value.Document.Name, ActiveDrawingId = value.Document.Id });
             }
-            if (matchingLayout is not null) SelectedLayout = matchingLayout;
+            else if (project is not null)
+                foreach (var layout in project.Layouts.Where(layout => layout.ActiveDrawingId == value.Document.Id))
+                    Layouts.Add(layout);
+            else
+                Layouts.Add(value.LastLayout ?? new LayoutDefinition { ActiveDrawingId = value.Document.Id });
+            SelectedLayout = value.LastLayout ?? Layouts.FirstOrDefault();
+            StatusText = $"Drawing · {value.Document.Name}";
         }
+        OnPropertyChanged(nameof(CanAddLayout));
         OnPropertyChanged(nameof(ActiveDrawing));
         OnPropertyChanged(nameof(UnitSymbol));
         UndoCommand.NotifyCanExecuteChanged();
@@ -129,6 +146,7 @@ public partial class MainViewModel : ViewModelBase
 
     partial void OnSelectedLayoutChanged(LayoutDefinition? value)
     {
+        if (value is not null && SelectedDrawingTab is { } tab) tab.LastLayout = value;
         RefreshViewportModules();
         RefreshLayoutState();
     }
@@ -149,27 +167,34 @@ public partial class MainViewModel : ViewModelBase
 
     public async Task OpenDrawingAsync(string path)
     {
+        var fullPath = Path.GetFullPath(path);
+        foreach (var projectTab in ProjectTabs)
+        {
+            var existing = projectTab.Drawings.FirstOrDefault(tab => string.Equals(tab.SourcePath, fullPath,
+                OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal));
+            if (existing is null) continue;
+            SelectedProjectTab = projectTab;
+            SelectedDrawingTab = existing;
+            return;
+        }
         var drawing = await _store.LoadDrawingAsync(path);
-        var activeProjectId = SelectedProjectTab?.Workspace?.Project.Id;
-        var assessment = DrawingAssociationInspector.Assess(drawing, activeProjectId);
-        WarningMessage = assessment.Message;
         if (SelectedProjectTab?.Workspace is null)
         {
             var looseTab = ProjectTabs.FirstOrDefault(tab => tab.IsLooseDrawings);
             if (looseTab is null)
             {
-                looseTab = ProjectTabViewModel.LooseDrawings;
+                looseTab = ProjectTabViewModel.CreateLooseDrawings();
                 ProjectTabs.Add(looseTab);
             }
             SelectedProjectTab = looseTab;
             ProjectSummary = "Opened independently from a project";
         }
-        var tab = new DrawingTabViewModel(drawing, path, true);
+        var tab = new DrawingTabViewModel(drawing, fullPath, true);
         DrawingTabs.Add(tab);
         SelectedDrawingTab = tab;
         UserSettings.RememberDrawing(path, drawing.Name);
         await SaveRecentItemsAsync();
-        StatusText = assessment.RequiresWarning ? "Drawing opened outside its project" : $"Opened {drawing.Name}";
+        StatusText = HasWarning ? "Drawing opened outside its project" : $"Opened {drawing.Name}";
     }
 
     public Task SaveUserSettingsAsync() => _userSettingsStore.SaveAsync(UserSettings);
@@ -261,7 +286,7 @@ public partial class MainViewModel : ViewModelBase
     public void NotifyViewportChanged()
     {
         if (SelectedLayout is null) return;
-        if (SelectedProjectTab?.Workspace?.Project is { } project)
+        if (SelectedDrawingTab is { IsStandalone: false } && SelectedProjectTab?.Workspace?.Project is { } project)
             UserSettings.RememberProjectView(project.Id, SelectedLayout.Id, SelectedLayout.Zoom, SelectedLayout.Pan);
         OnPropertyChanged(nameof(ZoomStatus));
         StatusText = $"View updated · {SelectedLayout.Zoom:P0} zoom";
@@ -284,10 +309,15 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
 
-        await SaveProjectAsync(workspace);
+        try { await SaveProjectAsync(workspace); }
+        catch (Exception exception)
+        {
+            StatusText = $"Could not save {workspace.Project.Name}: {exception.Message}";
+            return;
+        }
         NotifyUnsavedWorkChanged();
         StatusText = $"Saved revision {workspace.Project.Revision} at {DateTime.Now:t}";
-        ProjectSummary = BuildSummary(workspace);
+        if (SelectedProjectTab?.Workspace == workspace) ProjectSummary = BuildSummary(workspace);
     }
 
     [RelayCommand]
@@ -315,14 +345,33 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
+    public bool AddDrawing(string name)
+    {
+        if (SelectedProjectTab?.Workspace is not { } workspace) return false;
+        if (workspace.DrawingNameError(name) is { } error)
+        {
+            StatusText = error;
+            return false;
+        }
+
+        var drawing = workspace.AddDrawing(name);
+        var tab = new DrawingTabViewModel(workspace, workspace.Project.Drawings[^1], drawing);
+        DrawingTabs.Add(tab);
+        SelectedDrawingTab = tab;
+        MarkActiveWorkDirty();
+        ProjectSummary = BuildSummary(workspace);
+        StatusText = $"Added {drawing.Name} to {workspace.Project.Name} · unsaved";
+        return true;
+    }
+
     [RelayCommand]
     private void AddLayout()
     {
         var workspace = SelectedProjectTab?.Workspace;
-        if (workspace is null) return;
+        if (workspace is null || !CanAddLayout) return;
         var layout = new LayoutDefinition
         {
-            Name = $"Layout {workspace.Project.Layouts.Count}",
+            Name = $"Layout {Layouts.Count}",
             ActiveDrawingId = ActiveDrawing?.Id,
             ShowGrid = SelectedLayout?.ShowGrid ?? true,
             SnappingAidsEnabled = SelectedLayout?.SnappingAidsEnabled ?? true,
@@ -373,28 +422,14 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    private void RefreshWorkspace(ProjectWorkspace? workspace)
+    private void RefreshWorkspace(ProjectTabViewModel? tab)
     {
-        DrawingTabs.Clear();
-        Layouts.Clear();
-        ViewportModules.Clear();
         SelectedDrawingTab = null;
-        SelectedLayout = null;
-
-        if (workspace is null)
-        {
-            ProjectSummary = SelectedProjectTab?.IsLooseDrawings == true ? "Opened independently from a project" : "No project open";
-            return;
-        }
-
-        foreach (var layout in workspace.Project.Layouts) Layouts.Add(layout);
-        foreach (var reference in workspace.Project.Drawings)
-            if (workspace.Drawings.TryGetValue(reference.DrawingId, out var drawing))
-                DrawingTabs.Add(new DrawingTabViewModel(drawing, reference.RelativePath, false));
-
-        SelectedDrawingTab = DrawingTabs.FirstOrDefault();
-        SelectedLayout = Layouts.FirstOrDefault();
-        ProjectSummary = BuildSummary(workspace);
+        DrawingTabs = tab?.Drawings ?? [];
+        OnPropertyChanged(nameof(DrawingTabs));
+        SelectedDrawingTab = tab?.LastDrawing ?? DrawingTabs.FirstOrDefault();
+        ProjectSummary = tab?.Workspace is { } workspace ? BuildSummary(workspace) :
+            tab?.IsLooseDrawings == true ? "Opened independently from a project" : "No project open";
     }
 
     private void MarkActiveWorkDirty()
@@ -432,8 +467,12 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(HasNoRecentItems));
     }
 
-    private static string BuildSummary(ProjectWorkspace workspace) =>
-        $"{workspace.Project.Drawings.Count} drawing(s) · {workspace.Project.Layouts.Count} layout(s) · revision {workspace.Project.Revision}";
+    private static string BuildSummary(ProjectWorkspace workspace)
+    {
+        var drawings = workspace.Project.Drawings.Count;
+        var layouts = workspace.Project.Layouts.Count;
+        return $"{drawings} {(drawings == 1 ? "drawing" : "drawings")} · {layouts} {(layouts == 1 ? "layout" : "layouts")} · revision {workspace.Project.Revision}";
+    }
 
     private string BuildShortcutToolTip(string label, string actionId)
     {

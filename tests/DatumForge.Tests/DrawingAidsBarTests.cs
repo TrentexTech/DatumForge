@@ -52,8 +52,9 @@ public sealed class DrawingAidsBarTests
         {
             var directory = Directory.CreateTempSubdirectory("DatumForge.Aids.");
             var owner = new MainViewModel(new ProjectStore(), new UserSettingsStore(directory.FullName));
-            owner.ProjectTabs.Add(ProjectTabViewModel.LooseDrawings);
-            owner.SelectedProjectTab = ProjectTabViewModel.LooseDrawings;
+            var loose = ProjectTabViewModel.CreateLooseDrawings();
+            owner.ProjectTabs.Add(loose);
+            owner.SelectedProjectTab = loose;
             var drawing = new DrawingDocument { Layers = [new DrawingLayer()] };
             var tab = new DrawingTabViewModel(drawing, "drawing.dfdraw", false);
             owner.DrawingTabs.Add(tab);
@@ -74,6 +75,60 @@ public sealed class DrawingAidsBarTests
             }
         }, CancellationToken.None);
     }
+
+    [Fact]
+    public Task NewDrawingDialogCreatesAndSwitchesProjectDrawingTabs() => InWorkspace((window, owner, _) =>
+    {
+        var add = window.FindControl<Button>("AddDrawing")!;
+        Assert.False(add.IsEffectivelyVisible);
+        var workspace = new ProjectWorkspace("Workshop.dfproj", new ProjectDocument { Name = "Workshop" }, []);
+        var original = workspace.AddDrawing("Drawing 1");
+        var project = new ProjectTabViewModel(workspace.Project.Name, workspace);
+        owner.ProjectTabs.Add(project);
+        owner.SelectedProjectTab = project;
+        window.UpdateLayout();
+        DrawingViewport Viewer() => window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        var tabs = window.FindControl<ListBox>("DrawingTabList")!;
+        Assert.True(add.IsEffectivelyVisible);
+        Assert.Same(original, Viewer().Drawing);
+        owner.SelectToolCommand.Execute("Line");
+        Assert.True(Viewer().SubmitCoordinate("0,0").Success);
+        window.KeyTextInput("50");
+        Click(window, add);
+        Dispatcher.UIThread.RunJobs();
+        var dialog = window.OwnedWindows.OfType<DatumForge.App.Views.NewDrawingDialog>().Single();
+        var name = dialog.FindControl<TextBox>("DrawingName")!;
+        var create = dialog.FindControl<Button>("CreateDrawing")!;
+        Assert.Equal("Drawing 2", name.Text);
+        name.Text = " drawing 1 ";
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(create.IsEffectivelyEnabled);
+        name.Text = "Roof plan";
+        Dispatcher.UIThread.RunJobs();
+        Click(dialog, create);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Assert.Equal(2, tabs.ItemCount);
+        Assert.Equal(1, tabs.SelectedIndex);
+        Assert.Equal("Roof plan", Viewer().Drawing!.Name);
+        Assert.Equal(Viewer().Drawing!.Id, Viewer().Layout!.ActiveDrawingId);
+        Assert.Equal("Select", owner.ActiveTool);
+        Assert.Empty(owner.CoordinateInputText);
+        Assert.Null(Viewer().ReferenceText);
+        Click(window, tabs.ContainerFromIndex(0)!);
+        Assert.Same(original, Viewer().Drawing);
+        Assert.Equal(original.Id, Viewer().Layout!.ActiveDrawingId);
+        Click(window, tabs.ContainerFromIndex(1)!);
+        Assert.Equal("Roof plan", Viewer().Drawing!.Name);
+        owner.SelectedProjectTab = owner.ProjectTabs.Single(tab => tab.IsLooseDrawings);
+        window.UpdateLayout();
+        Assert.False(add.IsEffectivelyVisible);
+        Assert.Single(owner.DrawingTabs);
+        owner.SelectedProjectTab = project;
+        window.UpdateLayout();
+        Assert.Equal(1, tabs.SelectedIndex);
+        Assert.Equal("Roof plan", Viewer().Drawing!.Name);
+    });
 
     [Fact]
     public Task LayersPanelTargetsNewGeometryWithoutMovingExistingEntities() => InWorkspace((window, owner, _) =>

@@ -147,11 +147,19 @@
                         <Border BorderBrush="#303A43" BorderThickness="0,0,1,0" Padding="6,3,7,0">
                             <Grid RowDefinitions="*,18">
                                 <StackPanel Orientation="Horizontal" Spacing="2">
-                                    <Button Classes="ribbon-command" Width="58" Click="NewProject_OnClick" ToolTip.Tip="Create a new project" AutomationProperties.Name="New project">
-                                        <StackPanel Spacing="2"><TextBlock Classes="ribbon-icon" Text="＋" /><TextBlock Classes="ribbon-command-label" Text="New" /></StackPanel>
+                                    <Button Classes="ribbon-command" Width="82" Click="NewProject_OnClick" ToolTip.Tip="Create a new project" AutomationProperties.Name="New project">
+                                        <StackPanel Spacing="2"><TextBlock Classes="ribbon-icon" Text="＋" /><TextBlock Classes="ribbon-command-label" Text="New project" /></StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="82" Click="OpenProject_OnClick" ToolTip.Tip="Open an existing project" AutomationProperties.Name="Open project">
                                         <StackPanel Spacing="2"><TextBlock Classes="ribbon-icon" Text="▱" /><TextBlock Classes="ribbon-command-label" Text="Open project" /></StackPanel>
+                                    </Button>
+                                    <Button Classes="ribbon-command" Width="86" Click="NewDrawing_OnClick" IsEnabled="{Binding HasProject}"
+                                            ToolTip.Tip="Create a drawing in this project" AutomationProperties.Name="New drawing">
+                                        <StackPanel Spacing="5">
+                                            <Path Data="M2,1 H13 L19,7 V14 M13,1 V7 H19 M2,1 V21 H12 M17,15 V23 M13,19 H21"
+                                                  Stroke="#91EBC8" StrokeThickness="1.6" StrokeLineCap="Round" StrokeJoin="Round" HorizontalAlignment="Center" />
+                                            <TextBlock Classes="ribbon-command-label" Text="New drawing" />
+                                        </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="86" Click="OpenDrawing_OnClick" ToolTip.Tip="Open a drawing without its project" AutomationProperties.Name="Open drawing">
                                         <StackPanel Spacing="2"><TextBlock Classes="ribbon-icon" Text="▤" /><TextBlock Classes="ribbon-command-label" Text="Open drawing" /></StackPanel>
@@ -322,12 +330,20 @@
 
         <!-- Drawing tabs -->
         <Border Grid.Row="2" Background="#151C22" BorderBrush="#2B353E" BorderThickness="0,0,0,1" Padding="13,4" IsVisible="{Binding IsWorkspaceVisible}">
-            <Grid ColumnDefinitions="Auto,*">
+            <Grid ColumnDefinitions="Auto,Auto,*">
                 <TextBlock Text="DRAWINGS" FontSize="10" FontWeight="SemiBold" Foreground="#71838F" VerticalAlignment="Center" Margin="0,0,12,0" />
-                <ListBox Grid.Column="1" ItemsSource="{Binding DrawingTabs}" SelectedItem="{Binding SelectedDrawingTab}" Background="Transparent" BorderThickness="0">
+                <Button Grid.Column="1" x:Name="AddDrawing" Click="NewDrawing_OnClick" IsVisible="{Binding HasProject}"
+                        Width="28" Height="28" Padding="0" Margin="0,0,8,0" Background="#203D35" BorderBrush="#306854" CornerRadius="5"
+                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center" AutomationProperties.Name="Add drawing"
+                        ToolTip.Tip="New drawing in this project" ToolTip.Placement="Top">
+                    <Path Data="M1,7 H13 M7,1 V13" Stroke="#91EBC8" StrokeThickness="1.7" StrokeLineCap="Round" />
+                </Button>
+                <ListBox Grid.Column="2" x:Name="DrawingTabList" ItemsSource="{Binding DrawingTabs}" SelectedItem="{Binding SelectedDrawingTab}"
+                         Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                         ScrollViewer.VerticalScrollBarVisibility="Disabled" AutoScrollToSelectedItem="True">
                     <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ListBox.ItemsPanel>
                     <ListBox.Styles><Style Selector="ListBoxItem"><Setter Property="Padding" Value="13,6" /><Setter Property="CornerRadius" Value="4" /></Style></ListBox.Styles>
-                    <ListBox.ItemTemplate><DataTemplate x:DataType="vm:DrawingTabViewModel"><TextBlock Text="{Binding Title}" /></DataTemplate></ListBox.ItemTemplate>
+                    <ListBox.ItemTemplate><DataTemplate x:DataType="vm:DrawingTabViewModel"><TextBlock Text="{Binding Title}" MaxWidth="200" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Title}" ToolTip.Placement="Top" /></DataTemplate></ListBox.ItemTemplate>
                 </ListBox>
             </Grid>
         </Border>
@@ -458,7 +474,7 @@
                 </Border.Styles>
                 <Grid ColumnDefinitions="*,Auto">
                     <DockPanel>
-                        <Button DockPanel.Dock="Left" Content="＋" Command="{Binding AddLayoutCommand}" Padding="9,4" Margin="0,0,5,0" ToolTip.Tip="New layout" />
+                        <Button DockPanel.Dock="Left" Content="＋" Command="{Binding AddLayoutCommand}" IsEnabled="{Binding CanAddLayout}" Padding="9,4" Margin="0,0,5,0" ToolTip.Tip="New layout for this drawing" />
                         <TextBlock DockPanel.Dock="Right" Text="{Binding ToolStatus}" ToolTip.Tip="{Binding StatusText}" Foreground="#67D6AD" FontSize="10"
                                    FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,14,0" />
                         <ListBox DockPanel.Dock="Left" ItemsSource="{Binding Layouts}" SelectedItem="{Binding SelectedLayout}" Background="Transparent" BorderThickness="0"

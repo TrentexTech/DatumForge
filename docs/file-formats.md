@@ -6,6 +6,8 @@ DatumForge currently writes two UTF-8 JSON formats.
 
 The project manifest contains a stable project ID, settings and arbitrary properties, layout definitions, and relative references to drawings. Each layout stores its viewport background, grid visibility/spacing, snapping aids toggle, orthographic and polar-tracking state, polar-angle increment, object-snap state, enabled object-snap modes, and an ordered list of viewport modules with their resized widths. Layouts saved before the snapping aids toggle was added default to enabled and keep their individual settings. Transient pan and zoom positions are deliberately excluded and stored in the user's local DatumForge settings instead. Drawing paths must resolve inside the directory containing the project file.
 
+Each entry in `drawings` links a drawing ID and display name to a separate `.dfdraw` file. New drawings use the project's default units. Their file names can differ from their display names to avoid collisions. Layouts are grouped by `activeDrawingId`. When reading older projects, layouts without an assigned drawing belong to the first drawing, and a drawing without any matching layouts receives a Model layout.
+
 ## `.dfdraw`
 
 A drawing contains its stable ID, optional owning project ID, units, layers, and geometry entities. Entities refer to layers by ID. The entity schema supports line, polyline, circle, arc, rectangle, text, and dimension kinds using points plus optional geometry fields. An arc stores three ordered points: start, a point on the arc, and end. A rectangle stores its four ordered corners so rotation and reflection preserve its shape. Text stores its content, insertion point, model-space height, and rotation in degrees.

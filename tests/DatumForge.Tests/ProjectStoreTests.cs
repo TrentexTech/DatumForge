@@ -49,6 +49,52 @@ public sealed class ProjectStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task MultipleDrawingsKeepIndependentFilesAndNeverClaimAnExistingPath()
+    {
+        var workspace = await _store.CreateAsync(_directory, "Workshop");
+        workspace.Project.Settings.DefaultUnits = DrawingUnits.Inches;
+        var existing = Path.Combine(_directory, "drawings", "Detail.dfdraw");
+        await File.WriteAllTextAsync(existing, "unrelated");
+        var first = Assert.Single(workspace.Drawings.Values);
+        var second = workspace.AddDrawing(" Detail ");
+        var third = workspace.AddDrawing(workspace.NextDrawingName());
+        Assert.Equal("Drawing 3", third.Name);
+        Assert.Equal(DrawingUnits.Inches, second.Units);
+        Assert.Equal(workspace.Project.Id, second.ProjectId);
+        Assert.NotEqual(first.Layers[0].Id, second.Layers[0].Id);
+        Assert.Equal("drawings/Detail (2).dfdraw", workspace.Project.Drawings[1].RelativePath);
+        Assert.Throws<ArgumentException>(() => workspace.AddDrawing(" dETAIL "));
+        Assert.Throws<ArgumentException>(() => workspace.AddDrawing("  "));
+        Assert.Throws<ArgumentException>(() => workspace.AddDrawing("../outside"));
+        Assert.Equal(3, workspace.Project.Drawings.Count);
+        await _store.SaveAsync(workspace);
+        Assert.Equal("unrelated", await File.ReadAllTextAsync(existing));
+        var loaded = await _store.LoadProjectAsync(workspace.ProjectFilePath);
+        Assert.Equal([first.Id, second.Id, third.Id], loaded.Project.Drawings.Select(reference => reference.DrawingId));
+        Assert.Equal(3, loaded.Drawings.Count);
+        foreach (var reference in loaded.Project.Drawings)
+        {
+            Assert.Equal(reference.Name, loaded.Drawings[reference.DrawingId].Name);
+            Assert.Equal("Model", Assert.Single(loaded.Project.Layouts, layout => layout.ActiveDrawingId == reference.DrawingId).Name);
+        }
+    }
+
+    [Fact]
+    public async Task MissingAndUnassignedLayoutsGetMatchedToDrawingsOnLoad()
+    {
+        var workspace = await _store.CreateAsync(_directory, "Workshop");
+        var first = Assert.Single(workspace.Drawings.Values);
+        var second = workspace.AddDrawing("Detail");
+        workspace.Project.Layouts.RemoveAt(1);
+        workspace.Project.Layouts[0].ActiveDrawingId = null;
+        workspace.Project.Layouts[0].GridSpacing = 17;
+        await _store.SaveAsync(workspace);
+        var loaded = await _store.LoadProjectAsync(workspace.ProjectFilePath);
+        Assert.Equal(17, Assert.Single(loaded.Project.Layouts, layout => layout.ActiveDrawingId == first.Id).GridSpacing);
+        Assert.Equal("Model", Assert.Single(loaded.Project.Layouts, layout => layout.ActiveDrawingId == second.Id).Name);
+    }
+
+    [Fact]
     public async Task RoundTripPreservesLayerOptionsAndGeometry()
     {
         var workspace = await _store.CreateAsync(_directory, "Workshop");

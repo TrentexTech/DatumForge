@@ -24,21 +24,13 @@ public sealed class ProjectStore
         Directory.CreateDirectory(directory);
         Directory.CreateDirectory(Path.Combine(directory, "drawings"));
 
-        var drawing = new DrawingDocument { Name = "Drawing 1", Layers = [new DrawingLayer()] };
         var project = new ProjectDocument { Name = name };
-        drawing.ProjectId = project.Id;
-        project.Drawings.Add(new DrawingReference
-        {
-            DrawingId = drawing.Id,
-            Name = drawing.Name,
-            RelativePath = $"drawings/{SafeFileName(drawing.Name)}{DrawingExtension}"
-        });
-        project.Layouts.Add(new LayoutDefinition { Name = "Model", ActiveDrawingId = drawing.Id });
-
         var projectPath = Path.Combine(directory, $"{SafeFileName(name)}{ProjectExtension}");
-        await SaveDrawingCoreAsync(directory, project, drawing, false, cancellationToken);
+        var workspace = new ProjectWorkspace(projectPath, project, []);
+        var drawing = workspace.AddDrawing("Drawing 1");
+        await SaveDrawingCoreAsync(directory, workspace, drawing, false, cancellationToken);
         await SaveProjectCoreAsync(projectPath, project, false, cancellationToken);
-        return new ProjectWorkspace(projectPath, project, new Dictionary<Guid, DrawingDocument> { [drawing.Id] = drawing });
+        return workspace;
     }
 
     public async Task<ProjectWorkspace> LoadProjectAsync(string projectFilePath, CancellationToken cancellationToken = default)
@@ -56,7 +48,14 @@ public sealed class ProjectStore
             drawings[drawing.Id] = drawing;
         }
 
-        return new ProjectWorkspace(Path.GetFullPath(projectFilePath), project, drawings);
+        // Older projects can have unassigned layouts or drawings without a layout.
+        foreach (var layout in project.Layouts)
+            layout.ActiveDrawingId ??= project.Drawings.FirstOrDefault()?.DrawingId;
+        foreach (var id in drawings.Keys)
+            if (!project.Layouts.Any(layout => layout.ActiveDrawingId == id))
+                project.Layouts.Add(new LayoutDefinition { ActiveDrawingId = id });
+
+        return new ProjectWorkspace(projectFilePath, project, drawings);
     }
 
     public async Task<DrawingDocument> LoadDrawingAsync(string drawingFilePath, CancellationToken cancellationToken = default)
@@ -68,11 +67,20 @@ public sealed class ProjectStore
 
     public async Task SaveAsync(ProjectWorkspace workspace, CancellationToken cancellationToken = default)
     {
-        var root = Path.GetDirectoryName(Path.GetFullPath(workspace.ProjectFilePath))!;
-        foreach (var drawing in workspace.Drawings.Values)
-            await SaveDrawingCoreAsync(root, workspace.Project, drawing, workspace.Project.Settings.CreateHistoryOnSave, cancellationToken);
-        await SaveProjectCoreAsync(workspace.ProjectFilePath, workspace.Project, workspace.Project.Settings.CreateHistoryOnSave, cancellationToken);
-        TrimHistory(root, workspace.Project.Settings.HistoryLimit);
+        if (workspace.IsSaving) throw new InvalidOperationException("The project is already being saved.");
+        workspace.IsSaving = true;
+        try
+        {
+            var root = workspace.RootDirectory;
+            foreach (var reference in workspace.Project.Drawings)
+                if (workspace.NewDrawingIds.Contains(reference.DrawingId) && Path.Exists(ResolveInsideRoot(root, reference.RelativePath)))
+                    throw new IOException($"A file already exists at {reference.RelativePath}. Move it before saving again.");
+            foreach (var drawing in workspace.Drawings.Values)
+                await SaveDrawingCoreAsync(root, workspace, drawing, workspace.Project.Settings.CreateHistoryOnSave, cancellationToken);
+            await SaveProjectCoreAsync(workspace.ProjectFilePath, workspace.Project, workspace.Project.Settings.CreateHistoryOnSave, cancellationToken);
+            TrimHistory(root, workspace.Project.Settings.HistoryLimit);
+        }
+        finally { workspace.IsSaving = false; }
     }
 
     public async Task SaveDrawingAsync(string drawingFilePath, DrawingDocument drawing, CancellationToken cancellationToken = default)
@@ -102,17 +110,19 @@ public sealed class ProjectStore
         await WriteAtomicAsync(path, project, cancellationToken);
     }
 
-    private static async Task SaveDrawingCoreAsync(string root, ProjectDocument project, DrawingDocument drawing, bool createHistory, CancellationToken cancellationToken)
+    private static async Task SaveDrawingCoreAsync(string root, ProjectWorkspace workspace, DrawingDocument drawing, bool createHistory, CancellationToken cancellationToken)
     {
-        var reference = project.Drawings.Single(x => x.DrawingId == drawing.Id);
+        var reference = workspace.Project.Drawings.Single(x => x.DrawingId == drawing.Id);
         var path = ResolveInsideRoot(root, reference.RelativePath);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        if (createHistory && File.Exists(path)) await SnapshotAsync(root, "drawing", drawing.Id, drawing.Revision, path, cancellationToken);
+        var isNew = workspace.NewDrawingIds.Contains(drawing.Id);
+        if (!isNew && createHistory && File.Exists(path)) await SnapshotAsync(root, "drawing", drawing.Id, drawing.Revision, path, cancellationToken);
         NormalizeDrawingGeometry(drawing);
         drawing.FormatVersion = DrawingDocument.CurrentFormatVersion;
         drawing.Revision++;
         drawing.UpdatedAtUtc = DateTimeOffset.UtcNow;
-        await WriteAtomicAsync(path, drawing, cancellationToken);
+        await WriteAtomicAsync(path, drawing, cancellationToken, overwrite: !isNew);
+        workspace.NewDrawingIds.Remove(drawing.Id);
     }
 
     private static void NormalizeDrawingGeometry(DrawingDocument drawing)
@@ -157,16 +167,20 @@ public sealed class ProjectStore
                ?? throw new InvalidDataException($"'{path}' contains no valid DatumForge data.");
     }
 
-    private static async Task WriteAtomicAsync<T>(string path, T value, CancellationToken cancellationToken)
+    private static async Task WriteAtomicAsync<T>(string path, T value, CancellationToken cancellationToken, bool overwrite = true)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
-        var temporaryPath = path + ".tmp";
-        await using (var stream = new FileStream(temporaryPath, FileMode.Create, FileAccess.Write, FileShare.None, 4096, true))
+        var temporaryPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, $"{Guid.NewGuid():N}.tmp");
+        try
         {
-            await JsonSerializer.SerializeAsync(stream, value, JsonOptions, cancellationToken);
-            await stream.FlushAsync(cancellationToken);
+            await using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096, true))
+            {
+                await JsonSerializer.SerializeAsync(stream, value, JsonOptions, cancellationToken);
+                await stream.FlushAsync(cancellationToken);
+            }
+            File.Move(temporaryPath, path, overwrite);
         }
-        File.Move(temporaryPath, path, true);
+        finally { File.Delete(temporaryPath); }
     }
 
     private static string ResolveInsideRoot(string root, string relativePath)

@@ -1,0 +1,21 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="DatumForge.App.Views.NewDrawingDialog"
+        Title="New drawing" Width="420" SizeToContent="Height" CanResize="False"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="22" Spacing="16">
+        <StackPanel Spacing="5">
+            <TextBlock Text="New drawing" FontSize="20" FontWeight="SemiBold" />
+            <TextBlock x:Name="ProjectInfo" FontSize="13" Foreground="#AEBBC3" TextTrimming="CharacterEllipsis" />
+        </StackPanel>
+        <StackPanel Spacing="6">
+            <TextBlock Text="Drawing name" FontWeight="SemiBold" FontSize="13" />
+            <TextBox x:Name="DrawingName" AutomationProperties.Name="Drawing name" />
+            <TextBlock x:Name="Feedback" TextWrapping="Wrap" FontSize="12" Foreground="#FF9B91" MinHeight="16" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Content="Cancel" IsCancel="True" Click="Cancel_OnClick" Padding="16,10" />
+            <Button x:Name="CreateDrawing" Content="Create drawing" Classes="primary" IsDefault="True" Click="Create_OnClick" />
+        </StackPanel>
+    </StackPanel>
+</Window>
