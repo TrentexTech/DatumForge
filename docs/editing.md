@@ -78,7 +78,11 @@ Press **F10**, use the **Polar** view control, or enter `polar` to constrain poi
 
 ## Object snaps
 
-Object snapping is stored per layout and can be toggled independently from the grid. The property panel enables endpoint, midpoint, center, line-segment intersection, circle quadrant, and nearest-point modes separately. Hidden-layer geometry is ignored. Nearest-point snapping is opt-in because it can capture any nearby visible edge, and it acts as a fallback whenever a specialized snap is also within range.
+Object snapping is stored per layout and can be toggled independently from the grid. The property panel enables endpoint, midpoint, center, intersection, quadrant, and nearest-point modes separately. Hidden-layer geometry is ignored. Nearest-point snapping is opt-in because it can capture any nearby visible edge, and it acts as a fallback whenever a specialized snap is also within range.
+
+Enable **Object Snap** and **Properties → Object Snaps → Intersection** to pick crossings between straight segments, circles and arcs. Both settings are on in new layouts. Move close to the crossing you want and look for the gold **×** and **Intersection** label. If two snap types are equally close, the intersection wins.
+
+The cursor also recognizes tangent contacts and self-crossings of polylines. It uses the drawn extents of segments and arcs. Ordinary polyline corners remain endpoint snaps. Overlapping segments and coincident circles have no unique crossing to pick.
 
 Snap markers identify the candidate before or during point input: square for endpoint, diamond for midpoint, circle for center, diagonal cross for intersection, orthogonal cross for quadrant, and parallel lines for nearest. When both systems are enabled, a nearby object snap wins; otherwise the point falls back to the layout grid.
 

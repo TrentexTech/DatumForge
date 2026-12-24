@@ -81,6 +81,39 @@ public sealed class ViewportFeedbackTests
     });
 
     [Fact]
+    public Task CircleCenterCommitsAtPreviewedIntersection() => InViewport((window, viewport) =>
+    {
+        var drawing = viewport.Drawing!;
+        drawing.Entities.Add(new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Circle,
+            Points = [new(0, 0)],
+            Radius = 100
+        });
+        drawing.Entities.Add(new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Line,
+            Points = [new(-150, 60), new(150, 60)]
+        });
+        var mouse = new Point(385, 143);
+        window.MouseMove(mouse);
+        Assert.Equal("Intersection", viewport.SnapModeText);
+        Assert.Equal("X: 80   Y: 60", viewport.CursorPositionText);
+        viewport.Layout!.ObjectSnaps &= ~ObjectSnapMode.Intersection;
+        viewport.LayoutRevision++;
+        Assert.Equal("Grid", viewport.SnapModeText);
+        viewport.Layout.ObjectSnaps |= ObjectSnapMode.Intersection;
+        viewport.LayoutRevision++;
+        Assert.Equal("Intersection", viewport.SnapModeText);
+        Click(window, mouse);
+        Assert.Equal("Center  (80,60)", viewport.ReferenceText);
+        Assert.True(viewport.SubmitCoordinate("@10,0").Completed);
+        Assert.Equal(new CadPoint(80, 60), drawing.Entities[^1].Points[0]);
+    });
+
+    [Fact]
     public Task SnapsAndTrackingRecomputeWithStationaryPointer() => InViewport((window, viewport) =>
     {
         var layout = viewport.Layout!;

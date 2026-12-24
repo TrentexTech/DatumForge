@@ -26,30 +26,63 @@ public static class ObjectSnapper
 
         if (modes.HasFlag(ObjectSnapMode.Intersection))
         {
-            // Both segments must pass through the snap window. Avoid testing distant
-            // pairs on every mouse move, even when their endpoints are far off screen.
+            // Only pair geometry that can reach the pointer's snap window.
             var segments = entities.SelectMany(Segments)
                 .Where(segment => Math.Min(segment.Start.X, segment.End.X) <= pointer.X + tolerance &&
                                   Math.Max(segment.Start.X, segment.End.X) >= pointer.X - tolerance &&
                                   Math.Min(segment.Start.Y, segment.End.Y) <= pointer.Y + tolerance &&
                                   Math.Max(segment.Start.Y, segment.End.Y) >= pointer.Y - tolerance)
                 .ToArray();
-            candidates = candidates.Concat(Intersections(segments));
+            var curves = NearbyCurves(entities, pointer, tolerance).ToArray();
+            candidates = candidates.Concat(Intersections(segments, curves)
+                .Select(point => new ObjectSnapResult(point, ObjectSnapKind.Intersection, null, 0)));
         }
 
         return candidates.Select(candidate => (Candidate: candidate, Distance: Distance(candidate.Point, pointer)))
             .Where(item => item.Distance <= tolerance)
             .Select(item => item.Candidate with { Distance = item.Distance })
-            .MinBy(candidate => (candidate.Kind == ObjectSnapKind.Nearest, candidate.Distance, candidate.Kind));
+            .MinBy(candidate => (candidate.Kind == ObjectSnapKind.Nearest, candidate.Distance,
+                candidate.Kind != ObjectSnapKind.Intersection, candidate.Kind));
     }
 
-    private static IEnumerable<ObjectSnapResult> Intersections(Segment[] segments)
+    private static IEnumerable<CadArc> NearbyCurves(DrawingEntity[] entities, CadPoint pointer, double tolerance)
     {
-        for (var first = 0; first < segments.Length; first++)
-            for (var second = first + 1; second < segments.Length; second++)
-                if (segments[first].EntityId != segments[second].EntityId &&
-                    TryIntersect(segments[first], segments[second], out var intersection))
-                    yield return new ObjectSnapResult(intersection, ObjectSnapKind.Intersection, null, 0);
+        foreach (var entity in entities)
+        {
+            CadArc curve;
+            if (entity.Kind == EntityKind.Circle && entity.Points.Count > 0)
+                curve = new CadArc(entity.Points[0], Math.Abs(entity.Radius), 0, Math.Tau);
+            else if (!TryGetArc(entity, out curve)) continue;
+
+            if (curve.Radius > 0 && Math.Abs(Distance(curve.Center, pointer) - curve.Radius) <= tolerance)
+                yield return curve;
+        }
+    }
+
+    private static IEnumerable<CadPoint> Intersections(Segment[] segments, CadArc[] curves)
+    {
+        for (var i = 0; i < segments.Length; i++)
+        {
+            var first = segments[i];
+            for (var j = i + 1; j < segments.Length; j++)
+            {
+                var second = segments[j];
+                // A polyline can cross itself, but an ordinary corner is just a vertex.
+                if (first.EntityId == second.EntityId &&
+                    (first.Start == second.Start || first.Start == second.End ||
+                     first.End == second.Start || first.End == second.End)) continue;
+                if (TryIntersect(first, second, out var intersection)) yield return intersection;
+            }
+
+            foreach (var curve in curves)
+                foreach (var point in CircularIntersections.WithSegment(curve, first.Start, first.End))
+                    yield return point;
+        }
+
+        for (var i = 0; i < curves.Length; i++)
+            for (var j = i + 1; j < curves.Length; j++)
+                foreach (var point in CircularIntersections.Between(curves[i], curves[j]))
+                    yield return point;
     }
 
     private static IEnumerable<ObjectSnapResult> EntityCandidates(
@@ -167,14 +200,17 @@ public static class ObjectSnapper
         var firstDy = first.End.Y - first.Start.Y;
         var secondDx = second.End.X - second.Start.X;
         var secondDy = second.End.Y - second.Start.Y;
-        var denominator = firstDx * secondDy - firstDy * secondDx;
-        if (Math.Abs(denominator) < 1e-9) return false;
+        var productX = firstDx * secondDy;
+        var productY = firstDy * secondDx;
+        var denominator = productX - productY;
+        // A fixed area cutoff discards short segments even at right angles.
+        if (Math.Abs(denominator) <= 1e-14 * (Math.Abs(productX) + Math.Abs(productY))) return false;
 
         var deltaX = second.Start.X - first.Start.X;
         var deltaY = second.Start.Y - first.Start.Y;
         var firstPosition = (deltaX * secondDy - deltaY * secondDx) / denominator;
         var secondPosition = (deltaX * firstDy - deltaY * firstDx) / denominator;
-        const double epsilon = 1e-9;
+        const double epsilon = 1e-14;
         if (firstPosition < -epsilon || firstPosition > 1 + epsilon ||
             secondPosition < -epsilon || secondPosition > 1 + epsilon) return false;
 

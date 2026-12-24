@@ -106,46 +106,11 @@ public static class EntityRectangleSelector
         var corners = bounds.Corners();
         for (var index = 0; index < corners.Length; index++)
         {
-            foreach (var point in CircleSegmentIntersections(
-                         arc.Center,
-                         arc.Radius,
-                         corners[index],
-                         corners[(index + 1) % corners.Length]))
-            {
-                var angle = Math.Atan2(point.Y - arc.Center.Y, point.X - arc.Center.X);
-                if (arc.ContainsAngle(angle)) return true;
-            }
+            if (CircularIntersections.WithSegment(arc, corners[index], corners[(index + 1) % corners.Length]).Any())
+                return true;
         }
 
         return false;
-    }
-
-    private static IEnumerable<CadPoint> CircleSegmentIntersections(
-        CadPoint center,
-        double radius,
-        CadPoint start,
-        CadPoint end)
-    {
-        var dx = end.X - start.X;
-        var dy = end.Y - start.Y;
-        var fromCenterX = start.X - center.X;
-        var fromCenterY = start.Y - center.Y;
-        var a = dx * dx + dy * dy;
-        if (a < 1e-18) yield break;
-
-        var b = 2 * (fromCenterX * dx + fromCenterY * dy);
-        var c = fromCenterX * fromCenterX + fromCenterY * fromCenterY - radius * radius;
-        var discriminant = b * b - 4 * a * c;
-        if (discriminant < -1e-9) yield break;
-
-        var root = Math.Sqrt(Math.Max(0, discriminant));
-        var firstPosition = (-b - root) / (2 * a);
-        if (firstPosition is >= 0 and <= 1)
-            yield return new CadPoint(start.X + firstPosition * dx, start.Y + firstPosition * dy);
-
-        var secondPosition = (-b + root) / (2 * a);
-        if (root > 1e-9 && secondPosition is >= 0 and <= 1)
-            yield return new CadPoint(start.X + secondPosition * dx, start.Y + secondPosition * dy);
     }
 
     private static bool SegmentIntersects(CadSelectionBounds bounds, CadPoint start, CadPoint end)

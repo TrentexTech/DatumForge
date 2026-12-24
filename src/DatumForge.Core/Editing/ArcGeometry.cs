@@ -20,7 +20,7 @@ public readonly record struct CadArc(CadPoint Center, double Radius, double Star
         var distance = SweepAngle >= 0
             ? ArcGeometry.NormalizePositive(angle - StartAngle)
             : ArcGeometry.NormalizePositive(StartAngle - angle);
-        return distance <= Math.Abs(SweepAngle) + tolerance;
+        return distance <= Math.Abs(SweepAngle) + tolerance || Math.Tau - distance <= tolerance;
     }
 }
 
