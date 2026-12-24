@@ -24,7 +24,6 @@ public sealed partial class DrawingViewport
         if (entity.Kind == EntityKind.Circle)
             return MarkerVisible(ToScreen(entity.Points[0]), margin + entity.Radius * (Layout?.Zoom ?? 1));
 
-        // Reject lines, rectangles and polylines before allocating brushes or dash patterns.
         // A segment can cross the viewport even with every vertex outside it.
         var clip = new Rect(Bounds.Size).Inflate(margin);
         var left = true;
@@ -79,10 +78,10 @@ public sealed partial class DrawingViewport
         DrawSegment(context, pen, frame.BottomLeft, frame.TopLeft, 2 * frame.Width + frame.Height);
     }
 
-    private void DrawArc(DrawingContext context, Pen pen, CadArc arc) =>
+    private void DrawArc(DrawingContext context, IPen pen, CadArc arc) =>
         DrawCurve(context, pen, ToScreen(arc.Center), arc.Radius * (Layout?.Zoom ?? 1), -arc.StartAngle, -arc.SweepAngle);
 
-    private void DrawCurve(DrawingContext context, Pen pen, Point center, double radius,
+    private void DrawCurve(DrawingContext context, IPen pen, Point center, double radius,
         double start = 0, double sweep = Math.Tau)
     {
         var clip = StrokeBounds(pen);

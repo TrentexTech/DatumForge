@@ -27,6 +27,67 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task SaveAllKeepsOnlyFailedWorkDirtyAfterAPartialSave()
+    {
+        var viewModel = new MainViewModel(new ProjectStore(), new UserSettingsStore(Path.Combine(_directory, "settings")));
+        await viewModel.CreateProjectAsync(Path.Combine(_directory, "project"), "Workshop");
+        viewModel.AddLayerCommand.Execute(null);
+
+        // An empty standalone path forces the second save to fail without relying on file permissions.
+        var tab = new DrawingTabViewModel(new DrawingDocument { Name = "Detail" }, string.Empty, true);
+        viewModel.DrawingTabs.Add(tab);
+        viewModel.SelectedDrawingTab = tab;
+        viewModel.AddLayerCommand.Execute(null);
+        Assert.Contains("Workshop", viewModel.UnsavedWorkSummary);
+        Assert.Contains("Detail", viewModel.UnsavedWorkSummary);
+
+        Assert.False(await viewModel.SaveAllUnsavedWorkAsync());
+        Assert.True(viewModel.HasUnsavedWork);
+        Assert.DoesNotContain("Workshop", viewModel.UnsavedWorkSummary);
+        Assert.Contains("Detail", viewModel.UnsavedWorkSummary);
+    }
+
+    [Fact]
+    public async Task ReopeningRecentProjectKeepsTheExistingTabAndItsEdits()
+    {
+        var settings = new UserSettingsStore(Path.Combine(_directory, "settings"));
+        var viewModel = new MainViewModel(new ProjectStore(), settings);
+        await viewModel.CreateProjectAsync(Path.Combine(_directory, "project"), "Workshop");
+        var tab = viewModel.SelectedProjectTab;
+        var drawing = viewModel.ActiveDrawing;
+        viewModel.AddLayerCommand.Execute(null);
+
+        await viewModel.OpenRecentProjectCommand.ExecuteAsync(Assert.Single(viewModel.RecentProjects));
+
+        Assert.Same(tab, viewModel.SelectedProjectTab);
+        Assert.Same(drawing, viewModel.ActiveDrawing);
+        Assert.Equal(2, viewModel.Layers.Count);
+        Assert.True(viewModel.HasUnsavedWork);
+        Assert.Single(viewModel.ProjectTabs, item => item.Workspace is not null);
+        Assert.Single((await settings.LoadAsync()).RecentProjects);
+    }
+
+    [Fact]
+    public async Task MissingRecentItemsAreRemovedFromTheCorrectListAndSaved()
+    {
+        var settings = new UserSettingsStore(Path.Combine(_directory, "settings"));
+        var preferences = new UserSettings();
+        preferences.RememberProject(Path.Combine(_directory, "missing.dfproj"), "Workshop");
+        preferences.RememberDrawing(Path.Combine(_directory, "missing.dfdraw"), "Detail");
+        await settings.SaveAsync(preferences);
+        var viewModel = new MainViewModel(new ProjectStore(), settings);
+
+        await viewModel.OpenRecentDrawingCommand.ExecuteAsync(Assert.Single(viewModel.RecentDrawings));
+        Assert.False(viewModel.HasRecentDrawings);
+        Assert.True(viewModel.HasRecentProjects);
+        Assert.Empty((await settings.LoadAsync()).RecentDrawings);
+
+        await viewModel.OpenRecentProjectCommand.ExecuteAsync(Assert.Single(viewModel.RecentProjects));
+        Assert.True(viewModel.HasNoRecentItems);
+        Assert.Empty((await settings.LoadAsync()).RecentProjects);
+    }
+
+    [Fact]
     public async Task StandaloneDrawingChangesAreSavedBySaveAll()
     {
         var store = new ProjectStore();

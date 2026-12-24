@@ -1,0 +1,339 @@
+using System.Globalization;
+using Avalonia;
+using Avalonia.Media;
+using Avalonia.Media.Immutable;
+using DatumForge.Core.Editing;
+using DatumForge.Core.Models;
+using CadRectangleGeometry = DatumForge.Core.Editing.RectangleGeometry;
+
+namespace DatumForge.App.Controls;
+
+public sealed partial class DrawingViewport
+{
+    private static readonly ImmutablePen PreviewPen = new(0xCC67D6AD, 1.5, new ImmutableDashStyle([6, 4], 0));
+    private static readonly ImmutablePen TransformPen = new(0xCCF4B95E, 1.5, new ImmutableDashStyle([6, 4], 0));
+    private static readonly ImmutablePen GripPen = new(0xFF167FA4);
+
+    public override void Render(DrawingContext context)
+    {
+        base.Render(context);
+        var viewport = new Rect(Bounds.Size);
+        using var clip = context.PushClip(viewport);
+        var background = ParseBrush(Layout?.BackgroundColor, "#101419");
+        context.FillRectangle(background, viewport);
+        DrawGrid(context);
+
+        if (Drawing is not { } drawing) return;
+        DrawEntities(context, drawing);
+        DrawSelectionWindow(context);
+
+        if (ActiveTool == "Polyline" && _polyline.IsActive)
+            DrawPolylinePreview(context);
+        else if (_anchor is { } previewAnchor && _target is { Point: var previewPoint })
+            DrawInteractionPreview(context, previewAnchor, previewPoint);
+        else if (_target is { } first)
+            DrawAlignmentGuides(context, ToScreen(first.Point), false, 0.65);
+
+        var origin = ToScreen(new CadPoint(0, 0));
+        if (MarkerVisible(origin, 38))
+        {
+            DrawSegment(context, new Pen(Brushes.IndianRed, 1), origin, new Point(origin.X + 36, origin.Y));
+            DrawSegment(context, new Pen(Brushes.MediumSeaGreen, 1), origin, new Point(origin.X, origin.Y - 36));
+        }
+        DrawPointerFeedback(context);
+    }
+
+    private void DrawInteractionPreview(DrawingContext context, CadPoint anchor, CadPoint target)
+    {
+        if (ActiveTool is "Select" or "Text") return;
+        var isTransform = Enum.TryParse<EntityTransformKind>(ActiveTool, out _);
+        var pen = isTransform ? TransformPen : PreviewPen;
+        var first = ToScreen(anchor);
+        var second = ToScreen(target);
+        DrawAlignmentGuides(context, first, isTransform, 0.4);
+        DrawAlignmentGuides(context, second, isTransform, 0.75);
+
+        switch (ActiveTool)
+        {
+            case "Arc":
+                if (TryPendingArc(target, out var arc, out _))
+                    DrawArc(context, pen, arc);
+                else
+                {
+                    if (_arcStart is { } start) DrawSegment(context, pen, ToScreen(start), first);
+                    DrawSegment(context, pen, first, second);
+                }
+                break;
+            case "Circle":
+                var radius = (_target?.Distance ?? EntityGeometry.Distance(anchor, target)) * (Layout?.Zoom ?? 1);
+                DrawSegment(context, pen, first, second);
+                DrawCurve(context, pen, first, radius);
+                break;
+            case "Rectangle":
+                var bounds = new Rect(first, second).Normalize();
+                if (bounds.Width == 0 || bounds.Height == 0)
+                    DrawSegment(context, pen, first, second);
+                else
+                    DrawFrame(context, pen, bounds);
+                break;
+            case "Line":
+            case "Move":
+            case "Copy":
+            case "Rotate":
+            case "Scale":
+            case "Mirror":
+                DrawSegment(context, pen, first, second);
+                break;
+            case "Dimension":
+                DrawDimension(context, pen, anchor, target, null);
+                break;
+        }
+    }
+
+    private void DrawPolylinePreview(DrawingContext context)
+    {
+        var vertices = _polyline.Vertices;
+        DrawPolyline(context, PreviewPen, vertices);
+        var anchor = ToScreen(vertices[^1]);
+        DrawAlignmentGuides(context, anchor, false, 0.4);
+        if (_target is not { Point: var preview } || preview == vertices[^1]) return;
+
+        var target = ToScreen(preview);
+        DrawAlignmentGuides(context, target, false, 0.75);
+        DrawSegment(context, PreviewPen, anchor, target);
+    }
+
+    private void DrawAlignmentGuides(DrawingContext context, Point point, bool isTransform, double opacity)
+    {
+        var brush = new SolidColorBrush(Color.Parse(isTransform ? "#9D783D" : "#347B66")) { Opacity = opacity };
+        var pen = new Pen(brush, 1, dashStyle: new DashStyle([3, 5], 0));
+        DrawSegment(context, pen, new Point(0, point.Y), new Point(Bounds.Width, point.Y));
+        DrawSegment(context, pen, new Point(point.X, 0), new Point(point.X, Bounds.Height));
+    }
+
+    private void DrawGrid(DrawingContext context)
+    {
+        if (Layout?.ShowGrid != true || Layout.GridSpacing <= 0) return;
+        var spacing = Layout.GridSpacing * Layout.Zoom;
+        if (spacing < 4) return;
+        var origin = ToScreen(new CadPoint(0, 0));
+        var pen = new Pen(new SolidColorBrush(Color.Parse("#26303A")), 1);
+        for (var x = origin.X % spacing; x < Bounds.Width; x += spacing) context.DrawLine(pen, new Point(x, 0), new Point(x, Bounds.Height));
+        for (var y = origin.Y % spacing; y < Bounds.Height; y += spacing) context.DrawLine(pen, new Point(0, y), new Point(Bounds.Width, y));
+    }
+
+    private void DrawEntities(DrawingContext context, DrawingDocument drawing)
+    {
+        if (drawing.Entities.Count == 0) return;
+
+        // Rebuild once per frame so edits to a layer take effect without a separate cache invalidation path.
+        var pens = new Dictionary<Guid, Pen>(drawing.Layers.Count);
+        foreach (var layer in drawing.Layers)
+            if (layer.IsVisible) pens.TryAdd(layer.Id, CreateLayerPen(layer));
+
+        foreach (var entity in drawing.Entities)
+        {
+            if (entity.Points.Count == 0 || !pens.TryGetValue(entity.LayerId, out var pen)) continue;
+            if (!MayBeVisible(entity, pen.Thickness)) continue;
+
+            var selected = _selectedEntityIds.Contains(entity.Id);
+            if (_selectionDrag is { } drag && drag.PreviewIds.Contains(entity.Id))
+                pen = new Pen(new SolidColorBrush(drag.Color), pen.Thickness + 3);
+            else if (selected)
+                pen = new Pen(0xFF65D6FF, pen.Thickness + 2);
+            else if (_hoveredEntityId == entity.Id)
+                pen = new Pen(0xFF67D6AD, pen.Thickness + 2);
+
+            DrawEntity(context, entity, pen, selected);
+        }
+    }
+
+    private Pen CreateLayerPen(DrawingLayer layer)
+    {
+        var thickness = Layout?.ShowLineWeights == false ? 1 : Math.Max(1, layer.LineWeightMm * 3 * (Layout?.Zoom ?? 1));
+        var brush = ParseBrush(layer.Color, "#E8EDF2");
+        brush.Opacity = Math.Clamp(layer.Opacity, 0, 1);
+        var dash = layer.LineType switch
+        {
+            CadLineType.Dashed => new DashStyle([8, 5], 0),
+            CadLineType.Dotted => new DashStyle([1, 4], 0),
+            CadLineType.DashDot => new DashStyle([8, 4, 1, 4], 0),
+            CadLineType.Center => new DashStyle([12, 4, 2, 4], 0),
+            _ => null
+        };
+        return new Pen(brush, thickness, dashStyle: dash);
+    }
+
+    private void DrawEntity(DrawingContext context, DrawingEntity entity, IPen pen, bool selected)
+    {
+        IReadOnlyList<CadPoint> points = entity.Points;
+        switch (entity.Kind)
+        {
+            case EntityKind.Arc when points.Count > 2 &&
+                                     ArcGeometry.TryCreate(points[0], points[1], points[2], out var arc):
+                DrawArc(context, pen, arc);
+                break;
+            case EntityKind.Circle:
+                DrawCurve(context, pen, ToScreen(points[0]), entity.Radius * (Layout?.Zoom ?? 1));
+                break;
+            case EntityKind.Rectangle:
+                points = CadRectangleGeometry.Corners(points);
+                DrawPolyline(context, pen, points, closed: true);
+                break;
+            case EntityKind.Polyline:
+                DrawPolyline(context, pen, points);
+                break;
+            case EntityKind.Text:
+                DrawTextEntity(context, pen.Brush ?? Brushes.White, entity);
+                break;
+            case EntityKind.Dimension when points.Count > 1:
+                DrawDimension(context, pen, points[0], points[1], entity.Text);
+                break;
+            default:
+                var first = ToScreen(points[0]);
+                DrawSegment(context, pen, first, points.Count > 1 ? ToScreen(points[1]) : first);
+                break;
+        }
+
+        if (!selected) return;
+        foreach (var grip in points)
+        {
+            var point = ToScreen(grip);
+            if (MarkerVisible(point, 4))
+                context.DrawRectangle(Brushes.White, GripPen, new Rect(point.X - 3, point.Y - 3, 6, 6));
+        }
+    }
+
+    private void DrawPolyline(DrawingContext context, IPen pen, IReadOnlyList<CadPoint> points, bool closed = false)
+    {
+        if (points.Count < 2) return;
+        var start = ToScreen(points[0]);
+        var previous = start;
+        for (var index = 1; index < points.Count; index++)
+        {
+            var next = ToScreen(points[index]);
+            DrawSegment(context, pen, previous, next);
+            previous = next;
+        }
+        if (closed) DrawSegment(context, pen, previous, start);
+    }
+
+    private void DrawTextEntity(DrawingContext context, IBrush brush, DrawingEntity entity)
+    {
+        var content = string.IsNullOrWhiteSpace(entity.Text) ? "Text" : entity.Text;
+        var fontSize = Math.Min(2048, TextGeometry.Height(entity) * EffectiveZoom);
+        var insertion = ToScreen(entity.Points[0]);
+        if (fontSize < 0.5 || !MayShowText(insertion, content, fontSize)) return;
+
+        var text = new FormattedText(
+            content,
+            CultureInfo.InvariantCulture,
+            FlowDirection.LeftToRight,
+            new Typeface("Inter", FontStyle.Normal, FontWeight.Normal, FontStretch.Normal),
+            fontSize,
+            brush);
+        var origin = new Point(insertion.X, insertion.Y - text.Height);
+        var radians = -TextGeometry.NormalizeDegrees(entity.TextRotationDegrees) * Math.PI / 180;
+        var rotation = Matrix.CreateRotation(radians, insertion);
+        var bounds = new Rect(origin, new Size(text.WidthIncludingTrailingWhitespace, text.Height));
+        if (!new Rect(Bounds.Size).Intersects(bounds.Inflate(fontSize).TransformToAABB(rotation))) return;
+        using (context.PushTransform(rotation))
+            context.DrawText(text, origin);
+    }
+
+    private void DrawDimension(
+        DrawingContext context,
+        IPen pen,
+        CadPoint start,
+        CadPoint end,
+        string? textOverride)
+    {
+        if (!DimensionGeometry.TryCreate(start, end, out var dimension)) return;
+
+        var first = ToScreen(start);
+        var second = ToScreen(end);
+        var dx = second.X - first.X;
+        var dy = second.Y - first.Y;
+        var screenLength = double.Hypot(dx, dy);
+        if (!double.IsFinite(screenLength) || screenLength < 0.01) return;
+
+        var direction = new Point(dx / screenLength, dy / screenLength);
+        var normal = new Point(-direction.Y, direction.X);
+        var arrowLength = Math.Min(9, screenLength / 3);
+        var arrowWidth = Math.Min(4, screenLength / 6);
+        const double witnessLength = 5;
+
+        DrawSegment(context, pen, first, second);
+        DrawWitnessLine(context, pen, first, normal, witnessLength);
+        DrawWitnessLine(context, pen, second, normal, witnessLength);
+        DrawArrowhead(context, pen, first, direction, normal, arrowLength, arrowWidth);
+        DrawArrowhead(context, pen, second, new Point(-direction.X, -direction.Y), normal, arrowLength, arrowWidth);
+
+        var label = string.IsNullOrWhiteSpace(textOverride)
+            ? DimensionGeometry.Label(dimension, Drawing?.Units ?? DrawingUnits.Millimeters)
+            : textOverride;
+        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, first, second, normal);
+    }
+
+    private void DrawWitnessLine(
+        DrawingContext context,
+        IPen pen,
+        Point point,
+        Point normal,
+        double length)
+    {
+        DrawSegment(context, pen,
+            new Point(point.X - normal.X * length, point.Y - normal.Y * length),
+            new Point(point.X + normal.X * length, point.Y + normal.Y * length));
+    }
+
+    private void DrawArrowhead(
+        DrawingContext context,
+        IPen pen,
+        Point tip,
+        Point direction,
+        Point normal,
+        double length,
+        double width)
+    {
+        var basePoint = new Point(tip.X + direction.X * length, tip.Y + direction.Y * length);
+        DrawSegment(context, pen, tip, new Point(basePoint.X + normal.X * width, basePoint.Y + normal.Y * width));
+        DrawSegment(context, pen, tip, new Point(basePoint.X - normal.X * width, basePoint.Y - normal.Y * width));
+    }
+
+    private void DrawDimensionLabel(
+        DrawingContext context,
+        IBrush brush,
+        string label,
+        Point first,
+        Point second,
+        Point normal)
+    {
+        if (normal.Y > 0 || Math.Abs(normal.Y) < 1e-9 && normal.X > 0)
+            normal = new Point(-normal.X, -normal.Y);
+
+        var midpoint = new Point(first.X / 2 + second.X / 2, first.Y / 2 + second.Y / 2);
+        var center = new Point(midpoint.X + normal.X * 12, midpoint.Y + normal.Y * 12);
+        if (!MayShowText(center, label, 11)) return;
+        var text = new FormattedText(
+            label,
+            CultureInfo.InvariantCulture,
+            FlowDirection.LeftToRight,
+            new Typeface("Inter", FontStyle.Normal, FontWeight.SemiBold, FontStretch.Normal),
+            11,
+            brush);
+        var origin = new Point(center.X - text.Width / 2, center.Y - text.Height / 2);
+        var box = new Rect(origin.X - 3, origin.Y - 1, text.Width + 6, text.Height + 2);
+        if (!new Rect(Bounds.Size).Intersects(box.Inflate(2))) return;
+        var background = ParseBrush(Layout?.BackgroundColor, "#101419");
+        background.Opacity = 0.92;
+        context.FillRectangle(background, box);
+        context.DrawText(text, origin);
+    }
+
+    private static SolidColorBrush ParseBrush(string? value, string fallback)
+    {
+        try { return new SolidColorBrush(Color.Parse(value ?? fallback)); }
+        catch (FormatException) { return new SolidColorBrush(Color.Parse(fallback)); }
+    }
+}
