@@ -342,7 +342,7 @@ public sealed class MainViewModelTests : IDisposable
         await viewModel.CreateProjectAsync(Path.Combine(_directory, "project"), "Workshop");
         viewModel.AddLayerCommand.Execute(null);
 
-        // An empty standalone path forces the second save to fail without relying on file permissions.
+        // A temporary tab without a Save As destination leaves only that tab unsaved.
         var tab = new DrawingTabViewModel(new DrawingDocument { Name = "Detail" }, string.Empty, true);
         viewModel.DrawingTabs.Add(tab);
         viewModel.SelectedDrawingTab = tab;
@@ -394,6 +394,115 @@ public sealed class MainViewModelTests : IDisposable
         await viewModel.OpenRecentProjectCommand.ExecuteAsync(Assert.Single(viewModel.RecentProjects));
         Assert.True(viewModel.HasNoRecentItems);
         Assert.Empty((await settings.LoadAsync()).RecentProjects);
+    }
+
+    [Fact]
+    public async Task TemporaryDrawingsRecoverIndependentlyAndOnlyEnterRecentsAfterSaveAs()
+    {
+        var store = new ProjectStore();
+        var settings = new UserSettingsStore(Path.Combine(_directory, "settings"));
+        var temp = Path.Combine(settings.DataDirectoryPath, "Temp");
+        var line = new DrawingEntity { Points = [new(0, 0), new(10, 5)] };
+        using (var original = new MainViewModel(store, settings))
+        {
+            original.NewTemporaryDrawing();
+            await original.SaveRecoveryCopiesAsync();
+            Assert.False(Directory.Exists(temp));
+            line.LayerId = original.ActiveLayer!.Layer.Id;
+            original.ActiveDrawing!.Entities.Add(line);
+            original.RecordEntityCreated(line);
+            await original.SaveRecoveryCopiesAsync();
+            original.AddLayerCommand.Execute(null);
+            original.NewTemporaryDrawing();
+            original.AddLayerCommand.Execute(null);
+            await original.SaveRecoveryCopiesAsync();
+            Assert.Equal(2, Directory.GetFiles(temp, "*.draft").Length);
+            Assert.Empty(original.RecentDrawings);
+            Assert.All(original.DrawingTabs, tab => Assert.Equal(0, tab.Document.Revision));
+            using var concurrent = new MainViewModel(store, settings);
+            await concurrent.RecoverTemporaryDrawingsAsync();
+            Assert.Empty(concurrent.DrawingTabs);
+        }
+
+        using var owner = new MainViewModel(store, settings);
+        await owner.RecoverTemporaryDrawingsAsync();
+        Assert.Equal(2, owner.DrawingTabs.Count);
+        Assert.True(owner.HasUnsavedWork);
+        Assert.All(owner.DrawingTabs, tab => Assert.True(tab.IsTemporary && tab.IsDirty));
+        Assert.Empty(owner.RecentDrawings);
+        var recovered = owner.DrawingTabs.Single(tab => tab.Document.Entities.Count > 0);
+        owner.SelectedDrawingTab = recovered;
+        Assert.Equal(2, owner.Layers.Count);
+        Assert.Equal(line.Id, Assert.Single(recovered.Document.Entities).Id);
+        var path = Path.Combine(_directory, "Recovered.dfdraw");
+        owner.RequestSavePathAsync = _ => Task.FromResult<string?>(path);
+        await owner.SaveCommand.ExecuteAsync(null);
+        Assert.Equal("Recovered", recovered.Title);
+        Assert.Single(Directory.GetFiles(temp, "*.draft"));
+        Assert.Equal(path, Assert.Single(owner.RecentDrawings).Path);
+        owner.RequestSavePathAsync = _ => throw new InvalidOperationException("Second save must use the existing path");
+        owner.AddLayerCommand.Execute(null);
+        await owner.SaveCommand.ExecuteAsync(null);
+        var saved = await store.LoadDrawingAsync(path);
+        Assert.Equal(2, saved.Revision);
+        Assert.Equal(3, saved.Layers.Count);
+        Assert.Equal(line.Points, Assert.Single(saved.Entities).Points);
+        owner.CloseStandaloneDrawing(owner.DrawingTabs.Single(tab => tab.IsTemporary), discard: true);
+        Assert.Empty(Directory.GetFiles(temp));
+        Assert.False(owner.HasUnsavedWork);
+    }
+
+    [Fact]
+    public async Task TemporaryDrawingRecoveryPreservesDamagedFilesAndSkipsCleanTabs()
+    {
+        var settings = new UserSettingsStore(Path.Combine(_directory, "settings"));
+        var temp = Directory.CreateDirectory(Path.Combine(settings.DataDirectoryPath, "Temp"));
+        var damaged = Path.Combine(temp.FullName, $"{Guid.NewGuid():N}.draft");
+        await File.WriteAllTextAsync(damaged, "damaged");
+        using (var original = new MainViewModel(new ProjectStore(), settings))
+        {
+            original.NewTemporaryDrawing();
+            original.NewTemporaryDrawing();
+            original.AddLayerCommand.Execute(null);
+            await original.SaveRecoveryCopiesAsync();
+        }
+
+        using var recovered = new MainViewModel(new ProjectStore(), settings);
+        await recovered.RecoverTemporaryDrawingsAsync();
+        Assert.Equal("Untitled 2 *", Assert.Single(recovered.DrawingTabs).Title);
+        Assert.True(recovered.HasWarning);
+        recovered.DiscardRecoveryCopies();
+        Assert.Equal("damaged", await File.ReadAllTextAsync(damaged));
+        Assert.Single(temp.GetFiles());
+    }
+
+    [Fact]
+    public async Task TemporaryDrawingCancelledAndFailedSaveAsPreserveTheTabAndBackup()
+    {
+        var settings = new UserSettingsStore(Path.Combine(_directory, "settings"));
+        using var owner = new MainViewModel(new ProjectStore(), settings);
+        await owner.CreateProjectAsync(Path.Combine(_directory, "project"), "Workshop");
+        var project = owner.SelectedProjectTab!;
+        owner.NewTemporaryDrawing();
+        var tab = Assert.Single(owner.DrawingTabs);
+        owner.AddLayerCommand.Execute(null);
+        await owner.SaveRecoveryCopiesAsync();
+        var file = Path.Combine(_directory, "existing.dfdraw");
+        await File.WriteAllTextAsync(file, "existing file");
+        owner.RequestSavePathAsync = _ => Task.FromResult<string?>(file);
+        Assert.False(await owner.SaveAllUnsavedWorkAsync());
+        Assert.Equal("existing file", await File.ReadAllTextAsync(file));
+        owner.RequestSavePathAsync = _ => Task.FromResult<string?>(null);
+        Assert.False(await owner.SaveAllUnsavedWorkAsync());
+        owner.CloseStandaloneDrawing(tab);
+        Assert.Same(tab, owner.SelectedDrawingTab);
+        Assert.True(tab.IsTemporary);
+        Assert.Equal("Untitled 1 *", tab.Title);
+        Assert.Empty(owner.RecentDrawings);
+        Assert.Single(Directory.GetFiles(Path.Combine(settings.DataDirectoryPath, "Temp"), "*.draft"));
+        owner.CloseStandaloneDrawing(tab, discard: true);
+        Assert.Same(project, owner.SelectedProjectTab);
+        Assert.False(owner.HasUnsavedWork);
     }
 
     [Fact]

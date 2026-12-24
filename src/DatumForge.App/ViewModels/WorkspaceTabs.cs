@@ -29,7 +29,7 @@ public sealed class ProjectTabViewModel
     public bool CanClose => Workspace is not null;
 }
 
-public sealed class DrawingTabViewModel
+public sealed class DrawingTabViewModel : ViewModelBase
 {
     internal DrawingTabViewModel(ProjectWorkspace workspace, DrawingReference reference, DrawingDocument drawing)
         : this(drawing, Path.GetFullPath(reference.RelativePath, workspace.RootDirectory), false) { }
@@ -41,8 +41,34 @@ public sealed class DrawingTabViewModel
         IsStandalone = isStandalone;
     }
     public DrawingDocument Document { get; }
-    public string SourcePath { get; }
+    public string SourcePath { get; private set; }
     public bool IsStandalone { get; }
+    public bool IsTemporary => IsStandalone && string.IsNullOrEmpty(SourcePath);
+    public bool IsDirty { get; private set; }
+    public string Name => Document.Name;
+    internal int EditVersion { get; private set; }
+    internal int RecoveryVersion { get; set; }
+    internal bool IsSaving { get; set; }
     internal LayoutDefinition? LastLayout { get; set; }
-    public string Title => IsStandalone && Document.ProjectId is not null ? $"{Document.Name}  ⚠" : Document.Name;
+    public string Title => Name + (IsDirty ? " *" : "") + (IsStandalone && Document.ProjectId is not null ? "  ⚠" : "");
+
+    internal void MarkDirty()
+    {
+        EditVersion++;
+        if (IsDirty) return;
+        IsDirty = true;
+        OnPropertyChanged(nameof(IsDirty));
+        OnPropertyChanged(nameof(Title));
+    }
+
+    internal void Saved(string path, int version)
+    {
+        SourcePath = path;
+        IsDirty = EditVersion != version;
+        OnPropertyChanged(nameof(SourcePath));
+        OnPropertyChanged(nameof(IsTemporary));
+        OnPropertyChanged(nameof(Name));
+        OnPropertyChanged(nameof(IsDirty));
+        OnPropertyChanged(nameof(Title));
+    }
 }

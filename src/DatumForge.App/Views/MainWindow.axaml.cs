@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Platform.Storage;
+using Avalonia.Threading;
 using DatumForge.App.ViewModels;
 using DatumForge.App.Controls;
 using DatumForge.Infrastructure.Persistence;
@@ -11,14 +12,24 @@ public partial class MainWindow : Window
 {
     private bool _closeApproved;
     private bool _closePromptOpen;
+    private readonly DispatcherTimer _recoveryTimer = new() { Interval = TimeSpan.FromSeconds(5) };
 
     public MainWindow()
     {
         InitializeComponent();
-        Opened += (_, _) =>
+        _recoveryTimer.Tick += async (_, _) => await ViewModel.SaveRecoveryCopiesAsync();
+        Opened += async (_, _) =>
         {
             RestoreWindowSettings();
             ApplyKeyBindings();
+            ViewModel.RequestSavePathAsync = tab => new SaveDrawingDialog(ViewModel, tab).ShowDialog<string?>(this);
+            _recoveryTimer.Start();
+            await ViewModel.RecoverTemporaryDrawingsAsync();
+        };
+        Closed += (_, _) =>
+        {
+            _recoveryTimer.Stop();
+            ViewModel.Dispose();
         };
         SizeChanged += (_, _) => CaptureNormalWindowSize();
         Closing += MainWindow_OnClosing;
@@ -102,6 +113,7 @@ public partial class MainWindow : Window
                 .ShowDialog<UnsavedChangesChoice>(this);
             if (choice == UnsavedChangesChoice.Cancel) return;
             if (choice == UnsavedChangesChoice.Save && !await ViewModel.SaveAllUnsavedWorkAsync()) return;
+            if (choice == UnsavedChangesChoice.Discard) ViewModel.DiscardRecoveryCopies();
 
             _closeApproved = true;
             Close();
@@ -220,8 +232,27 @@ public partial class MainWindow : Window
 
     private async void NewDrawing_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
+        if (!ViewModel.HasProject)
+        {
+            ViewModel.NewTemporaryDrawing();
+            return;
+        }
         var dialog = new NewDrawingDialog(ViewModel);
         await dialog.ShowDialog(this);
+    }
+
+    private async void CloseDrawing_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        if (sender is not Button { DataContext: DrawingTabViewModel { IsStandalone: true } tab }) return;
+        var choice = UnsavedChangesChoice.Cancel;
+        if (tab.IsDirty)
+        {
+            choice = await new UnsavedChangesDialog($"{tab.Name} has unsaved changes.")
+                .ShowDialog<UnsavedChangesChoice>(this);
+            if (choice == UnsavedChangesChoice.Cancel) return;
+            if (choice == UnsavedChangesChoice.Save && !await ViewModel.SaveStandaloneDrawingAsync(tab)) return;
+        }
+        ViewModel.CloseStandaloneDrawing(tab, discard: choice == UnsavedChangesChoice.Discard);
     }
 
     private async void OpenDrawing_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)

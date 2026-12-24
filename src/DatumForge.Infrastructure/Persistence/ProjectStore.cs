@@ -106,15 +106,34 @@ public sealed class ProjectStore
 
     public async Task<DrawingDocument> CreateStandaloneDrawingAsync(string path, CancellationToken cancellationToken = default)
     {
+        var layer = new DrawingLayer();
+        var drawing = new DrawingDocument { Layers = [layer], ActiveLayerId = layer.Id };
+        await SaveNewDrawingAsync(path, drawing, cancellationToken);
+        return drawing;
+    }
+
+    public async Task SaveNewDrawingAsync(string path, DrawingDocument drawing, CancellationToken cancellationToken = default)
+    {
         if (!string.Equals(Path.GetExtension(path), DrawingExtension, StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException($"Choose a {DrawingExtension} file.", nameof(path));
         var name = Path.GetFileNameWithoutExtension(path);
         if (StandaloneNameError(name) is { } error) throw new ArgumentException(error, nameof(path));
 
-        var layer = new DrawingLayer();
-        var drawing = new DrawingDocument { Name = name, Layers = [layer], ActiveLayerId = layer.Id, Revision = 1 };
-        await WriteAtomicAsync(Path.GetFullPath(path), drawing, cancellationToken, overwrite: false);
-        return drawing;
+        if (drawing.ProjectId is not null) throw new InvalidOperationException("Expected a standalone drawing.");
+        var snapshot = new DrawingDocument
+        {
+            Id = drawing.Id,
+            Name = name,
+            Units = drawing.Units,
+            Layers = drawing.Layers,
+            ActiveLayerId = drawing.ActiveLayerId,
+            Entities = drawing.Entities,
+            Revision = 1
+        };
+        await WriteAtomicAsync(Path.GetFullPath(path), snapshot, cancellationToken, overwrite: false);
+        drawing.Name = snapshot.Name;
+        drawing.Revision = snapshot.Revision;
+        drawing.UpdatedAtUtc = snapshot.UpdatedAtUtc;
     }
 
     public async Task SaveDrawingAsync(string drawingFilePath, DrawingDocument drawing, CancellationToken cancellationToken = default)

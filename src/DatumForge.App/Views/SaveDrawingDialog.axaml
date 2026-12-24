@@ -1,0 +1,25 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="DatumForge.App.Views.SaveDrawingDialog"
+        Title="Save As" Width="460" SizeToContent="Height" CanResize="False"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="22" Spacing="16">
+        <TextBlock x:Name="Heading" FontSize="20" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+        <StackPanel Spacing="6">
+            <TextBlock Text="File name" FontWeight="SemiBold" FontSize="13" />
+            <TextBox x:Name="FileName" AutomationProperties.Name="File name" />
+        </StackPanel>
+        <StackPanel Spacing="6">
+            <TextBlock Text="Save in" FontWeight="SemiBold" FontSize="13" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBox x:Name="Folder" PlaceholderText="Choose a folder" AutomationProperties.Name="Save folder" />
+                <Button Grid.Column="1" Content="Browse…" Click="Browse_OnClick" />
+            </Grid>
+            <TextBlock x:Name="Feedback" TextWrapping="Wrap" FontSize="12" Foreground="#FF9B91" MinHeight="16" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Content="Cancel" IsCancel="True" Click="Cancel_OnClick" Padding="16,10" />
+            <Button x:Name="SaveFile" Content="Save" Classes="primary" IsDefault="True" Click="Save_OnClick" />
+        </StackPanel>
+    </StackPanel>
+</Window>

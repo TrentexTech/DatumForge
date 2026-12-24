@@ -71,7 +71,7 @@
                     <TextBlock Text="{Binding Owner.SelectedProjectTab.Title}" FontSize="17" FontWeight="SemiBold" />
                     <TextBlock Text="{Binding Owner.ProjectSummary}" Foreground="#8FA0AA" TextWrapping="Wrap" />
                     <TextBlock Text="DRAWING" FontSize="9" Foreground="#6F828E" FontWeight="Bold" Margin="0,8,0,0" />
-                    <TextBlock Text="{Binding Owner.SelectedDrawingTab.Document.Name}" FontWeight="SemiBold" />
+                    <TextBlock Text="{Binding Owner.SelectedDrawingTab.Name}" FontWeight="SemiBold" />
                     <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Entities" Foreground="#8FA0AA" /><TextBlock Grid.Column="1" Text="{Binding Owner.EntityCount}" /></Grid>
                     <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Selected" Foreground="#8FA0AA" /><TextBlock Grid.Column="1" Text="{Binding Owner.SelectedEntityCount}" /></Grid>
                     <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Units" Foreground="#8FA0AA" /><TextBlock Grid.Column="1" Text="{Binding Owner.SelectedDrawingTab.Document.Units}" /></Grid>

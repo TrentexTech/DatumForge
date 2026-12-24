@@ -4,10 +4,15 @@ DatumForge keeps viewport interaction separate from drawing mutations. The viewp
 
 ## Creating a drawing
 
-Choose **New drawing** on the Welcome screen or File ribbon, or click **+** beside **Drawings**. Enter a name and confirm with **Create drawing** or **Enter**.
+Choose **New drawing** on the Welcome screen or File ribbon, or click **+** beside **Drawings**. Without an active project, **Untitled 1** opens immediately. Additional standalone drawings are numbered in sequence.
 
-- **Standalone drawing** is the default when no project is active. Type a folder path or click **Browse**. Creating the drawing immediately writes a new `.dfdraw` file and opens it under **Standalone drawings**. The drawing starts in millimeters with an empty **Layer 0**. **Save** updates just that file.
-- **Project drawing** is the default when a project is active. Choose a name unique to the project. Each drawing starts with the project's default units, an empty **Layer 0**, and a **Model** layout. You can also choose **Standalone drawing** to create a file independent of the current project.
+With a project active, choose **Project drawing** and enter a unique name, or choose **Standalone drawing** to work independently. Click **Create drawing** or press **Enter**. Project drawings use the project's default units. Standalone drawings start in millimeters. Both start with an empty **Layer 0** and a **Model** layout.
+
+## Saving and closing standalone drawings
+
+An asterisk on a standalone tab marks unsaved edits. Press **Ctrl+S** to save. On the first save, enter a file name, choose a folder with **Browse** or type its path, then click **Save**. DatumForge adds the `.dfdraw` extension if needed and lists the file in Recent Drawings. Subsequent saves update that file directly.
+
+Click **×** on the tab to close it. Unmodified tabs close immediately. For modified drawings, choose **Save**, **Discard**, or **Cancel**. Cancelling **Save As** keeps the drawing open. After an unexpected exit, DatumForge automatically reopens available [recovery copies](user-data.md#temporary-drawings) as unsaved tabs.
 
 ## Project drawings
 

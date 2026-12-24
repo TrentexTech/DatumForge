@@ -21,6 +21,7 @@ public partial class MainViewModel : ViewModelBase
     {
         _store = store;
         _userSettingsStore = userSettingsStore;
+        _recovery = new DrawingRecoveryStore(userSettingsStore.DataDirectoryPath);
         UserSettings = _userSettingsStore.Load();
         ProjectTabs.Add(ProjectTabViewModel.CreateWelcome());
         SelectedProjectTab = ProjectTabs[0];
@@ -117,7 +118,7 @@ public partial class MainViewModel : ViewModelBase
             if (value.IsStandalone)
             {
                 WarningMessage = DrawingAssociationInspector.Assess(value.Document, project?.Id).Message;
-                Layouts.Add(value.LastLayout ?? new LayoutDefinition { Name = value.Document.Name, ActiveDrawingId = value.Document.Id });
+                Layouts.Add(value.LastLayout ?? new LayoutDefinition { ActiveDrawingId = value.Document.Id });
             }
             else if (project is not null)
                 foreach (var layout in project.Layouts.Where(layout => layout.ActiveDrawingId == value.Document.Id))
@@ -182,17 +183,20 @@ public partial class MainViewModel : ViewModelBase
         await ShowStandaloneDrawingAsync(drawing, fullPath);
     }
 
-    public async Task CreateStandaloneDrawingAsync(string path)
+    public string? NewDrawingPathError(string fullPath)
     {
-        var fullPath = Path.GetFullPath(path);
         var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
         if (ProjectTabs.Any(tab => tab.Drawings.Any(drawing => string.Equals(drawing.SourcePath, fullPath, comparison)) ||
             tab.Workspace is { } workspace && workspace.Project.Drawings.Any(reference =>
                 string.Equals(Path.GetFullPath(reference.RelativePath, workspace.RootDirectory), fullPath, comparison))))
-            throw new IOException("An open drawing or project already uses this file. Choose a different name or folder.");
-        if (Path.Exists(fullPath))
-            throw new IOException("This file already exists. Choose a different name or folder.");
+            return "An open drawing or project already uses this file. Choose a different name or folder.";
+        return Path.Exists(fullPath) ? "This file already exists. Choose a different name or folder." : null;
+    }
 
+    public async Task CreateStandaloneDrawingAsync(string path)
+    {
+        var fullPath = Path.GetFullPath(path);
+        if (NewDrawingPathError(fullPath) is { } error) throw new IOException(error);
         var drawing = await _store.CreateStandaloneDrawingAsync(fullPath);
         SelectStandaloneWorkspace();
         await ShowStandaloneDrawingAsync(drawing, fullPath);
@@ -249,7 +253,7 @@ public partial class MainViewModel : ViewModelBase
                 await SaveProjectAsync(tab.Workspace!);
 
             foreach (var tab in _dirtyStandaloneDrawings.Values.ToArray())
-                await SaveStandaloneDrawingAsync(tab);
+                if (!await SaveStandaloneDrawingAsync(tab)) return false;
 
             StatusText = $"Saved all work at {DateTime.Now:t}";
             return true;
@@ -269,12 +273,6 @@ public partial class MainViewModel : ViewModelBase
     {
         await _store.SaveAsync(workspace);
         _dirtyProjectIds.Remove(workspace.Project.Id);
-    }
-
-    private async Task SaveStandaloneDrawingAsync(DrawingTabViewModel tab)
-    {
-        await _store.SaveDrawingAsync(tab.SourcePath, tab.Document);
-        _dirtyStandaloneDrawings.Remove(tab.Document.Id);
     }
 
     [RelayCommand]
@@ -320,14 +318,7 @@ public partial class MainViewModel : ViewModelBase
     {
         if (SelectedDrawingTab is { IsStandalone: true } standaloneTab)
         {
-            try { await SaveStandaloneDrawingAsync(standaloneTab); }
-            catch (Exception exception)
-            {
-                StatusText = $"Could not save {standaloneTab.Document.Name}: {exception.Message}";
-                return;
-            }
-            NotifyUnsavedWorkChanged();
-            StatusText = $"Saved {standaloneTab.Document.Name} revision {standaloneTab.Document.Revision} at {DateTime.Now:t}";
+            await SaveStandaloneDrawingAsync(standaloneTab);
             return;
         }
 
@@ -463,7 +454,10 @@ public partial class MainViewModel : ViewModelBase
     private void MarkActiveWorkDirty()
     {
         if (SelectedDrawingTab is { IsStandalone: true } standaloneTab)
+        {
+            standaloneTab.MarkDirty();
             _dirtyStandaloneDrawings[standaloneTab.Document.Id] = standaloneTab;
+        }
         else if (SelectedProjectTab?.Workspace is { } workspace)
             _dirtyProjectIds.Add(workspace.Project.Id);
         else

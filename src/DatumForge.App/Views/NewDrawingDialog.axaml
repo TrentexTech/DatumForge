@@ -18,23 +18,14 @@
                 <RadioButton x:Name="StandaloneOption" GroupName="Kind" AutomationProperties.Name="Standalone drawing">
                     <StackPanel Spacing="3">
                         <TextBlock Text="Standalone drawing" FontWeight="SemiBold" />
-                        <TextBlock Text="Save a separate .dfdraw file · Millimeters" FontSize="12" Foreground="#AEBBC3" />
+                        <TextBlock Text="Start untitled and choose a file when you save." FontSize="12" Foreground="#AEBBC3" />
                     </StackPanel>
                 </RadioButton>
             </StackPanel>
         </Border>
-        <StackPanel Spacing="6">
+        <StackPanel Spacing="6" IsVisible="{Binding IsChecked, ElementName=ProjectOption}">
             <TextBlock Text="Drawing name" FontWeight="SemiBold" FontSize="13" />
             <TextBox x:Name="DrawingName" AutomationProperties.Name="Drawing name" />
-        </StackPanel>
-        <StackPanel x:Name="Location" Spacing="6">
-            <TextBlock Text="Save in" FontWeight="SemiBold" FontSize="13" />
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <TextBox x:Name="Folder" PlaceholderText="Choose a folder" AutomationProperties.Name="Save folder" />
-                <Button Grid.Column="1" Content="Browse…" Click="Browse_OnClick" />
-            </Grid>
-        </StackPanel>
-        <StackPanel Spacing="5">
             <TextBlock x:Name="Feedback" TextWrapping="Wrap" FontSize="12" Foreground="#FF9B91" MinHeight="16" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">

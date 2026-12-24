@@ -49,9 +49,9 @@ dotnet test DatumForge.slnx --configuration Release --no-build
 
 ## Project folder
 
-Use **File → New drawing** or the **+** beside **Drawings**. Choose **Standalone drawing** to create a separate `.dfdraw` file in a folder you choose. This is the default when no project is active.
+Use **File → New drawing** or the **+** beside **Drawings**. Without an active project, a new untitled drawing opens immediately. **Ctrl+S** asks for a name and folder on the first save. Modified untitled drawings have local [recovery copies](docs/user-data.md#temporary-drawings).
 
-With a project active, **Project drawing** is selected by default. **Save** writes all project drawings and their layouts. Each drawing has its own file in the project folder.
+With a project active, **Project drawing** is selected by default. **Save** writes all project drawings and their layouts. Each drawing has its own file in the project folder. Choose **Standalone drawing** to start a separate untitled drawing instead.
 
 ```text
 My Project/
