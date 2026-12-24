@@ -1,0 +1,144 @@
+using Avalonia;
+using Avalonia.Headless;
+using DatumForge.Core.Models;
+
+namespace DatumForge.Tests;
+
+public sealed partial class ViewportFeedbackTests
+{
+    [Fact]
+    public Task NearCollinearPreviewAndFinishedDashedArcDrawBothEndsWithoutClosingTheGap() => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, SnapToGrid = false };
+        viewport.ActiveTool = "Arc";
+        viewport.Drawing!.Layers[0].LineType = CadLineType.Dashed;
+        viewport.Drawing.Layers[0].LineWeightMm = 1;
+        viewport.SubmitCoordinate("-100,0.001");
+        viewport.SubmitCoordinate("100,0.001");
+        window.MouseMove(new Point(500, 200));
+        using var preview = CapturePixels(window);
+        // Only the two ends of this almost complete 15-million-pixel-radius circle are visible.
+        static int BrightPixels(SkiaSharp.SKBitmap frame, int from) =>
+            Enumerable.Range(from, 110).Count(x => frame.GetPixel(x, 199).Green > 110);
+        Assert.InRange(BrightPixels(preview, 30), 25, 95);
+        Assert.InRange(BrightPixels(preview, 225), 0, 4);
+        Assert.InRange(BrightPixels(preview, 430), 25, 95);
+
+        Click(window, new Point(500, 200));
+        Assert.True(Assert.Single(viewport.Drawing.Entities).Radius > 14_000_000);
+        viewport.ActiveTool = "Select";
+        window.MouseMove(new Point(20, 20));
+        using var finished = CapturePixels(window);
+        Assert.InRange(BrightPixels(finished, 30), 25, 95);
+        Assert.InRange(BrightPixels(finished, 225), 0, 4);
+        Assert.InRange(BrightPixels(finished, 430), 25, 95);
+    });
+
+    [Fact]
+    public Task HugeCircleWithOffscreenCenterKeepsItsVisibleEdgeAndRadialPreview() => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, SnapToGrid = false };
+        viewport.Drawing!.Layers[0].LineWeightMm = 1;
+        viewport.SubmitCoordinate("1000000100,0");
+        window.MouseMove(new Point(400, 200));
+        using var preview = CapturePixels(window);
+        Assert.InRange(Enumerable.Range(30, 115).Count(y => preview.GetPixel(400, y).Green > 110), 30, 95);
+        Assert.Contains(Enumerable.Range(450, 120), x => preview.GetPixel(x, 199).Green > 110);
+        Click(window, new Point(400, 200));
+        viewport.ActiveTool = "Select";
+        window.MouseMove(new Point(20, 20));
+        using var finished = CapturePixels(window);
+        for (var y = 0; y < 400; y++) Assert.True(finished.GetPixel(400, y).Red > 200);
+        Assert.Equal(1e9, Assert.Single(viewport.Drawing.Entities).Radius);
+    });
+
+    [Fact]
+    public Task ClippingADashedLineKeepsTheOriginalPatternPhase() => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { ShowGrid = false };
+        var layer = viewport.Drawing!.Layers[0];
+        layer.LineType = CadLineType.Dashed;
+        layer.LineWeightMm = 1;
+        // A three-pixel pen repeats every (8 + 5) * 3 pixels.
+        foreach (var (start, y) in new[] { (-285, 140), (-285 - 39 * 100_000, 110) })
+            viewport.Drawing.Entities.Add(new DrawingEntity
+            {
+                LayerId = layer.Id,
+                Kind = EntityKind.Line,
+                Points = [new(start, y), new(280, y)]
+            });
+        using var frame = CapturePixels(window);
+        string Pattern(int y) => new(Enumerable.Range(20, 120)
+            .Select(x => frame.GetPixel(x, y).Red > 120 ? '#' : '.').ToArray());
+        Assert.Equal(Pattern(60), Pattern(90));
+    });
+
+    [Theory]
+    [InlineData("Line")]
+    [InlineData("Rectangle")]
+    [InlineData("Polyline")]
+    [InlineData("Dimension")]
+    public Task PreviewsWithDistantAnchorsKeepVisibleStrokes(string tool) => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, SnapToGrid = false };
+        viewport.ActiveTool = tool;
+        Assert.True(viewport.SubmitCoordinate("-1000000000,100").Success);
+        window.MouseMove(new Point(450, 300));
+        using var frame = CapturePixels(window);
+        // The narrow alignment guides alone should not pass this brightness threshold.
+        int StrokePixels(int y) => Enumerable.Range(20, 200).Count(x => frame.GetPixel(x, y).Green > 110);
+        Assert.InRange(StrokePixels(299), 70, 165);
+        if (tool == "Rectangle")
+        {
+            Assert.InRange(StrokePixels(99), 70, 165);
+            Assert.True(frame.GetPixel(0, 170).Green < 50);
+        }
+        Assert.Empty(viewport.Drawing!.Entities);
+    });
+
+    [Fact]
+    public Task OffscreenVerticesKeepCrossingSegmentsAndStrokeMargins() => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { ShowGrid = false };
+        var layer = viewport.Drawing!.Layers[0];
+        layer.LineWeightMm = 4;
+        void Add(EntityKind kind, params CadPoint[] points) =>
+            viewport.Drawing.Entities.Add(new DrawingEntity { LayerId = layer.Id, Kind = kind, Points = [.. points] });
+        Add(EntityKind.Line, new(-1e9, 203), new(1e9, 203));
+        Add(EntityKind.Polyline, new(-1e9, 1e9), new(-1e9, 100), new(1e9, 100));
+        Add(EntityKind.Rectangle, new(-1e9, -60), new(1e9, -160));
+        Add(EntityKind.Rectangle, new(-1e9, -1e9), new(1e9, 1e9));
+        using var frame = CapturePixels(window);
+        foreach (var x in new[] { 0, 290, 599 })
+        {
+            foreach (var y in new[] { 1, 100, 260, 360 }) Assert.True(frame.GetPixel(x, y).Red > 200);
+            Assert.True(frame.GetPixel(x, 320).Red < 50);
+        }
+    });
+
+    [Fact]
+    public Task OffscreenTextInsertionAndDimensionBaselineCanStillHaveVisibleLabels() => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { ShowGrid = false };
+        var drawing = viewport.Drawing!;
+        drawing.Entities.Add(new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Text,
+            Text = "Rotated",
+            TextHeight = 24,
+            TextRotationDegrees = 90,
+            Points = [new(-150, -210)]
+        });
+        drawing.Entities.Add(new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Dimension,
+            Text = "Visible",
+            Points = [new(-1e8, -206), new(1e8, -206)]
+        });
+        using var frame = CapturePixels(window);
+        Assert.Contains(Enumerable.Range(120, 30), x => Enumerable.Range(330, 50).Any(y => frame.GetPixel(x, y).Red > 120));
+        Assert.Contains(Enumerable.Range(270, 60), x => Enumerable.Range(388, 12).Any(y => frame.GetPixel(x, y).Red > 120));
+    });
+}

@@ -7,6 +7,7 @@ DatumForge keeps viewport interaction separate from drawing mutations. The viewp
 - Drag with the **middle mouse button** to pan without changing the active drawing or modify tool.
 - Scroll the **mouse wheel** up to zoom in and down to zoom out.
 - Wheel zoom stays anchored to the drawing point beneath the pointer.
+- The viewport skips offscreen geometry and clips long strokes and curves before rendering, including live previews. Panning reveals the rest of the geometry. Measurements, snapping, and saved coordinates use the full drawing.
 - Pan and zoom are remembered per project and layout in the user's local DatumForge settings; they are not written to the portable project file.
 
 ## Selection

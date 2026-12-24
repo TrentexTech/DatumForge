@@ -93,8 +93,10 @@ public sealed partial class DrawingViewport : Control
     public override void Render(DrawingContext context)
     {
         base.Render(context);
+        var viewport = new Rect(Bounds.Size);
+        using var clip = context.PushClip(viewport);
         var background = ParseBrush(Layout?.BackgroundColor, "#101419");
-        context.FillRectangle(background, Bounds);
+        context.FillRectangle(background, viewport);
         DrawGrid(context);
 
         if (Drawing is null) return;
@@ -121,8 +123,11 @@ public sealed partial class DrawingViewport : Control
             DrawAlignmentGuides(context, ToScreen(first.Point), false, 0.65);
 
         var origin = ToScreen(new CadPoint(0, 0));
-        context.DrawLine(new Pen(Brushes.IndianRed, 1), origin, new Point(origin.X + 36, origin.Y));
-        context.DrawLine(new Pen(Brushes.MediumSeaGreen, 1), origin, new Point(origin.X, origin.Y - 36));
+        if (MarkerVisible(origin, 38))
+        {
+            DrawSegment(context, new Pen(Brushes.IndianRed, 1), origin, new Point(origin.X + 36, origin.Y));
+            DrawSegment(context, new Pen(Brushes.MediumSeaGreen, 1), origin, new Point(origin.X, origin.Y - 36));
+        }
         DrawPointerFeedback(context);
     }
 
@@ -743,7 +748,7 @@ public sealed partial class DrawingViewport : Control
             Math.Min(start.Y, current.Y),
             Math.Abs(current.X - start.X),
             Math.Abs(current.Y - start.Y));
-        context.DrawRectangle(fill, pen, bounds);
+        DrawFrame(context, pen, bounds, fill);
     }
 
     private bool AddEntity(
@@ -819,21 +824,21 @@ public sealed partial class DrawingViewport : Control
                     DrawArc(context, pen, arc);
                 else
                 {
-                    if (_arcStart is { } start) context.DrawLine(pen, ToScreen(start), first);
-                    context.DrawLine(pen, first, second);
+                    if (_arcStart is { } start) DrawSegment(context, pen, ToScreen(start), first);
+                    DrawSegment(context, pen, first, second);
                 }
                 break;
             case "Circle":
                 var radius = (_target?.Distance ?? EntityGeometry.Distance(anchor, target)) * (Layout?.Zoom ?? 1);
-                context.DrawLine(pen, first, second);
-                context.DrawEllipse(null, pen, new Rect(first.X - radius, first.Y - radius, radius * 2, radius * 2));
+                DrawSegment(context, pen, first, second);
+                DrawCurve(context, pen, first, radius);
                 break;
             case "Rectangle":
                 var bounds = new Rect(first, second).Normalize();
                 if (bounds.Width == 0 || bounds.Height == 0)
-                    context.DrawLine(pen, first, second);
+                    DrawSegment(context, pen, first, second);
                 else
-                    context.DrawRectangle(null, pen, bounds);
+                    DrawFrame(context, pen, bounds);
                 break;
             case "Line":
             case "Move":
@@ -841,7 +846,7 @@ public sealed partial class DrawingViewport : Control
             case "Rotate":
             case "Scale":
             case "Mirror":
-                context.DrawLine(pen, first, second);
+                DrawSegment(context, pen, first, second);
                 break;
             case "Dimension":
                 DrawDimension(context, pen, anchor, target, null);
@@ -855,7 +860,7 @@ public sealed partial class DrawingViewport : Control
         var pen = new Pen(brush, 1.5, dashStyle: new DashStyle([6, 4], 0));
         var vertices = _polyline.Vertices;
         for (var index = 1; index < vertices.Count; index++)
-            context.DrawLine(pen, ToScreen(vertices[index - 1]), ToScreen(vertices[index]));
+            DrawSegment(context, pen, ToScreen(vertices[index - 1]), ToScreen(vertices[index]));
 
         var anchor = ToScreen(vertices[^1]);
         DrawAlignmentGuides(context, anchor, false, 0.4);
@@ -863,15 +868,15 @@ public sealed partial class DrawingViewport : Control
 
         var target = ToScreen(preview);
         DrawAlignmentGuides(context, target, false, 0.75);
-        context.DrawLine(pen, anchor, target);
+        DrawSegment(context, pen, anchor, target);
     }
 
     private void DrawAlignmentGuides(DrawingContext context, Point point, bool isTransform, double opacity)
     {
         var brush = new SolidColorBrush(Color.Parse(isTransform ? "#9D783D" : "#347B66")) { Opacity = opacity };
         var pen = new Pen(brush, 1, dashStyle: new DashStyle([3, 5], 0));
-        context.DrawLine(pen, new Point(0, point.Y), new Point(Bounds.Width, point.Y));
-        context.DrawLine(pen, new Point(point.X, 0), new Point(point.X, Bounds.Height));
+        DrawSegment(context, pen, new Point(0, point.Y), new Point(Bounds.Width, point.Y));
+        DrawSegment(context, pen, new Point(point.X, 0), new Point(point.X, Bounds.Height));
     }
 
     private void DrawGrid(DrawingContext context)
@@ -893,9 +898,11 @@ public sealed partial class DrawingViewport : Control
         bool isHovered,
         bool isSelectionPreview)
     {
+        if (entity.Points.Count == 0) return;
+        var thickness = Layout?.ShowLineWeights == false ? 1 : Math.Max(1, layer.LineWeightMm * 3 * (Layout?.Zoom ?? 1));
+        if (!MayBeVisible(entity, thickness)) return;
         var brush = ParseBrush(layer.Color, "#E8EDF2");
         brush.Opacity = Math.Clamp(layer.Opacity, 0, 1);
-        var thickness = Layout?.ShowLineWeights == false ? 1 : Math.Max(1, layer.LineWeightMm * 3 * (Layout?.Zoom ?? 1));
         var dash = layer.LineType switch
         {
             CadLineType.Dashed => new DashStyle([8, 5], 0),
@@ -915,7 +922,6 @@ public sealed partial class DrawingViewport : Control
             : isHovered
                 ? new Pen(new SolidColorBrush(Color.Parse("#67D6AD")), thickness + 2)
                 : new Pen(brush, thickness, dashStyle: dash);
-        if (entity.Points.Count == 0) return;
         var first = ToScreen(entity.Points[0]);
         var second = entity.Points.Count > 1 ? ToScreen(entity.Points[1]) : first;
 
@@ -927,14 +933,14 @@ public sealed partial class DrawingViewport : Control
                 break;
             case EntityKind.Circle:
                 var r = entity.Radius * (Layout?.Zoom ?? 1);
-                context.DrawEllipse(null, pen, new Rect(first.X - r, first.Y - r, r * 2, r * 2));
+                DrawCurve(context, pen, first, r);
                 break;
             case EntityKind.Rectangle:
                 DrawClosedPolyline(context, pen, CadRectangleGeometry.Corners(entity.Points));
                 break;
             case EntityKind.Polyline:
                 for (var index = 1; index < entity.Points.Count; index++)
-                    context.DrawLine(pen, ToScreen(entity.Points[index - 1]), ToScreen(entity.Points[index]));
+                    DrawSegment(context, pen, ToScreen(entity.Points[index - 1]), ToScreen(entity.Points[index]));
                 break;
             case EntityKind.Text:
                 DrawTextEntity(context, pen.Brush ?? brush, entity);
@@ -943,7 +949,7 @@ public sealed partial class DrawingViewport : Control
                 DrawDimension(context, pen, entity.Points[0], entity.Points[1], entity.Text);
                 break;
             default:
-                context.DrawLine(pen, first, second);
+                DrawSegment(context, pen, first, second);
                 break;
         }
 
@@ -955,6 +961,7 @@ public sealed partial class DrawingViewport : Control
             foreach (var grip in grips)
             {
                 var screenPoint = ToScreen(grip);
+                if (!MarkerVisible(screenPoint, 4)) continue;
                 context.FillRectangle(Brushes.White, new Rect(screenPoint.X - 3, screenPoint.Y - 3, 6, 6));
                 context.DrawRectangle(new Pen(new SolidColorBrush(Color.Parse("#167FA4")), 1), new Rect(screenPoint.X - 3, screenPoint.Y - 3, 6, 6));
             }
@@ -964,42 +971,29 @@ public sealed partial class DrawingViewport : Control
     private void DrawClosedPolyline(DrawingContext context, Pen pen, IReadOnlyList<CadPoint> points)
     {
         for (var index = 0; index < points.Count; index++)
-            context.DrawLine(pen, ToScreen(points[index]), ToScreen(points[(index + 1) % points.Count]));
-    }
-
-    private void DrawArc(DrawingContext context, Pen pen, CadArc arc)
-    {
-        var radius = arc.Radius * (Layout?.Zoom ?? 1);
-        var direction = arc.SweepAngle > 0 ? SweepDirection.CounterClockwise : SweepDirection.Clockwise;
-        // Stroke the entire arc once so thick lines have no seams and dashes keep their phase.
-        var geometry = new StreamGeometry();
-        using (var path = geometry.Open())
-        {
-            path.BeginFigure(ToScreen(arc.Start), false);
-            path.ArcTo(ToScreen(arc.End), new Size(radius, radius), 0, Math.Abs(arc.SweepAngle) > Math.PI, direction);
-            path.EndFigure(false);
-        }
-        context.DrawGeometry(null, pen, geometry);
+            DrawSegment(context, pen, ToScreen(points[index]), ToScreen(points[(index + 1) % points.Count]));
     }
 
     private void DrawTextEntity(DrawingContext context, IBrush brush, DrawingEntity entity)
     {
-        if (entity.Points.Count == 0) return;
         var content = string.IsNullOrWhiteSpace(entity.Text) ? "Text" : entity.Text;
-        var fontSize = TextGeometry.Height(entity) * Math.Max(0.001, Layout?.Zoom ?? 1);
-        if (fontSize < 0.5) return;
+        var fontSize = Math.Min(2048, TextGeometry.Height(entity) * Math.Max(0.001, Layout?.Zoom ?? 1));
+        var insertion = ToScreen(entity.Points[0]);
+        if (fontSize < 0.5 || !MayShowText(insertion, content, fontSize)) return;
 
         var text = new FormattedText(
             content,
             CultureInfo.InvariantCulture,
             FlowDirection.LeftToRight,
             new Typeface("Inter", FontStyle.Normal, FontWeight.Normal, FontStretch.Normal),
-            Math.Min(fontSize, 2048),
+            fontSize,
             brush);
-        var insertion = ToScreen(entity.Points[0]);
         var origin = new Point(insertion.X, insertion.Y - text.Height);
         var radians = -TextGeometry.NormalizeDegrees(entity.TextRotationDegrees) * Math.PI / 180;
-        using (context.PushTransform(Matrix.CreateRotation(radians, insertion)))
+        var rotation = Matrix.CreateRotation(radians, insertion);
+        var bounds = new Rect(origin, new Size(text.WidthIncludingTrailingWhitespace, text.Height));
+        if (!new Rect(Bounds.Size).Intersects(bounds.Inflate(fontSize).TransformToAABB(rotation))) return;
+        using (context.PushTransform(rotation))
             context.DrawText(text, origin);
     }
 
@@ -1016,8 +1010,8 @@ public sealed partial class DrawingViewport : Control
         var second = ToScreen(end);
         var dx = second.X - first.X;
         var dy = second.Y - first.Y;
-        var screenLength = Math.Sqrt(dx * dx + dy * dy);
-        if (screenLength < 0.01) return;
+        var screenLength = double.Hypot(dx, dy);
+        if (!double.IsFinite(screenLength) || screenLength < 0.01) return;
 
         var direction = new Point(dx / screenLength, dy / screenLength);
         var normal = new Point(-direction.Y, direction.X);
@@ -1025,7 +1019,7 @@ public sealed partial class DrawingViewport : Control
         var arrowWidth = Math.Min(4, screenLength / 6);
         const double witnessLength = 5;
 
-        context.DrawLine(pen, first, second);
+        DrawSegment(context, pen, first, second);
         DrawWitnessLine(context, pen, first, normal, witnessLength);
         DrawWitnessLine(context, pen, second, normal, witnessLength);
         DrawArrowhead(context, pen, first, direction, normal, arrowLength, arrowWidth);
@@ -1037,20 +1031,19 @@ public sealed partial class DrawingViewport : Control
         DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, first, second, normal);
     }
 
-    private static void DrawWitnessLine(
+    private void DrawWitnessLine(
         DrawingContext context,
         Pen pen,
         Point point,
         Point normal,
         double length)
     {
-        context.DrawLine(
-            pen,
+        DrawSegment(context, pen,
             new Point(point.X - normal.X * length, point.Y - normal.Y * length),
             new Point(point.X + normal.X * length, point.Y + normal.Y * length));
     }
 
-    private static void DrawArrowhead(
+    private void DrawArrowhead(
         DrawingContext context,
         Pen pen,
         Point tip,
@@ -1060,8 +1053,8 @@ public sealed partial class DrawingViewport : Control
         double width)
     {
         var basePoint = new Point(tip.X + direction.X * length, tip.Y + direction.Y * length);
-        context.DrawLine(pen, tip, new Point(basePoint.X + normal.X * width, basePoint.Y + normal.Y * width));
-        context.DrawLine(pen, tip, new Point(basePoint.X - normal.X * width, basePoint.Y - normal.Y * width));
+        DrawSegment(context, pen, tip, new Point(basePoint.X + normal.X * width, basePoint.Y + normal.Y * width));
+        DrawSegment(context, pen, tip, new Point(basePoint.X - normal.X * width, basePoint.Y - normal.Y * width));
     }
 
     private void DrawDimensionLabel(
@@ -1075,6 +1068,9 @@ public sealed partial class DrawingViewport : Control
         if (normal.Y > 0 || Math.Abs(normal.Y) < 1e-9 && normal.X > 0)
             normal = new Point(-normal.X, -normal.Y);
 
+        var midpoint = new Point(first.X / 2 + second.X / 2, first.Y / 2 + second.Y / 2);
+        var center = new Point(midpoint.X + normal.X * 12, midpoint.Y + normal.Y * 12);
+        if (!MayShowText(center, label, 11)) return;
         var text = new FormattedText(
             label,
             CultureInfo.InvariantCulture,
@@ -1082,12 +1078,12 @@ public sealed partial class DrawingViewport : Control
             new Typeface("Inter", FontStyle.Normal, FontWeight.SemiBold, FontStretch.Normal),
             11,
             brush);
-        var midpoint = new Point((first.X + second.X) / 2, (first.Y + second.Y) / 2);
-        var center = new Point(midpoint.X + normal.X * 12, midpoint.Y + normal.Y * 12);
         var origin = new Point(center.X - text.Width / 2, center.Y - text.Height / 2);
+        var box = new Rect(origin.X - 3, origin.Y - 1, text.Width + 6, text.Height + 2);
+        if (!new Rect(Bounds.Size).Intersects(box.Inflate(2))) return;
         var background = ParseBrush(Layout?.BackgroundColor, "#101419");
         background.Opacity = 0.92;
-        context.FillRectangle(background, new Rect(origin.X - 3, origin.Y - 1, text.Width + 6, text.Height + 2));
+        context.FillRectangle(background, box);
         context.DrawText(text, origin);
     }
 

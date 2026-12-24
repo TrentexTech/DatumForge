@@ -14,7 +14,7 @@ namespace DatumForge.Tests;
 public sealed class ViewportInputCollection;
 
 [Collection("Viewport input")]
-public sealed class ViewportFeedbackTests
+public sealed partial class ViewportFeedbackTests
 {
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<Application>()
         .UseSkia().WithInterFont().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });

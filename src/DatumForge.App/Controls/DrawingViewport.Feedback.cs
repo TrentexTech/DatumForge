@@ -141,8 +141,8 @@ public sealed partial class DrawingViewport
         if (_pivot is { } pivot)
         {
             var center = ToScreen(pivot);
-            if (_anchor is { } reference) context.DrawLine(Guide, center, ToScreen(reference));
-            if (_target is { } target) context.DrawLine(Guide, center, ToScreen(target.Point));
+            if (_anchor is { } reference) DrawSegment(context, Guide, center, ToScreen(reference));
+            if (_target is { } target) DrawSegment(context, Guide, center, ToScreen(target.Point));
             DrawAnchor(context, center);
         }
         if (_arcStart is { } start) DrawAnchor(context, ToScreen(start));
@@ -162,12 +162,12 @@ public sealed partial class DrawingViewport
         var aim = resolved.Direction is { } direction ? ToScreen(direction.Point) : point;
         var separation = double.Hypot(mouse.X - aim.X, mouse.Y - aim.Y);
         if (separation > 18)
-            context.DrawLine(Guide, mouse, aim);
+            DrawSegment(context, Guide, mouse, aim);
         // Continue the construction line out to the point supplying the angle.
         // When that point is inside the typed length the preview already reaches it.
         if (resolved.Direction is { } source && _anchor is { } startPoint &&
             EntityGeometry.Distance(startPoint, source.Point) > resolved.Distance)
-            context.DrawLine(Guide, point, aim);
+            DrawSegment(context, Guide, point, aim);
 
         // A dark outline keeps the cursor legible over light backgrounds and grips.
         var sharedTarget = resolved.Direction is not null && double.Hypot(aim.X - point.X, aim.Y - point.Y) < 3;
@@ -181,14 +181,17 @@ public sealed partial class DrawingViewport
             context.DrawLine(pen, point.WithY(point.Y + gap), point.WithY(point.Y + arm));
             if (resolved.ObjectKind is { } kind) DrawObjectSnapMarker(context, point, kind, pen);
         }
-        Marker(Outline);
-        Marker(new Pen(accent, 1.75));
-        context.DrawEllipse(accent, new Pen(Brushes.Black), point, 2.5, 2.5);
+        if (MarkerVisible(point, 16))
+        {
+            Marker(Outline);
+            Marker(new Pen(accent, 1.75));
+            context.DrawEllipse(accent, new Pen(Brushes.Black), point, 2.5, 2.5);
+        }
         var onScreen = new Rect(Bounds.Size).Contains(point);
         var mode = onScreen ? resolved.Mode : $"{resolved.Mode} (off screen)";
         DrawReadout(context, onScreen ? point : mouse, accent, mode, ToolHint, CursorPositionText,
             resolved.Direction is null ? null : aim);
-        if (resolved.Direction is { } snap)
+        if (resolved.Direction is { } snap && MarkerVisible(aim, 10))
             DrawDirectionSnap(context, aim, snap.ObjectKind, sharedTarget);
         var aimVisible = new Rect(Bounds.Size).Contains(aim);
         if (_lastPointerPosition is not null && (separation > 5 || !aimVisible))
@@ -211,8 +214,9 @@ public sealed partial class DrawingViewport
         context.DrawEllipse(sharedTarget ? TargetColor : SnapColor, new Pen(Brushes.Black), aim, 2.5, 2.5);
     }
 
-    private static void DrawAnchor(DrawingContext context, Point point)
+    private void DrawAnchor(DrawingContext context, Point point)
     {
+        if (!MarkerVisible(point, 11)) return;
         var pen = new Pen(SnapColor, 1.5);
         context.DrawEllipse(null, Outline, point, 6, 6);
         context.DrawEllipse(null, pen, point, 6, 6);
