@@ -5,8 +5,8 @@
              x:DataType="vm:MainViewModel">
     <UserControl.Styles>
         <Style Selector="Button.preset">
-            <Setter Property="Background" Value="#23313B" />
-            <Setter Property="BorderBrush" Value="#354650" />
+            <Setter Property="Background" Value="{DynamicResource DfControl}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
             <Setter Property="Margin" Value="2" />
             <Setter Property="Height" Value="31" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -14,9 +14,9 @@
             <Setter Property="FontSize" Value="13" />
         </Style>
         <Style Selector="Button.preset.current">
-            <Setter Property="Background" Value="#174639" />
-            <Setter Property="BorderBrush" Value="#46B48E" />
-            <Setter Property="Foreground" Value="#86EBC5" />
+            <Setter Property="Background" Value="{DynamicResource DfSelected}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DfFocus}" />
+            <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
         </Style>
     </UserControl.Styles>
     <StackPanel Width="246" Spacing="10" KeyDown="Editor_OnKeyDown">
@@ -24,14 +24,14 @@
                       IsChecked="{Binding GridVisible, Mode=OneWay}" Command="{Binding ToggleGridCommand}" />
         <Grid ColumnDefinitions="*,Auto">
             <TextBlock x:Name="EditorTitle" FontSize="14" FontWeight="SemiBold" />
-            <TextBlock x:Name="EditorUnit" Grid.Column="1" FontSize="12" Foreground="#A1B5BF" VerticalAlignment="Center" />
+            <TextBlock x:Name="EditorUnit" Grid.Column="1" FontSize="12" Foreground="{DynamicResource DfMuted}" VerticalAlignment="Center" />
         </Grid>
         <UniformGrid x:Name="Presets" Columns="3" Margin="-2,0" />
         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="7">
             <TextBox x:Name="CustomValue" PlaceholderText="Custom value" TextChanged="CustomValue_OnTextChanged" />
-            <Button Grid.Column="1" Content="Apply" Click="Apply_OnClick" Background="#22644F"
+            <Button Grid.Column="1" Content="Apply" Click="Apply_OnClick" Background="{DynamicResource DfPrimary}"
                     Foreground="White" HorizontalContentAlignment="Center" Padding="14,5" />
         </Grid>
-        <TextBlock x:Name="ValueError" Foreground="#FFB098" FontSize="12" TextWrapping="Wrap" IsVisible="False" />
+        <TextBlock x:Name="ValueError" Foreground="{DynamicResource DfError}" FontSize="12" TextWrapping="Wrap" IsVisible="False" />
     </StackPanel>
 </UserControl>

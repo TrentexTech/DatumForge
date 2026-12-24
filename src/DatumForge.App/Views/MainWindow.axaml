@@ -25,11 +25,21 @@
         </ResourceDictionary>
     </Window.Resources>
 
+    <Window.Styles>
+        <Style Selector="ListBox.tabs ListBoxItem:selected /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource DfSelected}" />
+            <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
+        </Style>
+        <Style Selector="ListBox.tabs ListBoxItem:selected:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource DfSelectedHover}" />
+        </Style>
+    </Window.Styles>
+
     <Grid RowDefinitions="36,*">
         <!-- Integrated title bar with native window-behavior roles. -->
         <Border Grid.Row="0"
-                Background="#11171C"
-                BorderBrush="#2A333B"
+                Background="{DynamicResource DfChrome}"
+                BorderBrush="{DynamicResource DfDivider}"
                 BorderThickness="0,0,0,1"
                 Padding="10,0,0,0"
                 WindowDecorationProperties.ElementRole="TitleBar">
@@ -38,7 +48,7 @@
                     <Border Width="22" Height="22" CornerRadius="5" Background="#27A879">
                         <Path Classes="app-mark" Width="9" Height="10" />
                     </Border>
-                    <TextBlock Text="{Binding WindowTitle}" FontSize="12" FontWeight="SemiBold" Foreground="#DCE5EA" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding WindowTitle}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource DfLabel}" VerticalAlignment="Center" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="2">
@@ -53,7 +63,7 @@
                               StrokeLineCap="Round"
                               Stretch="Uniform" />
                     </Button>
-                    <Border Width="1" Height="18" Background="#334049" Margin="4,0" />
+                    <Border Width="1" Height="18" Background="{DynamicResource DfBorder}" Margin="4,0" />
                     <Button Classes="title-action"
                             Command="{Binding SaveCommand}"
                             ToolTip.Tip="{Binding SaveToolTip}"
@@ -64,7 +74,7 @@
                               StrokeThickness="1.6"
                               Stretch="Uniform" />
                     </Button>
-                    <Border Width="1" Height="18" Background="#334049" Margin="4,0" />
+                    <Border Width="1" Height="18" Background="{DynamicResource DfBorder}" Margin="4,0" />
                     <Button Classes="title-action"
                             Command="{Binding UndoCommand}"
                             ToolTip.Tip="{Binding UndoToolTip}"
@@ -127,9 +137,9 @@
 
         <Grid Grid.Row="1" RowDefinitions="Auto,Auto,Auto,Auto,*,Auto">
         <!-- Excel-inspired application ribbon -->
-        <Border Grid.Row="0" Background="#11171C" BorderBrush="#2A333B" BorderThickness="0,0,0,1">
+        <Border Grid.Row="0" Background="{DynamicResource DfChrome}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1">
             <Grid RowDefinitions="31,86">
-                <Border BorderBrush="#2A333B" BorderThickness="0,0,0,1">
+                <Border BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1">
                     <StackPanel Orientation="Horizontal" Margin="10,0,0,0">
                         <Button Classes.active="{Binding IsFileRibbonTab}" Classes="ribbon-tab"
                                 Content="FILE" Command="{Binding SelectRibbonTabCommand}" CommandParameter="File" />
@@ -144,7 +154,7 @@
 
                 <ScrollViewer Grid.Row="1" IsVisible="{Binding IsFileRibbonTab}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                     <StackPanel Orientation="Horizontal">
-                        <Border BorderBrush="#303A43" BorderThickness="0,0,1,0" Padding="6,3,7,0">
+                        <Border BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,1,0" Padding="6,3,7,0">
                             <Grid RowDefinitions="*,18">
                                 <StackPanel Orientation="Horizontal" Spacing="2">
                                     <Button Classes="ribbon-command" Width="82" Click="NewProject_OnClick" ToolTip.Tip="Create a new project" AutomationProperties.Name="New project">
@@ -162,7 +172,7 @@
                                     <Button Classes="ribbon-command" Width="86" Click="NewDrawing_OnClick"
                                             ToolTip.Tip="Create a project or standalone drawing" AutomationProperties.Name="New drawing">
                                         <StackPanel Spacing="5">
-                                            <Path Classes="ribbon-icon" Stroke="#91EBC8" Data="M3,2 H14 L20,8 V13 M14,2 V8 H20 M3,2 V22 H12 M18,15 V22 M14.5,18.5 H21.5" />
+                                            <Path Classes="ribbon-icon" Stroke="{DynamicResource DfAccentText}" Data="M3,2 H14 L20,8 V13 M14,2 V8 H20 M3,2 V22 H12 M18,15 V22 M14.5,18.5 H21.5" />
                                             <TextBlock Classes="ribbon-command-label" Text="New drawing" />
                                         </StackPanel>
                                     </Button>
@@ -175,7 +185,7 @@
                                     <Button Classes="ribbon-command" Width="98" Click="ImportDrawing_OnClick" IsEnabled="{Binding HasProject}"
                                             ToolTip.Tip="Copy a standalone drawing into the active project" AutomationProperties.Name="Import drawing">
                                         <StackPanel Spacing="5">
-                                            <Path Classes="ribbon-icon" Stroke="#91EBC8" Data="M7,10 V2 H16 L22,8 V22 H7 V20 M16,2 V8 H22 M2,15 H16 M12,11 L16,15 L12,19" />
+                                            <Path Classes="ribbon-icon" Stroke="{DynamicResource DfAccentText}" Data="M7,10 V2 H16 L22,8 V22 H7 V20 M16,2 V8 H22 M2,15 H16 M12,11 L16,15 L12,19" />
                                             <TextBlock Classes="ribbon-command-label" Text="Import drawing" />
                                         </StackPanel>
                                     </Button>
@@ -188,7 +198,7 @@
 
                 <ScrollViewer Grid.Row="1" IsVisible="{Binding IsInsertRibbonTab}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                     <StackPanel Orientation="Horizontal">
-                        <Border BorderBrush="#303A43" BorderThickness="0,0,1,0" Padding="7,3,7,0">
+                        <Border BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,1,0" Padding="7,3,7,0">
                             <Grid RowDefinitions="*,18">
                                 <StackPanel Orientation="Horizontal" Spacing="1">
                                     <Button Classes="ribbon-command" Width="52" Command="{Binding SelectToolCommand}" CommandParameter="Line" ToolTip.Tip="Draw a line" AutomationProperties.Name="Line">
@@ -214,17 +224,17 @@
                                                 ToolTip.Tip="{Binding ArcToolTip}" ToolTip.Placement="Bottom" AutomationProperties.Name="Arc">
                                             <StackPanel Spacing="5">
                                                 <Canvas Width="24" Height="24" HorizontalAlignment="Center">
-                                                    <Path Data="M2,17 A10,10 0 0 1 22,17" Stroke="#D8E3E8" StrokeThickness="1.6" />
-                                                    <Ellipse Canvas.Top="15" Width="4" Height="4" Fill="#D8E3E8" />
-                                                    <Ellipse Canvas.Left="10" Canvas.Top="5" Width="4" Height="4" Fill="#D8E3E8" />
-                                                    <Ellipse Canvas.Left="20" Canvas.Top="15" Width="4" Height="4" Fill="#D8E3E8" />
+                                                    <Path Data="M2,17 A10,10 0 0 1 22,17" Stroke="{DynamicResource DfLabel}" StrokeThickness="1.6" />
+                                                    <Ellipse Canvas.Top="15" Width="4" Height="4" Fill="{DynamicResource DfLabel}" />
+                                                    <Ellipse Canvas.Left="10" Canvas.Top="5" Width="4" Height="4" Fill="{DynamicResource DfLabel}" />
+                                                    <Ellipse Canvas.Left="20" Canvas.Top="15" Width="4" Height="4" Fill="{DynamicResource DfLabel}" />
                                                 </Canvas>
                                                 <TextBlock Classes="ribbon-command-label" Text="Arc" />
                                             </StackPanel>
                                         </Button>
                                         <Button x:Name="ArcOrderButton" Classes="ribbon-command" Width="22" Padding="4,0"
                                                 ToolTip.Tip="Choose arc point order" ToolTip.Placement="Bottom" AutomationProperties.Name="Arc point order">
-                                            <Path Data="M1,2 L5,6 L9,2" Stroke="#D8E3E8" StrokeThickness="1.5" />
+                                            <Path Data="M1,2 L5,6 L9,2" Stroke="{DynamicResource DfLabel}" StrokeThickness="1.5" />
                                             <Button.Flyout>
                                                 <MenuFlyout Placement="BottomEdgeAlignedLeft" VerticalOffset="4" HorizontalOffset="-40"
                                                             FlyoutPresenterTheme="{StaticResource ArcOrderMenu}" ItemContainerTheme="{StaticResource ArcOrderOption}">
@@ -267,7 +277,7 @@
 
                 <ScrollViewer Grid.Row="1" IsVisible="{Binding IsModifyRibbonTab}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                     <StackPanel Orientation="Horizontal">
-                        <Border BorderBrush="#303A43" BorderThickness="0,0,1,0" Padding="7,3,7,0">
+                        <Border BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,1,0" Padding="7,3,7,0">
                             <Grid RowDefinitions="*,18">
                                 <StackPanel Orientation="Horizontal" Spacing="1">
                                     <Button Classes="ribbon-command" Width="56" Command="{Binding SelectToolCommand}" CommandParameter="Select" ToolTip.Tip="Select entities" AutomationProperties.Name="Select">
@@ -321,7 +331,7 @@
 
                 <ScrollViewer Grid.Row="1" IsVisible="{Binding IsViewRibbonTab}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                     <StackPanel Orientation="Horizontal">
-                        <Border BorderBrush="#303A43" BorderThickness="0,0,1,0" Padding="7,3,7,0">
+                        <Border BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,1,0" Padding="7,3,7,0">
                             <Grid RowDefinitions="*,18">
                                 <StackPanel Orientation="Horizontal" Spacing="1">
                                     <Button Classes="ribbon-command" Width="72" Command="{Binding AddViewportModuleCommand}" CommandParameter="Viewer" IsEnabled="{Binding CanAddViewerModule}" ToolTip.Tip="Add the Viewer module" AutomationProperties.Name="Add Viewer module">
@@ -346,17 +356,17 @@
                                 <TextBlock Grid.Row="1" Classes="ribbon-group-label" Text="MODULES" />
                             </Grid>
                         </Border>
-                        <Border BorderBrush="#303A43" BorderThickness="0,0,1,0" Padding="7,3,7,0">
+                        <Border BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,1,0" Padding="7,3,7,0">
                             <Grid RowDefinitions="*,18">
                                 <StackPanel Orientation="Horizontal" Spacing="1">
                                     <Button x:Name="RibbonGridOptions" Classes="ribbon-command drawing-aid" Width="98" IsEnabled="{Binding HasLayout}"
                                             AutomationProperties.Name="Grid options">
                                         <StackPanel Spacing="6">
                                             <Path Data="M1,1 H21 V21 H1 Z M7.67,1 V21 M14.33,1 V21 M1,7.67 H21 M1,14.33 H21"
-                                                  Stroke="#D8E3E8" StrokeThickness="1.5" HorizontalAlignment="Center" />
+                                                  Stroke="{DynamicResource DfLabel}" StrokeThickness="1.5" HorizontalAlignment="Center" />
                                             <StackPanel Orientation="Horizontal" Spacing="5">
                                                 <TextBlock Classes="ribbon-command-label" Text="Grid options" />
-                                                <Path Data="M1,1 L5,5 L9,1" Stroke="#A1B5BF" StrokeThickness="1.5" VerticalAlignment="Center" />
+                                                <Path Data="M1,1 L5,5 L9,1" Stroke="{DynamicResource DfMuted}" StrokeThickness="1.5" VerticalAlignment="Center" />
                                             </StackPanel>
                                         </StackPanel>
                                         <Button.Flyout>
@@ -394,12 +404,11 @@
         </Border>
 
         <!-- Project/start tabs -->
-        <Border Grid.Row="1" Background="#0D1216" BorderBrush="#263039" BorderThickness="0,0,0,1" Padding="9,5,9,0">
-            <ListBox ItemsSource="{Binding ProjectTabs}" SelectedItem="{Binding SelectedProjectTab}" Background="Transparent" BorderThickness="0">
+        <Border Grid.Row="1" Background="{DynamicResource DfWindow}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1" Padding="9,5,9,0">
+            <ListBox Classes="tabs" ItemsSource="{Binding ProjectTabs}" SelectedItem="{Binding SelectedProjectTab}" Background="Transparent" BorderThickness="0">
                 <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
                 <ListBox.Styles>
                     <Style Selector="ListBoxItem"><Setter Property="Padding" Value="12,6" /><Setter Property="CornerRadius" Value="5,5,0,0" /></Style>
-                    <Style Selector="ListBoxItem:selected"><Setter Property="Background" Value="#202A32" /></Style>
                 </ListBox.Styles>
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:ProjectTabViewModel">
@@ -424,16 +433,16 @@
         </Border>
 
         <!-- Drawing tabs -->
-        <Border Grid.Row="2" Background="#151C22" BorderBrush="#2B353E" BorderThickness="0,0,0,1" Padding="13,4" IsVisible="{Binding IsWorkspaceVisible}">
+        <Border Grid.Row="2" Background="{DynamicResource DfHeader}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1" Padding="13,4" IsVisible="{Binding IsWorkspaceVisible}">
             <Grid ColumnDefinitions="Auto,Auto,*">
-                <TextBlock Text="DRAWINGS" FontSize="10" FontWeight="SemiBold" Foreground="#71838F" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <TextBlock Text="DRAWINGS" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource DfCaption}" VerticalAlignment="Center" Margin="0,0,12,0" />
                 <Button Grid.Column="1" x:Name="AddDrawing" Click="NewDrawing_OnClick"
-                        Width="28" Height="28" Padding="0" Margin="0,0,8,0" Background="#203D35" BorderBrush="#306854" CornerRadius="5"
+                        Width="28" Height="28" Padding="0" Margin="0,0,8,0" Background="{DynamicResource DfSelected}" BorderBrush="{DynamicResource DfSelectedBorder}" CornerRadius="5"
                         HorizontalContentAlignment="Center" VerticalContentAlignment="Center" AutomationProperties.Name="Add drawing"
                         ToolTip.Tip="New drawing" ToolTip.Placement="Top">
-                    <Path Data="M1,7 H13 M7,1 V13" Stroke="#91EBC8" StrokeThickness="1.7" StrokeLineCap="Round" />
+                    <Path Data="M1,7 H13 M7,1 V13" Stroke="{DynamicResource DfAccentText}" StrokeThickness="1.7" StrokeLineCap="Round" />
                 </Button>
-                <ListBox Grid.Column="2" x:Name="DrawingTabList" ItemsSource="{Binding DrawingTabs}" SelectedItem="{Binding SelectedDrawingTab}"
+                <ListBox Grid.Column="2" Classes="tabs" x:Name="DrawingTabList" ItemsSource="{Binding DrawingTabs}" SelectedItem="{Binding SelectedDrawingTab}"
                          Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Auto"
                          ScrollViewer.VerticalScrollBarVisibility="Disabled" AutoScrollToSelectedItem="True">
                     <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ListBox.ItemsPanel>
@@ -459,31 +468,31 @@
         </Border>
 
         <!-- Association safety warning -->
-        <Border Grid.Row="3" IsVisible="{Binding HasWarning}" Background="#3B2B17" BorderBrush="#9F6B22" BorderThickness="0,0,0,1" Padding="14,9">
+        <Border Grid.Row="3" IsVisible="{Binding HasWarning}" Background="{DynamicResource DfWarningSurface}" BorderBrush="{DynamicResource DfWarningBorder}" BorderThickness="0,0,0,1" Padding="14,9">
             <Grid ColumnDefinitions="Auto,*,Auto">
                 <Path Classes="project-warning" Width="20" Height="18" Margin="0,0,10,0" />
-                <TextBlock Grid.Column="1" Text="{Binding WarningMessage}" Foreground="#F5D7A5" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding WarningMessage}" Foreground="{DynamicResource DfWarningText}" TextWrapping="Wrap" VerticalAlignment="Center" />
                 <Button Grid.Column="2" Content="Dismiss" Command="{Binding DismissWarningCommand}" Background="Transparent" />
             </Grid>
         </Border>
 
         <!-- Main content -->
         <Grid Grid.Row="4">
-            <Border IsVisible="{Binding IsWelcomeVisible}" Background="#0C1014">
+            <Border IsVisible="{Binding IsWelcomeVisible}" Background="{DynamicResource DfWindow}">
                 <Grid ColumnDefinitions="1.2*,1*" Margin="80,60">
                     <StackPanel VerticalAlignment="Center" MaxWidth="600" Spacing="18">
-                        <TextBlock Text="DRAW WITH INTENT." FontSize="12" FontWeight="Bold" Foreground="#27A879" />
+                        <TextBlock Text="DRAW WITH INTENT." FontSize="12" FontWeight="Bold" Foreground="{DynamicResource DfAccent}" />
                         <TextBlock Text="A modern foundation for precise technical drawings." FontSize="42" FontWeight="SemiBold" TextWrapping="Wrap" LineHeight="48" />
-                        <TextBlock Text="Projects keep layouts, drawings, references and revision history together. Individual drawings stay portable—with clear warnings when project context matters." Foreground="#9CACB7" FontSize="16" TextWrapping="Wrap" LineHeight="25" MaxWidth="560" />
+                        <TextBlock Text="Projects keep layouts, drawings, references and revision history together. Individual drawings stay portable—with clear warnings when project context matters." Foreground="{DynamicResource DfMuted}" FontSize="16" TextWrapping="Wrap" LineHeight="25" MaxWidth="560" />
                         <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,10,0,0">
                             <Button Classes="primary" Content="New project" Click="NewProject_OnClick" />
                             <Button Content="New drawing" Padding="16,10" Click="NewDrawing_OnClick" />
                             <Button Content="Open project" Padding="16,10" Click="OpenProject_OnClick" />
                         </StackPanel>
-                        <Border Height="1" Background="#29333B" Margin="0,8,0,0" />
+                        <Border Height="1" Background="{DynamicResource DfDivider}" Margin="0,8,0,0" />
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="22">
                             <StackPanel>
-                                <TextBlock Text="RECENT PROJECTS" FontSize="10" FontWeight="Bold" Foreground="#7C909C" Margin="0,0,0,5" />
+                                <TextBlock Text="RECENT PROJECTS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource DfCaption}" Margin="0,0,0,5" />
                                 <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto" IsVisible="{Binding HasRecentProjects}">
                                     <ItemsControl ItemsSource="{Binding RecentProjects}">
                                         <ItemsControl.ItemTemplate>
@@ -497,7 +506,7 @@
                                                         ToolTip.Tip="{Binding Path}">
                                                     <StackPanel>
                                                         <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock Text="{Binding Location}" FontSize="10" Foreground="#71838F" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Location}" FontSize="10" Foreground="{DynamicResource DfCaption}" TextTrimming="CharacterEllipsis" />
                                                     </StackPanel>
                                                 </Button>
                                             </DataTemplate>
@@ -506,7 +515,7 @@
                                 </ScrollViewer>
                             </StackPanel>
                             <StackPanel Grid.Column="1">
-                                <TextBlock Text="RECENT DRAWINGS" FontSize="10" FontWeight="Bold" Foreground="#7C909C" Margin="0,0,0,5" />
+                                <TextBlock Text="RECENT DRAWINGS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource DfCaption}" Margin="0,0,0,5" />
                                 <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto" IsVisible="{Binding HasRecentDrawings}">
                                     <ItemsControl ItemsSource="{Binding RecentDrawings}">
                                         <ItemsControl.ItemTemplate>
@@ -520,7 +529,7 @@
                                                         ToolTip.Tip="{Binding Path}">
                                                     <StackPanel>
                                                         <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock Text="{Binding Location}" FontSize="10" Foreground="#71838F" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Location}" FontSize="10" Foreground="{DynamicResource DfCaption}" TextTrimming="CharacterEllipsis" />
                                                     </StackPanel>
                                                 </Button>
                                             </DataTemplate>
@@ -531,26 +540,26 @@
                         </Grid>
                         <TextBlock Text="No recent projects or drawings yet."
                                    IsVisible="{Binding HasNoRecentItems}"
-                                   Foreground="#71838F"
+                                   Foreground="{DynamicResource DfCaption}"
                                    FontStyle="Italic" />
                         <TextBlock Text="Recents and preferences are saved between sessions."
                                    FontSize="10"
-                                   Foreground="#5F727E"
+                                   Foreground="{DynamicResource DfCaption}"
                                    ToolTip.Tip="{Binding UserDataDirectory}" />
                     </StackPanel>
                     <Border Grid.Column="1" Classes="panel" CornerRadius="12" Margin="60,30,0,30" Padding="30">
                         <StackPanel Spacing="20">
-                            <TextBlock Text="PROJECT WORKSPACE" FontSize="11" FontWeight="Bold" Foreground="#7C909C" />
+                            <TextBlock Text="PROJECT WORKSPACE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource DfCaption}" />
                             <TextBlock Text="Everything a drawing needs, in one transparent folder." FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
                             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="16">
-                                <TextBlock Text="01" Foreground="#27A879" FontWeight="Bold" /><TextBlock Grid.Column="1" Text="Human-readable .dfproj and .dfdraw files" />
-                                <TextBlock Grid.Row="1" Text="02" Foreground="#27A879" FontWeight="Bold" /><TextBlock Grid.Row="1" Grid.Column="1" Text="Per-layout grid, snap, zoom and display settings" />
-                                <TextBlock Grid.Row="2" Text="03" Foreground="#27A879" FontWeight="Bold" /><TextBlock Grid.Row="2" Grid.Column="1" Text="Layer styling, visibility, locking and grouping" />
-                                <TextBlock Grid.Row="3" Text="04" Foreground="#27A879" FontWeight="Bold" /><TextBlock Grid.Row="3" Grid.Column="1" Text="Automatic project and drawing history" />
+                                <TextBlock Text="01" Foreground="{DynamicResource DfAccent}" FontWeight="Bold" /><TextBlock Grid.Column="1" Text="Human-readable .dfproj and .dfdraw files" />
+                                <TextBlock Grid.Row="1" Text="02" Foreground="{DynamicResource DfAccent}" FontWeight="Bold" /><TextBlock Grid.Row="1" Grid.Column="1" Text="Per-layout grid, snap, zoom and display settings" />
+                                <TextBlock Grid.Row="2" Text="03" Foreground="{DynamicResource DfAccent}" FontWeight="Bold" /><TextBlock Grid.Row="2" Grid.Column="1" Text="Layer styling, visibility, locking and grouping" />
+                                <TextBlock Grid.Row="3" Text="04" Foreground="{DynamicResource DfAccent}" FontWeight="Bold" /><TextBlock Grid.Row="3" Grid.Column="1" Text="Automatic project and drawing history" />
                             </Grid>
-                            <Border Height="1" Background="#2B353D" Margin="0,6" />
-                            <TextBlock Text="EARLY FOUNDATION" Foreground="#F4B95E" FontSize="11" FontWeight="Bold" />
-                            <TextBlock Text="The first milestone focuses on file integrity, workspace architecture, layers and an extensible 2D viewport." Foreground="#8FA1AD" TextWrapping="Wrap" LineHeight="21" />
+                            <Border Height="1" Background="{DynamicResource DfDivider}" Margin="0,6" />
+                            <TextBlock Text="EARLY FOUNDATION" Foreground="{DynamicResource DfWarning}" FontSize="11" FontWeight="Bold" />
+                            <TextBlock Text="The first milestone focuses on file integrity, workspace architecture, layers and an extensible 2D viewport." Foreground="{DynamicResource DfMuted}" TextWrapping="Wrap" LineHeight="21" />
                         </StackPanel>
                     </Border>
                 </Grid>
@@ -564,9 +573,9 @@
 
         <!-- Command line and layout bar -->
         <Grid Grid.Row="5" RowDefinitions="Auto,Auto" IsVisible="{Binding IsWorkspaceVisible}">
-            <Border Background="#0D1216" BorderBrush="#2B353E" BorderThickness="0,1,0,0" Padding="10,5">
+            <Border Background="{DynamicResource DfWindow}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,1,0,0" Padding="10,5">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                    <TextBlock Text="COMMAND" FontSize="9" FontWeight="Bold" Foreground="#67D6AD" VerticalAlignment="Center" />
+                    <TextBlock Text="COMMAND" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource DfAccentText}" VerticalAlignment="Center" />
                     <TextBox x:Name="CoordinateInput"
                              Grid.Column="1"
                              Text="{Binding CoordinateInputText}"
@@ -576,7 +585,7 @@
                     <Button Grid.Column="2" Content="Enter" Click="CoordinateSubmit_OnClick" Padding="12,4" />
                 </Grid>
             </Border>
-            <Border Grid.Row="1" Background="#11171C" BorderBrush="#2B353E" BorderThickness="0,1,0,0" Padding="10,5">
+            <Border Grid.Row="1" Background="{DynamicResource DfChrome}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,1,0,0" Padding="10,5">
                 <Border.Styles>
                     <Style Selector=":is(Button), TextBlock">
                         <Setter Property="ToolTip.Placement" Value="Top" />
@@ -590,16 +599,16 @@
                                 ToolTip.Tip="New layout for this drawing" AutomationProperties.Name="Add layout">
                             <Path Width="14" Height="14" Data="M1,7 H13 M7,1 V13" Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.7" StrokeLineCap="Round" />
                         </Button>
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding ToolStatus}" ToolTip.Tip="{Binding StatusText}" Foreground="#67D6AD" FontSize="10"
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding ToolStatus}" ToolTip.Tip="{Binding StatusText}" Foreground="{DynamicResource DfAccentText}" FontSize="10"
                                    FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,14,0" />
-                        <ListBox DockPanel.Dock="Left" ItemsSource="{Binding Layouts}" SelectedItem="{Binding SelectedLayout}" Background="Transparent" BorderThickness="0"
+                        <ListBox DockPanel.Dock="Left" Classes="tabs" ItemsSource="{Binding Layouts}" SelectedItem="{Binding SelectedLayout}" Background="Transparent" BorderThickness="0"
                                  MaxWidth="360" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled">
                             <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="3" /></ItemsPanelTemplate></ListBox.ItemsPanel>
-                            <ListBox.Styles><Style Selector="ListBoxItem"><Setter Property="Padding" Value="13,5" /><Setter Property="CornerRadius" Value="4" /></Style><Style Selector="ListBoxItem:selected"><Setter Property="Background" Value="#276E59" /></Style></ListBox.Styles>
+                            <ListBox.Styles><Style Selector="ListBoxItem"><Setter Property="Padding" Value="13,5" /><Setter Property="CornerRadius" Value="4" /></Style></ListBox.Styles>
                             <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" /></DataTemplate></ListBox.ItemTemplate>
                         </ListBox>
                         <TextBlock Text="{Binding StatusText}" ToolTip.Tip="{Binding StatusText}" Margin="10,0"
-                                   TextTrimming="CharacterEllipsis" Foreground="#91A2AC" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                   TextTrimming="CharacterEllipsis" Foreground="{DynamicResource DfMuted}" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </DockPanel>
                     <controls:DrawingAidsBar Grid.Column="1" VerticalAlignment="Center" />
                 </Grid>

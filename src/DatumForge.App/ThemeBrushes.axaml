@@ -1,0 +1,79 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ResourceDictionary.ThemeDictionaries>
+        <ResourceDictionary x:Key="Dark">
+            <SolidColorBrush x:Key="DfWindow" Color="#0C1014" />
+            <SolidColorBrush x:Key="DfChrome" Color="#11171C" />
+            <SolidColorBrush x:Key="DfPanel" Color="#141A20" />
+            <SolidColorBrush x:Key="DfHeader" Color="#151D23" />
+            <SolidColorBrush x:Key="DfControl" Color="#1C2831" />
+            <SolidColorBrush x:Key="DfInput" Color="#0C1014" />
+            <SolidColorBrush x:Key="DfHover" Color="#25313B" />
+            <SolidColorBrush x:Key="DfDivider" Color="#2B353D" />
+            <SolidColorBrush x:Key="DfBorder" Color="#354650" />
+            <SolidColorBrush x:Key="DfStrongBorder" Color="#526673" />
+            <SolidColorBrush x:Key="DfSwatchBorder" Color="#55FFFFFF" />
+            <SolidColorBrush x:Key="DfText" Color="#E6EDF1" />
+            <SolidColorBrush x:Key="DfLabel" Color="#D8E3E8" />
+            <SolidColorBrush x:Key="DfSecondary" Color="#B4C3CC" />
+            <SolidColorBrush x:Key="DfMuted" Color="#9FB1BC" />
+            <SolidColorBrush x:Key="DfCaption" Color="#8499A6" />
+            <SolidColorBrush x:Key="DfAccent" Color="#27A879" />
+            <SolidColorBrush x:Key="DfAccentText" Color="#86EBC5" />
+            <SolidColorBrush x:Key="DfSelected" Color="#143C34" />
+            <SolidColorBrush x:Key="DfSelectedHover" Color="#205646" />
+            <SolidColorBrush x:Key="DfSelectedBorder" Color="#28755E" />
+            <SolidColorBrush x:Key="DfFocus" Color="#46B48E" />
+            <SolidColorBrush x:Key="DfPrimary" Color="#1B805F" />
+            <SolidColorBrush x:Key="DfNumber" Color="#10191E" />
+            <SolidColorBrush x:Key="DfWarning" Color="#F4B95E" />
+            <SolidColorBrush x:Key="DfWarningSurface" Color="#3B2B17" />
+            <SolidColorBrush x:Key="DfWarningBorder" Color="#9F6B22" />
+            <SolidColorBrush x:Key="DfWarningText" Color="#F5D7A5" />
+            <SolidColorBrush x:Key="DfError" Color="#FFAAA2" />
+            <SolidColorBrush x:Key="DfErrorSurface" Color="#402723" />
+            <SolidColorBrush x:Key="DfErrorBorder" Color="#DC786A" />
+            <SolidColorBrush x:Key="DfOverlay" Color="#D9151D23" />
+            <Color x:Key="DfSampleStroke">#D3D3D3</Color>
+            <SolidColorBrush x:Key="SliderTrackValueFill" Color="#27A879" />
+            <SolidColorBrush x:Key="SliderThumbBackground" Color="#73DFB6" />
+        </ResourceDictionary>
+        <ResourceDictionary x:Key="Light">
+            <SolidColorBrush x:Key="DfWindow" Color="#F7F1E2" />
+            <SolidColorBrush x:Key="DfChrome" Color="#FFF9EB" />
+            <SolidColorBrush x:Key="DfPanel" Color="#FFFBF0" />
+            <SolidColorBrush x:Key="DfHeader" Color="#EFE7D4" />
+            <SolidColorBrush x:Key="DfControl" Color="#F5EEDC" />
+            <SolidColorBrush x:Key="DfInput" Color="#FFFCF4" />
+            <SolidColorBrush x:Key="DfHover" Color="#EAE0CA" />
+            <SolidColorBrush x:Key="DfDivider" Color="#DAD0B9" />
+            <SolidColorBrush x:Key="DfBorder" Color="#CABEA4" />
+            <SolidColorBrush x:Key="DfStrongBorder" Color="#94896F" />
+            <SolidColorBrush x:Key="DfSwatchBorder" Color="#60403221" />
+            <SolidColorBrush x:Key="DfText" Color="#272C27" />
+            <SolidColorBrush x:Key="DfLabel" Color="#343B34" />
+            <SolidColorBrush x:Key="DfSecondary" Color="#4D5146" />
+            <SolidColorBrush x:Key="DfMuted" Color="#5F6052" />
+            <SolidColorBrush x:Key="DfCaption" Color="#676453" />
+            <SolidColorBrush x:Key="DfAccent" Color="#196D52" />
+            <SolidColorBrush x:Key="DfAccentText" Color="#12543F" />
+            <SolidColorBrush x:Key="DfSelected" Color="#DAEBDD" />
+            <SolidColorBrush x:Key="DfSelectedHover" Color="#C2E0CD" />
+            <SolidColorBrush x:Key="DfSelectedBorder" Color="#80AC92" />
+            <SolidColorBrush x:Key="DfFocus" Color="#28845F" />
+            <SolidColorBrush x:Key="DfPrimary" Color="#16694F" />
+            <SolidColorBrush x:Key="DfNumber" Color="#FFFBF0" />
+            <SolidColorBrush x:Key="DfWarning" Color="#8B5009" />
+            <SolidColorBrush x:Key="DfWarningSurface" Color="#FFF3D9" />
+            <SolidColorBrush x:Key="DfWarningBorder" Color="#E4B970" />
+            <SolidColorBrush x:Key="DfWarningText" Color="#693F0A" />
+            <SolidColorBrush x:Key="DfError" Color="#A72D25" />
+            <SolidColorBrush x:Key="DfErrorSurface" Color="#FFEBE8" />
+            <SolidColorBrush x:Key="DfErrorBorder" Color="#C55648" />
+            <SolidColorBrush x:Key="DfOverlay" Color="#F2FFF9EB" />
+            <Color x:Key="DfSampleStroke">#455147</Color>
+            <SolidColorBrush x:Key="SliderTrackValueFill" Color="#196D52" />
+            <SolidColorBrush x:Key="SliderThumbBackground" Color="#187453" />
+        </ResourceDictionary>
+    </ResourceDictionary.ThemeDictionaries>
+</ResourceDictionary>

@@ -4,14 +4,31 @@
         x:Class="DatumForge.App.Views.SettingsWindow"
         x:DataType="vm:SettingsViewModel"
         Title="DatumForge settings" Width="920" Height="660" MinWidth="760" MinHeight="540"
-        Background="#10161B" Foreground="#E6EDF1" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+        Background="{DynamicResource DfWindow}" Foreground="{DynamicResource DfText}" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="ArcOrderMenu.axaml" />
             </ResourceDictionary.MergedDictionaries>
-            <SolidColorBrush x:Key="SliderTrackValueFill" Color="#27A879" />
-            <SolidColorBrush x:Key="SliderThumbBackground" Color="#73DFB6" />
+            <ControlTheme x:Key="ThemePreview" TargetType="ContentControl">
+                <Setter Property="Template">
+                    <ControlTemplate>
+                        <Border Width="78" Height="46" CornerRadius="4" ClipToBounds="True"
+                                Background="{DynamicResource DfChrome}" BorderBrush="{DynamicResource DfStrongBorder}" BorderThickness="1">
+                            <Grid RowDefinitions="11,*" ColumnDefinitions="19,*">
+                                <Border Background="{DynamicResource DfHeader}" Grid.ColumnSpan="2" />
+                                <Border Background="{DynamicResource DfAccent}" Width="6" Height="6" CornerRadius="1" />
+                                <Path Grid.Column="1" Stroke="{DynamicResource DfMuted}" Data="M0,5 H10 M14,5 H24 M28,5 H38" StrokeThickness="2" />
+                                <Path Grid.Row="1" Stroke="{DynamicResource DfMuted}" Data="M4,7 H15 M4,12 H12 M4,17 H15" StrokeThickness="1.5" />
+                                <Border Grid.Row="1" Grid.Column="1" Margin="0,1,1,1" Background="#101419">
+                                    <Path Data="M8,25 L22,6 L41,25 Z M30,15 A9,9 0 1 1 48,15 A9,9 0 1 1 30,15"
+                                          Stroke="#91EBC8" StrokeThickness="1.2" StrokeJoin="Round" />
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </ControlTemplate>
+                </Setter>
+            </ControlTheme>
         </ResourceDictionary>
     </Window.Resources>
     <Window.Styles>
@@ -22,11 +39,11 @@
         </Style>
         <Style Selector="TextBlock.muted">
             <Setter Property="FontSize" Value="13" />
-            <Setter Property="Foreground" Value="#9FB1BC" />
+            <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
         <Style Selector="TextBlock.caption">
-            <Setter Property="Foreground" Value="#93A7B3" />
+            <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
             <Setter Property="FontSize" Value="10" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="LetterSpacing" Value="1" />
@@ -35,7 +52,7 @@
             <Setter Property="Padding" Value="12,0" />
             <Setter Property="Height" Value="42" />
             <Setter Property="Margin" Value="0,2" />
-            <Setter Property="Foreground" Value="#B4C3CC" />
+            <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
             <Setter Property="Template">
                 <ControlTemplate>
                     <ContentPresenter Content="{TemplateBinding Content}"
@@ -45,11 +62,11 @@
             </Setter>
         </Style>
         <Style Selector="ListBox.navigation ListBoxItem:pointerover">
-            <Setter Property="Background" Value="#212D35" />
+            <Setter Property="Background" Value="{DynamicResource DfHover}" />
         </Style>
         <Style Selector="ListBox.navigation ListBoxItem:selected">
-            <Setter Property="Background" Value="#183F35" />
-            <Setter Property="Foreground" Value="#91EBC8" />
+            <Setter Property="Background" Value="{DynamicResource DfSelected}" />
+            <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
         </Style>
         <Style Selector="ListBox.navigation Path">
             <Setter Property="Width" Value="20" />
@@ -67,7 +84,7 @@
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
         <Style Selector="Button.quiet">
-            <Setter Property="Foreground" Value="#B6C7CF" />
+            <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderThickness" Value="0" />
         </Style>
@@ -75,10 +92,10 @@
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="Opacity" Value="0.6" />
         </Style>
-        <Style Selector="RadioButton.arc">
-            <Setter Property="Background" Value="#141D23" />
-            <Setter Property="BorderBrush" Value="#34434C" />
-            <Setter Property="Foreground" Value="#B4C3CC" />
+        <Style Selector="RadioButton.choice">
+            <Setter Property="Background" Value="{DynamicResource DfPanel}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
+            <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="Template">
                 <ControlTemplate>
@@ -86,20 +103,20 @@
                             BorderThickness="1" CornerRadius="7" Padding="14">
                         <Grid>
                             <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" />
-                            <Path Data="M1,8 L6,13 L15,3" Stroke="#86EBC5" StrokeThickness="2" StrokeLineCap="Round"
+                            <Path Data="M1,8 L6,13 L15,3" Stroke="{DynamicResource DfAccentText}" StrokeThickness="2" StrokeLineCap="Round"
                                   StrokeJoin="Round" HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{TemplateBinding IsChecked}" />
                         </Grid>
                     </Border>
                 </ControlTemplate>
             </Setter>
         </Style>
-        <Style Selector="RadioButton.arc:checked">
-            <Setter Property="Background" Value="#143C34" />
-            <Setter Property="BorderBrush" Value="#28755E" />
-            <Setter Property="Foreground" Value="#86EBC5" />
+        <Style Selector="RadioButton.choice:checked">
+            <Setter Property="Background" Value="{DynamicResource DfSelected}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DfSelectedBorder}" />
+            <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
         </Style>
-        <Style Selector="RadioButton.arc:pointerover">
-            <Setter Property="BorderBrush" Value="#56BA96" />
+        <Style Selector="RadioButton.choice:pointerover">
+            <Setter Property="BorderBrush" Value="{DynamicResource DfFocus}" />
         </Style>
         <Style Selector="Button.small">
             <Setter Property="Padding" Value="0" />
@@ -109,7 +126,7 @@
             <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
         <Style Selector="Border.command-row:pointerover">
-            <Setter Property="Background" Value="#1B262E" />
+            <Setter Property="Background" Value="{DynamicResource DfHover}" />
         </Style>
         <Style Selector="Button.assignment">
             <Setter Property="Height" Value="30" />
@@ -119,32 +136,32 @@
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Background" Value="#212E37" />
-            <Setter Property="BorderBrush" Value="#394A55" />
-            <Setter Property="Foreground" Value="#E1EBF0" />
+            <Setter Property="Background" Value="{DynamicResource DfControl}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
+            <Setter Property="Foreground" Value="{DynamicResource DfText}" />
         </Style>
         <Style Selector="Button.assignment.empty">
             <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="#2C3A43" />
-            <Setter Property="Foreground" Value="#93A6B1" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DfDivider}" />
+            <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
         </Style>
         <Style Selector="Button.assignment.custom">
-            <Setter Property="Foreground" Value="#86EBC5" />
+            <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
         </Style>
         <Style Selector="Button.assignment.error /template/ ContentPresenter">
-            <Setter Property="Background" Value="#402723" />
-            <Setter Property="BorderBrush" Value="#DC786A" />
-            <Setter Property="Foreground" Value="#FFC2B3" />
+            <Setter Property="Background" Value="{DynamicResource DfErrorSurface}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DfErrorBorder}" />
+            <Setter Property="Foreground" Value="{DynamicResource DfError}" />
         </Style>
         <Style Selector="Button.assignment.capturing /template/ ContentPresenter">
-            <Setter Property="Background" Value="#174639" />
-            <Setter Property="Foreground" Value="#A7F7DA" />
-            <Setter Property="BorderBrush" Value="#64D7AC" />
+            <Setter Property="Background" Value="{DynamicResource DfSelected}" />
+            <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DfFocus}" />
         </Style>
     </Window.Styles>
 
     <Grid ColumnDefinitions="184,*" RowDefinitions="*,Auto" IsEnabled="{Binding !IsSaving}">
-        <Border Grid.RowSpan="2" Background="#141D23" BorderBrush="#2A363E" BorderThickness="0,0,1,0" Padding="12,24">
+        <Border Grid.RowSpan="2" Background="{DynamicResource DfPanel}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,1,0" Padding="12,24">
             <StackPanel Spacing="22">
                 <StackPanel Orientation="Horizontal" Spacing="11" Margin="10,0">
                     <Border Background="#27A879" Width="28" Height="28" CornerRadius="7">
@@ -194,11 +211,11 @@
                          VerticalContentAlignment="Center" CornerRadius="5" AutomationProperties.Name="Search shortcuts">
                     <TextBox.InnerLeftContent>
                         <Path Data="M2,8 A6,6 0 1 1 14,8 A6,6 0 1 1 2,8 M12.5,12.5 L17,17" Width="19" Height="19" Margin="11,0,0,0"
-                              Stroke="#97ABB7" StrokeThickness="1.6" StrokeLineCap="Round" VerticalAlignment="Center" />
+                              Stroke="{DynamicResource DfMuted}" StrokeThickness="1.6" StrokeLineCap="Round" VerticalAlignment="Center" />
                     </TextBox.InnerLeftContent>
                     <TextBox.InnerRightContent>
                         <Button Classes="small quiet" Margin="0,0,4,0" IsVisible="{Binding HasSearch}" Click="ClearSearch_OnClick" AutomationProperties.Name="Clear search">
-                            <Path Data="M2,2 L12,12 M2,12 L12,2" Width="14" Height="14" Stroke="#A7BAC4" StrokeThickness="1.5" StrokeLineCap="Round" />
+                            <Path Data="M2,2 L12,12 M2,12 L12,2" Width="14" Height="14" Stroke="{DynamicResource DfSecondary}" StrokeThickness="1.5" StrokeLineCap="Round" />
                         </Button>
                     </TextBox.InnerRightContent>
                 </TextBox>
@@ -207,7 +224,7 @@
             </Grid>
             <Border Grid.Row="2" Classes="panel" CornerRadius="7" ClipToBounds="True">
                 <Grid RowDefinitions="34,*">
-                    <Border Background="#1B252D" Padding="16,0,12,0">
+                    <Border Background="{DynamicResource DfHeader}" Padding="16,0,12,0">
                         <Grid ColumnDefinitions="*,100,152,34">
                             <TextBlock Classes="caption" Text="COMMAND" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="1" Classes="caption" Text="CATEGORY" VerticalAlignment="Center" />
@@ -218,11 +235,11 @@
                         <ItemsControl ItemsSource="{Binding Shortcuts}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:ShortcutItemViewModel">
-                                    <Border Classes="command-row" BorderBrush="#253039" BorderThickness="0,0,0,1" Padding="16,6,12,6"
+                                    <Border Classes="command-row" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1" Padding="16,6,12,6"
                                             IsVisible="{Binding MatchesFilter}">
                                         <Grid ColumnDefinitions="*,100,152,34">
                                             <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0" />
-                                            <TextBlock Grid.Column="1" Text="{Binding Category}" Foreground="#98ACB8" FontSize="12" VerticalAlignment="Center" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Category}" Foreground="{DynamicResource DfMuted}" FontSize="12" VerticalAlignment="Center" />
                                             <Button Grid.Column="2" Classes="assignment" Classes.empty="{Binding IsUnassigned}"
                                                     Classes.custom="{Binding IsCustom}" Classes.error="{Binding HasError}" Classes.capturing="{Binding IsCapturing}"
                                                     Click="Shortcut_OnClick" LostFocus="Shortcut_OnLostFocus" AutomationProperties.Name="{Binding Name}"
@@ -250,11 +267,33 @@
         </Grid>
 
         <ScrollViewer Grid.Column="1" IsVisible="{Binding IsSelected, ElementName=WorkspacePage}">
-            <StackPanel Margin="26,24" Spacing="14">
+            <StackPanel Margin="26,20,26,12" Spacing="12">
                 <TextBlock Classes="heading" Text="Workspace" />
+                <TextBlock Classes="caption" Text="COLOR THEME" Margin="0,8,0,0" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <RadioButton x:Name="DarkTheme" Classes="choice" GroupName="ColorTheme" IsChecked="{Binding !IsLightTheme, Mode=OneWay}"
+                                 AutomationProperties.Name="Dark theme">
+                        <StackPanel Orientation="Horizontal" Spacing="14">
+                            <ThemeVariantScope RequestedThemeVariant="Dark">
+                                <ContentControl Theme="{StaticResource ThemePreview}" />
+                            </ThemeVariantScope>
+                            <TextBlock Text="Dark" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Grid.Column="1" x:Name="LightTheme" Classes="choice" GroupName="ColorTheme" IsChecked="{Binding IsLightTheme, Mode=TwoWay}"
+                                 AutomationProperties.Name="Light theme">
+                        <StackPanel Orientation="Horizontal" Spacing="14">
+                            <ThemeVariantScope RequestedThemeVariant="Light">
+                                <ContentControl Theme="{StaticResource ThemePreview}" />
+                            </ThemeVariantScope>
+                            <TextBlock Text="Light" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                </Grid>
+                <TextBlock Classes="muted" Text="The drawing canvas keeps its layout and layer colors." />
                 <TextBlock Classes="caption" Text="ARC POINT ORDER" Margin="0,10,0,0" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                    <RadioButton x:Name="EndSecond" Classes="arc" GroupName="ArcOrder" IsChecked="{Binding IsArcEndSecond, Mode=TwoWay}"
+                    <RadioButton x:Name="EndSecond" Classes="choice" GroupName="ArcOrder" IsChecked="{Binding IsArcEndSecond, Mode=TwoWay}"
                                  AutomationProperties.Name="Start, end, mid">
                         <StackPanel Spacing="8">
                             <ContentControl Theme="{StaticResource ArcDiagram}" HorizontalAlignment="Left" />
@@ -262,7 +301,7 @@
                             <TextBlock Classes="muted" Text="Set both ends, then shape the arc." />
                         </StackPanel>
                     </RadioButton>
-                    <RadioButton Grid.Column="1" x:Name="MidSecond" Classes="arc" GroupName="ArcOrder" IsChecked="{Binding !IsArcEndSecond, Mode=OneWay}"
+                    <RadioButton Grid.Column="1" x:Name="MidSecond" Classes="choice" GroupName="ArcOrder" IsChecked="{Binding !IsArcEndSecond, Mode=OneWay}"
                                  AutomationProperties.Name="Start, mid, end">
                         <StackPanel Spacing="8">
                             <ContentControl Theme="{StaticResource MidSecondDiagram}" HorizontalAlignment="Left" />
@@ -275,10 +314,10 @@
                 <Border Classes="panel" CornerRadius="7" Padding="16">
                     <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
                         <TextBlock Text="Recent items per list" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="15" />
-                        <Border Grid.Column="1" Background="#203D35" CornerRadius="5" Width="44" Padding="0,4">
-                            <TextBlock Text="{Binding RecentItemLimit}" Foreground="#91EBC8" HorizontalAlignment="Center" FontWeight="SemiBold" />
+                        <Border Grid.Column="1" Background="{DynamicResource DfSelected}" CornerRadius="5" Width="44" Padding="0,4">
+                            <TextBlock Text="{Binding RecentItemLimit}" Foreground="{DynamicResource DfAccentText}" HorizontalAlignment="Center" FontWeight="SemiBold" />
                         </Border>
-                        <Slider Grid.Row="1" Grid.ColumnSpan="2" Minimum="1" Maximum="50" TickFrequency="1" IsSnapToTickEnabled="True" Foreground="#27A879"
+                        <Slider Grid.Row="1" Grid.ColumnSpan="2" Minimum="1" Maximum="50" TickFrequency="1" IsSnapToTickEnabled="True" Foreground="{DynamicResource DfAccent}"
                                 SmallChange="1" LargeChange="5" Value="{Binding RecentItemLimit, Mode=TwoWay}" AutomationProperties.Name="Recent items per list" />
                         <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="muted"
                                    Text="Keep 1 to 50 entries each for projects and drawings. Lowering the limit removes older entries when you save. Your files stay on disk." />
@@ -317,13 +356,13 @@
             </StackPanel>
         </ScrollViewer>
 
-        <Border Grid.Row="1" Grid.Column="1" Background="#141C22" BorderBrush="#2B353D" BorderThickness="0,1,0,0" Padding="26,14">
+        <Border Grid.Row="1" Grid.Column="1" Background="{DynamicResource DfChrome}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,1,0,0" Padding="26,14">
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
                 <StackPanel VerticalAlignment="Center" Spacing="3">
                     <TextBlock Classes="muted" IsVisible="{Binding HasChanges}" Text="Unsaved changes" />
-                    <TextBlock Text="{Binding ValidationMessage}" IsVisible="{Binding HasValidationMessage}" Foreground="#FFB5A5" FontSize="13" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding ValidationMessage}" IsVisible="{Binding HasValidationMessage}" Foreground="{DynamicResource DfError}" FontSize="13" TextWrapping="Wrap" />
                     <TextBlock Text="{Binding SaveError}" IsVisible="{Binding SaveError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                               Foreground="#FFB5A5" FontSize="13" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
+                               Foreground="{DynamicResource DfError}" FontSize="13" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
                 <Button Grid.Column="1" Classes="action quiet" Content="Cancel" Width="84" Click="Cancel_OnClick" IsCancel="True" />
                 <Button Grid.Column="2" Classes="action primary" Content="Save" Width="94" x:Name="SaveSettings"

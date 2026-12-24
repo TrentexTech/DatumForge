@@ -15,7 +15,7 @@
                 <TextBox x:Name="Folder" PlaceholderText="Choose a folder" AutomationProperties.Name="Save folder" />
                 <Button Grid.Column="1" Content="Browse…" Click="Browse_OnClick" />
             </Grid>
-            <TextBlock x:Name="Feedback" TextWrapping="Wrap" FontSize="12" Foreground="#FF9B91" MinHeight="16" />
+            <TextBlock x:Name="Feedback" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource DfError}" MinHeight="16" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
             <Button Content="Cancel" IsCancel="True" Click="Cancel_OnClick" Padding="16,10" />

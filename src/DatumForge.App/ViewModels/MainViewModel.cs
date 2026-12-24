@@ -237,19 +237,14 @@ public partial class MainViewModel : ViewModelBase
     public void SaveUserSettings() => _userSettingsStore.Save(UserSettings);
 
     public Task UpdateKeyBindingsAsync(IReadOnlyDictionary<string, string> keyBindings) =>
-        UpdateSettingsAsync(keyBindings, ArcOrder, UserSettings.Preferences.RecentItemLimit);
+        UpdateSettingsAsync(keyBindings, UserSettings.Preferences);
 
-    internal async Task UpdateSettingsAsync(IReadOnlyDictionary<string, string> keyBindings, ArcPointOrder arcOrder, int recentItemLimit)
+    internal async Task UpdateSettingsAsync(IReadOnlyDictionary<string, string> keyBindings, UserPreferences preferences)
     {
         // Normalization trims recent lists. Keep the live lists intact until the write succeeds.
         var pending = new UserSettings
         {
-            Preferences = new UserPreferences
-            {
-                Theme = UserSettings.Preferences.Theme,
-                ArcOrder = arcOrder,
-                RecentItemLimit = recentItemLimit
-            },
+            Preferences = preferences,
             KeyBindings = new Dictionary<string, string>(keyBindings, StringComparer.OrdinalIgnoreCase),
             RecentProjects = [.. UserSettings.RecentProjects],
             RecentDrawings = [.. UserSettings.RecentDrawings],

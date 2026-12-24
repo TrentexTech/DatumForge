@@ -11,14 +11,14 @@
                              AutomationProperties.Name="Project drawing">
                     <StackPanel Spacing="3">
                         <TextBlock Text="Project drawing" FontWeight="SemiBold" />
-                        <TextBlock x:Name="ProjectInfo" FontSize="12" Foreground="#AEBBC3" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="ProjectInfo" FontSize="12" Foreground="{DynamicResource DfSecondary}" TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                 </RadioButton>
-                <Border Background="#29323A" Height="1" />
+                <Border Background="{DynamicResource DfDivider}" Height="1" />
                 <RadioButton x:Name="StandaloneOption" GroupName="Kind" AutomationProperties.Name="Standalone drawing">
                     <StackPanel Spacing="3">
                         <TextBlock Text="Standalone drawing" FontWeight="SemiBold" />
-                        <TextBlock Text="Start untitled and choose a file when you save." FontSize="12" Foreground="#AEBBC3" />
+                        <TextBlock Text="Start untitled and choose a file when you save." FontSize="12" Foreground="{DynamicResource DfSecondary}" />
                     </StackPanel>
                 </RadioButton>
             </StackPanel>
@@ -26,7 +26,7 @@
         <StackPanel Spacing="6" IsVisible="{Binding IsChecked, ElementName=ProjectOption}">
             <TextBlock Text="Drawing name" FontWeight="SemiBold" FontSize="13" />
             <TextBox x:Name="DrawingName" AutomationProperties.Name="Drawing name" />
-            <TextBlock x:Name="Feedback" TextWrapping="Wrap" FontSize="12" Foreground="#FF9B91" MinHeight="16" />
+            <TextBlock x:Name="Feedback" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource DfError}" MinHeight="16" />
         </StackPanel>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
             <Button Content="Cancel" IsCancel="True" Click="Cancel_OnClick" Padding="16,10" />

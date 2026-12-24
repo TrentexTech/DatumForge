@@ -1,7 +1,6 @@
 using System.Collections.Specialized;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Media;
 using DatumForge.App.ViewModels;
 
 namespace DatumForge.App.Controls;
@@ -96,8 +95,7 @@ public sealed class ViewportModuleHost : Grid
                 Width = 5,
                 HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
                 ResizeDirection = GridResizeDirection.Columns,
-                ResizeBehavior = GridResizeBehavior.PreviousAndNext,
-                Background = Brush.Parse("#253139")
+                ResizeBehavior = GridResizeBehavior.PreviousAndNext
             };
             splitter.DragCompleted += (_, _) => CaptureSizes();
             SetColumn(splitter, index * 2 + 1);

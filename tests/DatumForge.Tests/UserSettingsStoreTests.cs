@@ -8,6 +8,19 @@ public sealed class UserSettingsStoreTests : IDisposable
     private readonly string _directory = Path.Combine(Path.GetTempPath(), $"DatumForge.Settings.Tests.{Guid.NewGuid():N}");
 
     [Fact]
+    public void ThemeDefaultsToDarkAndNormalizesSavedNames()
+    {
+        var settings = new UserSettings();
+        Assert.Equal("Dark", settings.Preferences.Theme);
+        settings.Preferences.Theme = "light";
+        settings.Normalize();
+        Assert.Equal("Light", settings.Preferences.Theme);
+        settings.Preferences.Theme = "unknown";
+        settings.Normalize();
+        Assert.Equal("Dark", settings.Preferences.Theme);
+    }
+
+    [Fact]
     public async Task RoundTripPreservesPreferencesWindowAndRecents()
     {
         var store = new UserSettingsStore(_directory);

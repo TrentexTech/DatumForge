@@ -11,9 +11,9 @@
             <Setter Property="Padding" Value="9,0" />
             <Setter Property="FontSize" Value="12" />
             <Setter Property="FontWeight" Value="Medium" />
-            <Setter Property="Background" Value="#192229" />
-            <Setter Property="BorderBrush" Value="#324049" />
-            <Setter Property="Foreground" Value="#B4C3CC" />
+            <Setter Property="Background" Value="{DynamicResource DfControl}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
+            <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
             <Setter Property="CornerRadius" Value="5" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -28,22 +28,22 @@
             <Setter Property="BorderThickness" Value="0,1,1,1" />
         </Style>
         <Style Selector="ToggleButton.aid:checked, Button.aid.active">
-            <Setter Property="Foreground" Value="#86EBC5" />
-            <Setter Property="Background" Value="#143C34" />
-            <Setter Property="BorderBrush" Value="#28755E" />
+            <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
+            <Setter Property="Background" Value="{DynamicResource DfSelected}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DfSelectedBorder}" />
         </Style>
         <Style Selector="ToggleButton.aid:checked /template/ ContentPresenter">
-            <Setter Property="Foreground" Value="#86EBC5" />
-            <Setter Property="Background" Value="#143C34" />
-            <Setter Property="BorderBrush" Value="#28755E" />
+            <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
+            <Setter Property="Background" Value="{DynamicResource DfSelected}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DfSelectedBorder}" />
         </Style>
         <Style Selector=":is(Button).aid:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#2B3944" />
-            <Setter Property="BorderBrush" Value="#526673" />
+            <Setter Property="Background" Value="{DynamicResource DfHover}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DfStrongBorder}" />
         </Style>
         <Style Selector="ToggleButton.aid:checked:pointerover /template/ ContentPresenter, Button.aid.active:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#205646" />
-            <Setter Property="BorderBrush" Value="#46B48E" />
+            <Setter Property="Background" Value="{DynamicResource DfSelectedHover}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DfFocus}" />
         </Style>
         <Style Selector="Path.icon">
             <Setter Property="Width" Value="15" />
@@ -66,14 +66,14 @@
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
         </Style>
         <Style Selector="Path.indicator">
-            <Setter Property="Stroke" Value="#81939E" />
+            <Setter Property="Stroke" Value="{DynamicResource DfCaption}" />
             <Setter Property="StrokeThickness" Value="1.5" />
             <Setter Property="StrokeJoin" Value="Round" />
             <Setter Property="StrokeLineCap" Value="Round" />
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="ToggleButton.aid:checked Path.indicator.active">
-            <Setter Property="Stroke" Value="#86EBC5" />
+            <Setter Property="Stroke" Value="{DynamicResource DfAccentText}" />
         </Style>
     </UserControl.Styles>
 
@@ -118,10 +118,10 @@
             </Button>
         </StackPanel>
 
-        <Border Width="1" Height="18" Background="#35444F" Margin="6,0" />
-        <TextBlock Text="{Binding UnitSymbol}" VerticalAlignment="Center" FontSize="12" Foreground="#B4C3CC" ToolTip.Tip="Drawing units" />
-        <Path Data="M12,7 A5,5 0 1 1 2,7 A5,5 0 1 1 12,7 M11,11 L16,16" Stroke="#91A2AC"
+        <Border Width="1" Height="18" Background="{DynamicResource DfBorder}" Margin="6,0" />
+        <TextBlock Text="{Binding UnitSymbol}" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource DfSecondary}" ToolTip.Tip="Drawing units" />
+        <Path Data="M12,7 A5,5 0 1 1 2,7 A5,5 0 1 1 12,7 M11,11 L16,16" Stroke="{DynamicResource DfMuted}"
               StrokeThickness="1.5" StrokeLineCap="Round" VerticalAlignment="Center" Margin="6,0,0,0" />
-        <TextBlock Text="{Binding ZoomStatus}" VerticalAlignment="Center" FontSize="12" Foreground="#B4C3CC" ToolTip.Tip="Viewport zoom" />
+        <TextBlock Text="{Binding ZoomStatus}" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource DfSecondary}" ToolTip.Tip="Viewport zoom" />
     </StackPanel>
 </UserControl>

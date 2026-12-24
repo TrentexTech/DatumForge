@@ -66,6 +66,7 @@ public partial class SettingsViewModel : ViewModelBase
                 if (e.PropertyName == nameof(ShortcutItemViewModel.Gesture)) RefreshShortcuts();
             };
         Categories = [AllCategories, .. Shortcuts.Select(item => item.Category).Distinct()];
+        IsLightTheme = mainViewModel.UserSettings.Preferences.Theme == UserPreferences.LightTheme;
         IsArcEndSecond = mainViewModel.IsArcEndSecond;
         RecentItemLimit = mainViewModel.UserSettings.Preferences.RecentItemLimit;
         RefreshShortcuts();
@@ -90,6 +91,9 @@ public partial class SettingsViewModel : ViewModelBase
 
     [ObservableProperty] public partial string SearchText { get; set; } = "";
     [ObservableProperty] public partial string Category { get; set; } = AllCategories;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Theme), nameof(HasChanges))]
+    public partial bool IsLightTheme { get; set; }
+    public string Theme => IsLightTheme ? UserPreferences.LightTheme : UserPreferences.DarkTheme;
     [ObservableProperty] public partial bool IsArcEndSecond { get; set; }
     [ObservableProperty] public partial int RecentItemLimit { get; set; }
     [ObservableProperty] public partial bool HasMatches { get; private set; }
@@ -102,7 +106,8 @@ public partial class SettingsViewModel : ViewModelBase
 
     public bool HasValidationMessage => ValidationMessage.Length > 0;
     public bool HasSearch => !string.IsNullOrEmpty(SearchText);
-    public bool HasChanges => IsArcEndSecond != _mainViewModel.IsArcEndSecond ||
+    public bool HasChanges => Theme != _mainViewModel.UserSettings.Preferences.Theme ||
+        IsArcEndSecond != _mainViewModel.IsArcEndSecond ||
         RecentItemLimit != _mainViewModel.UserSettings.Preferences.RecentItemLimit ||
         Shortcuts.Any(item => item.Gesture != _mainViewModel.UserSettings.KeyBindings.GetValueOrDefault(item.Id, ""));
 
@@ -166,7 +171,12 @@ public partial class SettingsViewModel : ViewModelBase
         {
             await _mainViewModel.UpdateSettingsAsync(
                 Shortcuts.ToDictionary(item => item.Id, item => item.Gesture, StringComparer.OrdinalIgnoreCase),
-                IsArcEndSecond ? ArcPointOrder.StartEndMid : ArcPointOrder.StartMidEnd, RecentItemLimit);
+                new UserPreferences
+                {
+                    Theme = Theme,
+                    ArcOrder = IsArcEndSecond ? ArcPointOrder.StartEndMid : ArcPointOrder.StartMidEnd,
+                    RecentItemLimit = RecentItemLimit
+                });
             OnPropertyChanged(nameof(HasChanges));
             return true;
         }

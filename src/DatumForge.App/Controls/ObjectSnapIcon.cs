@@ -1,18 +1,22 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
-using Avalonia.Media.Immutable;
 using DatumForge.Core.Editing;
 
 namespace DatumForge.App.Controls;
 
 public sealed class ObjectSnapIcon : Control
 {
-    private static readonly ImmutablePen MarkerPen = new(0xFFFFCA72, 1.6);
+    public static readonly StyledProperty<IBrush> StrokeProperty =
+        AvaloniaProperty.Register<ObjectSnapIcon, IBrush>(nameof(Stroke), Brushes.Orange);
+
+    static ObjectSnapIcon() => AffectsRender<ObjectSnapIcon>(StrokeProperty);
+
+    public IBrush Stroke { get => GetValue(StrokeProperty); set => SetValue(StrokeProperty, value); }
 
     public ObjectSnapKind Kind { get; set; }
 
-    public override void Render(DrawingContext context) => Draw(context, new Rect(Bounds.Size).Center, Kind, MarkerPen);
+    public override void Render(DrawingContext context) => Draw(context, new Rect(Bounds.Size).Center, Kind, new Pen(Stroke, 1.6));
 
     internal static void Draw(DrawingContext context, Point point, ObjectSnapKind kind, IPen pen)
     {

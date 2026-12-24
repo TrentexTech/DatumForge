@@ -3,6 +3,8 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.VisualTree;
 using DatumForge.App.ViewModels;
 using DatumForge.App.Views;
@@ -46,6 +48,89 @@ public sealed class SettingsWindowTests
         window.KeyPressQwerty(key, modifiers);
         window.KeyReleaseQwerty(key, modifiers);
         window.UpdateLayout();
+    }
+
+    [Fact]
+    public async Task ThemePreviewUpdatesOpenWindowsAndOnlySavePersistsIt()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(DrawingAidsBarTests));
+        await session.Dispatch<bool>(async () =>
+        {
+            var directory = Directory.CreateTempSubdirectory("DatumForge.Theme.");
+            var store = new UserSettingsStore(directory.FullName);
+            var owner = new MainViewModel(new ProjectStore(), store);
+            owner.UserSettings.Window.IsMaximized = false;
+            var main = new MainWindow { DataContext = owner };
+            main.Show();
+            try
+            {
+                owner.NewTemporaryDrawing();
+                main.UpdateLayout();
+                var layout = owner.SelectedLayout!;
+                var canvas = layout.BackgroundColor;
+                var layer = owner.ActiveLayer!.Layer.Color;
+                var command = main.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Text == "COMMAND");
+                var darkText = Assert.IsAssignableFrom<ISolidColorBrush>(command.Foreground).Color;
+                var darkBackground = Assert.IsAssignableFrom<ISolidColorBrush>(main.Background).Color;
+                Assert.Equal(ThemeVariant.Dark, main.ActualThemeVariant);
+                var dialog = new SettingsWindow(owner);
+                var result = dialog.ShowDialog<bool>(main);
+                Click(dialog, dialog.FindControl<ListBoxItem>("WorkspacePage")!);
+                var light = dialog.FindControl<RadioButton>("LightTheme")!;
+                var dark = dialog.FindControl<RadioButton>("DarkTheme")!;
+                Assert.True(dark.IsChecked);
+                Click(dialog, light);
+                Assert.Equal(ThemeVariant.Light, dialog.ActualThemeVariant);
+                Assert.Equal(ThemeVariant.Light, main.ActualThemeVariant);
+                Assert.NotEqual(darkText, Assert.IsAssignableFrom<ISolidColorBrush>(command.Foreground).Color);
+                var cream = Assert.IsAssignableFrom<ISolidColorBrush>(main.Background).Color;
+                Assert.True(cream.R > cream.G && cream.G > cream.B && cream.B > 200);
+                Assert.True(((SettingsViewModel)dialog.DataContext!).HasChanges);
+                Assert.Equal("Dark", owner.UserSettings.Preferences.Theme);
+                Assert.Equal(canvas, layout.BackgroundColor);
+                Assert.Equal(layer, owner.ActiveLayer.Layer.Color);
+                Assert.False(owner.HasUnsavedWork);
+                Click(dialog, dark);
+                Assert.False(((SettingsViewModel)dialog.DataContext!).HasChanges);
+                Click(dialog, light);
+                dialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+                Assert.False(await result.WaitAsync(TimeSpan.FromSeconds(5)));
+                Assert.Equal(ThemeVariant.Dark, main.ActualThemeVariant);
+                Assert.Equal(darkText, Assert.IsAssignableFrom<ISolidColorBrush>(command.Foreground).Color);
+                Assert.Equal(darkBackground, Assert.IsAssignableFrom<ISolidColorBrush>(main.Background).Color);
+
+                dialog = new SettingsWindow(owner);
+                result = dialog.ShowDialog<bool>(main);
+                Click(dialog, dialog.FindControl<ListBoxItem>("WorkspacePage")!);
+                Click(dialog, dialog.FindControl<RadioButton>("LightTheme")!);
+                Click(dialog, dialog.FindControl<Button>("SaveSettings")!);
+                Assert.True(await result.WaitAsync(TimeSpan.FromSeconds(5)));
+                Assert.Equal(ThemeVariant.Light, main.ActualThemeVariant);
+                Assert.Equal("Light", store.Load().Preferences.Theme);
+                main.Close();
+
+                Application.Current!.RequestedThemeVariant = ThemeVariant.Dark;
+                var reopened = new MainViewModel(new ProjectStore(), store);
+                main = new MainWindow { DataContext = reopened };
+                main.Show();
+                Assert.Equal(ThemeVariant.Light, main.ActualThemeVariant);
+                dialog = new SettingsWindow(reopened);
+                result = dialog.ShowDialog<bool>(main);
+                Click(dialog, dialog.FindControl<ListBoxItem>("WorkspacePage")!);
+                Assert.True(dialog.FindControl<RadioButton>("LightTheme")!.IsChecked);
+                Click(dialog, dialog.FindControl<RadioButton>("DarkTheme")!);
+                Assert.Equal(ThemeVariant.Dark, main.ActualThemeVariant);
+                dialog.Close();
+                Assert.False(await result.WaitAsync(TimeSpan.FromSeconds(5)));
+                Assert.Equal(ThemeVariant.Light, main.ActualThemeVariant);
+                return true;
+            }
+            finally
+            {
+                main.Close();
+                directory.Delete(true);
+            }
+        }, CancellationToken.None);
     }
 
     [Fact]

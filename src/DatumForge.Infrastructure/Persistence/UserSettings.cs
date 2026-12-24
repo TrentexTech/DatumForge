@@ -69,6 +69,8 @@ public sealed class UserSettings
             KeyBindings.TryAdd(binding.Key, binding.Value);
         foreach (var key in KeyBindings.Keys.ToArray())
             KeyBindings[key] = KeyBindings[key]?.Trim() ?? string.Empty;
+        Preferences.Theme = string.Equals(Preferences.Theme, UserPreferences.LightTheme, StringComparison.OrdinalIgnoreCase)
+            ? UserPreferences.LightTheme : UserPreferences.DarkTheme;
         Preferences.RecentItemLimit = Math.Clamp(Preferences.RecentItemLimit, 1, 50);
         if (!Enum.IsDefined(Preferences.ArcOrder)) Preferences.ArcOrder = ArcPointOrder.StartEndMid;
         NormalizeRecents(RecentProjects, Preferences.RecentItemLimit);
@@ -209,7 +211,9 @@ public static class KeyBindingDefaults
 
 public sealed class UserPreferences
 {
-    public string Theme { get; set; } = "Dark";
+    public const string DarkTheme = "Dark";
+    public const string LightTheme = "Light";
+    public string Theme { get; set; } = DarkTheme;
     public int RecentItemLimit { get; set; } = 10;
     public ArcPointOrder ArcOrder { get; set; } = ArcPointOrder.StartEndMid;
 }

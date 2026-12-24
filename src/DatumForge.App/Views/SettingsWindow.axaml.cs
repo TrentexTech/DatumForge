@@ -22,7 +22,14 @@ public partial class SettingsWindow : Window
 
     public SettingsWindow(MainViewModel mainViewModel) : this()
     {
-        DataContext = new SettingsViewModel(mainViewModel);
+        var settings = new SettingsViewModel(mainViewModel);
+        DataContext = settings;
+        settings.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SettingsViewModel.Theme)) App.ApplyTheme(settings.Theme);
+        };
+        // Closing via Cancel, Escape or the title bar discards the preview.
+        Closed += (_, _) => App.ApplyTheme(mainViewModel.UserSettings.Preferences.Theme);
     }
 
     private SettingsViewModel ViewModel => (SettingsViewModel)DataContext!;

@@ -19,7 +19,8 @@ The settings document is versioned JSON and currently stores:
 Open **Settings** from the DatumForge title bar. **Save** applies your changes immediately and keeps them for later sessions. **Cancel** discards your edits.
 
 - **Shortcuts** opens first. Press **Ctrl+F** to search by command or key combination, or filter by category. Click an assignment and press the new keys. **Delete** or **Backspace** clears it and **Esc** cancels capture. Conflicting assignments are highlighted even when one command is filtered out. Use the reset arrow beside an edited shortcut to restore its default, or **Reset all** to restore every shortcut.
-- **Workspace** sets the same three-point arc order as the Insert ribbon. You can also keep 1 to 50 entries in each recent list. Saving a lower limit removes older entries from the lists and leaves the files on disk.
+- **Workspace** lets you preview the **Dark** or **Light** color theme across the application. Dark is the default. **Save** keeps the theme for future sessions. **Cancel**, **Esc** or closing Settings restores the previous theme. The drawing canvas retains its layout background and layer colors.
+- **Workspace** also sets the same three-point arc order as the Insert ribbon. You can keep 1 to 50 entries in each recent list. Saving a lower limit removes older entries from the lists and leaves the files on disk.
 - **About** shows the version, runtime, license and local data folder. Select text to copy a path or version.
 
 Settings are written through a temporary file and then atomically replaced. If the file is malformed or uses an unsupported newer format, DatumForge preserves it as `settings.invalid-<timestamp>.json` and starts with safe defaults.

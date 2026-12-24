@@ -11,18 +11,18 @@
             <Border Classes="panel" Padding="12" CornerRadius="5">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                     <Border Background="{Binding Source.Color}" Width="13" Height="13" CornerRadius="3"
-                            VerticalAlignment="Center" BorderBrush="#55FFFFFF" BorderThickness="1" />
+                            VerticalAlignment="Center" BorderBrush="{DynamicResource DfSwatchBorder}" BorderThickness="1" />
                     <StackPanel Grid.Column="1" Spacing="4">
                         <TextBlock Text="{Binding Source.Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
                                    ToolTip.Tip="{Binding Source.Name}" ToolTip.Placement="Top" />
-                        <TextBlock Text="{Binding Summary}" FontSize="13" Foreground="#AEBBC3" />
+                        <TextBlock Text="{Binding Summary}" FontSize="13" Foreground="{DynamicResource DfSecondary}" />
                     </StackPanel>
                 </Grid>
             </Border>
         </StackPanel>
         <StackPanel IsVisible="{Binding HasObjects}" Spacing="8">
             <StackPanel IsVisible="{Binding HasDestination}" IsEnabled="{Binding !DeleteObjects}" Spacing="6">
-                <TextBlock Text="Move objects to" FontSize="13" FontWeight="SemiBold" Foreground="#CCD9E2" />
+                <TextBlock Text="Move objects to" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource DfLabel}" />
                 <ComboBox x:Name="DestinationLayer" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                           ItemsSource="{Binding Destinations}" SelectedItem="{Binding Destination, Mode=TwoWay}"
                           AutomationProperties.Name="Move objects to">
@@ -30,19 +30,19 @@
                         <DataTemplate x:DataType="vm:LayerItemViewModel">
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="9">
                                 <Border Background="{Binding Color}" Width="11" Height="11" CornerRadius="2" VerticalAlignment="Center"
-                                        BorderBrush="#55FFFFFF" BorderThickness="1" />
+                                        BorderBrush="{DynamicResource DfSwatchBorder}" BorderThickness="1" />
                                 <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
                             </Grid>
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
             </StackPanel>
-            <TextBlock IsVisible="{Binding !HasDestination}" TextWrapping="Wrap" Foreground="#FFCA72" FontSize="13"
+            <TextBlock IsVisible="{Binding !HasDestination}" TextWrapping="Wrap" Foreground="{DynamicResource DfWarning}" FontSize="13"
                        Text="To keep the objects, cancel and add a layer or make another layer visible and unlocked." />
             <CheckBox x:Name="RemoveObjects" IsChecked="{Binding DeleteObjects, Mode=TwoWay}"
-                      Content="Delete the objects too" Foreground="#FFAAA2" />
+                      Content="Delete the objects too" Foreground="{DynamicResource DfError}" />
         </StackPanel>
-        <TextBlock x:Name="ErrorText" IsVisible="False" TextWrapping="Wrap" Foreground="#FF9B91"
+        <TextBlock x:Name="ErrorText" IsVisible="False" TextWrapping="Wrap" Foreground="{DynamicResource DfError}"
                    Text="The drawing changed. Close this dialog and check the layer again." />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
             <Button Content="Cancel" IsCancel="True" Click="Cancel_OnClick" Padding="16,9" />

@@ -11,7 +11,7 @@
         <Style Selector="TextBlock.label">
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="FontSize" Value="13" />
-            <Setter Property="Foreground" Value="#CCD9E2" />
+            <Setter Property="Foreground" Value="{DynamicResource DfLabel}" />
         </Style>
         <Style Selector="UniformGrid Button">
             <Setter Property="Padding" Value="2" />
@@ -29,8 +29,8 @@
             <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         </Style>
         <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
-            <Setter Property="Background" Value="#174639" />
-            <Setter Property="Foreground" Value="#86EBC5" />
+            <Setter Property="Background" Value="{DynamicResource DfSelected}" />
+            <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
         </Style>
     </Window.Styles>
     <StackPanel Margin="20" Spacing="16">
@@ -41,7 +41,7 @@
         <StackPanel Spacing="6">
             <Grid ColumnDefinitions="*,Auto,116" ColumnSpacing="8">
                 <TextBlock Classes="label" Text="Color" VerticalAlignment="Center" />
-                <Border Grid.Column="1" Width="24" Height="24" CornerRadius="4" BorderBrush="#55FFFFFF" BorderThickness="1">
+                <Border Grid.Column="1" Width="24" Height="24" CornerRadius="4" BorderBrush="{DynamicResource DfSwatchBorder}" BorderThickness="1">
                     <Border.Background>
                         <SolidColorBrush Color="{Binding PreviewColor}" />
                     </Border.Background>
@@ -55,12 +55,12 @@
             <StackPanel Spacing="8">
                 <TextBlock Classes="label" Text="Line type" />
                 <ListBox x:Name="LineTypesList" ItemsSource="{Binding LineTypes}" SelectedItem="{Binding LineType, Mode=TwoWay}"
-                         AutomationProperties.Name="Line type" Background="#141A20" CornerRadius="5" Padding="2">
+                         AutomationProperties.Name="Line type" Background="{DynamicResource DfPanel}" CornerRadius="5" Padding="2">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="models:CadLineType">
                             <Grid ColumnDefinitions="82,*" ColumnSpacing="8">
                                 <TextBlock Text="{Binding}" FontSize="12" VerticalAlignment="Center" />
-                                <controls:LayerStroke Grid.Column="1" LineType="{Binding}" Height="16" />
+                                <controls:LayerStroke Grid.Column="1" LineType="{Binding}" Color="{DynamicResource DfSampleStroke}" Height="16" />
                             </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
@@ -74,12 +74,14 @@
         </Grid>
         <Border Classes="panel" Padding="12,10" CornerRadius="5">
             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
-                <TextBlock Text="PREVIEW" FontSize="10" LetterSpacing="0.7" Foreground="#9AAEBB" VerticalAlignment="Center" />
-                <controls:LayerStroke Grid.Column="1" LineType="{Binding LineType}" Color="{Binding PreviewColor}"
-                                      Weight="{Binding PreviewWeight}" Height="20" />
+                <TextBlock Text="PREVIEW" FontSize="10" LetterSpacing="0.7" Foreground="{DynamicResource DfMuted}" VerticalAlignment="Center" />
+                <Border Grid.Column="1" Background="#101419" CornerRadius="3" Padding="6,0">
+                    <controls:LayerStroke LineType="{Binding LineType}" Color="{Binding PreviewColor}"
+                                          Weight="{Binding PreviewWeight}" Height="20" />
+                </Border>
             </Grid>
         </Border>
-        <TextBlock Text="{Binding Error}" MinHeight="18" Margin="0,-6" TextWrapping="Wrap" Foreground="#FF9B91" FontSize="13" />
+        <TextBlock Text="{Binding Error}" MinHeight="18" Margin="0,-6" TextWrapping="Wrap" Foreground="{DynamicResource DfError}" FontSize="13" />
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
             <Button Content="Cancel" IsCancel="True" Click="Cancel_OnClick" Padding="18,10" />
             <Button x:Name="ApplyButton" Classes="primary" Content="Apply" IsDefault="True" Click="Apply_OnClick"

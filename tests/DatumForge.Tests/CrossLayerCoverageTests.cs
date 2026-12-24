@@ -169,11 +169,12 @@ public sealed class SettingsViewModelBehaviorTests : IDisposable
         using var owner = new MainViewModel(new ProjectStore(), store);
         owner.UserSettings.RememberDrawing(Path.Combine(_directory, "A.dfdraw"));
         owner.UserSettings.RememberDrawing(Path.Combine(_directory, "B.dfdraw"));
-        var settings = new SettingsViewModel(owner) { RecentItemLimit = 1, IsArcEndSecond = false };
+        var settings = new SettingsViewModel(owner) { RecentItemLimit = 1, IsArcEndSecond = false, IsLightTheme = true };
         settings.Shortcuts.Single(item => item.Id == KeyBindingDefaults.Line).Gesture = "L";
         Directory.CreateDirectory(store.SettingsFilePath + ".tmp");
         Assert.False(await settings.SaveAsync());
         Assert.NotEmpty(settings.SaveError);
+        Assert.Equal("Dark", owner.UserSettings.Preferences.Theme);
         Assert.True(owner.IsArcEndSecond);
         Assert.Equal(2, owner.UserSettings.RecentDrawings.Count);
         Assert.Empty(owner.UserSettings.KeyBindings[KeyBindingDefaults.Line]);
@@ -185,6 +186,7 @@ public sealed class SettingsViewModelBehaviorTests : IDisposable
         Assert.Equal("Select", owner.ActiveTool);
         Assert.Equal("B", Assert.Single(owner.RecentDrawings).DisplayName);
         var loaded = store.Load();
+        Assert.Equal("Light", loaded.Preferences.Theme);
         Assert.Equal(ArcPointOrder.StartMidEnd, loaded.Preferences.ArcOrder);
         Assert.Equal(1, loaded.Preferences.RecentItemLimit);
         Assert.Equal("L", loaded.KeyBindings[KeyBindingDefaults.Line]);
