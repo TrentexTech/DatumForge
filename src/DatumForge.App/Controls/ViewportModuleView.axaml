@@ -4,8 +4,8 @@
              xmlns:controls="using:DatumForge.App.Controls"
              x:Class="DatumForge.App.Controls.ViewportModuleView"
              x:DataType="vm:ViewportModuleItemViewModel">
-    <Grid RowDefinitions="32,*">
-        <Border Background="{DynamicResource DfHeader}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1" Padding="10,0">
+    <Grid RowDefinitions="Auto,*">
+        <Border x:Name="ModuleHeader" Height="32" Background="{DynamicResource DfHeader}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1" Padding="10,0">
             <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="2">
                 <TextBlock Text="{Binding Title}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource DfMuted}" VerticalAlignment="Center" />
                 <Button Grid.Column="1" Classes="module-action" AutomationProperties.Name="Move module left"

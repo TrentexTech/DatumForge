@@ -12,10 +12,16 @@ public partial class ViewportModuleView : UserControl
     public ViewportModuleView()
     {
         InitializeComponent();
+        DrawingSurface.NavigationNotice += message =>
+        {
+            if (ViewModel?.Owner is { } owner) owner.StatusText = message;
+        };
         _viewSettingsSaveTimer.Tick += ViewSettingsSaveTimer_OnTick;
     }
 
     public ViewportModuleItemViewModel? ViewModel => DataContext as ViewportModuleItemViewModel;
+    internal DrawingViewport Canvas => DrawingSurface;
+    internal void ShowHeader(bool visible) => ModuleHeader.IsVisible = visible;
 
     public event EventHandler? TextEntryRequested;
 

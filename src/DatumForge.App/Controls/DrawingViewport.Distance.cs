@@ -42,7 +42,7 @@ public sealed partial class DrawingViewport
     protected override void OnTextInput(TextInputEventArgs e)
     {
         base.OnTextInput(e);
-        if (e.Handled || MeasurementLabel is null || string.IsNullOrEmpty(e.Text) || _lastPanPosition is not null)
+        if (e.Handled || _zoomWindow || MeasurementLabel is null || string.IsNullOrEmpty(e.Text) || _lastPanPosition is not null)
             return;
 
         // Decimal keys can produce a comma on localized keyboards. The command

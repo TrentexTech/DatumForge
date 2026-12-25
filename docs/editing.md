@@ -30,11 +30,24 @@ Press **Ctrl+S** on the imported tab to write the copy to the project's `drawing
 
 ## View navigation
 
-- Drag with the **middle mouse button** to pan without changing the active drawing or modify tool.
-- Scroll the **mouse wheel** up to zoom in and down to zoom out.
-- Wheel zoom stays anchored to the drawing point beneath the pointer.
-- The viewport skips offscreen geometry and clips long strokes and curves before rendering, including live previews. Panning reveals the rest of the geometry. Measurements, snapping, and saved coordinates use the full drawing.
-- Pan and zoom are remembered per project and layout in the user's local DatumForge settings; they are not written to the portable project file.
+Use **View → Navigation** or click the **zoom percentage** at the bottom right. The percentage menu also offers 25%, 50%, 100%, 200% and 400% presets that keep the same center. With the canvas focused, use these controls.
+
+| Action | Control | Result |
+|---|---|---|
+| Pan | Drag the middle mouse button | Move around without leaving the active tool |
+| Zoom | Roll the mouse wheel | Keep the point under the pointer stationary |
+| Zoom all | Double-click the middle mouse button | Fit visible objects, including locked layers, with a small margin |
+| Zoom to selection | **F** | Fit only the visible selected objects and keep them selected |
+| Zoom window | **Z**, then drag a box | Fit the chosen area in either drag direction. **Esc** or right-click cancels the box |
+| Previous / next view | **Alt+Left** / **Alt+Right** | Step through recent pan and zoom positions |
+| Origin | **Home** | Center on (0,0) at the current zoom |
+| Full screen | **F11** | Hide the ribbon, tabs and side panels. Press **F11** again or click **Exit full screen** to restore them |
+
+Navigation preserves pending points and typed measurements. For example, start a line, press **Z**, drag around a distant detail, then snap the line's endpoint to it. Panning and zooming leave the drawing and its undo history unchanged.
+
+Each layout keeps up to 64 steps of view history while open. A pan counts as one step, as does a burst of wheel movements. Navigating somewhere new after **Previous** replaces the forward history. The last project view is remembered per layout in local settings. View history stays in memory.
+
+The viewport clips long strokes, curves and previews to the visible area. Measurements, snapping and saved coordinates use the full drawing.
 
 ## Layers
 

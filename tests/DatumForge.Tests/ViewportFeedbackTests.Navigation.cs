@@ -1,0 +1,101 @@
+using Avalonia;
+using Avalonia.Headless;
+using Avalonia.Input;
+using DatumForge.Core.Models;
+
+namespace DatumForge.Tests;
+
+public sealed partial class ViewportFeedbackTests
+{
+    [Fact]
+    public Task NavigationFitsOnlyVisibleOrSelectedGeometryAndPreservesSelection() => InViewport((window, viewport) =>
+    {
+        var drawing = viewport.Drawing!;
+        var layout = viewport.Layout!;
+        var hidden = new DrawingLayer { IsVisible = false };
+        drawing.Layers.Add(hidden);
+        Assert.NotNull(viewport.Navigate("ZoomAll"));
+        Assert.NotNull(viewport.Navigate("ZoomSelection"));
+        var line = AddGripLine(viewport);
+        drawing.Entities.Add(new DrawingEntity { LayerId = hidden.Id, Points = [new(-5000, 0), new(5000, 0)] });
+        drawing.Entities.Add(new DrawingEntity { LayerId = line.LayerId, Kind = EntityKind.Circle, Points = [new(50, 0)], Radius = 50 });
+        Click(window, new(250, 200));
+        Press(window, PhysicalKey.F);
+        Assert.Equal(5.4, layout.Zoom, 9);
+        Assert.Equal(new CadPoint(50, 0), layout.Pan);
+        Press(window, PhysicalKey.Home);
+        Assert.Equal(default, layout.Pan);
+        Assert.Equal(5.4, layout.Zoom, 9);
+        for (var i = 0; i < 2; i++)
+        {
+            window.MouseDown(new(325, 210), MouseButton.Middle);
+            window.MouseUp(new(325, 210), MouseButton.Middle);
+        }
+        Assert.Equal(2.7, layout.Zoom, 9);
+        Assert.Equal(default, layout.Pan);
+        Assert.Null(viewport.Navigate("ZoomSelection"));
+        Assert.Equal(5.4, layout.Zoom, 9);
+        Assert.False(viewport.SubmitCoordinate("undo").Success);
+    });
+
+    [Fact]
+    public Task ZoomWindowPreservesTypedConstructionAndEscCancelsOnlyTheBox() => InViewport((window, viewport) =>
+    {
+        var layout = viewport.Layout!;
+        Click(window, new(300, 200));
+        window.KeyTextInput("25");
+        Press(window, PhysicalKey.Z);
+        window.MouseDown(new(450, 300), MouseButton.Left);
+        window.MouseMove(new(150, 100));
+        Assert.False(viewport.HasPointTarget);
+        Press(window, PhysicalKey.Escape);
+        window.MouseUp(new(150, 100), MouseButton.Left);
+        Assert.Equal(1, layout.Zoom);
+        Assert.Equal("25", viewport.CommandText);
+        Assert.Equal("Center  (0,0)", viewport.ReferenceText);
+        Press(window, PhysicalKey.Z);
+        window.MouseDown(new(450, 250), MouseButton.Left);
+        window.MouseMove(new(300, 150));
+        using var frame = CapturePixels(window);
+        Assert.True(frame.GetPixel(321, 170).Green > frame.GetPixel(21, 170).Green);
+        window.MouseUp(new(300, 150), MouseButton.Left);
+        Assert.Equal(4, layout.Zoom);
+        Assert.Equal(new CadPoint(-75, 0), layout.Pan);
+        Assert.Empty(viewport.Drawing!.Entities);
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal(25, Assert.Single(viewport.Drawing.Entities).Radius);
+    });
+
+    [Fact]
+    public Task NavigationGroupsPanAndWheelAndKeepsSeparateLayoutHistory() => InViewport((window, viewport) =>
+    {
+        var first = viewport.Layout!;
+        viewport.Focus();
+        var changes = 0;
+        viewport.ViewChanged += (_, _) => changes++;
+        window.MouseDown(new(300, 200), MouseButton.Middle);
+        window.MouseMove(new(330, 210), RawInputModifiers.MiddleMouseButton);
+        window.MouseMove(new(350, 235), RawInputModifiers.MiddleMouseButton);
+        window.MouseUp(new(350, 235), MouseButton.Middle);
+        Assert.Equal(1, changes);
+        Assert.Equal(new CadPoint(50, -35), first.Pan);
+        window.MouseWheel(new(200, 150), new Vector(0, 1));
+        window.MouseWheel(new(200, 150), new Vector(0, 1));
+        var zoomed = (first.Zoom, first.Pan);
+        viewport.Layout = new LayoutDefinition();
+        Assert.NotNull(viewport.Navigate("PreviousView"));
+        viewport.Layout = first;
+        window.KeyPressQwerty(PhysicalKey.ArrowLeft, RawInputModifiers.Alt);
+        window.KeyReleaseQwerty(PhysicalKey.ArrowLeft, RawInputModifiers.Alt);
+        Assert.Equal((1d, new CadPoint(50, -35)), (first.Zoom, first.Pan));
+        window.KeyPressQwerty(PhysicalKey.ArrowRight, RawInputModifiers.Alt);
+        window.KeyReleaseQwerty(PhysicalKey.ArrowRight, RawInputModifiers.Alt);
+        Assert.Equal(zoomed, (first.Zoom, first.Pan));
+        Assert.Null(viewport.Navigate("PreviousView"));
+        Assert.Null(viewport.Navigate("PreviousView"));
+        Assert.Equal((1d, default(CadPoint)), (first.Zoom, first.Pan));
+        Assert.NotNull(viewport.Navigate("PreviousView"));
+        Assert.Null(viewport.Navigate("200"));
+        Assert.NotNull(viewport.Navigate("NextView"));
+    });
+}

@@ -18,6 +18,21 @@ public sealed class ViewportModuleHost : Grid
     private readonly List<ColumnDefinition> _moduleColumns = [];
     private List<ViewportModuleItemViewModel> _items = [];
     private int _flexibleModuleIndex = -1;
+    private bool _viewerOnly;
+
+    private ViewportModuleView? Viewer => _moduleViews.FirstOrDefault(view => view.ViewModel?.IsViewer == true);
+    internal DrawingViewport? Canvas => Viewer?.Canvas;
+
+    internal void SetViewerOnly(bool enabled)
+    {
+        _viewerOnly = enabled;
+        var viewer = Viewer;
+        foreach (var child in Children) child.IsVisible = !enabled || child == viewer;
+        if (viewer is null) return;
+        viewer.ShowHeader(!enabled);
+        SetColumn(viewer, enabled ? 0 : _flexibleModuleIndex * 2);
+        SetColumnSpan(viewer, enabled ? ColumnDefinitions.Count : 1);
+    }
 
     static ViewportModuleHost()
     {
@@ -33,13 +48,9 @@ public sealed class ViewportModuleHost : Grid
     }
 
     public CommandResult? SubmitCoordinate(string? input) =>
-        _moduleViews.FirstOrDefault(view => view.ViewModel?.IsViewer == true)?.SubmitCoordinate(input);
+        Viewer?.SubmitCoordinate(input);
 
-    public bool HandleEscape()
-    {
-        var viewer = _moduleViews.FirstOrDefault(view => view.ViewModel?.IsViewer == true);
-        return viewer?.HandleEscape() == true;
-    }
+    public bool HandleEscape() => Viewer?.HandleEscape() == true;
 
     private void OnItemsSourceChanged(IEnumerable<ViewportModuleItemViewModel>? oldValue,
         IEnumerable<ViewportModuleItemViewModel>? newValue)
@@ -95,6 +106,7 @@ public sealed class ViewportModuleHost : Grid
             SetColumn(splitter, index * 2 + 1);
             Children.Add(splitter);
         }
+        if (_viewerOnly) SetViewerOnly(true);
     }
 
     private void CaptureSizes()

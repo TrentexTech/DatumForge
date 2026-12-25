@@ -35,9 +35,9 @@
         </Style>
     </Window.Styles>
 
-    <Grid RowDefinitions="36,*">
+    <Grid RowDefinitions="Auto,*">
         <!-- Integrated title bar with native window-behavior roles. -->
-        <Border Grid.Row="0"
+        <Border Grid.Row="0" x:Name="TitleBar" Height="36"
                 Background="{DynamicResource DfChrome}"
                 BorderBrush="{DynamicResource DfDivider}"
                 BorderThickness="0,0,0,1"
@@ -137,7 +137,7 @@
 
         <Grid Grid.Row="1" RowDefinitions="Auto,Auto,Auto,Auto,*,Auto">
         <!-- Excel-inspired application ribbon -->
-        <Border Grid.Row="0" Background="{DynamicResource DfChrome}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1">
+        <Border x:Name="Ribbon" Grid.Row="0" Background="{DynamicResource DfChrome}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1">
             <Grid RowDefinitions="31,86">
                 <Border BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1">
                     <StackPanel Orientation="Horizontal" Margin="10,0,0,0">
@@ -468,6 +468,55 @@
 
                 <ScrollViewer Grid.Row="1" IsVisible="{Binding IsViewRibbonTab}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                     <StackPanel Orientation="Horizontal">
+                        <Border BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,1,0" Padding="7,3,7,0" IsEnabled="{Binding HasLayout}">
+                            <Grid RowDefinitions="*,18">
+                                <StackPanel Orientation="Horizontal" Spacing="1">
+                                    <Button Classes="ribbon-command" Width="66" Tag="ZoomAll" Click="Navigate_OnClick" ToolTip.Tip="Fit visible objects · Double-click the middle mouse button" AutomationProperties.Name="Fit visible objects">
+                                        <StackPanel Spacing="5">
+                                            <Path Classes="ribbon-icon" Data="M2,9 V3 H8 M16,3 H22 V9 M22,15 V21 H16 M8,21 H2 V15 M6,8 H18 V16 H6 Z" />
+                                            <TextBlock Classes="ribbon-command-label" Text="Zoom all" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="ribbon-command" Width="72" IsEnabled="{Binding HasSelection}" Tag="ZoomSelection" Click="Navigate_OnClick" ToolTip.Tip="Zoom to selection · F" AutomationProperties.Name="Zoom to selection">
+                                        <StackPanel Spacing="5">
+                                            <Path Classes="ribbon-icon" Data="M3,8 V3 H8 M15,3 H20 V8 M3,15 V20 H8 M15,20 H20 V15 M15,11 A4,4 0 1 1 7,11 A4,4 0 1 1 15,11 M14,14 L18,18" />
+                                            <TextBlock Classes="ribbon-command-label" Text="Selection" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="ribbon-command" Width="64" Tag="ZoomWindow" Click="Navigate_OnClick" ToolTip.Tip="Zoom to a box · Z" AutomationProperties.Name="Zoom to a box">
+                                        <StackPanel Spacing="5">
+                                            <Path Classes="ribbon-icon" Data="M3,2 H21 V16 H3 Z M9,8 L19,12 L15,14 L18,20 L15,22 L12,16 L9,19 Z" />
+                                            <TextBlock Classes="ribbon-command-label" Text="Window" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="ribbon-command" Width="66" IsEnabled="{Binding CanGoBack}" Tag="PreviousView" Click="Navigate_OnClick" ToolTip.Tip="Previous view · Alt+Left" AutomationProperties.Name="Previous view">
+                                        <StackPanel Spacing="5">
+                                            <Path Classes="ribbon-icon" Data="M10,5 L3,12 L10,19 M3,12 H21" />
+                                            <TextBlock Classes="ribbon-command-label" Text="Previous" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="ribbon-command" Width="52" IsEnabled="{Binding CanGoForward}" Tag="NextView" Click="Navigate_OnClick" ToolTip.Tip="Next view · Alt+Right" AutomationProperties.Name="Next view">
+                                        <StackPanel Spacing="5">
+                                            <Path Classes="ribbon-icon" Data="M14,5 L21,12 L14,19 M3,12 H21" />
+                                            <TextBlock Classes="ribbon-command-label" Text="Next" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="ribbon-command" Width="54" Tag="Origin" Click="Navigate_OnClick" ToolTip.Tip="Center on the origin · Home" AutomationProperties.Name="Center on the origin">
+                                        <StackPanel Spacing="5">
+                                            <Path Classes="ribbon-icon" Data="M20,12 A8,8 0 1 1 4,12 A8,8 0 1 1 20,12 M1,12 H8 M16,12 H23 M12,1 V8 M12,16 V23" />
+                                            <TextBlock Classes="ribbon-command-label" Text="Origin" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="ribbon-command" Width="74" Tag="FullScreen" Click="Navigate_OnClick" ToolTip.Tip="Toggle full-screen drawing · F11" AutomationProperties.Name="Toggle full-screen drawing">
+                                        <StackPanel Spacing="5">
+                                            <Path Classes="ribbon-icon" Data="M3,9 V3 H9 M15,3 H21 V9 M3,15 V21 H9 M15,21 H21 V15" />
+                                            <TextBlock Classes="ribbon-command-label" Text="Full screen" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                                <TextBlock Grid.Row="1" Classes="ribbon-group-label" Text="NAVIGATION" />
+                            </Grid>
+                        </Border>
                         <Border BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,1,0" Padding="7,3,7,0">
                             <Grid RowDefinitions="*,18">
                                 <StackPanel Orientation="Horizontal" Spacing="1">
@@ -541,7 +590,7 @@
         </Border>
 
         <!-- Project/start tabs -->
-        <Border Grid.Row="1" Background="{DynamicResource DfWindow}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1" Padding="9,5,9,0">
+        <Border x:Name="ProjectStrip" Grid.Row="1" Background="{DynamicResource DfWindow}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1" Padding="9,5,9,0">
             <ListBox Classes="tabs" ItemsSource="{Binding ProjectTabs}" SelectedItem="{Binding SelectedProjectTab}" Background="Transparent" BorderThickness="0">
                 <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
                 <ListBox.Styles>
@@ -570,7 +619,8 @@
         </Border>
 
         <!-- Drawing tabs -->
-        <Border Grid.Row="2" Background="{DynamicResource DfHeader}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1" Padding="13,4" IsVisible="{Binding IsWorkspaceVisible}">
+        <Grid x:Name="DrawingStrip" Grid.Row="2">
+        <Border Background="{DynamicResource DfHeader}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1" Padding="13,4" IsVisible="{Binding IsWorkspaceVisible}">
             <Grid ColumnDefinitions="Auto,Auto,*">
                 <TextBlock Text="DRAWINGS" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource DfCaption}" VerticalAlignment="Center" Margin="0,0,12,0" />
                 <Button Grid.Column="1" x:Name="AddDrawing" Click="NewDrawing_OnClick"
@@ -603,6 +653,8 @@
                 </ListBox>
             </Grid>
         </Border>
+
+        </Grid>
 
         <!-- Association safety warning -->
         <Border Grid.Row="3" IsVisible="{Binding HasWarning}" Background="{DynamicResource DfWarningSurface}" BorderBrush="{DynamicResource DfWarningBorder}" BorderThickness="0,0,0,1" Padding="14,9">
@@ -765,7 +817,11 @@
                         <TextBlock Text="{Binding StatusText}" ToolTip.Tip="{Binding StatusText}" Margin="10,0"
                                    TextTrimming="CharacterEllipsis" Foreground="{DynamicResource DfMuted}" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </DockPanel>
-                    <controls:DrawingAidsBar Grid.Column="1" VerticalAlignment="Center" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                        <Button x:Name="ExitFullScreen" IsVisible="False" Tag="FullScreen" Click="Navigate_OnClick"
+                                Content="Exit full screen" ToolTip.Tip="Exit full screen · F11" />
+                        <controls:DrawingAidsBar x:Name="StatusAids" VerticalAlignment="Center" />
+                    </StackPanel>
                 </Grid>
             </Border>
         </Grid>

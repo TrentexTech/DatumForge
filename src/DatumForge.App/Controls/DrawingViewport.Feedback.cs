@@ -328,7 +328,7 @@ public sealed partial class DrawingViewport
             "Rotation" => "    ·    Type angle",
             var label => $"    ·    Type {label.ToLowerInvariant()}"
         };
-        var reference = ReferenceText is { } value ? Text(value + action, ReferenceColor) : null;
+        var reference = !_zoomWindow && ReferenceText is { } value ? Text(value + action, ReferenceColor) : null;
         var width = Math.Max(title.Width + (position is null ? 0 : 12 + position.Width),
             Math.Max(measure?.Width ?? 0, reference?.Width ?? 0)) + 20;
         var height = 12 + title.Height + (measure?.Height + 4 ?? 0) + (reference?.Height + 4 ?? 0);

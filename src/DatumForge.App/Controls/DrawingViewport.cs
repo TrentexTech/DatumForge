@@ -66,7 +66,6 @@ public sealed partial class DrawingViewport : Control
     private CadPoint? _pivot => Engine.Pivot;
     private Point? _lastPointerPosition;
     private Point? _lastPanPosition;
-    private bool _panChangeReported;
     private string _cursorPositionText = ViewportCoordinateDisplay.Format(null);
     private DrawingSpatialIndex? _spatialIndex;
 
@@ -82,6 +81,8 @@ public sealed partial class DrawingViewport : Control
         DrawingProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshDrawing());
         LayoutProperty.Changed.AddClassHandler<DrawingViewport>((control, _) =>
         {
+            control.CancelZoomWindow();
+            control._lastPanPosition = null;
             control.EndGrip();
             control.RefreshLayout();
         });
@@ -124,6 +125,19 @@ public sealed partial class DrawingViewport : Control
         var pointer = e.GetCurrentPoint(this);
         _lastPointerPosition = pointer.Position;
         var properties = pointer.Properties;
+        if (_zoomWindow)
+        {
+            if (properties.IsRightButtonPressed) CancelZoomWindow();
+            else if (properties.IsLeftButtonPressed && _zoomPointer is null)
+            {
+                _zoomStart = pointer.Position;
+                _zoomPointer = e.Pointer;
+                e.Pointer.Capture(this);
+                InvalidateVisual();
+            }
+            e.Handled = true;
+            return;
+        }
         if (_grip is not null && properties.IsRightButtonPressed)
         {
             EndGrip();
@@ -133,8 +147,14 @@ public sealed partial class DrawingViewport : Control
         if (_gripPointer is not null) return;
         if (Layout is not null && properties.IsMiddleButtonPressed)
         {
+            if (e.ClickCount == 2)
+            {
+                RequestNavigation("ZoomAll");
+                e.Handled = true;
+                return;
+            }
             _lastPanPosition = _lastPointerPosition;
-            _panChangeReported = false;
+            _panStart = CurrentView;
             RefreshPointerFeedback();
             Cursor = _panningCursor ??= new Cursor(StandardCursorType.Hand);
             InvalidateVisual();
@@ -211,6 +231,12 @@ public sealed partial class DrawingViewport : Control
     {
         base.OnPointerMoved(e);
         _lastPointerPosition = e.GetPosition(this);
+        if (_zoomWindow)
+        {
+            RefreshPointerFeedback();
+            e.Handled = true;
+            return;
+        }
         if (_lastPanPosition is { } previous && Layout is not null)
         {
             var current = _lastPointerPosition.Value;
@@ -221,7 +247,6 @@ public sealed partial class DrawingViewport : Control
                 Layout.Pan = ViewportNavigation.PanByPixels(Layout.Pan, delta.X, delta.Y, Layout.Zoom);
                 RefreshPointerFeedback();
                 InvalidateVisual();
-                _panChangeReported = true;
             }
 
             e.Handled = true;
@@ -243,6 +268,13 @@ public sealed partial class DrawingViewport : Control
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
+        if (_zoomPointer == e.Pointer && e.InitialPressMouseButton == MouseButton.Left)
+        {
+            _lastPointerPosition = e.GetPosition(this);
+            FinishZoomWindow(_lastPointerPosition.Value);
+            e.Handled = true;
+            return;
+        }
         if (_gripPointer == e.Pointer && e.InitialPressMouseButton == MouseButton.Left)
         {
             var position = e.GetPosition(this);
@@ -270,6 +302,7 @@ public sealed partial class DrawingViewport : Control
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
     {
         base.OnPointerCaptureLost(e);
+        if (_zoomPointer is not null) CancelZoomWindow();
         if (_gripPointer is not null) EndGrip();
         if (_selectionDrag is { } drag) EndSelectionDrag(drag);
         if (_lastPanPosition is null) return;
@@ -278,9 +311,9 @@ public sealed partial class DrawingViewport : Control
 
     private bool EndPanning()
     {
-        var changed = _panChangeReported;
+        var changed = Layout is not null && CurrentView != _panStart;
+        if (changed) History.Record(_panStart);
         _lastPanPosition = null;
-        _panChangeReported = false;
         Cursor = null;
         RefreshPointerFeedback();
         return changed;
@@ -289,7 +322,7 @@ public sealed partial class DrawingViewport : Control
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
     {
         base.OnPointerWheelChanged(e);
-        if (Layout is null || e.Delta.Y == 0) return;
+        if (Layout is null || e.Delta.Y == 0 || _zoomPointer is not null) return;
         var pointer = e.GetPosition(this);
         _lastPointerPosition = pointer;
         var view = ViewportNavigation.ZoomAt(
@@ -300,18 +333,30 @@ public sealed partial class DrawingViewport : Control
             pointer.Y,
             Bounds.Width,
             Bounds.Height);
-        if (view.Zoom == Layout.Zoom && view.Pan == Layout.Pan) return;
-        Layout.Zoom = view.Zoom;
-        Layout.Pan = view.Pan;
-        RefreshPointerFeedback();
-        InvalidateVisual();
-        ViewChanged?.Invoke(this, EventArgs.Empty);
+        if (_lastPanPosition is null) ApplyView(view, wheel: true);
+        else
+        {
+            (Layout.Zoom, Layout.Pan) = view;
+            InvalidateVisual();
+        }
         e.Handled = true;
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        if (e.Handled) return;
+        if (_zoomWindow && e.Key == Key.Escape)
+        {
+            CancelZoomWindow();
+            e.Handled = true;
+            return;
+        }
+        if (HandleViewKey(e) || _zoomWindow)
+        {
+            e.Handled = true;
+            return;
+        }
         if (Engine.IsSelectingTargets && e.Key is Key.Enter or Key.Space && e.KeyModifiers == KeyModifiers.None)
         {
             if (_selectionDrag is null) SubmitCoordinate("");
@@ -341,6 +386,11 @@ public sealed partial class DrawingViewport : Control
 
     public bool HandleEscape()
     {
+        if (_zoomWindow)
+        {
+            CancelZoomWindow();
+            return true;
+        }
         if (_grip is not null)
         {
             EndGrip();
@@ -389,6 +439,7 @@ public sealed partial class DrawingViewport : Control
 
     private void ResetInteraction(string? previousTool = null)
     {
+        CancelZoomWindow();
         if (_selectionDrag is { } drag) EndSelectionDrag(drag);
         EndGrip();
         _hotGrip = null;
@@ -449,6 +500,15 @@ public sealed partial class DrawingViewport : Control
         _gripPreview = null;
         var previousGrip = _hotGrip;
         _hotGrip = null;
+        if (_zoomWindow)
+        {
+            _hoveredEntityId = null;
+            Cursor = _zoomCursor ??= new Cursor(StandardCursorType.Cross);
+            CursorPositionText = ViewportCoordinateDisplay.Format(raw);
+            if (previous is not null) RaisePropertyChanged(HasPointTargetProperty, true, false);
+            InvalidateVisual();
+            return;
+        }
         if (ActiveTool == "Rectangle" && _lastPanPosition is null)
             _rectanglePointer = _anchor is null ? null : raw ?? _rectanglePointer;
         if (EditingMeasurement && Drawing is not null && _lastPanPosition is null)
@@ -576,7 +636,7 @@ public sealed partial class DrawingViewport : Control
         return new Point(Bounds.Width / 2 + (point.X + pan.X) * zoom, Bounds.Height / 2 - (point.Y + pan.Y) * zoom);
     }
 
-    private double EffectiveZoom => Math.Max(0.001, Layout?.Zoom ?? 1);
+    private double EffectiveZoom => Math.Max(ViewportNavigation.MinimumZoom, Layout?.Zoom ?? 1);
 
     private CadPoint ToWorld(Point point)
     {

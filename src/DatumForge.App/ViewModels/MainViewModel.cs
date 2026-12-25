@@ -91,7 +91,10 @@ public partial class MainViewModel : ViewModelBase
     public DrawingDocument? ActiveDrawing => SelectedDrawingTab?.Document;
     public string WindowTitle => SelectedProjectTab?.Workspace is { } workspace ? $"{workspace.Project.Name} — DatumForge" : "DatumForge";
     public string UnitSymbol => ActiveDrawing is { } drawing ? DimensionGeometry.UnitSymbol(drawing.Units) : "—";
-    public string ZoomStatus => SelectedLayout is null ? "—" : $"{SelectedLayout.Zoom:P0}";
+    public bool CanGoBack => SelectedLayout is { } layout && ViewportHistory.For(layout).CanGoBack;
+    public bool CanGoForward => SelectedLayout is { } layout && ViewportHistory.For(layout).CanGoForward;
+    public string ZoomStatus => SelectedLayout is not { } layout ? "—" :
+        layout.Zoom < .01 ? $"{layout.Zoom * 100:0.####}%" : $"{layout.Zoom:P0}";
     public string SaveToolTip => BuildShortcutToolTip("Save", KeyBindingDefaults.Save);
 
     partial void OnSelectedProjectTabChanged(ProjectTabViewModel? value)
@@ -343,8 +346,15 @@ public partial class MainViewModel : ViewModelBase
         if (SelectedLayout is null) return;
         if (SelectedDrawingTab is { IsStandalone: false } && SelectedProjectTab?.Workspace?.Project is { } project)
             UserSettings.RememberProjectView(project.Id, SelectedLayout.Id, SelectedLayout.Zoom, SelectedLayout.Pan);
+        NotifyViewState();
+        StatusText = $"View updated · {ZoomStatus} zoom";
+    }
+
+    private void NotifyViewState()
+    {
         OnPropertyChanged(nameof(ZoomStatus));
-        StatusText = $"View updated · {SelectedLayout.Zoom:P0} zoom";
+        OnPropertyChanged(nameof(CanGoBack));
+        OnPropertyChanged(nameof(CanGoForward));
     }
 
     [RelayCommand]

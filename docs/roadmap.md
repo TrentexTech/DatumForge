@@ -7,6 +7,7 @@
 - layout-specific viewport modules with resizing, reordering, removal, and restoration — complete
 - basic viewport rendering and primitive creation
 - live primitive and transform-guide previews — complete
+- [Viewport navigation](editing.md#view-navigation) with zoom to fit, selection and window, per-layout view history and full screen — complete
 - cross-platform build and test automation
 
 ## Editing core

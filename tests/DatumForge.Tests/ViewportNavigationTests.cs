@@ -5,6 +5,41 @@ namespace DatumForge.Tests;
 
 public sealed class ViewportNavigationTests
 {
+    [Theory]
+    [InlineData(-5, 0, 5, 0, 54)]
+    [InlineData(0, -5, 0, 5, 36)]
+    [InlineData(1, 2, 1, 2, 100)]
+    [InlineData(10000, 20000, 110000, 85000, .0054)]
+    public void FitCentersAndHandlesFlatAndLargeBounds(double left, double bottom, double right, double top, double zoom)
+    {
+        var view = ViewportNavigation.Fit(new(left, bottom, right, top), 600, 400)!.Value;
+        Assert.Equal(zoom, view.Zoom, 10);
+        Assert.Equal(new CadPoint(-(left + right) / 2, -(top + bottom) / 2), view.Pan);
+    }
+
+    [Fact]
+    public void FitRejectsOverflowAndImpossibleViewports()
+    {
+        Assert.Null(ViewportNavigation.Fit(new(-1e308, 0, 1e308, 0), 600, 400));
+        Assert.Null(ViewportNavigation.Fit(new(0, 0, 10, 10), 0, 100));
+        Assert.Null(ViewportNavigation.Fit(new(0, 0, 1e20, 1), 600, 400));
+    }
+
+    [Fact]
+    public void WheelBurstsFormOneStepAndBranchingDropsForwardHistory()
+    {
+        var history = new ViewportHistory();
+        history.Record((1, default), 10);
+        history.Record((2, default), 120);
+        history.Record((3, default), 700);
+        Assert.Equal(3, history.Step((4, default), false)!.Value.Zoom);
+        Assert.Equal(1, history.Step((3, default), false)!.Value.Zoom);
+        Assert.Null(history.Step((1, default), false));
+        Assert.Equal(3, history.Step((1, default), true)!.Value.Zoom);
+        history.Record((3, default));
+        Assert.Null(history.Step((5, default), true));
+    }
+
     [Fact]
     public void PanConvertsScreenMovementIntoWorldOffset()
     {
@@ -47,7 +82,7 @@ public sealed class ViewportNavigationTests
     {
         var pan = ViewportNavigation.PanByPixels(default, 5, -5, 0);
 
-        Assert.Equal(new CadPoint(100, 100), pan);
+        Assert.Equal(new CadPoint(5 / ViewportNavigation.MinimumZoom, 5 / ViewportNavigation.MinimumZoom), pan);
     }
 
     [Fact]

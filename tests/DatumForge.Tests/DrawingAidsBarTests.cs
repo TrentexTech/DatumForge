@@ -79,6 +79,77 @@ public sealed class DrawingAidsBarTests
     }
 
     [Fact]
+    public Task NavigationRibbonAndZoomMenuDoNotModifyTheDrawing() => InWorkspace((window, owner, bar) =>
+    {
+        window.UpdateLayout();
+        var viewport = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        var drawing = owner.ActiveDrawing!;
+        var circle = new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Circle,
+            Radius = 50,
+            Points = [new(300, 400)]
+        };
+        drawing.Entities.Add(circle);
+        var layout = owner.SelectedLayout!;
+        Click(window, window.GetVisualDescendants().OfType<Button>().Single(b => b.CommandParameter as string == "View"));
+        Button Action(string name) => window.GetVisualDescendants().OfType<Button>().Single(b => b.Tag as string == name);
+        Assert.False(Action("PreviousView").IsEffectivelyEnabled);
+        Assert.False(Action("NextView").IsEffectivelyEnabled);
+        Assert.False(Action("ZoomSelection").IsEffectivelyEnabled);
+        Click(window, Action("ZoomAll"));
+        Assert.Equal(new CadPoint(-300, -400), layout.Pan);
+        Assert.True(layout.Zoom > 1);
+        Assert.True(viewport.IsFocused);
+        Assert.True(Action("PreviousView").IsEffectivelyEnabled);
+        Click(window, Action("PreviousView"));
+        Assert.Equal(default, layout.Pan);
+        Assert.True(Action("NextView").IsEffectivelyEnabled);
+        Click(window, Action("NextView"));
+        Assert.Equal(new CadPoint(-300, -400), layout.Pan);
+        var menu = bar.FindControl<Button>("ZoomMenu")!;
+        Click(window, menu);
+        Dispatcher.UIThread.RunJobs();
+        var flyout = Assert.IsType<MenuFlyout>(menu.Flyout);
+        Click(window, flyout.Items.OfType<MenuItem>().Single(i => i.Tag as string == "200"));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(2, layout.Zoom);
+        Assert.Equal(new CadPoint(-300, -400), layout.Pan);
+        Assert.Equal($"{2:P0}", owner.ZoomStatus);
+        Assert.False(owner.HasUnsavedWork);
+        Assert.False(owner.Commands.CanUndo);
+    });
+
+    [Fact]
+    public Task FullScreenRestoresPanelsAndKeepsPendingPoints() => InWorkspace((window, owner, _) =>
+    {
+        window.UpdateLayout();
+        var viewport = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        var panel = window.GetVisualDescendants().OfType<LayersPanel>().Single(v => v.IsEffectivelyVisible);
+        var size = viewport.Bounds.Size;
+        var state = window.WindowState;
+        var modules = owner.SelectedLayout!.ViewportModules.Select(m => (m.Kind, m.Size)).ToArray();
+        owner.Commands.Execute("LINE");
+        Click(window, viewport);
+        var anchor = owner.Commands.Anchor;
+        Assert.NotNull(anchor);
+        Press(window, PhysicalKey.F11);
+        window.UpdateLayout();
+        Assert.Equal(WindowState.FullScreen, window.WindowState);
+        Assert.False(panel.IsEffectivelyVisible);
+        Assert.True(viewport.Bounds.Width > size.Width);
+        Assert.True(viewport.Bounds.Height > size.Height);
+        Assert.Equal(anchor, owner.Commands.Anchor);
+        Click(window, window.FindControl<Button>("ExitFullScreen")!);
+        Assert.Equal(state, window.WindowState);
+        Assert.True(panel.IsEffectivelyVisible);
+        Assert.Equal(modules, owner.SelectedLayout.ViewportModules.Select(m => (m.Kind, m.Size)));
+        Assert.Equal(anchor, owner.Commands.Anchor);
+        Assert.False(owner.HasUnsavedWork);
+    });
+
+    [Fact]
     public Task AngularDimensionsPickLinesAndPointsFromAnnotate() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();

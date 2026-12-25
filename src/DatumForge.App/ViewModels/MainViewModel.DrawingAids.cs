@@ -121,7 +121,7 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(SnapExtensionEnabled));
         OnPropertyChanged(nameof(SnapParallelEnabled));
         OnPropertyChanged(nameof(SnapNearestEnabled));
-        OnPropertyChanged(nameof(ZoomStatus));
+        NotifyViewState();
         OnPropertyChanged(nameof(SelectedLayout));
     }
 

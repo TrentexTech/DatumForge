@@ -13,11 +13,13 @@ public partial class MainWindow : Window
 {
     private bool _closeApproved;
     private bool _closePromptOpen;
+    private WindowState? _beforeFullScreen;
     private readonly DispatcherTimer _recoveryTimer = new() { Interval = TimeSpan.FromSeconds(5) };
 
     public MainWindow()
     {
         InitializeComponent();
+        StatusAids.NavigationRequested += Navigate;
         CoordinateInput.AddHandler(KeyDownEvent, CoordinateInput_OnKeyDown, RoutingStrategies.Tunnel);
         DataContextChanged += (_, _) =>
         {
@@ -149,7 +151,7 @@ public partial class MainWindow : Window
     {
         if (DataContext is not MainViewModel viewModel) return;
         CaptureNormalWindowSize();
-        viewModel.UserSettings.Window.IsMaximized = WindowState == WindowState.Maximized;
+        viewModel.UserSettings.Window.IsMaximized = (_beforeFullScreen ?? WindowState) == WindowState.Maximized;
         try { viewModel.SaveUserSettings(); }
         catch (Exception exception) { viewModel.StatusText = $"Could not save user settings: {exception.Message}"; }
     }
@@ -163,6 +165,12 @@ public partial class MainWindow : Window
 
     private void MainWindow_OnKeyDown(object? sender, KeyEventArgs e)
     {
+        if (e.Key == Key.F11 && e.KeyModifiers == KeyModifiers.None)
+        {
+            Navigate("FullScreen");
+            e.Handled = true;
+            return;
+        }
         if (e.Key != Key.Escape) return;
         if (ViewportModulesHost.HandleEscape())
         {
@@ -182,6 +190,42 @@ public partial class MainWindow : Window
         if (ViewModel.ActiveTool == "Select") return;
         ViewModel.SelectToolCommand.Execute("Select");
         e.Handled = true;
+    }
+
+    private void Navigate_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string action }) Navigate(action);
+    }
+
+    private void Navigate(string action)
+    {
+        var canvas = ViewportModulesHost.Canvas;
+        if (action == "FullScreen" && _beforeFullScreen is { } previous)
+        {
+            WindowState = previous;
+            _beforeFullScreen = null;
+            ShowWorkspaceChrome(true);
+        }
+        else if (canvas is null || !canvas.IsEffectivelyVisible)
+        {
+            ViewModel.StatusText = "Open a drawing and show the Viewer from the View tab.";
+            return;
+        }
+        else if (action == "FullScreen")
+        {
+            _beforeFullScreen = WindowState;
+            ShowWorkspaceChrome(false);
+            WindowState = WindowState.FullScreen;
+        }
+        else canvas.RequestNavigation(action);
+        canvas?.Focus();
+    }
+
+    private void ShowWorkspaceChrome(bool visible)
+    {
+        TitleBar.IsVisible = Ribbon.IsVisible = ProjectStrip.IsVisible = DrawingStrip.IsVisible = visible;
+        ExitFullScreen.IsVisible = !visible;
+        ViewportModulesHost.SetViewerOnly(!visible);
     }
 
     private void CoordinateSubmit_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => SubmitCoordinate();

@@ -125,15 +125,7 @@ internal sealed partial class McpWorkspace
     private Task<CallToolResult> Fit(Guid drawingId, CancellationToken token) => Edit(token, drawingId, () =>
     {
         if (Viewer() is not { Layout: { } layout } viewer) return Error("No drawing viewport is visible.");
-        if (EntityGeometry.VisibleBounds(Drawing) is not { } box) return Error("No visible geometry to fit.");
-        var width = box.Right - box.Left;
-        var height = box.Top - box.Bottom;
-        if (!double.IsFinite(width) || !double.IsFinite(height)) return Error("Drawing bounds exceed the viewport range.");
-        var scale = .9 * Math.Min(viewer.Bounds.Width / width, viewer.Bounds.Height / height);
-        layout.Zoom = Math.Clamp(scale, ViewportNavigation.MinimumZoom, ViewportNavigation.MaximumZoom);
-        layout.Pan = new CadPoint(-box.Left - width / 2, -box.Bottom - height / 2);
-        viewer.InvalidateVisual();
-        Owner.NotifyViewportChanged();
+        if (viewer.Navigate("ZoomAll") is { } problem) return Error(problem);
         return Result(new { drawingId, layout.Pan, layout.Zoom });
     });
 

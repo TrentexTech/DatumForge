@@ -1,0 +1,129 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Media;
+using DatumForge.Core.Editing;
+using DatumForge.Core.Models;
+
+namespace DatumForge.App.Controls;
+
+public sealed partial class DrawingViewport
+{
+    private ViewportHistory History => ViewportHistory.For(Layout!);
+    private (double Zoom, CadPoint Pan) CurrentView => (Layout!.Zoom, Layout.Pan);
+    private (double Zoom, CadPoint Pan) _panStart;
+    private bool _zoomWindow;
+    private Point _zoomStart;
+    private IPointer? _zoomPointer;
+    private Cursor? _zoomCursor;
+    public event Action<string>? NavigationNotice;
+
+    public string? Navigate(string action)
+    {
+        if (Layout is null || Drawing is null) return "Open a drawing to navigate.";
+        if (_gripPointer is not null || _selectionDrag is not null || _lastPanPosition is not null)
+            return "Finish dragging before changing views.";
+        CancelZoomWindow();
+        switch (action)
+        {
+            case "ZoomAll":
+            case "ZoomSelection":
+                var selection = action == "ZoomSelection" ? Engine.Selection : null;
+                if (EntityGeometry.VisibleBounds(Drawing, selection) is not { } box)
+                    return selection is null ? "No visible geometry to fit." : "Select visible objects to zoom to.";
+                if (ViewportNavigation.Fit(box, Bounds.Width, Bounds.Height) is not { } fit)
+                    return "Drawing bounds exceed the viewport range.";
+                ApplyView(fit);
+                break;
+            case "ZoomWindow":
+                _zoomWindow = true;
+                RefreshPointerFeedback();
+                InvalidateVisual();
+                break;
+            case "PreviousView":
+            case "NextView":
+                var forward = action == "NextView";
+                if (History.Step(CurrentView, forward) is not { } next)
+                    return forward ? "No next view." : "No previous view.";
+                ApplyView(next, replay: true);
+                break;
+            case "Origin":
+                ApplyView((Layout.Zoom, default));
+                break;
+            default:
+                if (!int.TryParse(action, out var percent) || percent is < 1 or > 10000)
+                    return "Unknown view command.";
+                ApplyView((percent / 100d, Layout.Pan));
+                break;
+        }
+        return null;
+    }
+
+    internal void RequestNavigation(string action)
+    {
+        if (Navigate(action) is { } message) NavigationNotice?.Invoke(message);
+    }
+
+    private void ApplyView((double Zoom, CadPoint Pan) view, bool replay = false, bool wheel = false)
+    {
+        if (Layout is null || view == CurrentView) return;
+        if (!replay) History.Record(CurrentView, wheel ? Environment.TickCount64 : null);
+        (Layout.Zoom, Layout.Pan) = view;
+        RefreshPointerFeedback();
+        InvalidateVisual();
+        ViewChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private bool HandleViewKey(KeyEventArgs e)
+    {
+        var action = (e.KeyModifiers, e.Key) switch
+        {
+            (KeyModifiers.None, Key.F) => "ZoomSelection",
+            (KeyModifiers.None, Key.Z) => "ZoomWindow",
+            (KeyModifiers.None, Key.Home) => "Origin",
+            (KeyModifiers.Alt, Key.Left) => "PreviousView",
+            (KeyModifiers.Alt, Key.Right) => "NextView",
+            _ => null
+        };
+        if (action is null || TopLevel.GetTopLevel(this)?.KeyBindings.Any(binding =>
+            binding.Gesture is { } gesture && gesture.Key == e.Key && gesture.KeyModifiers == e.KeyModifiers) == true)
+            return false;
+        RequestNavigation(action);
+        return true;
+    }
+
+    private void CancelZoomWindow()
+    {
+        if (!_zoomWindow) return;
+        _zoomWindow = false;
+        var pointer = _zoomPointer;
+        _zoomPointer = null;
+        if (pointer?.Captured == this) pointer.Capture(null);
+        RefreshPointerFeedback();
+        InvalidateVisual();
+    }
+
+    private Point WindowCorner(Point point) => new(
+        Math.Clamp(point.X, 0, Bounds.Width), Math.Clamp(point.Y, 0, Bounds.Height));
+
+    private void FinishZoomWindow(Point end)
+    {
+        var rect = new Rect(_zoomStart, WindowCorner(end)).Normalize();
+        CancelZoomWindow();
+        if (rect.Width < 4 || rect.Height < 4) return;
+        var box = CadSelectionBounds.FromPoints(ToWorld(rect.TopLeft), ToWorld(rect.BottomRight));
+        if (ViewportNavigation.Fit(box, Bounds.Width, Bounds.Height, 1) is { } fit) ApplyView(fit);
+    }
+
+    private void DrawZoomWindow(DrawingContext context)
+    {
+        if (_lastPointerPosition is not { } pointer) return;
+        if (_zoomPointer is null)
+        {
+            DrawReadout(context, pointer, TargetColor, "Zoom window", "Drag a box · Esc to cancel");
+            return;
+        }
+        var box = new Rect(_zoomStart, WindowCorner(pointer)).Normalize();
+        context.DrawRectangle(new SolidColorBrush(Color.FromArgb(36, 103, 214, 173)), PreviewPen, box);
+    }
+}

@@ -29,6 +29,11 @@ public sealed partial class DrawingViewport
 
         if (Drawing is not { } drawing) return;
         DrawEntities(context, drawing);
+        if (_zoomWindow)
+        {
+            DrawZoomWindow(context);
+            return;
+        }
         // Preview copies can move into view from outside the live drawing's spatial index.
         if (PropertyPreview is { Count: > 0 } preview)
             foreach (var entity in preview)
