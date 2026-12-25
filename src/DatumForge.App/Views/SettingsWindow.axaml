@@ -77,87 +77,8 @@
             <Setter Property="StrokeLineCap" Value="Round" />
             <Setter Property="StrokeJoin" Value="Round" />
         </Style>
-        <Style Selector="Button.action">
-            <Setter Property="Height" Value="36" />
-            <Setter Property="Padding" Value="14,0" />
-            <Setter Property="CornerRadius" Value="5" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-        </Style>
-        <Style Selector="Button.quiet">
-            <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-        </Style>
-        <Style Selector="Button.quiet:disabled /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Opacity" Value="0.6" />
-        </Style>
-        <Style Selector="RadioButton.choice">
-            <Setter Property="Background" Value="{DynamicResource DfPanel}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
-            <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="Template">
-                <ControlTemplate>
-                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="1" CornerRadius="7" Padding="14">
-                        <Grid>
-                            <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" />
-                            <Path Data="M1,8 L6,13 L15,3" Stroke="{DynamicResource DfAccentText}" StrokeThickness="2" StrokeLineCap="Round"
-                                  StrokeJoin="Round" HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{TemplateBinding IsChecked}" />
-                        </Grid>
-                    </Border>
-                </ControlTemplate>
-            </Setter>
-        </Style>
-        <Style Selector="RadioButton.choice:checked">
-            <Setter Property="Background" Value="{DynamicResource DfSelected}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DfSelectedBorder}" />
-            <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
-        </Style>
-        <Style Selector="RadioButton.choice:pointerover">
-            <Setter Property="BorderBrush" Value="{DynamicResource DfFocus}" />
-        </Style>
-        <Style Selector="Button.small">
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="Width" Value="28" />
-            <Setter Property="Height" Value="28" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-        </Style>
         <Style Selector="Border.command-row:pointerover">
             <Setter Property="Background" Value="{DynamicResource DfHover}" />
-        </Style>
-        <Style Selector="Button.assignment">
-            <Setter Property="Height" Value="30" />
-            <Setter Property="Padding" Value="6,0" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="CornerRadius" Value="5" />
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Background" Value="{DynamicResource DfControl}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
-            <Setter Property="Foreground" Value="{DynamicResource DfText}" />
-        </Style>
-        <Style Selector="Button.assignment.empty">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DfDivider}" />
-            <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
-        </Style>
-        <Style Selector="Button.assignment.custom">
-            <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
-        </Style>
-        <Style Selector="Button.assignment.error /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DfErrorSurface}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DfErrorBorder}" />
-            <Setter Property="Foreground" Value="{DynamicResource DfError}" />
-        </Style>
-        <Style Selector="Button.assignment.capturing /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DfSelected}" />
-            <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DfFocus}" />
         </Style>
     </Window.Styles>
 
@@ -206,7 +127,7 @@
                 <TextBlock Classes="heading" Text="Keyboard shortcuts" />
                 <Button Grid.Column="1" Classes="action quiet" Click="ResetKeyBindings_OnClick" IsEnabled="{Binding CanReset}"
                         ToolTip.Tip="Restore all keyboard shortcuts to their defaults" AutomationProperties.Name="Reset all shortcuts">
-                    <StackPanel Orientation="Horizontal" Spacing="7">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
                         <Path Classes="compact-icon" Data="{StaticResource DfReset}" />
                         <TextBlock Text="Reset all" FontSize="13" VerticalAlignment="Center" />
                     </StackPanel>
@@ -219,7 +140,7 @@
                         <Path Classes="compact-icon" Data="{StaticResource DfSearch}" Margin="11,0,0,0" Stroke="{DynamicResource DfMuted}" />
                     </TextBox.InnerLeftContent>
                     <TextBox.InnerRightContent>
-                        <Button Classes="small quiet" Margin="0,0,4,0" IsVisible="{Binding HasSearch}" Click="ClearSearch_OnClick"
+                        <Button Classes="compact-action quiet" Margin="0,0,4,0" IsVisible="{Binding HasSearch}" Click="ClearSearch_OnClick"
                                 AutomationProperties.Name="Clear search" ToolTip.Tip="Clear search">
                             <Path Classes="compact-icon" Data="{StaticResource DfClose}" />
                         </Button>
@@ -246,13 +167,13 @@
                                         <Grid ColumnDefinitions="*,100,152,34">
                                             <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0" />
                                             <TextBlock Grid.Column="1" Text="{Binding Category}" Foreground="{DynamicResource DfMuted}" FontSize="12" VerticalAlignment="Center" />
-                                            <Button Grid.Column="2" Classes="assignment" Classes.empty="{Binding IsUnassigned}"
+                                            <Button Grid.Column="2" Classes="action assignment" HorizontalAlignment="Stretch" Classes.empty="{Binding IsUnassigned}"
                                                     Classes.custom="{Binding IsCustom}" Classes.error="{Binding HasError}" Classes.capturing="{Binding IsCapturing}"
                                                     Click="Shortcut_OnClick" LostFocus="Shortcut_OnLostFocus" AutomationProperties.Name="{Binding Name}"
                                                     ToolTip.Tip="{Binding DisplayGesture}">
                                                 <TextBlock Text="{Binding DisplayGesture}" TextTrimming="CharacterEllipsis" />
                                             </Button>
-                                            <Button Grid.Column="3" Classes="quiet small" HorizontalAlignment="Right" IsVisible="{Binding IsCustom}"
+                                            <Button Grid.Column="3" Classes="compact-action quiet" HorizontalAlignment="Right" IsVisible="{Binding IsCustom}"
                                                     ToolTip.Tip="{Binding ResetLabel}" AutomationProperties.Name="{Binding ResetLabel}" Click="ResetShortcut_OnClick">
                                                 <Path Classes="compact-icon" Data="{StaticResource DfReset}" />
                                             </Button>
@@ -343,13 +264,13 @@
                                 <TextBlock x:Name="McpStatus" Text="{Binding Status}" TextWrapping="Wrap" FontWeight="SemiBold"
                                            Foreground="{DynamicResource DfAccentText}" />
                             </StackPanel>
-                            <Button Grid.Column="1" x:Name="McpToggle" Classes="action primary" Content="{Binding ActionLabel}"
+                            <Button Grid.Column="1" x:Name="McpToggle" Classes="action" Content="{Binding ActionLabel}"
                                     Click="McpToggle_OnClick" IsEnabled="{Binding !IsStopping}" VerticalAlignment="Center" />
                         </Grid>
                         <Border Height="1" Background="{DynamicResource DfDivider}" />
                         <StackPanel x:Name="McpPermissions" IsEnabled="{Binding !IsRunning}">
-                            <CheckBox x:Name="McpEdit" IsChecked="{Binding AllowEdit, Mode=TwoWay}" Content="Allow edits, view changes and undo" />
-                            <CheckBox x:Name="McpSave" IsChecked="{Binding AllowSave, Mode=TwoWay}" Content="Allow saving drawings and whole projects" />
+                            <CheckBox x:Name="McpEdit" Classes="option" IsChecked="{Binding AllowEdit, Mode=TwoWay}" Content="Allow edits, view changes and undo" />
+                            <CheckBox x:Name="McpSave" Classes="option" IsChecked="{Binding AllowSave, Mode=TwoWay}" Content="Allow saving drawings and whole projects" />
                         </StackPanel>
                         <TextBlock Classes="muted" Text="Access starts immediately and lasts until you stop it or exit DatumForge. Close Settings to use the client. Stop access before changing permissions." />
                     </StackPanel>
@@ -398,7 +319,7 @@
         </ScrollViewer>
 
         <Border Grid.Row="1" Grid.Column="1" Background="{DynamicResource DfChrome}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,1,0,0" Padding="26,14">
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                 <StackPanel VerticalAlignment="Center" Spacing="3">
                     <TextBlock Classes="muted" IsVisible="{Binding HasChanges}" Text="Unsaved changes" />
                     <TextBlock Text="{Binding ValidationMessage}" IsVisible="{Binding HasValidationMessage}" Foreground="{DynamicResource DfError}" FontSize="13" TextWrapping="Wrap" />
@@ -414,7 +335,7 @@
                         </MultiBinding>
                     </Button.IsVisible>
                 </Button>
-                <Button Grid.Column="1" Classes="action quiet" Content="Cancel" Width="84" Click="Cancel_OnClick" IsCancel="True"
+                <Button Grid.Column="1" Classes="action" Content="Cancel" Width="84" Click="Cancel_OnClick" IsCancel="True"
                         IsVisible="{Binding !#CloseMcpSettings.IsVisible}" />
                 <Button Grid.Column="2" Classes="action primary" Content="Save" Width="94" x:Name="SaveSettings"
                         Click="Save_OnClick" IsDefault="True" IsEnabled="{Binding !HasValidationMessage}"

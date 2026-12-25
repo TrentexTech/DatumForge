@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="DfOnSolid" Color="White" />
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Dark">
             <SolidColorBrush x:Key="DfWindow" Color="#0C1014" />
@@ -25,6 +26,12 @@
             <SolidColorBrush x:Key="DfSelectedBorder" Color="#28755E" />
             <SolidColorBrush x:Key="DfFocus" Color="#46B48E" />
             <SolidColorBrush x:Key="DfPrimary" Color="#1B805F" />
+            <SolidColorBrush x:Key="DfPressed" Color="#344652" />
+            <SolidColorBrush x:Key="DfPrimaryHover" Color="#197354" />
+            <SolidColorBrush x:Key="DfPrimaryPressed" Color="#10543F" />
+            <SolidColorBrush x:Key="DfDanger" Color="#B53838" />
+            <SolidColorBrush x:Key="DfDangerHover" Color="#A12D30" />
+            <SolidColorBrush x:Key="DfDangerPressed" Color="#82252A" />
             <SolidColorBrush x:Key="DfNumber" Color="#10191E" />
             <SolidColorBrush x:Key="DfWarning" Color="#F4B95E" />
             <SolidColorBrush x:Key="DfWarningSurface" Color="#3B2B17" />
@@ -62,6 +69,12 @@
             <SolidColorBrush x:Key="DfSelectedBorder" Color="#80AC92" />
             <SolidColorBrush x:Key="DfFocus" Color="#28845F" />
             <SolidColorBrush x:Key="DfPrimary" Color="#16694F" />
+            <SolidColorBrush x:Key="DfPressed" Color="#DBCEB5" />
+            <SolidColorBrush x:Key="DfPrimaryHover" Color="#115A43" />
+            <SolidColorBrush x:Key="DfPrimaryPressed" Color="#0D4936" />
+            <SolidColorBrush x:Key="DfDanger" Color="#A72D25" />
+            <SolidColorBrush x:Key="DfDangerHover" Color="#94261F" />
+            <SolidColorBrush x:Key="DfDangerPressed" Color="#7B201B" />
             <SolidColorBrush x:Key="DfNumber" Color="#FFFBF0" />
             <SolidColorBrush x:Key="DfWarning" Color="#8B5009" />
             <SolidColorBrush x:Key="DfWarningSurface" Color="#FFF3D9" />

@@ -25,10 +25,12 @@
             <TextBlock x:Name="SummaryText" TextWrapping="Wrap" VerticalAlignment="Center" />
         </Border>
 
-        <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-            <Button Content="Save" Classes="primary" Width="92" IsDefault="True" Click="Save_OnClick" />
-            <Button Content="Discard" Width="92" Click="Discard_OnClick" />
-            <Button Content="Cancel" Width="92" IsCancel="True" Click="Cancel_OnClick" />
-        </StackPanel>
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+            <Button Content="Discard" Classes="action" MinWidth="92" HorizontalAlignment="Left" Click="Discard_OnClick" />
+            <StackPanel Grid.Column="1" Classes="actions">
+                <Button Content="Cancel" Classes="action" MinWidth="92" IsCancel="True" Click="Cancel_OnClick" />
+                <Button Content="Save" Classes="action primary" MinWidth="92" IsDefault="True" Click="Save_OnClick" />
+            </StackPanel>
+        </Grid>
     </Grid>
 </Window>

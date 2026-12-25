@@ -10,14 +10,14 @@
                 <TextBlock Text="SCRIPT" FontSize="10" FontWeight="Bold" VerticalAlignment="Center"
                            Foreground="{DynamicResource DfAccentText}" />
                 <TextBlock Grid.Column="1" x:Name="FileName" Text="Untitled.dfscript" VerticalAlignment="Center"
-                           ToolTip.Tip="Use Save As before closing DatumForge. Scripts are separate from drawing files."
+                           ToolTip.Tip="Use Save as before closing DatumForge. Scripts are separate from drawing files."
                            TextTrimming="CharacterEllipsis" FontSize="12" />
-                <Button Grid.Column="2" x:Name="OpenScript" Content="Open…" Click="Open_OnClick" Padding="12,4" />
-                <Button Grid.Column="3" Content="Save As…" Click="Save_OnClick" Padding="12,4" />
-                <CheckBox Grid.Column="4" x:Name="SingleUndo" Content="One undo step" IsChecked="True"
+                <Button Grid.Column="2" x:Name="OpenScript" Content="Open…" Click="Open_OnClick" />
+                <Button Grid.Column="3" Content="Save as…" Click="Save_OnClick" />
+                <CheckBox Grid.Column="4" x:Name="SingleUndo" Classes="option" Content="One undo step" IsChecked="True"
                           ToolTip.Tip="Clear to run line by line, keep completed edits on error and enable Resume." />
-                <Button Grid.Column="5" x:Name="ResumeScript" IsVisible="False" Click="Resume_OnClick" Padding="12,4" />
-                <Button Grid.Column="6" x:Name="RunScript" Content="Run all" Classes="primary" Padding="14,4"
+                <Button Grid.Column="5" x:Name="ResumeScript" IsVisible="False" Click="Resume_OnClick" />
+                <Button Grid.Column="6" x:Name="RunScript" Content="Run all" Classes="primary"
                         IsEnabled="{Binding HasDrawing}" Click="Run_OnClick" ToolTip.Tip="Run from the beginning (Ctrl+Enter)" />
             </Grid>
             <TextBox Grid.Row="1" x:Name="Editor" AutomationProperties.Name="Drawing script"

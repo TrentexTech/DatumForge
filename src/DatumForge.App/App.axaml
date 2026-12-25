@@ -95,112 +95,12 @@
             <Setter Property="Background" Value="{DynamicResource DfInput}" />
             <Setter Property="BorderBrush" Value="{DynamicResource DfStrongBorder}" />
         </Style>
-        <Style Selector="Button">
-            <Setter Property="Background" Value="{DynamicResource DfControl}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
-        </Style>
+        <StyleInclude Source="ButtonStyles.axaml" />
         <Style Selector="FlyoutPresenter.aids">
             <Setter Property="Padding" Value="12" />
             <Setter Property="Background" Value="{DynamicResource DfHeader}" />
             <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
             <Setter Property="CornerRadius" Value="7" />
-        </Style>
-        <Style Selector="ToggleButton.aid-row">
-            <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Left" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Height" Value="34" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="Padding" Value="10,0" />
-            <Setter Property="CornerRadius" Value="5" />
-            <Setter Property="Background" Value="{DynamicResource DfControl}" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
-        </Style>
-        <Style Selector="ToggleButton.aid-row:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DfHover}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DfStrongBorder}" />
-        </Style>
-        <Style Selector="ToggleButton.aid-row:checked">
-            <Setter Property="Background" Value="{DynamicResource DfSelected}" />
-            <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
-        <Style Selector="ToggleButton.aid-row:checked /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DfSelected}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DfSelectedBorder}" />
-            <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
-        </Style>
-        <Style Selector="ToggleButton.aid-row:checked:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DfSelectedHover}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DfFocus}" />
-        </Style>
-        <Style Selector="Button.tool">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="Padding" Value="10,7" />
-            <Setter Property="CornerRadius" Value="5" />
-        </Style>
-        <Style Selector="Button.tool:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DfHover}" />
-        </Style>
-        <Style Selector="Button.ribbon-command">
-            <Setter Property="Height" Value="62" />
-            <Setter Property="Padding" Value="6,5" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="Foreground" Value="{DynamicResource DfLabel}" />
-            <Setter Property="CornerRadius" Value="4" />
-            <!-- Center icons in the full button interior, independent of rounded label widths. -->
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-        </Style>
-        <Style Selector="Button.ribbon-command:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DfHover}" />
-        </Style>
-        <Style Selector="Button.ribbon-command.expand">
-            <Setter Property="Background" Value="{DynamicResource DfControl}" />
-        </Style>
-        <Style Selector="Button.ribbon-command.expand.active">
-            <Setter Property="Background" Value="{DynamicResource DfSelected}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DfSelectedBorder}" />
-            <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
-        </Style>
-        <Style Selector="Button.ribbon-command:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DfSelectedHover}" />
-        </Style>
-        <Style Selector="Button.ribbon-command:disabled">
-            <Setter Property="Opacity" Value="0.35" />
-        </Style>
-        <Style Selector="Button.ribbon-tab">
-            <Setter Property="Height" Value="31" />
-            <Setter Property="MinWidth" Value="66" />
-            <Setter Property="Padding" Value="14,0" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0,0,0,2" />
-            <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
-            <Setter Property="CornerRadius" Value="0" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-        </Style>
-        <Style Selector="Button.ribbon-tab:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DfHover}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DfAccent}" />
-            <Setter Property="BorderThickness" Value="0,0,0,1" />
-        </Style>
-        <Style Selector="Button.ribbon-tab.active">
-            <Setter Property="Foreground" Value="{DynamicResource DfText}" />
-        </Style>
-        <Style Selector="Button.ribbon-tab.active /template/ ContentPresenter">
-            <Setter Property="BorderBrush" Value="{DynamicResource DfAccent}" />
-            <Setter Property="BorderThickness" Value="0,0,0,2" />
-        </Style>
-        <Style Selector="Button.ribbon-tab.active:pointerover /template/ ContentPresenter">
-            <Setter Property="BorderBrush" Value="{DynamicResource DfAccent}" />
-            <Setter Property="BorderThickness" Value="0,0,0,3" />
         </Style>
         <Style Selector="Path.compact-icon, Path.ribbon-icon">
             <Setter Property="Stroke" Value="{Binding $parent[ContentControl].Foreground}" />
@@ -218,15 +118,6 @@
             <Setter Property="Width" Value="24" />
             <Setter Property="Height" Value="24" />
             <Setter Property="StrokeThickness" Value="1.6" />
-        </Style>
-        <Style Selector="Button.compact-action">
-            <Setter Property="Foreground" Value="{DynamicResource DfLabel}" />
-            <Setter Property="MinWidth" Value="30" />
-            <Setter Property="MinHeight" Value="30" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="CornerRadius" Value="5" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
         <Style Selector="Path.project-warning">
             <Setter Property="Data" Value="M10,1 L19,17 H1 Z M10,7 V11 M10,14 V14.2" />
@@ -256,80 +147,6 @@
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="LetterSpacing" Value="0.8" />
-        </Style>
-        <Style Selector="Button.title-action">
-            <Setter Property="Width" Value="34" />
-            <Setter Property="Height" Value="28" />
-            <Setter Property="Padding" Value="7" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="Foreground" Value="{DynamicResource DfLabel}" />
-            <Setter Property="CornerRadius" Value="4" />
-        </Style>
-        <Style Selector="Button.title-action:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DfHover}" />
-        </Style>
-        <Style Selector="Button.title-action:disabled">
-            <Setter Property="Opacity" Value="0.35" />
-        </Style>
-        <Style Selector="Button.tab-close">
-            <Setter Property="Width" Value="20" />
-            <Setter Property="Height" Value="20" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
-            <Setter Property="CornerRadius" Value="3" />
-        </Style>
-        <Style Selector="Button.tab-close:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DfHover}" />
-            <Setter Property="Foreground" Value="{DynamicResource DfText}" />
-        </Style>
-        <Style Selector="Button.tab-close:pressed /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DfSelectedHover}" />
-        </Style>
-        <Style Selector="Button.module-action">
-            <Setter Property="Width" Value="25" />
-            <Setter Property="Height" Value="24" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
-            <Setter Property="CornerRadius" Value="3" />
-        </Style>
-        <Style Selector="Button.module-action:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DfHover}" />
-        </Style>
-        <Style Selector="Button.module-action:disabled">
-            <Setter Property="Opacity" Value="0.25" />
-        </Style>
-        <Style Selector="Button.caption">
-            <Setter Property="Width" Value="46" />
-            <Setter Property="Height" Value="35" />
-            <Setter Property="Padding" Value="14,10" />
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="Foreground" Value="{DynamicResource DfLabel}" />
-            <Setter Property="CornerRadius" Value="0" />
-        </Style>
-        <Style Selector="Button.caption:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DfHover}" />
-        </Style>
-        <Style Selector="Button.caption.close:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="#C42B1C" />
-        </Style>
-        <Style Selector="Button.caption.close:pointerover">
-            <Setter Property="Foreground" Value="White" />
-        </Style>
-        <Style Selector="Button.primary">
-            <Setter Property="Background" Value="{DynamicResource DfPrimary}" />
-            <Setter Property="Foreground" Value="White" />
-            <Setter Property="Padding" Value="18,10" />
-            <Setter Property="CornerRadius" Value="5" />
         </Style>
         <Style Selector="Border.panel">
             <Setter Property="Background" Value="{DynamicResource DfPanel}" />

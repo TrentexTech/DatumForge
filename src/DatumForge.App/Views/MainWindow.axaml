@@ -53,12 +53,6 @@
             <Setter Property="AutomationProperties.Name" Value="Expand ribbon" />
             <Setter Property="ToolTip.Tip" Value="Expand ribbon" />
         </Style>
-        <Style Selector="ToggleButton#CollapseRibbon:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DfHover}" />
-        </Style>
-        <Style Selector="ToggleButton#CollapseRibbon:checked /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DfSelected}" />
-        </Style>
         <Style Selector="ToggleButton#CollapseRibbon:checked Path">
             <Setter Property="Data" Value="{StaticResource DfChevronDown}" />
         </Style>
@@ -192,9 +186,7 @@
                             Content="VIEW" Command="{Binding SelectRibbonTabCommand}" CommandParameter="View" />
                 </StackPanel>
                 <ToggleButton x:Name="CollapseRibbon" Grid.Column="1" Click="CollapseRibbon_OnClick"
-                              Width="32" Height="24" Margin="0,0,8,0" Padding="0" CornerRadius="4"
-                              HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                              Background="Transparent" BorderThickness="0">
+                              Classes="collapse" Width="32" Height="24" Margin="0,0,8,0">
                     <Path Classes="compact-icon" />
                 </ToggleButton>
             </Grid>
@@ -211,33 +203,33 @@
                             <Grid RowDefinitions="*,18">
                                 <StackPanel Orientation="Horizontal" Spacing="2">
                                     <Button Classes="ribbon-command" Width="82" Click="NewProject_OnClick" ToolTip.Tip="Create a new project" AutomationProperties.Name="New project">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M2,20 V4 H10 L13,7 H22 V12 M2,20 H12 M18,13 V21 M14,17 H22" />
                                             <TextBlock Classes="ribbon-command-label" Text="New project" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="82" Click="OpenProject_OnClick" ToolTip.Tip="Open an existing project" AutomationProperties.Name="Open project">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M2,20 V4 H10 L13,7 H20 V10 M2,20 L5,10 H22 L19,20 Z" />
                                             <TextBlock Classes="ribbon-command-label" Text="Open project" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="ribbon-command" Width="86" Click="NewDrawing_OnClick" Foreground="{DynamicResource DfAccentText}"
+                                    <Button Classes="ribbon-command" Width="86" Click="NewDrawing_OnClick"
                                             ToolTip.Tip="Create a project or standalone drawing" AutomationProperties.Name="New drawing">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M3,2 H14 L20,8 V13 M14,2 V8 H20 M3,2 V22 H12 M18,15 V22 M14.5,18.5 H21.5" />
                                             <TextBlock Classes="ribbon-command-label" Text="New drawing" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="86" Click="OpenDrawing_OnClick" ToolTip.Tip="Open a drawing without its project" AutomationProperties.Name="Open drawing">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M4,2 H14 L20,8 V22 H4 Z M14,2 V8 H20 M8,12 H16 M8,16 H14" />
                                             <TextBlock Classes="ribbon-command-label" Text="Open drawing" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="ribbon-command" Width="98" Click="ImportDrawing_OnClick" IsEnabled="{Binding HasProject}" Foreground="{DynamicResource DfAccentText}"
+                                    <Button Classes="ribbon-command" Width="98" Click="ImportDrawing_OnClick" IsEnabled="{Binding HasProject}"
                                             ToolTip.Tip="Copy a standalone drawing into the active project" AutomationProperties.Name="Import drawing">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M7,10 V2 H16 L22,8 V22 H7 V20 M16,2 V8 H22 M2,15 H16 M12,11 L16,15 L12,19" />
                                             <TextBlock Classes="ribbon-command-label" Text="Import drawing" />
                                         </StackPanel>
@@ -255,27 +247,27 @@
                             <Grid RowDefinitions="*,18">
                                 <StackPanel Orientation="Horizontal" Spacing="1">
                                     <Button Classes="ribbon-command" Width="52" Command="{Binding SelectToolCommand}" CommandParameter="Line" ToolTip.Tip="{Binding ToolTips[Line]}" AutomationProperties.Name="Line">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M3,17 H7 V21 H3 Z M7,17 L17,7 M17,3 H21 V7 H17 Z" />
                                             <TextBlock Classes="ribbon-command-label" Text="Line" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="62" Command="{Binding SelectToolCommand}" CommandParameter="Polyline" ToolTip.Tip="{Binding ToolTips[Polyline]}" AutomationProperties.Name="Polyline">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M2,17 L7,5 L17,19 L22,7 M5.5,5 A1.5,1.5 0 1 1 8.5,5 A1.5,1.5 0 1 1 5.5,5 M15.5,19 A1.5,1.5 0 1 1 18.5,19 A1.5,1.5 0 1 1 15.5,19" />
                                             <TextBlock Classes="ribbon-command-label" Text="Polyline" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="52" Command="{Binding SelectToolCommand}" CommandParameter="Circle" ToolTip.Tip="{Binding ToolTips[Circle]}" AutomationProperties.Name="Circle">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M2.5,12 A9.5,9.5 0 1 1 21.5,12 A9.5,9.5 0 1 1 2.5,12 Z M10.5,12 H13.5 M12,10.5 V13.5" />
                                             <TextBlock Classes="ribbon-command-label" Text="Circle" />
                                         </StackPanel>
                                     </Button>
                                     <StackPanel Orientation="Horizontal">
-                                        <Button x:Name="ArcTool" Classes="ribbon-command" Width="40" Command="{Binding SelectToolCommand}" CommandParameter="Arc"
+                                        <Button x:Name="ArcTool" Classes="ribbon-command split" Width="40" Command="{Binding SelectToolCommand}" CommandParameter="Arc"
                                                 ToolTip.Tip="{Binding ArcToolTip}" ToolTip.Placement="Bottom" AutomationProperties.Name="Arc">
-                                            <StackPanel Spacing="5">
+                                            <StackPanel>
                                                 <Canvas Width="24" Height="24" HorizontalAlignment="Center">
                                                     <Path Data="M2,17 A10,10 0 0 1 22,17" Stroke="{DynamicResource DfLabel}" StrokeThickness="1.6" />
                                                     <Ellipse Canvas.Top="15" Width="4" Height="4" Fill="{DynamicResource DfLabel}" />
@@ -285,7 +277,7 @@
                                                 <TextBlock Classes="ribbon-command-label" Text="Arc" />
                                             </StackPanel>
                                         </Button>
-                                        <Button x:Name="ArcOrderButton" Classes="ribbon-command" Width="22" Padding="0" HorizontalContentAlignment="Center"
+                                        <Button x:Name="ArcOrderButton" Classes="ribbon-command expand" Width="22"
                                                 ToolTip.Tip="Choose arc point order" ToolTip.Placement="Bottom" AutomationProperties.Name="Arc point order">
                                             <Path Classes="compact-icon" Data="{StaticResource DfChevronDown}" />
                                             <Button.Flyout>
@@ -312,7 +304,7 @@
                                         </Button>
                                     </StackPanel>
                                     <Button Classes="ribbon-command" Width="66" Command="{Binding SelectToolCommand}" CommandParameter="Rectangle" ToolTip.Tip="{Binding ToolTips[Rectangle]}" AutomationProperties.Name="Rectangle">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M2,5 H22 V19 H2 Z" />
                                             <TextBlock Classes="ribbon-command-label" Text="Rectangle" />
                                         </StackPanel>
@@ -330,43 +322,43 @@
                             <Grid RowDefinitions="*,18">
                                 <StackPanel Orientation="Horizontal" Spacing="1">
                                     <Button Classes="ribbon-command" Width="60" Command="{Binding SelectToolCommand}" CommandParameter="Dimension" ToolTip.Tip="{Binding ToolTips[Dimension]}" AutomationProperties.Name="Aligned dimension">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M2,12 L12,22 M12,2 L22,12 M7,17 L17,7 M7,12 V17 H12 M12,7 H17 V12" />
                                             <TextBlock Classes="ribbon-command-label" Text="Aligned" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="74" Command="{Binding SelectToolCommand}" CommandParameter="DimHorizontal" ToolTip.Tip="{Binding ToolTips[DimHorizontal]}" AutomationProperties.Name="Horizontal dimension">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M2,4 V20 M22,4 V20 M2,12 H22 M6,8 L2,12 L6,16 M18,8 L22,12 L18,16" />
                                             <TextBlock Classes="ribbon-command-label" Text="Horizontal" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="60" Command="{Binding SelectToolCommand}" CommandParameter="DimVertical" ToolTip.Tip="{Binding ToolTips[DimVertical]}" AutomationProperties.Name="Vertical dimension">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M4,2 H20 M4,22 H20 M12,2 V22 M8,6 L12,2 L16,6 M8,18 L12,22 L16,18" />
                                             <TextBlock Classes="ribbon-command-label" Text="Vertical" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="58" Command="{Binding SelectToolCommand}" CommandParameter="DimRadius" ToolTip.Tip="{Binding ToolTips[DimRadius]}" AutomationProperties.Name="Radius dimension">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M2,12 A10,10 0 1 1 12,22 M9,12 H15 M12,9 V15 M12,12 L19,5 M14,5 H19 V10" />
                                             <TextBlock Classes="ribbon-command-label" Text="Radius" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="66" Command="{Binding SelectToolCommand}" CommandParameter="DimDiameter" ToolTip.Tip="{Binding ToolTips[DimDiameter]}" AutomationProperties.Name="Diameter dimension">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M2,12 A10,10 0 1 1 22,12 A10,10 0 1 1 2,12 M5,19 L19,5 M14,5 H19 V10 M10,19 H5 V14" />
                                             <TextBlock Classes="ribbon-command-label" Text="Diameter" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="62" Command="{Binding SelectToolCommand}" CommandParameter="DimAngular" ToolTip.Tip="{Binding ToolTips[DimAngular]}" AutomationProperties.Name="Angular dimension">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M14,3 L2,21 H22 M8,12 A11,11 0 0 1 13,21 M12,11 L8,12 L9,16 M10,18 L13,21 L16,18" />
                                             <TextBlock Classes="ribbon-command-label" Text="Angular" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="62" Command="{Binding SelectToolCommand}" CommandParameter="DimAngular3P" ToolTip.Tip="{Binding ToolTips[DimAngular3P]}" AutomationProperties.Name="Three-point angular dimension">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M13,5 L4,19 H19 M9,11 A10,10 0 0 1 14,19 M12,2 H16 V6 H12 Z M2,17 H6 V21 H2 Z M18,17 H22 V21 H18 Z" />
                                             <TextBlock Classes="ribbon-command-label" Text="3 Points" />
                                         </StackPanel>
@@ -378,7 +370,7 @@
                         <Border BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,1,0" Padding="7,3,7,0">
                             <Grid RowDefinitions="*,18">
                                 <Button Classes="ribbon-command" Width="48" Command="{Binding SelectToolCommand}" CommandParameter="Text" ToolTip.Tip="{Binding ToolTips[Text]}" AutomationProperties.Name="Text">
-                                    <StackPanel Spacing="5">
+                                    <StackPanel>
                                         <Path Classes="ribbon-icon" Data="M4,7 V3 H20 V7 M12,3 V21 M8,21 H16" />
                                         <TextBlock Classes="ribbon-command-label" Text="Text" />
                                     </StackPanel>
@@ -395,32 +387,32 @@
                             <Grid RowDefinitions="*,18">
                                 <StackPanel Orientation="Horizontal" Spacing="1">
                                     <Button Classes="ribbon-command" Width="56" Command="{Binding SelectToolCommand}" CommandParameter="Select" ToolTip.Tip="{Binding ToolTips[Select]}" AutomationProperties.Name="Select">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M4,2 L20,13 L13,14 L17,20 L13,22 L9,15 L4,20 Z" />
                                             <TextBlock Classes="ribbon-command-label" Text="Select" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="54" Command="{Binding SelectToolCommand}" CommandParameter="Move" ToolTip.Tip="{Binding ToolTips[Move]}" AutomationProperties.Name="Move">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M2,12 H22 M12,2 V22 M6,8 L2,12 L6,16 M18,8 L22,12 L18,16 M8,6 L12,2 L16,6 M8,18 L12,22 L16,18" />
                                             <TextBlock Classes="ribbon-command-label" Text="Move" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="54" Command="{Binding SelectToolCommand}" CommandParameter="Copy" ToolTip.Tip="{Binding ToolTips[Copy]}" AutomationProperties.Name="Copy">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M8,8 H21 V21 H8 Z M5,16 H3 V3 H16 V5" />
                                             <TextBlock Classes="ribbon-command-label" Text="Copy" />
                                         </StackPanel>
                                     </Button>
                                     <StackPanel Orientation="Horizontal">
-                                        <Button Classes="ribbon-command" Width="56" Command="{Binding SelectToolCommand}" CommandParameter="Rotate"
+                                        <Button Classes="ribbon-command split" Width="56" Command="{Binding SelectToolCommand}" CommandParameter="Rotate"
                                                 ToolTip.Tip="{Binding ToolTips[Rotate]}" AutomationProperties.Name="Rotate">
-                                            <StackPanel Spacing="5">
+                                            <StackPanel>
                                                 <Path Classes="ribbon-icon" Data="M20,9 A9,9 0 1 0 20.5,15 M20,3 V9 H14" />
                                                 <TextBlock Classes="ribbon-command-label" Text="Rotate" />
                                             </StackPanel>
                                         </Button>
-                                        <Button x:Name="RotationPivotButton" Classes="ribbon-command" Width="22" Padding="0" HorizontalContentAlignment="Center"
+                                        <Button x:Name="RotationPivotButton" Classes="ribbon-command expand" Width="22"
                                                 ToolTip.Tip="Choose a rotation pivot" ToolTip.Placement="Bottom" AutomationProperties.Name="Rotation pivot">
                                             <Path Classes="compact-icon" Data="{StaticResource DfChevronDown}" />
                                             <Button.Flyout>
@@ -451,14 +443,14 @@
                                         </Button>
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal">
-                                        <Button Classes="ribbon-command" Width="54" Command="{Binding SelectToolCommand}" CommandParameter="Scale"
+                                        <Button Classes="ribbon-command split" Width="54" Command="{Binding SelectToolCommand}" CommandParameter="Scale"
                                                 ToolTip.Tip="{Binding ToolTips[Scale]}" AutomationProperties.Name="Scale">
-                                            <StackPanel Spacing="5">
+                                            <StackPanel>
                                                 <Path Classes="ribbon-icon" Data="M3,14 V3 H14 M10,21 H21 V10 M3,3 L21,21" />
                                                 <TextBlock Classes="ribbon-command-label" Text="Scale" />
                                             </StackPanel>
                                         </Button>
-                                        <Button x:Name="ScalePivotButton" Classes="ribbon-command" Width="22" Padding="0" HorizontalContentAlignment="Center"
+                                        <Button x:Name="ScalePivotButton" Classes="ribbon-command expand" Width="22"
                                                 ToolTip.Tip="Choose a scaling pivot" ToolTip.Placement="Bottom" AutomationProperties.Name="Scale pivot">
                                             <Path Classes="compact-icon" Data="{StaticResource DfChevronDown}" />
                                             <Button.Flyout>
@@ -489,31 +481,31 @@
                                         </Button>
                                     </StackPanel>
                                     <Button Classes="ribbon-command" Width="58" Command="{Binding SelectToolCommand}" CommandParameter="Mirror" ToolTip.Tip="{Binding ToolTips[Mirror]}" AutomationProperties.Name="Mirror">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M12,2 V5 M12,8 V10 M12,14 V16 M12,19 V22 M2,19 L8,5 V19 Z M22,19 L16,5 V19 Z" />
                                             <TextBlock Classes="ribbon-command-label" Text="Mirror" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="54" Command="{Binding SelectToolCommand}" CommandParameter="Split" ToolTip.Tip="{Binding ToolTips[Split]}" AutomationProperties.Name="Split">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M2,18 L9,13 M15,9 L22,4 M12,2 V6 M12,16 V22 M9,11 A3,3 0 1 0 15,11 A3,3 0 1 0 9,11" />
                                             <TextBlock Classes="ribbon-command-label" Text="Split" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="54" Command="{Binding SelectToolCommand}" CommandParameter="Trim" ToolTip.Tip="{Binding ToolTips[Trim]}" AutomationProperties.Name="Trim">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M8,3 V21 M16,3 V21 M2,15 L8,13 M16,10 L22,8 M10,7 L14,16 M14,7 L10,16" />
                                             <TextBlock Classes="ribbon-command-label" Text="Trim" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="58" Command="{Binding SelectToolCommand}" CommandParameter="Extend" ToolTip.Tip="{Binding ToolTips[Extend]}" AutomationProperties.Name="Extend">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M21,2 V22 M2,12 H8 M11,12 H18 M14,8 L18,12 L14,16" />
                                             <TextBlock Classes="ribbon-command-label" Text="Extend" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="54" Command="{Binding SelectToolCommand}" CommandParameter="Erase" IsEnabled="{Binding HasDrawing}" ToolTip.Tip="{Binding ToolTips[Erase]}" AutomationProperties.Name="Erase">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M8,20 L3,15 Q1,13 3,11 L14,2 L22,10 L12,20 H8 M7,8 L16,17 M10,20 H22" />
                                             <TextBlock Classes="ribbon-command-label" Text="Erase" />
                                         </StackPanel>
@@ -531,43 +523,43 @@
                             <Grid RowDefinitions="*,18">
                                 <StackPanel Orientation="Horizontal" Spacing="1">
                                     <Button Classes="ribbon-command" Width="66" Tag="ZoomAll" Click="Navigate_OnClick" ToolTip.Tip="Fit visible objects · Double-click the middle mouse button" AutomationProperties.Name="Fit visible objects">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M2,9 V3 H8 M16,3 H22 V9 M22,15 V21 H16 M8,21 H2 V15 M6,8 H18 V16 H6 Z" />
                                             <TextBlock Classes="ribbon-command-label" Text="Zoom all" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="72" IsEnabled="{Binding HasSelection}" Tag="ZoomSelection" Click="Navigate_OnClick" ToolTip.Tip="Zoom to selection (F)" AutomationProperties.Name="Zoom to selection">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M3,8 V3 H8 M15,3 H20 V8 M3,15 V20 H8 M15,20 H20 V15 M15,11 A4,4 0 1 1 7,11 A4,4 0 1 1 15,11 M14,14 L18,18" />
                                             <TextBlock Classes="ribbon-command-label" Text="Selection" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="64" Tag="ZoomWindow" Click="Navigate_OnClick" ToolTip.Tip="Zoom to a box (Z)" AutomationProperties.Name="Zoom to a box">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M3,2 H21 V16 H3 Z M9,8 L19,12 L15,14 L18,20 L15,22 L12,16 L9,19 Z" />
                                             <TextBlock Classes="ribbon-command-label" Text="Window" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="66" IsEnabled="{Binding CanGoBack}" Tag="PreviousView" Click="Navigate_OnClick" ToolTip.Tip="Previous view (Alt+Left)" AutomationProperties.Name="Previous view">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M10,5 L3,12 L10,19 M3,12 H21" />
                                             <TextBlock Classes="ribbon-command-label" Text="Previous" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="52" IsEnabled="{Binding CanGoForward}" Tag="NextView" Click="Navigate_OnClick" ToolTip.Tip="Next view (Alt+Right)" AutomationProperties.Name="Next view">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M14,5 L21,12 L14,19 M3,12 H21" />
                                             <TextBlock Classes="ribbon-command-label" Text="Next" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="54" Tag="Origin" Click="Navigate_OnClick" ToolTip.Tip="Center on the origin (Home)" AutomationProperties.Name="Center on the origin">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M20,12 A8,8 0 1 1 4,12 A8,8 0 1 1 20,12 M1,12 H8 M16,12 H23 M12,1 V8 M12,16 V23" />
                                             <TextBlock Classes="ribbon-command-label" Text="Origin" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="74" Tag="FullScreen" Click="Navigate_OnClick" ToolTip.Tip="Toggle full-screen drawing (F11)" AutomationProperties.Name="Toggle full-screen drawing">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M3,9 V3 H9 M15,3 H21 V9 M3,15 V21 H9 M15,21 H21 V15" />
                                             <TextBlock Classes="ribbon-command-label" Text="Full screen" />
                                         </StackPanel>
@@ -580,19 +572,19 @@
                             <Grid RowDefinitions="*,18">
                                 <StackPanel Orientation="Horizontal" Spacing="1">
                                     <Button Classes="ribbon-command" Width="72" Command="{Binding AddViewportModuleCommand}" CommandParameter="Viewer" IsEnabled="{Binding CanAddViewerModule}" ToolTip.Tip="Add the Viewer module" AutomationProperties.Name="Add Viewer module">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M2,4 H22 V20 H2 Z M8,12 H16 M12,8 V16" />
                                             <TextBlock Classes="ribbon-command-label" Text="Viewer" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="72" Command="{Binding AddViewportModuleCommand}" CommandParameter="Layers" IsEnabled="{Binding CanAddLayersModule}" ToolTip.Tip="Add the Layers module" AutomationProperties.Name="Add Layers module">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M2,7 L12,2 L22,7 L12,12 Z M2,12 L12,17 L22,12 M2,17 L12,22 L22,17" />
                                             <TextBlock Classes="ribbon-command-label" Text="Layers" />
                                         </StackPanel>
                                     </Button>
                                     <Button Classes="ribbon-command" Width="82" Command="{Binding AddViewportModuleCommand}" CommandParameter="Properties" IsEnabled="{Binding CanAddPropertiesModule}" ToolTip.Tip="Add the Properties module" AutomationProperties.Name="Add Properties module">
-                                        <StackPanel Spacing="5">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M3,5 H8 M12,5 H21 M3,12 H14 M18,12 H21 M3,19 H6 M10,19 H21 M8,3 H12 V7 H8 Z M14,10 H18 V14 H14 Z M6,17 H10 V21 H6 Z" />
                                             <TextBlock Classes="ribbon-command-label" Text="Properties" />
                                         </StackPanel>
@@ -606,7 +598,7 @@
                                 <StackPanel Orientation="Horizontal" Spacing="1">
                                     <Button x:Name="RibbonGridOptions" Classes="ribbon-command drawing-aid" Width="98" IsEnabled="{Binding HasLayout}" HorizontalContentAlignment="Center"
                                             ToolTip.Tip="Show the grid or adjust its spacing" AutomationProperties.Name="Grid options">
-                                        <StackPanel Spacing="4">
+                                        <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M2,2 H22 V22 H2 Z M8.67,2 V22 M15.33,2 V22 M2,8.67 H22 M2,15.33 H22" />
                                             <StackPanel Orientation="Horizontal" Spacing="4">
                                                 <TextBlock Classes="ribbon-command-label" Text="Grid options" VerticalAlignment="Center" />
@@ -618,16 +610,16 @@
                                         </Button.Flyout>
                                     </Button>
                                     <StackPanel Orientation="Horizontal" IsEnabled="{Binding HasLayout}">
-                                        <ToggleButton x:Name="RibbonSnappingToggle" Classes="drawing-aid aid-row" Height="62" CornerRadius="4,0,0,4"
+                                        <ToggleButton x:Name="RibbonSnappingToggle" Classes="drawing-aid aid-row split" Height="62"
                                                       HorizontalContentAlignment="Stretch" Command="{Binding ToggleSnappingAidsCommand}" IsChecked="{Binding SnappingAidsEnabled, Mode=OneWay}"
                                                       ToolTip.Tip="{Binding SnappingSummary}" AutomationProperties.Name="Snapping aids">
-                                            <StackPanel Spacing="4">
+                                            <StackPanel>
                                                 <Path Classes="ribbon-icon" Data="M2,22 L8,16 M16,8 L22,2 M8,8 H16 V16 H8 Z M2,7 V2 H7 M17,22 H22 V17" />
                                                 <TextBlock FontSize="11" Text="Snapping aids" HorizontalAlignment="Center" />
                                             </StackPanel>
                                         </ToggleButton>
                                         <Button x:Name="RibbonSnappingSettings" Classes="ribbon-command drawing-aid expand" Classes.active="{Binding SnappingAidsEnabled}"
-                                                Width="26" Padding="0" CornerRadius="0,4,4,0" BorderThickness="0,1,1,1" HorizontalContentAlignment="Center"
+                                                Width="26"
                                                 ToolTip.Tip="Configure snapping aids" AutomationProperties.Name="Snapping aids settings">
                                             <Path Classes="compact-icon" Data="{StaticResource DfChevronDown}" />
                                             <Button.Flyout>
@@ -677,8 +669,7 @@
             <Grid ColumnDefinitions="Auto,Auto,*">
                 <TextBlock Text="DRAWINGS" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource DfCaption}" VerticalAlignment="Center" Margin="0,0,12,0" />
                 <Button Grid.Column="1" x:Name="AddDrawing" Click="NewDrawing_OnClick"
-                        Width="28" Height="28" Padding="0" Margin="0,0,8,0" Background="{DynamicResource DfSelected}" BorderBrush="{DynamicResource DfSelectedBorder}" CornerRadius="5"
-                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center" AutomationProperties.Name="Add drawing" Foreground="{DynamicResource DfAccentText}"
+                        Classes="compact-action" Margin="0,0,8,0" AutomationProperties.Name="Add drawing"
                         ToolTip.Tip="New drawing" ToolTip.Placement="Top">
                     <Path Classes="compact-icon" Data="{StaticResource DfAdd}" />
                 </Button>
@@ -717,70 +708,61 @@
             <Grid ColumnDefinitions="Auto,*,Auto">
                 <Path Classes="project-warning" Width="20" Height="18" Margin="0,0,10,0" />
                 <TextBlock Grid.Column="1" Text="{Binding WarningMessage}" Foreground="{DynamicResource DfWarningText}" TextWrapping="Wrap" VerticalAlignment="Center" />
-                <Button Grid.Column="2" Content="Dismiss" Command="{Binding DismissWarningCommand}" Background="Transparent" />
+                <Button Grid.Column="2" Content="Dismiss" Command="{Binding DismissWarningCommand}" Classes="quiet" />
             </Grid>
         </Border>
 
         <!-- Main content -->
         <Grid Grid.Row="4">
-            <Border IsVisible="{Binding IsWelcomeVisible}" Background="{DynamicResource DfWindow}">
-                <Grid ColumnDefinitions="1.2*,1*" Margin="80,60">
+            <ScrollViewer IsVisible="{Binding IsWelcomeVisible}" Background="{DynamicResource DfWindow}"
+                          HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                <Grid ColumnDefinitions="1.2*,1*" Margin="24" MaxWidth="1280" VerticalAlignment="Center">
                     <StackPanel VerticalAlignment="Center" MaxWidth="600" Spacing="18">
                         <TextBlock Text="DRAW WITH INTENT." FontSize="12" FontWeight="Bold" Foreground="{DynamicResource DfAccent}" />
                         <TextBlock Text="A modern foundation for precise technical drawings." FontSize="42" FontWeight="SemiBold" TextWrapping="Wrap" LineHeight="48" />
                         <TextBlock Text="Projects keep layouts, drawings, references and revision history together. Individual drawings stay portable—with clear warnings when project context matters." Foreground="{DynamicResource DfMuted}" FontSize="16" TextWrapping="Wrap" LineHeight="25" MaxWidth="560" />
-                        <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,10,0,0">
-                            <Button Classes="primary" Content="New project" Click="NewProject_OnClick" />
-                            <Button Content="New drawing" Padding="16,10" Click="NewDrawing_OnClick" />
-                            <Button Content="Open project" Padding="16,10" Click="OpenProject_OnClick" />
+                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,10,0,0">
+                            <Button Classes="action primary" Content="New project" Click="NewProject_OnClick" />
+                            <Button Content="New drawing" Classes="action" Click="NewDrawing_OnClick" />
+                            <Button Content="Open project" Classes="action" Click="OpenProject_OnClick" />
                         </StackPanel>
                         <Border Height="1" Background="{DynamicResource DfDivider}" Margin="0,8,0,0" />
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="22">
                             <StackPanel>
                                 <TextBlock Text="RECENT PROJECTS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource DfCaption}" Margin="0,0,0,5" />
-                                <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto" IsVisible="{Binding HasRecentProjects}">
-                                    <ItemsControl ItemsSource="{Binding RecentProjects}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="persistence:RecentFileEntry">
-                                                <Button Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenRecentProjectCommand}"
-                                                        CommandParameter="{Binding .}"
-                                                        Background="Transparent"
-                                                        BorderBrush="Transparent"
-                                                        Padding="7,5"
-                                                        HorizontalContentAlignment="Stretch"
-                                                        ToolTip.Tip="{Binding Path}">
-                                                    <StackPanel>
-                                                        <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock Text="{Binding Location}" FontSize="10" Foreground="{DynamicResource DfCaption}" TextTrimming="CharacterEllipsis" />
-                                                    </StackPanel>
-                                                </Button>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </ScrollViewer>
+                                <ItemsControl ItemsSource="{Binding RecentProjects}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="persistence:RecentFileEntry">
+                                            <Button Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenRecentProjectCommand}"
+                                                    CommandParameter="{Binding .}"
+                                                    Classes="action quiet" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                                    ToolTip.Tip="{Binding Path}" ToolTip.Placement="Right">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Location}" FontSize="10" Foreground="{DynamicResource DfCaption}" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </StackPanel>
                             <StackPanel Grid.Column="1">
                                 <TextBlock Text="RECENT DRAWINGS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource DfCaption}" Margin="0,0,0,5" />
-                                <ScrollViewer MaxHeight="150" VerticalScrollBarVisibility="Auto" IsVisible="{Binding HasRecentDrawings}">
-                                    <ItemsControl ItemsSource="{Binding RecentDrawings}">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate x:DataType="persistence:RecentFileEntry">
-                                                <Button Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenRecentDrawingCommand}"
-                                                        CommandParameter="{Binding .}"
-                                                        Background="Transparent"
-                                                        BorderBrush="Transparent"
-                                                        Padding="7,5"
-                                                        HorizontalContentAlignment="Stretch"
-                                                        ToolTip.Tip="{Binding Path}">
-                                                    <StackPanel>
-                                                        <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                        <TextBlock Text="{Binding Location}" FontSize="10" Foreground="{DynamicResource DfCaption}" TextTrimming="CharacterEllipsis" />
-                                                    </StackPanel>
-                                                </Button>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </ScrollViewer>
+                                <ItemsControl ItemsSource="{Binding RecentDrawings}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="persistence:RecentFileEntry">
+                                            <Button Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenRecentDrawingCommand}"
+                                                    CommandParameter="{Binding .}"
+                                                    Classes="action quiet" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                                    ToolTip.Tip="{Binding Path}" ToolTip.Placement="Right">
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Location}" FontSize="10" Foreground="{DynamicResource DfCaption}" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
                             </StackPanel>
                         </Grid>
                         <TextBlock Text="No recent projects or drawings yet."
@@ -792,11 +774,16 @@
                                    Foreground="{DynamicResource DfCaption}"
                                    ToolTip.Tip="{Binding UserDataDirectory}" />
                     </StackPanel>
-                    <Border Grid.Column="1" Classes="panel" CornerRadius="12" Margin="60,30,0,30" Padding="30">
+                    <Border Grid.Column="1" Classes="panel" CornerRadius="7" Margin="32,0,0,0" Padding="16" VerticalAlignment="Top">
                         <StackPanel Spacing="20">
                             <TextBlock Text="PROJECT WORKSPACE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource DfCaption}" />
                             <TextBlock Text="Everything a drawing needs, in one transparent folder." FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
                             <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="16">
+                                <Grid.Styles>
+                                    <Style Selector="TextBlock">
+                                        <Setter Property="TextWrapping" Value="Wrap" />
+                                    </Style>
+                                </Grid.Styles>
                                 <TextBlock Text="01" Foreground="{DynamicResource DfAccent}" FontWeight="Bold" /><TextBlock Grid.Column="1" Text="Human-readable .dfproj and .dfdraw files" />
                                 <TextBlock Grid.Row="1" Text="02" Foreground="{DynamicResource DfAccent}" FontWeight="Bold" /><TextBlock Grid.Row="1" Grid.Column="1" Text="Per-layout grid, snap, zoom and display settings" />
                                 <TextBlock Grid.Row="2" Text="03" Foreground="{DynamicResource DfAccent}" FontWeight="Bold" /><TextBlock Grid.Row="2" Grid.Column="1" Text="Layer styling, visibility, locking and grouping" />
@@ -808,7 +795,7 @@
                         </StackPanel>
                     </Border>
                 </Grid>
-            </Border>
+            </ScrollViewer>
 
             <controls:ViewportModuleHost x:Name="ViewportModulesHost"
                                          IsVisible="{Binding IsWorkspaceVisible}"
@@ -829,10 +816,10 @@
                              AcceptsReturn="True" MaxHeight="90" ScrollViewer.VerticalScrollBarVisibility="Auto"
                              ToolTip.Tip="Enter to submit · Shift+Enter for another line · Paste several commands to run a script"
                              Padding="8,4" />
-                    <Button Grid.Column="2" Content="Enter" Click="CoordinateSubmit_OnClick" Padding="12,4" />
-                    <ToggleButton Grid.Column="3" x:Name="ScriptToggle" Content="Script" Padding="12,4"
+                    <Button Grid.Column="2" Content="Enter" Click="CoordinateSubmit_OnClick" />
+                    <ToggleButton Grid.Column="3" x:Name="ScriptToggle" Content="Script"
                                   ToolTip.Tip="Edit, open and save .dfscript files" />
-                    <Button Grid.Column="4" x:Name="ShowReport" Content="Report" Padding="12,4"
+                    <Button Grid.Column="4" x:Name="ShowReport" Content="Report"
                             IsVisible="{Binding HasInspectionReport}" ToolTip.Tip="Read or copy the last inspection report">
                         <Button.Flyout>
                             <Flyout Placement="TopEdgeAlignedRight">
@@ -858,7 +845,7 @@
                 <Grid ColumnDefinitions="*,Auto">
                     <DockPanel>
                         <Button DockPanel.Dock="Left" Command="{Binding AddLayoutCommand}" IsEnabled="{Binding CanAddLayout}"
-                                Width="34" Height="28" Padding="0" Margin="0,0,5,0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                Classes="compact-action" Width="34" Margin="0,0,5,0"
                                 ToolTip.Tip="New layout for this drawing" AutomationProperties.Name="Add layout">
                             <Path Classes="compact-icon" Data="{StaticResource DfAdd}" />
                         </Button>

@@ -81,6 +81,117 @@ public sealed class DrawingAidsBarTests
     }
 
     [Fact]
+    public Task WorkspaceButtonsFollowThemeAndRestoreStateAfterPress() => InWorkspace((window, owner, bar) =>
+    {
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        owner.SelectedRibbonTab = "View";
+        if (!owner.GridVisible) owner.ToggleGridCommand.Execute(null);
+        window.UpdateLayout();
+        var layer = window.GetVisualDescendants().OfType<LayersPanel>().Single(p => p.IsEffectivelyVisible).FindControl<Button>("AddLayer")!;
+        var enter = window.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Enter");
+        var toggle = bar.FindControl<ToggleButton>("GridToggle")!;
+        var options = bar.FindControl<Button>("GridSettings")!;
+        Assert.Equal(30, enter.MinHeight);
+        Assert.Equal(12, enter.Padding.Left);
+        Assert.Equal(13, enter.FontSize);
+        Assert.Equal(new CornerRadius(5), enter.CornerRadius);
+        Assert.Equal(0, options.BorderThickness.Left);
+        Assert.Equal(1, toggle.BorderThickness.Right);
+
+        foreach (var theme in new[] { ThemeVariant.Dark, ThemeVariant.Light })
+        {
+            Application.Current!.RequestedThemeVariant = theme;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            void Check(Button button, string key)
+            {
+                Assert.Same(window.FindResource(theme, key), button.Background);
+                Assert.Same(button.Background, button.Presenter!.Background);
+            }
+            window.MouseMove(new Point(1, 1));
+            Check(layer, "DfControl");
+            Check(window.FindControl<Button>("AddDrawing")!, "DfControl");
+            Check(options, "DfSelected");
+            Check(toggle, "DfSelected");
+            Assert.True(toggle.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "StateMark").IsVisible);
+            var point = toggle.TranslatePoint(new Rect(toggle.Bounds.Size).Center, window)!.Value;
+            window.MouseMove(point);
+            Check(toggle, "DfSelectedHover");
+            window.MouseDown(point, MouseButton.Left);
+            Check(toggle, "DfPressed");
+            window.MouseUp(point, MouseButton.Left);
+            Check(toggle, "DfHover");
+            Check(options, "DfControl");
+            Click(window, toggle);
+            Check(toggle, "DfSelectedHover");
+            window.MouseMove(layer.TranslatePoint(new Rect(layer.Bounds.Size).Center, window)!.Value);
+            Check(layer, "DfHover");
+            layer.IsEnabled = false;
+            Check(layer, "DfControl");
+            Assert.InRange(layer.Opacity, 0.5, 0.9);
+            Assert.Equal(1, layer.Presenter!.Opacity);
+            layer.IsEnabled = true;
+        }
+    });
+
+    [Fact]
+    public Task RecentButtonsCanScrollIntoViewAtMinimumSize() => InWorkspace((window, owner, _) =>
+    {
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        owner.SelectedProjectTab = owner.ProjectTabs[0];
+        for (int i = 1; i <= 6; i++)
+            owner.RecentDrawings.Add(new RecentFileEntry { DisplayName = $"Drawing {i}", Path = $"Drawings/Drawing {i}.dfdraw" });
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        var recent = window.GetVisualDescendants().OfType<Button>().Last(b => b.DataContext is RecentFileEntry);
+        Assert.True(recent.TranslatePoint(default, window)!.Value.Y > window.ClientSize.Height);
+        recent.Focus(NavigationMethod.Tab);
+        // Keyboard navigation scrolls the focused control into view on the next frame.
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Assert.True(recent.IsFocused);
+        Assert.InRange(recent.TranslatePoint(default, window)!.Value.Y, 0, window.ClientSize.Height - recent.Bounds.Height);
+    });
+
+    [Fact]
+    public Task UnsavedButtonsSeparateDiscardAndKeepSaveAsDefault() => InWorkspace((window, _, _) =>
+    {
+        var dialog = new DatumForge.App.Views.UnsavedChangesDialog("Drawing 1");
+        var result = dialog.ShowDialog<DatumForge.App.Views.UnsavedChangesChoice>(window);
+        dialog.UpdateLayout();
+        Button Find(string label) => dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == label);
+        var discard = Find("Discard");
+        var cancel = Find("Cancel");
+        var save = Find("Save");
+        Assert.True(cancel.IsCancel);
+        Assert.True(save.IsDefault);
+        Assert.Equal(36, save.MinHeight);
+        Assert.Equal(14, save.Padding.Left);
+        Assert.Equal(save.Bounds.Height, cancel.Bounds.Height);
+        Assert.Equal(save.Bounds.Height, discard.Bounds.Height);
+        double Left(Button button) => button.TranslatePoint(default, dialog)!.Value.X;
+        Assert.Equal(8, Left(save) - Left(cancel) - cancel.Bounds.Width);
+        Assert.True(Left(cancel) - Left(discard) - discard.Bounds.Width > 8);
+        Assert.Same(dialog.FindResource(dialog.ActualThemeVariant, "DfPrimary"), save.Background);
+        Assert.Same(dialog.FindResource(dialog.ActualThemeVariant, "DfControl"), discard.Background);
+        var point = save.TranslatePoint(new Rect(save.Bounds.Size).Center, dialog)!.Value;
+        dialog.MouseMove(point);
+        Assert.Same(dialog.FindResource(dialog.ActualThemeVariant, "DfPrimaryHover"), save.Background);
+        dialog.MouseDown(point, MouseButton.Left);
+        Assert.Same(dialog.FindResource(dialog.ActualThemeVariant, "DfPrimaryPressed"), save.Background);
+        dialog.MouseMove(new Point(1, 1), RawInputModifiers.LeftMouseButton);
+        dialog.MouseUp(new Point(1, 1), MouseButton.Left);
+        dialog.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(result.IsCompletedSuccessfully);
+        Assert.Equal(DatumForge.App.Views.UnsavedChangesChoice.Save, result.GetAwaiter().GetResult());
+    });
+
+    [Fact]
     public Task CollapsedRibbonDisplaysTopicsOverTheWorkspaceAndPinsTheSelectedTab() => InWorkspace((window, owner, _) =>
     {
         window.Width = window.MinWidth;
@@ -1630,6 +1741,11 @@ public sealed class DrawingAidsBarTests
         var line = Assert.Single(owner.ActiveDrawing!.Entities);
         var sourceId = owner.Layers[1].Layer.Id;
         var dialog = Open();
+        var confirm = dialog.FindControl<Button>("ConfirmDelete")!;
+        Assert.False(confirm.IsDefault);
+        Assert.Same(dialog.FindResource(dialog.ActualThemeVariant, "DfDanger"), confirm.Background);
+        dialog.MouseMove(confirm.TranslatePoint(new Rect(confirm.Bounds.Size).Center, dialog)!.Value);
+        Assert.Same(dialog.FindResource(dialog.ActualThemeVariant, "DfDangerHover"), confirm.Background);
         Assert.Same(owner.Layers[0], dialog.FindControl<ComboBox>("DestinationLayer")!.SelectedItem);
         Assert.False(dialog.FindControl<CheckBox>("RemoveObjects")!.IsChecked);
         dialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
@@ -1679,6 +1795,7 @@ public sealed class DrawingAidsBarTests
         owner.SelectToolCommand.Execute("Select");
         Click(window, viewer);
         Assert.True(move.IsEffectivelyVisible);
+        Assert.Same(window.FindResource(window.ActualThemeVariant, "DfControl"), move.Background);
         Click(window, move);
         Dispatcher.UIThread.RunJobs();
         Button Destination(int index) => window.GetVisualDescendants().OfType<Button>()
@@ -2035,6 +2152,8 @@ public sealed class DrawingAidsBarTests
         grid.Focus(NavigationMethod.Tab);
         Dispatcher.UIThread.RunJobs();
         Assert.True(ToolTip.GetIsOpen(grid));
+        Assert.Contains(window.GetVisualDescendants().OfType<Border>(),
+            b => b.BorderBrush == window.FindResource(window.ActualThemeVariant, "DfFocus") && b.Bounds.Size == grid.Bounds.Size);
         Press(window, PhysicalKey.Escape);
         Assert.False(ToolTip.GetIsOpen(grid));
         Assert.Equal("Line", owner.ActiveTool);
@@ -2280,6 +2399,8 @@ public sealed class DrawingAidsBarTests
                 Assert.NotEqual(endpoint.Background, nearest.Background);
                 Click(window, nearest);
                 Assert.True(owner.SnapNearestEnabled);
+                Assert.Same(window.FindResource(window.ActualThemeVariant, "DfSelectedHover"), nearest.Background);
+                window.MouseMove(new Point(1, 1));
                 Assert.Equal(endpoint.Background, nearest.Background);
                 Click(window, endpoint);
                 Assert.False(owner.SnapEndpointEnabled);

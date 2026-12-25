@@ -1,0 +1,271 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Styles.Resources>
+        <StreamGeometry x:Key="DfCheck">M1,8 L6,13 L15,3</StreamGeometry>
+        <!-- Own the presenter so Fluent state setters cannot mask our theme or dim icons twice. -->
+        <ControlTheme x:Key="DfButton" TargetType="Button">
+            <Setter Property="FontFamily" Value="Inter" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="MinHeight" Value="30" />
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Background" Value="{DynamicResource DfControl}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
+            <Setter Property="Foreground" Value="{DynamicResource DfText}" />
+            <Setter Property="FocusAdorner">
+                <Template>
+                    <!-- Stay inside the hit area, including at a split seam or scroll edge. -->
+                    <Border BorderThickness="2" CornerRadius="5" IsHitTestVisible="False"
+                            BorderBrush="{DynamicResource DfFocus}">
+                        <Border BorderThickness="1" CornerRadius="3" BorderBrush="{DynamicResource DfWindow}" />
+                    </Border>
+                </Template>
+            </Setter>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Grid>
+                        <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                          ContentTemplate="{TemplateBinding ContentTemplate}" RecognizesAccessKey="True"
+                                          Background="{TemplateBinding Background}" Foreground="{TemplateBinding Foreground}"
+                                          BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                          CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}"
+                                          HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                          VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
+                        <Border Name="StateMark" IsVisible="False" IsHitTestVisible="False"
+                                Width="14" Height="2" CornerRadius="1" Margin="0,0,0,3"
+                                HorizontalAlignment="Center" VerticalAlignment="Bottom" Background="{DynamicResource DfAccent}" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+    </Styles.Resources>
+
+    <!-- Match exact types so internal controls such as scrollbar buttons retain their themes. -->
+    <Style Selector="Button, ToggleButton, RadioButton.choice, CheckBox.option">
+        <Setter Property="Theme" Value="{StaticResource DfButton}" />
+    </Style>
+    <Style Selector="Button.action">
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="Padding" Value="14,6" />
+    </Style>
+    <Style Selector="StackPanel.actions">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+        <Setter Property="Spacing" Value="8" />
+    </Style>
+    <Style Selector="Button.quiet, Button.ribbon-command, Button.ribbon-tab, Button.title-action, Button.tab-close,
+                     Button.module-action, Button.caption, ToggleButton.collapse, :is(Button).layer-action">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource DfLabel}" />
+    </Style>
+    <Style Selector="Button.compact-action, Button.title-action, Button.tab-close, Button.module-action,
+                     Button.caption, ToggleButton.collapse, :is(Button).layer-action">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="Button.compact-action">
+        <Setter Property="MinWidth" Value="30" />
+        <Setter Property="MinHeight" Value="30" />
+    </Style>
+    <Style Selector="Button.title-action">
+        <Setter Property="Width" Value="34" />
+        <Setter Property="Height" Value="28" />
+    </Style>
+    <Style Selector="Button.title-action Path">
+        <Setter Property="Width" Value="16" />
+        <Setter Property="Height" Value="16" />
+    </Style>
+    <Style Selector="Button.tab-close">
+        <Setter Property="Width" Value="20" />
+        <Setter Property="Height" Value="20" />
+        <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
+    </Style>
+    <Style Selector="Button.module-action">
+        <Setter Property="Width" Value="25" />
+        <Setter Property="Height" Value="24" />
+        <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
+    </Style>
+    <Style Selector="Button.caption">
+        <Setter Property="Width" Value="46" />
+        <Setter Property="Height" Value="35" />
+        <Setter Property="CornerRadius" Value="0" />
+    </Style>
+    <Style Selector="Button.caption Path">
+        <Setter Property="Width" Value="12" />
+        <Setter Property="Height" Value="12" />
+    </Style>
+    <Style Selector="Button.ribbon-command">
+        <Setter Property="Height" Value="62" />
+        <Setter Property="Padding" Value="6,5" />
+        <!-- Center icons in the full button interior, independent of rounded label widths. -->
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.ribbon-command > StackPanel, ToggleButton.drawing-aid > StackPanel">
+        <Setter Property="Spacing" Value="4" />
+    </Style>
+    <Style Selector="Button.ribbon-tab">
+        <Setter Property="Height" Value="31" />
+        <Setter Property="MinWidth" Value="66" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="BorderThickness" Value="0,0,0,2" />
+        <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.ribbon-tab.active">
+        <Setter Property="Foreground" Value="{DynamicResource DfText}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfAccent}" />
+    </Style>
+
+    <Style Selector="RadioButton.choice">
+        <Setter Property="Background" Value="{DynamicResource DfPanel}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
+        <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" Padding="14">
+                    <Grid>
+                        <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" />
+                        <Path Data="{StaticResource DfCheck}" Stroke="{DynamicResource DfAccentText}" StrokeThickness="2" StrokeLineCap="Round"
+                              StrokeJoin="Round" HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{TemplateBinding IsChecked}" />
+                    </Grid>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!-- Keep a two-state option's label legible independently of the indicator. -->
+    <Style Selector="CheckBox.option">
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" Background="Transparent" Margin="4,0">
+                    <Border Width="20" Height="20" CornerRadius="5" BorderThickness="1" VerticalAlignment="Center"
+                            Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}">
+                        <Path Data="{StaticResource DfCheck}" IsVisible="{TemplateBinding IsChecked}"
+                              Stroke="{DynamicResource DfAccentText}" StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round"
+                              Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ContentPresenter Grid.Column="1" Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}" Foreground="{TemplateBinding Foreground}"
+                                      VerticalContentAlignment="Center" TextWrapping="Wrap" RecognizesAccessKey="True" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="CheckBox.option:checked">
+        <Setter Property="Background" Value="{DynamicResource DfSelected}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfSelectedBorder}" />
+    </Style>
+    <Style Selector="ToggleButton.aid-row">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="MinHeight" Value="34" />
+    </Style>
+    <Style Selector="Button.split, ToggleButton.split">
+        <Setter Property="CornerRadius" Value="5,0,0,5" />
+    </Style>
+    <Style Selector="Button.expand">
+        <Setter Property="CornerRadius" Value="0,5,5,0" />
+        <Setter Property="BorderThickness" Value="0,1,1,1" />
+        <Setter Property="Padding" Value="7,0" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.ribbon-command.expand">
+        <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="Button.ribbon-command.drawing-aid.expand">
+        <Setter Property="Background" Value="{DynamicResource DfControl}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
+    </Style>
+    <Style Selector="Button.ribbon-command.split">
+        <Setter Property="BorderThickness" Value="0,0,1,0" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfDivider}" />
+    </Style>
+
+    <Style Selector="Button.assignment.empty">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfDivider}" />
+        <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
+    </Style>
+    <Style Selector="Button.assignment.custom">
+        <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
+    </Style>
+    <Style Selector="Button.assignment.error">
+        <Setter Property="Background" Value="{DynamicResource DfErrorSurface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfErrorBorder}" />
+        <Setter Property="Foreground" Value="{DynamicResource DfError}" />
+    </Style>
+    <Style Selector="Button.assignment.capturing">
+        <Setter Property="Background" Value="{DynamicResource DfSelected}" />
+        <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfFocus}" />
+    </Style>
+
+    <!-- Persistent states get a second cue. Layer switches already change their glyph. -->
+    <Style Selector="ToggleButton:not(.layer-action):checked, Button.expand.active, Button.preset.current, RadioButton.choice:checked">
+        <Setter Property="Background" Value="{DynamicResource DfSelected}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfSelectedBorder}" />
+        <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
+    </Style>
+    <Style Selector="ToggleButton:not(.layer-action):not(.collapse):checked /template/ Border#StateMark,
+                     Button.preset.current /template/ Border#StateMark">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="ToggleButton.option-row:checked /template/ Border#StateMark">
+        <Setter Property="Width" Value="3" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="Margin" Value="4,0,0,0" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.primary, Button.danger">
+        <Setter Property="Foreground" Value="{DynamicResource DfOnSolid}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Background" Value="{DynamicResource DfPrimary}" />
+    </Style>
+    <Style Selector="Button.danger">
+        <Setter Property="Background" Value="{DynamicResource DfDanger}" />
+    </Style>
+    <Style Selector="Button:not(:disabled):pointerover, ToggleButton:not(:disabled):pointerover,
+                     RadioButton.choice:not(:disabled):pointerover, CheckBox.option:not(:disabled):pointerover">
+        <Setter Property="Background" Value="{DynamicResource DfHover}" />
+    </Style>
+    <Style Selector="ToggleButton:not(.layer-action):checked:not(:disabled):pointerover, Button.expand.active:not(:disabled):pointerover,
+                     Button.preset.current:not(:disabled):pointerover, Button.assignment.capturing:not(:disabled):pointerover,
+                     Button.layer-action.current:not(:disabled):pointerover, RadioButton.choice:checked:not(:disabled):pointerover,
+                     CheckBox.option:checked:not(:disabled):pointerover">
+        <Setter Property="Background" Value="{DynamicResource DfSelectedHover}" />
+    </Style>
+    <Style Selector="Button.primary:not(:disabled):pointerover">
+        <Setter Property="Background" Value="{DynamicResource DfPrimaryHover}" />
+    </Style>
+    <Style Selector="Button.danger:not(:disabled):pointerover, Button.caption.close:not(:disabled):pointerover, Button.delete-layer:not(:disabled):pointerover">
+        <Setter Property="Background" Value="{DynamicResource DfDangerHover}" />
+        <Setter Property="Foreground" Value="{DynamicResource DfOnSolid}" />
+    </Style>
+    <Style Selector="Button:not(:disabled):pressed, ToggleButton:not(:disabled):pressed,
+                     RadioButton.choice:not(:disabled):pressed, CheckBox.option:not(:disabled):pressed">
+        <Setter Property="Background" Value="{DynamicResource DfPressed}" />
+    </Style>
+    <Style Selector="Button.primary:not(:disabled):pressed">
+        <Setter Property="Background" Value="{DynamicResource DfPrimaryPressed}" />
+    </Style>
+    <Style Selector="Button.danger:not(:disabled):pressed, Button.caption.close:not(:disabled):pressed, Button.delete-layer:not(:disabled):pressed">
+        <Setter Property="Background" Value="{DynamicResource DfDangerPressed}" />
+        <Setter Property="Foreground" Value="{DynamicResource DfOnSolid}" />
+    </Style>
+    <Style Selector="Button:disabled, ToggleButton:disabled, RadioButton.choice:disabled, CheckBox.option:disabled">
+        <Setter Property="Opacity" Value="0.68" />
+    </Style>
+</Styles>

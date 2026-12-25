@@ -37,7 +37,7 @@ public partial class LayerPropertiesDialog : Window
         foreach (var weight in new[] { 0.13, 0.18, 0.25, 0.35, 0.50, 0.70, 1.00, 1.40, 2.00 })
         {
             var value = weight.ToString("0.00");
-            var preset = new Button { Content = value, Height = 34 };
+            var preset = new Button { Content = value };
             preset.Click += (_, _) =>
             {
                 if (DataContext is LayerEditorViewModel editor) editor.WeightText = value;

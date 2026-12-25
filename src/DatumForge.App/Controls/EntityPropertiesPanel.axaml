@@ -101,11 +101,10 @@
                            Foreground="{DynamicResource DfMuted}" FontSize="11" />
                 <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}" TextWrapping="Wrap"
                            Foreground="{DynamicResource DfError}" FontSize="12" MaxLines="3" TextTrimming="CharacterEllipsis" />
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="6" IsVisible="{Binding Pending}">
-                    <Button Content="Cancel" Command="{Binding CancelCommand}" HorizontalAlignment="Stretch"
-                            HorizontalContentAlignment="Center" Padding="3,5" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding Pending}">
+                    <Button Content="Cancel" Command="{Binding CancelCommand}" HorizontalAlignment="Stretch" />
                     <Button Grid.Column="1" Classes="primary" Content="Apply" Command="{Binding ApplyCommand}"
-                            IsEnabled="{Binding !HasError}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" Padding="3,5" />
+                            IsEnabled="{Binding !HasError}" HorizontalAlignment="Stretch" />
                 </Grid>
             </StackPanel>
         </Border>

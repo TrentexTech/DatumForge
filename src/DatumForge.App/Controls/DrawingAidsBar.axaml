@@ -6,45 +6,6 @@
              x:DataType="vm:MainViewModel"
              IsEnabled="{Binding HasLayout}">
     <UserControl.Styles>
-        <Style Selector=":is(Button).aid">
-            <Setter Property="Height" Value="30" />
-            <Setter Property="Padding" Value="9,0" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="Medium" />
-            <Setter Property="Background" Value="{DynamicResource DfControl}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
-            <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
-            <Setter Property="CornerRadius" Value="5" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-        </Style>
-        <Style Selector="ToggleButton.aid.split">
-            <Setter Property="CornerRadius" Value="5,0,0,5" />
-        </Style>
-        <Style Selector="Button.aid">
-            <Setter Property="CornerRadius" Value="0,5,5,0" />
-            <Setter Property="Padding" Value="7,0" />
-            <Setter Property="BorderThickness" Value="0,1,1,1" />
-        </Style>
-        <Style Selector="ToggleButton.aid:checked, Button.aid.active">
-            <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
-            <Setter Property="Background" Value="{DynamicResource DfSelected}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DfSelectedBorder}" />
-        </Style>
-        <Style Selector="ToggleButton.aid:checked /template/ ContentPresenter">
-            <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
-            <Setter Property="Background" Value="{DynamicResource DfSelected}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DfSelectedBorder}" />
-        </Style>
-        <Style Selector=":is(Button).aid:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DfHover}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DfStrongBorder}" />
-        </Style>
-        <Style Selector="ToggleButton.aid:checked:pointerover /template/ ContentPresenter, Button.aid.active:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DfSelectedHover}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DfFocus}" />
-        </Style>
         <Style Selector="TextBlock.value">
             <Setter Property="MaxWidth" Value="62" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
@@ -70,7 +31,7 @@
                     <TextBlock Text="Grid" />
                 </StackPanel>
             </ToggleButton>
-            <Button x:Name="GridSettings" Classes="aid" Classes.active="{Binding GridVisible}"
+            <Button x:Name="GridSettings" Classes="aid expand" Classes.active="{Binding GridVisible}"
                     ToolTip.Tip="{Binding GridSpacingText, StringFormat='Set grid spacing (currently {0})'}" AutomationProperties.Name="Grid spacing">
                 <Button.Flyout>
                     <controls:DrawingValueFlyout FlyoutPresenterClasses="aids" Placement="Top" VerticalOffset="-6" />
@@ -85,13 +46,13 @@
         <StackPanel Orientation="Horizontal">
             <ToggleButton x:Name="SnappingToggle" Classes="aid split" IsChecked="{Binding SnappingAidsEnabled, Mode=OneWay}"
                           Command="{Binding ToggleSnappingAidsCommand}" ToolTip.Tip="{Binding SnappingSummary}" AutomationProperties.Name="Snapping aids">
-                <StackPanel Orientation="Horizontal" Spacing="7">
+                <StackPanel Orientation="Horizontal" Spacing="4">
                     <Path Classes="indicator" Classes.active="{Binding GridSnapEnabled}" Data="M4,1 V15 M12,1 V15 M1,4 H15 M1,12 H15" />
                     <Path Classes="indicator" Classes.active="{Binding ObjectSnapEnabled}" Data="M1,15 L5,11 M11,5 L15,1 M5,5 H11 V11 H5 Z" />
                     <TextBlock Text="Snapping aids" />
                 </StackPanel>
             </ToggleButton>
-            <Button x:Name="SnappingSettings" Classes="aid" Classes.active="{Binding SnappingAidsEnabled}"
+            <Button x:Name="SnappingSettings" Classes="aid expand" Classes.active="{Binding SnappingAidsEnabled}"
                     ToolTip.Tip="Configure snapping aids" AutomationProperties.Name="Snapping aids settings">
                 <Path Classes="compact-icon" Data="{StaticResource DfChevronUp}" />
                 <Button.Flyout>
@@ -104,7 +65,7 @@
 
         <Border Width="1" Height="18" Background="{DynamicResource DfBorder}" Margin="6,0" />
         <TextBlock Text="{Binding UnitSymbol}" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource DfSecondary}" ToolTip.Tip="Drawing units" />
-        <Button x:Name="ZoomMenu" Classes="aid" CornerRadius="5" BorderThickness="1"
+        <Button x:Name="ZoomMenu" Classes="aid"
                 ToolTip.Tip="Zoom and view navigation" AutomationProperties.Name="Zoom and view navigation">
             <StackPanel Orientation="Horizontal" Spacing="4">
                 <Path Classes="compact-icon" Data="{StaticResource DfSearch}" />

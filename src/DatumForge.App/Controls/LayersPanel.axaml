@@ -15,33 +15,10 @@
             <Setter Property="Background" Value="{DynamicResource DfSelected}" />
             <Setter Property="BorderBrush" Value="{DynamicResource DfSelectedBorder}" />
         </Style>
-        <Style Selector=":is(Button).layer-action">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Padding" Value="0" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
-            <Setter Property="CornerRadius" Value="4" />
-        </Style>
         <Style Selector="ToggleButton.layer-action">
             <Setter Property="Width" Value="24" />
             <Setter Property="Height" Value="30" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="ToggleButton.layer-action:checked /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-        </Style>
-        <Style Selector=":is(Button).layer-action:not(:disabled):pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DfHover}" />
-        </Style>
-        <Style Selector="Button.layer-action:disabled /template/ ContentPresenter">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Opacity" Value="0.7" />
-        </Style>
-        <Style Selector="Button.delete-layer:not(:disabled):pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DfErrorSurface}" />
-            <Setter Property="Foreground" Value="{DynamicResource DfError}" />
+            <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
         </Style>
         <Style Selector="ToggleButton.layer-action Path">
             <Setter Property="Stroke" Value="{Binding $parent[ToggleButton].Foreground}" />
@@ -69,9 +46,7 @@
                            FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
             </StackPanel>
             <Button x:Name="AddLayer" Grid.Column="1" Command="{Binding AddLayerCommand}" IsEnabled="{Binding HasDrawing}"
-                    Width="30" Height="30" Padding="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                    Background="{DynamicResource DfSelected}" BorderBrush="{DynamicResource DfSelectedBorder}" CornerRadius="5"
-                    Foreground="{DynamicResource DfAccentText}" ToolTip.Tip="Add a layer and make it current" AutomationProperties.Name="Add layer">
+                    Classes="compact-action" ToolTip.Tip="Add a layer and make it current" AutomationProperties.Name="Add layer">
                 <Path Classes="compact-icon" Data="{StaticResource DfAdd}" />
             </Button>
         </Grid>
@@ -82,11 +57,11 @@
                     <DataTemplate x:DataType="vm:LayerItemViewModel">
                         <Border Classes="layer" Classes.current="{Binding IsActive}">
                             <Grid ColumnDefinitions="*,24,24,24,Auto" Margin="0,0,3,0">
-                                <Button Classes="layer-action" Command="{Binding ActivateCommand}" Padding="8,7,3,7"
+                                <Button Classes="layer-action" Classes.current="{Binding IsActive}" Command="{Binding ActivateCommand}"
                                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                         AutomationProperties.Name="{Binding Name, StringFormat='Draw on {0}'}"
                                         ToolTip.Tip="{Binding Name, StringFormat='Draw on {0}'}">
-                                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="6" RowSpacing="2">
+                                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="4" RowSpacing="2" Margin="8,7,3,7">
                                         <Border Width="10" Height="10" CornerRadius="2" Background="{Binding Color}"
                                                 BorderThickness="1" BorderBrush="{DynamicResource DfSwatchBorder}" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Text="{Binding Name}" Classes.current="{Binding IsActive}"
@@ -133,9 +108,8 @@
             </ItemsControl>
         </ScrollViewer>
         <Button Grid.Row="3" x:Name="MoveToLayer" IsVisible="{Binding HasSelection}"
-                AutomationProperties.Name="Move selection to layer" Margin="0,6,0,4" Padding="10,8"
-                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" CornerRadius="5"
-                Background="{DynamicResource DfSelected}" BorderBrush="{DynamicResource DfSelectedBorder}" Foreground="{DynamicResource DfAccentText}">
+                AutomationProperties.Name="Move selection to layer" Margin="0,6,0,4"
+                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
             <Button.Flyout>
                 <Flyout FlyoutPresenterClasses="aids" Placement="TopEdgeAlignedLeft" VerticalOffset="-5">
                     <StackPanel Width="188" Spacing="6">
@@ -143,21 +117,12 @@
                                    Foreground="{DynamicResource DfMuted}" LetterSpacing="0.7" Margin="6,0" />
                         <ScrollViewer MaxHeight="300" HorizontalScrollBarVisibility="Disabled">
                             <ItemsControl ItemsSource="{Binding Layers}">
-                                <ItemsControl.Styles>
-                                    <Style Selector="Button:disabled /template/ ContentPresenter">
-                                        <Setter Property="Background" Value="Transparent" />
-                                        <Setter Property="Opacity" Value="0.7" />
-                                    </Style>
-                                    <Style Selector="Button:not(:disabled):pointerover /template/ ContentPresenter">
-                                        <Setter Property="Background" Value="{DynamicResource DfSelectedHover}" />
-                                    </Style>
-                                </ItemsControl.Styles>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate x:DataType="vm:LayerItemViewModel">
                                         <Button Click="MoveSelection_OnClick" IsEnabled="{Binding IsEditable}"
                                                 AutomationProperties.Name="{Binding Name, StringFormat='Move selection to {0}'}"
                                                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                                Background="Transparent" BorderThickness="0" Padding="7,8" CornerRadius="4">
+                                                Classes="quiet">
                                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                                                 <Border Width="11" Height="11" CornerRadius="2" Background="{Binding Color}"
                                                         BorderThickness="1" BorderBrush="{DynamicResource DfSwatchBorder}" VerticalAlignment="Center" />
@@ -175,10 +140,10 @@
                 </Flyout>
             </Button.Flyout>
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
-                <Border Background="{DynamicResource DfSelectedHover}" CornerRadius="4" Padding="6,2">
+                <Border Background="{DynamicResource DfHeader}" CornerRadius="4" Padding="6,2">
                     <TextBlock Text="{Binding SelectedEntityCount}" FontWeight="SemiBold" FontSize="12" />
                 </Border>
-                <TextBlock Grid.Column="1" Text="Move to layer" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="Move to layer" VerticalAlignment="Center" />
                 <Path Grid.Column="2" Classes="compact-icon" Data="{StaticResource DfChevronUp}" />
             </Grid>
         </Button>

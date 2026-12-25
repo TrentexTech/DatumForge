@@ -2,7 +2,7 @@
 
 Keep the drawing visible, make the current tool and selection easy to find, and give the next action a predictable place. Use compact controls around the canvas and more space for decisions in forms.
 
-Use this guide when adding or revising Avalonia UI. The illustration shows the intended design. The [implementation notes](#implementation-notes) identify where existing controls differ.
+Use this guide when adding or revising Avalonia UI. The illustration shows the intended design. The [implementation notes](#implementation-notes) link to the shared styles.
 
 ![Dark and Light examples of a compact layer list and a form. Walls is current, Add layer is an ordinary action, and Apply is the primary action.](ui-design.svg)
 
@@ -79,6 +79,24 @@ Use [ThemeBrushes.axaml](../src/DatumForge.App/ThemeBrushes.axaml) through `Dyna
 
 The theme owns UI around the drawing, including coordinate overlays. Layouts and layers own the drawing background, geometry and swatches. Keep CAD feedback such as grips, snap symbols and trim previews recognizable against the drawing. A Light theme preview must leave the drawing intact. See [theme behavior](user-data.md).
 
+## Buttons
+
+Use the shared roles in [ButtonStyles.axaml](../src/DatumForge.App/ButtonStyles.axaml). Choose density and purpose independently. The same rules apply to controls created in C#.
+
+| Purpose | Compact workspace | Forms, Settings and Welcome |
+| --- | --- | --- |
+| Ordinary action | Plain `Button` | `Classes="action"` |
+| Main action | `Classes="primary"` | `Classes="action primary"` |
+| Low-emphasis action | `Classes="quiet"` | `Classes="action quiet"` |
+| Icon only | `Classes="compact-action"` | Use `compact-action quiet` for an inline clear or reset icon. |
+| Destructive confirmation | Open a dialog. | `Classes="action danger"` with an explicit verb and no Enter default. |
+
+- Keep add buttons and **Move to layer** neutral. Use `ToggleButton` for an on/off mode. A short line marks checked modes and current presets. Use `option-row` to position it beside a left-aligned label. A changing glyph serves the same purpose for visibility, lock and collapse. Use `RadioButton.choice` for mutually exclusive cards.
+- Use `CheckBox.option` for an independent two-state setting such as **One undo step**.
+- Join a `split` face to an `expand` options button. Give each a separate command, accessible name and tooltip. Bind the arrow's `active` class to the same mode as the toggle.
+- Use `StackPanel.actions` for a right-aligned form footer. Give each child the `action` class. See [Unsaved changes](../src/DatumForge.App/Views/UnsavedChangesDialog.axaml) for the separate Discard action.
+- Let the shared theme handle hover, press, keyboard focus and disabled appearance. Keep local color and padding overrides off ordinary buttons. For a fixed palette or preset grid, size the cells together so the values fit.
+
 ## Tooltips
 
 Use a tooltip to identify an icon, reveal a clipped value or explain what an action does. Skip it when it would only repeat a visible label. Keep essential instructions, errors and consequences visible without hovering. Use a flyout for interactive content.
@@ -111,18 +129,10 @@ Set `ToolTip.Tip` to a string for simple help or bind it to a [`CommandTip`](../
 
 ## Implementation notes
 
-1. Start with [App.axaml](../src/DatumForge.App/App.axaml). It owns shared classes such as `primary`, `panel`, `ribbon-command`, `module-action` and `aid-row`. Use a view for layout, bindings and genuinely local behavior.
+1. Start with [App.axaml](../src/DatumForge.App/App.axaml). It loads the [button styles](../src/DatumForge.App/ButtonStyles.axaml) and defines shared panels, icons and tooltips. Use a view for layout, bindings and genuinely local behavior.
 2. When a role recurs, move its common sizing, typography and states into one shared style. Keep density separate from meaning. For a repeated composite control, share a template or control as in [ArcOrderMenu.axaml](../src/DatumForge.App/Views/ArcOrderMenu.axaml).
 3. Add a new color role only when the existing roles cannot express it. Define it for both themes. Avoid local hex colors for app controls. Keep document colors and geometry out of the app palette.
 4. If a new pattern is necessary, describe when to use it here and link its shared implementation in the same change. For a one-off exception, explain the constraint beside the control.
-
-### Where to start aligning existing screens
-
-| Current difference | Shared decision |
-| --- | --- |
-| [Grid options](../src/DatumForge.App/Controls/DrawingValueEditor.axaml) sets Apply colors directly. [Properties](../src/DatumForge.App/Controls/EntityPropertiesPanel.axaml) overrides primary padding. | Give both the same compact primary style. Share form action sizing with [Settings](../src/DatumForge.App/Views/SettingsWindow.axaml), where `action` is currently local. |
-| [Layers](../src/DatumForge.App/Controls/LayersPanel.axaml) and [Drawings](../src/DatumForge.App/Views/MainWindow.axaml) use selected fills for add buttons. | Use neutral add buttons and reserve persistent highlights for the current item or mode. |
-| [Unsaved changes](../src/DatumForge.App/Views/UnsavedChangesDialog.axaml) puts Save first. [Delete layer](../src/DatumForge.App/Views/DeleteLayerDialog.axaml) sets a fixed red background. | Share footer spacing and ordering. Give destructive confirmation its own themed style with readable foreground and interaction states. |
 
 ## Review a UI change
 

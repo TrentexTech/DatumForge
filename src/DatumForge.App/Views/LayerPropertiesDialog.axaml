@@ -16,10 +16,8 @@
         <Style Selector="UniformGrid Button">
             <Setter Property="Padding" Value="2" />
             <Setter Property="Margin" Value="2" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="MinHeight" Value="36" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
-            <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="ToolTip.Placement" Value="Top" />
         </Style>
         <Style Selector="ListBoxItem">
@@ -33,7 +31,7 @@
             <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
         </Style>
     </Window.Styles>
-    <StackPanel Margin="20" Spacing="16">
+    <StackPanel Margin="24" Spacing="16">
         <StackPanel Spacing="6">
             <TextBlock Classes="label" Text="Layer name" />
             <TextBox x:Name="LayerName" Text="{Binding Name, Mode=TwoWay}" AutomationProperties.Name="Layer name" />
@@ -82,9 +80,9 @@
             </Grid>
         </Border>
         <TextBlock Text="{Binding Error}" MinHeight="18" Margin="0,-6" TextWrapping="Wrap" Foreground="{DynamicResource DfError}" FontSize="13" />
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-            <Button Content="Cancel" IsCancel="True" Click="Cancel_OnClick" Padding="18,10" />
-            <Button x:Name="ApplyButton" Classes="primary" Content="Apply" IsDefault="True" Click="Apply_OnClick"
+        <StackPanel Classes="actions">
+            <Button Classes="action" Content="Cancel" IsCancel="True" Click="Cancel_OnClick" />
+            <Button x:Name="ApplyButton" Classes="action primary" Content="Apply" IsDefault="True" Click="Apply_OnClick"
                     IsEnabled="{Binding Error, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
         </StackPanel>
     </StackPanel>

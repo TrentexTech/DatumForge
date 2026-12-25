@@ -5,7 +5,7 @@
         x:DataType="vm:LayerDeletionViewModel"
         Title="Delete layer" Width="438" SizeToContent="Height" CanResize="False"
         ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
-    <StackPanel Margin="22" Spacing="16">
+    <StackPanel Margin="24" Spacing="16">
         <StackPanel Spacing="8">
             <TextBlock Text="Delete this layer?" FontSize="20" FontWeight="SemiBold" />
             <Border Classes="panel" Padding="12" CornerRadius="5">
@@ -39,15 +39,15 @@
             </StackPanel>
             <TextBlock IsVisible="{Binding !HasDestination}" TextWrapping="Wrap" Foreground="{DynamicResource DfWarning}" FontSize="13"
                        Text="To keep the objects, cancel and add a layer or make another layer visible and unlocked." />
-            <CheckBox x:Name="RemoveObjects" IsChecked="{Binding DeleteObjects, Mode=TwoWay}"
+            <CheckBox x:Name="RemoveObjects" Classes="option" IsChecked="{Binding DeleteObjects, Mode=TwoWay}"
                       Content="Delete the objects too" Foreground="{DynamicResource DfError}" />
         </StackPanel>
         <TextBlock x:Name="ErrorText" IsVisible="False" TextWrapping="Wrap" Foreground="{DynamicResource DfError}"
                    Text="The drawing changed. Close this dialog and check the layer again." />
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-            <Button Content="Cancel" IsCancel="True" Click="Cancel_OnClick" Padding="16,9" />
+        <StackPanel Classes="actions">
+            <Button Classes="action" Content="Cancel" IsCancel="True" Click="Cancel_OnClick" />
             <Button x:Name="ConfirmDelete" Content="{Binding ConfirmLabel}" IsEnabled="{Binding CanConfirm}"
-                    Background="#AB393C" Foreground="White" Padding="16,9" Click="Confirm_OnClick" />
+                    Classes="action danger" Click="Confirm_OnClick" />
         </StackPanel>
     </StackPanel>
 </Window>

@@ -82,6 +82,8 @@ public sealed class SettingsWindowTests
                 Click(dialog, light);
                 Assert.Equal(ThemeVariant.Light, dialog.ActualThemeVariant);
                 Assert.Equal(ThemeVariant.Light, main.ActualThemeVariant);
+                Assert.Same(dialog.FindResource(ThemeVariant.Light, "DfSelectedHover"), light.Background);
+                Assert.Same(dialog.FindResource(ThemeVariant.Light, "DfPanel"), dark.Background);
                 Assert.NotEqual(darkText, Assert.IsAssignableFrom<ISolidColorBrush>(command.Foreground).Color);
                 var cream = Assert.IsAssignableFrom<ISolidColorBrush>(main.Background).Color;
                 Assert.True(cream.R > cream.G && cream.G > cream.B && cream.B > 200);
@@ -142,6 +144,7 @@ public sealed class SettingsWindowTests
         var save = window.FindControl<Button>("SaveSettings")!;
         Click(window, Action("Undo"));
         Assert.True(undo.IsCapturing);
+        Assert.Same(window.FindResource(window.ActualThemeVariant, "DfFocus"), Action("Undo").BorderBrush);
         Press(window, PhysicalKey.Escape);
         Assert.True(window.IsVisible);
         Assert.False(undo.IsCapturing);
@@ -150,6 +153,7 @@ public sealed class SettingsWindowTests
         Press(window, PhysicalKey.S, RawInputModifiers.Control);
         Assert.True(settings.HasValidationMessage);
         Assert.Equal(2, settings.Shortcuts.Count(item => item.HasError));
+        Assert.Same(window.FindResource(window.ActualThemeVariant, "DfErrorBorder"), Action("Undo").BorderBrush);
         Assert.False(save.IsEffectivelyEnabled);
         Click(window, Action("Reset Undo"));
         Assert.False(settings.HasValidationMessage);

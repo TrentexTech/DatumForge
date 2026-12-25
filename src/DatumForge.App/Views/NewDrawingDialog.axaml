@@ -3,34 +3,31 @@
         x:Class="DatumForge.App.Views.NewDrawingDialog"
         Title="New drawing" Width="460" SizeToContent="Height" CanResize="False"
         ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
-    <StackPanel x:Name="Form" Margin="22" Spacing="16">
+    <StackPanel x:Name="Form" Margin="24" Spacing="16">
         <TextBlock Text="New drawing" FontSize="20" FontWeight="SemiBold" />
-        <Border Classes="panel" Padding="12,10" CornerRadius="6">
-            <StackPanel Spacing="10">
-                <RadioButton x:Name="ProjectOption" GroupName="Kind" HorizontalContentAlignment="Stretch"
-                             AutomationProperties.Name="Project drawing">
-                    <StackPanel Spacing="3">
-                        <TextBlock Text="Project drawing" FontWeight="SemiBold" />
-                        <TextBlock x:Name="ProjectInfo" FontSize="12" Foreground="{DynamicResource DfSecondary}" TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
-                </RadioButton>
-                <Border Background="{DynamicResource DfDivider}" Height="1" />
-                <RadioButton x:Name="StandaloneOption" GroupName="Kind" AutomationProperties.Name="Standalone drawing">
-                    <StackPanel Spacing="3">
-                        <TextBlock Text="Standalone drawing" FontWeight="SemiBold" />
-                        <TextBlock Text="Start untitled and choose a file when you save." FontSize="12" Foreground="{DynamicResource DfSecondary}" />
-                    </StackPanel>
-                </RadioButton>
-            </StackPanel>
-        </Border>
+        <StackPanel Spacing="8">
+            <RadioButton Classes="choice" x:Name="ProjectOption" GroupName="Kind"
+                         AutomationProperties.Name="Project drawing">
+                <StackPanel Spacing="3">
+                    <TextBlock Text="Project drawing" FontWeight="SemiBold" />
+                    <TextBlock x:Name="ProjectInfo" ToolTip.Tip="{Binding #ProjectInfo.Text}" FontSize="12" Foreground="{DynamicResource DfSecondary}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </RadioButton>
+            <RadioButton Classes="choice" x:Name="StandaloneOption" GroupName="Kind" AutomationProperties.Name="Standalone drawing">
+                <StackPanel Spacing="3">
+                    <TextBlock Text="Standalone drawing" FontWeight="SemiBold" />
+                    <TextBlock Text="Start untitled and choose a file when you save." FontSize="12" Foreground="{DynamicResource DfSecondary}" />
+                </StackPanel>
+            </RadioButton>
+        </StackPanel>
         <StackPanel Spacing="6" IsVisible="{Binding IsChecked, ElementName=ProjectOption}">
             <TextBlock Text="Drawing name" FontWeight="SemiBold" FontSize="13" />
             <TextBox x:Name="DrawingName" AutomationProperties.Name="Drawing name" />
             <TextBlock x:Name="Feedback" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource DfError}" MinHeight="16" />
         </StackPanel>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-            <Button Content="Cancel" IsCancel="True" Click="Cancel_OnClick" Padding="16,10" />
-            <Button x:Name="CreateDrawing" Content="Create drawing" Classes="primary" IsDefault="True" Click="Create_OnClick" />
+        <StackPanel Classes="actions">
+            <Button Classes="action" Content="Cancel" IsCancel="True" Click="Cancel_OnClick" />
+            <Button x:Name="CreateDrawing" Content="Create drawing" Classes="action primary" IsDefault="True" Click="Create_OnClick" />
         </StackPanel>
     </StackPanel>
 </Window>
