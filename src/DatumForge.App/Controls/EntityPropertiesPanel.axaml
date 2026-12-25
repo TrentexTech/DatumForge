@@ -54,11 +54,17 @@
                 <StackPanel IsVisible="{Binding !!Fields.Length}" Spacing="5">
                     <TextBlock Classes="section" Text="GEOMETRY" />
                     <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding HasVertices}">
-                        <Button Content="‹" Command="{Binding PreviousVertexCommand}" AutomationProperties.Name="Previous vertex" ToolTip.Tip="Previous vertex" />
+                        <Button Classes="compact-action" Command="{Binding PreviousVertexCommand}"
+                                AutomationProperties.Name="Previous vertex" ToolTip.Tip="Previous vertex">
+                            <Path Classes="compact-icon" Data="{StaticResource DfChevronLeft}" />
+                        </Button>
                         <TextBlock Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12">
                             <Run Text="Vertex " /><Run Text="{Binding Vertex}" /><Run Text=" / " /><Run Text="{Binding VertexCount}" />
                         </TextBlock>
-                        <Button Grid.Column="2" Content="›" Command="{Binding NextVertexCommand}" AutomationProperties.Name="Next vertex" ToolTip.Tip="Next vertex" />
+                        <Button Grid.Column="2" Classes="compact-action" Command="{Binding NextVertexCommand}"
+                                AutomationProperties.Name="Next vertex" ToolTip.Tip="Next vertex">
+                            <Path Classes="compact-icon" Data="{StaticResource DfChevronRight}" />
+                        </Button>
                     </Grid>
                     <ItemsControl ItemsSource="{Binding Fields}" IsEnabled="{Binding Editable}">
                         <ItemsControl.ItemTemplate>

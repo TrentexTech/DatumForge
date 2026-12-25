@@ -606,7 +606,7 @@ public sealed class MainViewModelTests : IDisposable
 
         using var recovered = new MainViewModel(new ProjectStore(), settings);
         await recovered.RecoverTemporaryDrawingsAsync();
-        Assert.Equal("Untitled 2 *", Assert.Single(recovered.DrawingTabs).Title);
+        Assert.Equal("Untitled 2 (unsaved changes)", Assert.Single(recovered.DrawingTabs).Title);
         Assert.True(recovered.HasWarning);
         recovered.DiscardRecoveryCopies();
         Assert.Equal("damaged", await File.ReadAllTextAsync(damaged));
@@ -634,7 +634,7 @@ public sealed class MainViewModelTests : IDisposable
         owner.CloseStandaloneDrawing(tab);
         Assert.Same(tab, owner.SelectedDrawingTab);
         Assert.True(tab.IsTemporary);
-        Assert.Equal("Untitled 1 *", tab.Title);
+        Assert.Equal("Untitled 1 (unsaved changes)", tab.Title);
         Assert.Empty(owner.RecentDrawings);
         Assert.Single(Directory.GetFiles(Path.Combine(settings.DataDirectoryPath, "Temp"), "*.draft"));
         owner.CloseStandaloneDrawing(tab, discard: true);

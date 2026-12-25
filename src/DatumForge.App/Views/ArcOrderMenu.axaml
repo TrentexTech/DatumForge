@@ -26,6 +26,33 @@
         <Setter Property="Tag" Value="SCALE PIVOT" />
     </ControlTheme>
 
+    <ControlTheme x:Key="ArcOrderLabel" TargetType="ContentControl">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <TextBlock Text="Start" />
+                    <Path Classes="compact-icon" Data="{StaticResource DfArrowRight}" Stroke="{TemplateBinding Foreground}" />
+                    <TextBlock Name="Second" />
+                    <Path Classes="compact-icon" Data="{StaticResource DfArrowRight}" Stroke="{TemplateBinding Foreground}" />
+                    <TextBlock Name="Third" />
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+        <Style Selector="^ /template/ TextBlock#Second">
+            <Setter Property="Text" Value="End" />
+        </Style>
+        <Style Selector="^ /template/ TextBlock#Third">
+            <Setter Property="Text" Value="Mid" />
+        </Style>
+        <Style Selector="^.mid-second /template/ TextBlock#Second">
+            <Setter Property="Text" Value="Mid" />
+        </Style>
+        <Style Selector="^.mid-second /template/ TextBlock#Third">
+            <Setter Property="Text" Value="End" />
+        </Style>
+    </ControlTheme>
+
     <ControlTheme x:Key="ArcDiagram" TargetType="ContentControl">
         <Setter Property="Template">
             <ControlTemplate>

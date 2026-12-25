@@ -11,6 +11,18 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="ThemeBrushes.axaml" />
             </ResourceDictionary.MergedDictionaries>
+            <!-- Compact geometry is centered at (8,8) in a 16-unit square. -->
+            <StreamGeometry x:Key="DfChevronLeft">M10.5,3 L5.5,8 L10.5,13</StreamGeometry>
+            <StreamGeometry x:Key="DfChevronRight">M5.5,3 L10.5,8 L5.5,13</StreamGeometry>
+            <StreamGeometry x:Key="DfChevronUp">M3,10.5 L8,5.5 L13,10.5</StreamGeometry>
+            <StreamGeometry x:Key="DfChevronDown">M3,5.5 L8,10.5 L13,5.5</StreamGeometry>
+            <StreamGeometry x:Key="DfArrowLeft">M14,8 H2 M7,3 L2,8 L7,13</StreamGeometry>
+            <StreamGeometry x:Key="DfArrowRight">M2,8 H14 M9,3 L14,8 L9,13</StreamGeometry>
+            <StreamGeometry x:Key="DfAdd">M2,8 H14 M8,2 V14</StreamGeometry>
+            <StreamGeometry x:Key="DfClose">M4,4 L12,12 M12,4 L4,12</StreamGeometry>
+            <StreamGeometry x:Key="DfReset">M2,6 A6,6 0 1 1 2.5,11 M2,2 V6 H6</StreamGeometry>
+            <StreamGeometry x:Key="DfSearch">M11,6 A5,5 0 1 1 1,6 A5,5 0 1 1 11,6 M10,10 L15,15</StreamGeometry>
+            <StreamGeometry x:Key="DfUnsaved">M8,3 V13 M3.67,5.5 L12.33,10.5 M3.67,10.5 L12.33,5.5</StreamGeometry>
         </ResourceDictionary>
     </Application.Resources>
 
@@ -190,14 +202,31 @@
             <Setter Property="BorderBrush" Value="{DynamicResource DfAccent}" />
             <Setter Property="BorderThickness" Value="0,0,0,3" />
         </Style>
-        <Style Selector="Path.ribbon-icon">
-            <Setter Property="Width" Value="24" />
-            <Setter Property="Height" Value="24" />
-            <Setter Property="Stroke" Value="{DynamicResource DfLabel}" />
-            <Setter Property="StrokeThickness" Value="1.6" />
+        <Style Selector="Path.compact-icon, Path.ribbon-icon">
+            <Setter Property="Stroke" Value="{Binding $parent[ContentControl].Foreground}" />
             <Setter Property="StrokeLineCap" Value="Round" />
             <Setter Property="StrokeJoin" Value="Round" />
             <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Path.compact-icon">
+            <Setter Property="Width" Value="16" />
+            <Setter Property="Height" Value="16" />
+            <Setter Property="StrokeThickness" Value="1.5" />
+        </Style>
+        <Style Selector="Path.ribbon-icon">
+            <Setter Property="Width" Value="24" />
+            <Setter Property="Height" Value="24" />
+            <Setter Property="StrokeThickness" Value="1.6" />
+        </Style>
+        <Style Selector="Button.compact-action">
+            <Setter Property="Foreground" Value="{DynamicResource DfLabel}" />
+            <Setter Property="MinWidth" Value="30" />
+            <Setter Property="MinHeight" Value="30" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="5" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
         </Style>
         <Style Selector="Path.project-warning">
             <Setter Property="Data" Value="M10,1 L19,17 H1 Z M10,7 V11 M10,14 V14.2" />
@@ -246,7 +275,9 @@
         <Style Selector="Button.tab-close">
             <Setter Property="Width" Value="20" />
             <Setter Property="Height" Value="20" />
-            <Setter Property="Padding" Value="5" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
@@ -269,14 +300,6 @@
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
             <Setter Property="CornerRadius" Value="3" />
-        </Style>
-        <Style Selector="Button.module-action Path">
-            <Setter Property="Width" Value="15" />
-            <Setter Property="Height" Value="14" />
-            <Setter Property="Stroke" Value="{Binding $parent[Button].Foreground}" />
-            <Setter Property="StrokeThickness" Value="1.5" />
-            <Setter Property="StrokeLineCap" Value="Round" />
-            <Setter Property="StrokeJoin" Value="Round" />
         </Style>
         <Style Selector="Button.module-action:pointerover /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource DfHover}" />

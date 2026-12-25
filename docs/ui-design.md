@@ -55,7 +55,9 @@ Use sentence case for actions and field labels. Name the result, such as **Creat
 
 ### Icons
 
-**Prefer vector icons over character icons.** Reuse Avalonia `Path` geometry for actions and indicators so their shape, alignment and weight stay consistent across fonts and platforms. For example, use paired vector chevrons for **Previous vertex** and **Next vertex** in [Properties](../src/DatumForge.App/Controls/EntityPropertiesPanel.axaml) in place of the `‹` and `›` characters. Keep symbols that belong to the text, such as the degree sign in `45°`, as text.
+**Prefer vector icons over character icons.** Use the shared `Path.compact-icon` and `Path.ribbon-icon` styles in [App.axaml](../src/DatumForge.App/App.axaml). Reuse the named geometry for repeated actions, as [Properties](../src/DatumForge.App/Controls/EntityPropertiesPanel.axaml) does with `DfChevronLeft` and `DfChevronRight`. Keep symbols that belong to the text, such as the degree sign in `45°`, as text.
+
+Keep status indicators separate from labels that can be trimmed. The [drawing tab](../src/DatumForge.App/Views/MainWindow.axaml) shows `DfUnsaved` beside the drawing name and spells out “unsaved changes” in the tooltip and accessible name.
 
 Draw simple outlines with round caps and joins. Use a 16-unit icon with a 1.5-unit stroke for compact actions and the shared 1.6-unit stroke for ribbon icons. Center within the button independently of label width. Bind strokes to the control foreground so state changes reach the icon. Give icon-only actions a [tooltip](#tooltips) and an independent accessible name via `AutomationProperties.Name`.
 

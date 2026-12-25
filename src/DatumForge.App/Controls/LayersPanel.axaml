@@ -71,8 +71,8 @@
             <Button x:Name="AddLayer" Grid.Column="1" Command="{Binding AddLayerCommand}" IsEnabled="{Binding HasDrawing}"
                     Width="30" Height="30" Padding="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
                     Background="{DynamicResource DfSelected}" BorderBrush="{DynamicResource DfSelectedBorder}" CornerRadius="5"
-                    ToolTip.Tip="Add a layer and make it current" AutomationProperties.Name="Add layer">
-                <Path Data="M1,7 H13 M7,1 V13" Stroke="{DynamicResource DfAccentText}" StrokeThickness="1.7" StrokeLineCap="Round" />
+                    Foreground="{DynamicResource DfAccentText}" ToolTip.Tip="Add a layer and make it current" AutomationProperties.Name="Add layer">
+                <Path Classes="compact-icon" Data="{StaticResource DfAdd}" />
             </Button>
         </Grid>
         <Border Grid.Row="1" Height="1" Background="{DynamicResource DfDivider}" Margin="0,0,0,10" />
@@ -179,8 +179,7 @@
                     <TextBlock Text="{Binding SelectedEntityCount}" FontWeight="SemiBold" FontSize="12" />
                 </Border>
                 <TextBlock Grid.Column="1" Text="Move to layer" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Center" />
-                <Path Grid.Column="2" Data="M1,6 L6,1 L11,6" Stroke="{DynamicResource DfAccentText}" StrokeThickness="1.5"
-                      StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center" />
+                <Path Grid.Column="2" Classes="compact-icon" Data="{StaticResource DfChevronUp}" />
             </Grid>
         </Button>
     </Grid>

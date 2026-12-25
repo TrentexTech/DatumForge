@@ -191,6 +191,13 @@ public sealed class SettingsWindowTests
         Assert.DoesNotContain(settings.Shortcuts, item => item.IsCapturing);
         var midSecond = window.FindControl<RadioButton>("MidSecond")!;
         var endSecond = window.FindControl<RadioButton>("EndSecond")!;
+        foreach (var choice in new[] { endSecond, midSecond })
+        {
+            var arrows = choice.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>()
+                .Where(path => path.Classes.Contains("compact-icon")).ToArray();
+            Assert.Equal(2, arrows.Length);
+            Assert.All(arrows, arrow => Assert.Same(window.FindResource("DfArrowRight"), arrow.Data));
+        }
         Click(window, midSecond);
         Assert.False(settings.IsArcEndSecond);
         Click(window, endSecond);

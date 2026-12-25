@@ -207,8 +207,7 @@
                 <Button Grid.Column="1" Classes="action quiet" Click="ResetKeyBindings_OnClick" IsEnabled="{Binding CanReset}"
                         ToolTip.Tip="Restore all keyboard shortcuts to their defaults" AutomationProperties.Name="Reset all shortcuts">
                     <StackPanel Orientation="Horizontal" Spacing="7">
-                        <Path Width="16" Height="16" Data="M2,6 A6,6 0 1 1 2.5,11 M2,2 V6 H6"
-                              Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round" />
+                        <Path Classes="compact-icon" Data="{StaticResource DfReset}" />
                         <TextBlock Text="Reset all" FontSize="13" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
@@ -217,13 +216,12 @@
                 <TextBox x:Name="SearchBox" Height="38" PlaceholderText="Search commands or keys" Text="{Binding SearchText, Mode=TwoWay}"
                          VerticalContentAlignment="Center" CornerRadius="5" AutomationProperties.Name="Search shortcuts">
                     <TextBox.InnerLeftContent>
-                        <Path Data="M2,8 A6,6 0 1 1 14,8 A6,6 0 1 1 2,8 M12.5,12.5 L17,17" Width="19" Height="19" Margin="11,0,0,0"
-                              Stroke="{DynamicResource DfMuted}" StrokeThickness="1.6" StrokeLineCap="Round" VerticalAlignment="Center" />
+                        <Path Classes="compact-icon" Data="{StaticResource DfSearch}" Margin="11,0,0,0" Stroke="{DynamicResource DfMuted}" />
                     </TextBox.InnerLeftContent>
                     <TextBox.InnerRightContent>
                         <Button Classes="small quiet" Margin="0,0,4,0" IsVisible="{Binding HasSearch}" Click="ClearSearch_OnClick"
                                 AutomationProperties.Name="Clear search" ToolTip.Tip="Clear search">
-                            <Path Data="M2,2 L12,12 M2,12 L12,2" Width="14" Height="14" Stroke="{DynamicResource DfSecondary}" StrokeThickness="1.5" StrokeLineCap="Round" />
+                            <Path Classes="compact-icon" Data="{StaticResource DfClose}" />
                         </Button>
                     </TextBox.InnerRightContent>
                 </TextBox>
@@ -256,8 +254,7 @@
                                             </Button>
                                             <Button Grid.Column="3" Classes="quiet small" HorizontalAlignment="Right" IsVisible="{Binding IsCustom}"
                                                     ToolTip.Tip="{Binding ResetLabel}" AutomationProperties.Name="{Binding ResetLabel}" Click="ResetShortcut_OnClick">
-                                                <Path Data="M2,6 A6,6 0 1 1 2.5,11 M2,2 V6 H6" Width="16" Height="16"
-                                                      Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.5" StrokeLineCap="Round" StrokeJoin="Round" />
+                                                <Path Classes="compact-icon" Data="{StaticResource DfReset}" />
                                             </Button>
                                         </Grid>
                                     </Border>
@@ -305,7 +302,7 @@
                                  AutomationProperties.Name="Start, end, mid">
                         <StackPanel Spacing="8">
                             <ContentControl Theme="{StaticResource ArcDiagram}" HorizontalAlignment="Left" />
-                            <TextBlock Text="Start → End → Mid" FontWeight="SemiBold" />
+                            <ContentControl Theme="{StaticResource ArcOrderLabel}" />
                             <TextBlock Classes="muted" Text="Set both ends, then shape the arc." />
                         </StackPanel>
                     </RadioButton>
@@ -313,7 +310,7 @@
                                  AutomationProperties.Name="Start, mid, end">
                         <StackPanel Spacing="8">
                             <ContentControl Theme="{StaticResource MidSecondDiagram}" HorizontalAlignment="Left" />
-                            <TextBlock Text="Start → Mid → End" FontWeight="SemiBold" />
+                            <ContentControl Theme="{StaticResource ArcOrderLabel}" Classes="mid-second" />
                             <TextBlock Classes="muted" Text="Shape the arc, then place the end." />
                         </StackPanel>
                     </RadioButton>

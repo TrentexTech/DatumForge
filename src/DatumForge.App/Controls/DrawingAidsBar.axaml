@@ -45,22 +45,6 @@
             <Setter Property="Background" Value="{DynamicResource DfSelectedHover}" />
             <Setter Property="BorderBrush" Value="{DynamicResource DfFocus}" />
         </Style>
-        <Style Selector="Path.icon">
-            <Setter Property="Width" Value="15" />
-            <Setter Property="Height" Value="15" />
-            <Setter Property="Stretch" Value="Uniform" />
-            <Setter Property="Stroke" Value="{Binding $parent[ToggleButton].Foreground}" />
-            <Setter Property="StrokeThickness" Value="1.45" />
-            <Setter Property="StrokeLineCap" Value="Round" />
-            <Setter Property="StrokeJoin" Value="Round" />
-        </Style>
-        <Style Selector="Path.chevron">
-            <Setter Property="Data" Value="M1,6 L5,2 L9,6" />
-            <Setter Property="Stroke" Value="{Binding $parent[Button].Foreground}" />
-            <Setter Property="StrokeThickness" Value="1.5" />
-            <Setter Property="StrokeLineCap" Value="Round" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
         <Style Selector="TextBlock.value">
             <Setter Property="MaxWidth" Value="62" />
             <Setter Property="TextTrimming" Value="CharacterEllipsis" />
@@ -81,8 +65,8 @@
         <StackPanel Orientation="Horizontal">
             <ToggleButton x:Name="GridToggle" Classes="aid split" IsChecked="{Binding GridVisible, Mode=OneWay}"
                           Command="{Binding ToggleGridCommand}" ToolTip.Tip="{Binding GridToolTip}" AutomationProperties.Name="Show grid">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <Path Classes="icon" Data="M1,1 H17 V17 H1 Z M6.33,1 V17 M11.67,1 V17 M1,6.33 H17 M1,11.67 H17" />
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <Path Classes="compact-icon" Data="M1,1 H15 V15 H1 Z M5.67,1 V15 M10.33,1 V15 M1,5.67 H15 M1,10.33 H15" />
                     <TextBlock Text="Grid" />
                 </StackPanel>
             </ToggleButton>
@@ -91,9 +75,9 @@
                 <Button.Flyout>
                     <controls:DrawingValueFlyout FlyoutPresenterClasses="aids" Placement="Top" VerticalOffset="-6" />
                 </Button.Flyout>
-                <StackPanel Orientation="Horizontal" Spacing="6">
+                <StackPanel Orientation="Horizontal" Spacing="4">
                     <TextBlock Classes="value" Text="{Binding GridSpacingText}" />
-                    <Path Classes="chevron" />
+                    <Path Classes="compact-icon" Data="{StaticResource DfChevronUp}" />
                 </StackPanel>
             </Button>
         </StackPanel>
@@ -109,7 +93,7 @@
             </ToggleButton>
             <Button x:Name="SnappingSettings" Classes="aid" Classes.active="{Binding SnappingAidsEnabled}"
                     ToolTip.Tip="Configure snapping aids" AutomationProperties.Name="Snapping aids settings">
-                <Path Classes="chevron" />
+                <Path Classes="compact-icon" Data="{StaticResource DfChevronUp}" />
                 <Button.Flyout>
                     <Flyout FlyoutPresenterClasses="aids" Placement="TopEdgeAlignedRight" VerticalOffset="-6">
                         <controls:SnappingAidsPanel />
@@ -122,11 +106,10 @@
         <TextBlock Text="{Binding UnitSymbol}" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource DfSecondary}" ToolTip.Tip="Drawing units" />
         <Button x:Name="ZoomMenu" Classes="aid" CornerRadius="5" BorderThickness="1"
                 ToolTip.Tip="Zoom and view navigation" AutomationProperties.Name="Zoom and view navigation">
-            <StackPanel Orientation="Horizontal" Spacing="6">
-                <Path Data="M12,7 A5,5 0 1 1 2,7 A5,5 0 1 1 12,7 M11,11 L16,16" Stroke="{DynamicResource DfMuted}"
-                      StrokeThickness="1.5" StrokeLineCap="Round" VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" Spacing="4">
+                <Path Classes="compact-icon" Data="{StaticResource DfSearch}" />
                 <TextBlock Text="{Binding ZoomStatus}" VerticalAlignment="Center" />
-                <Path Classes="chevron" />
+                <Path Classes="compact-icon" Data="{StaticResource DfChevronUp}" />
             </StackPanel>
             <Button.Flyout>
                 <MenuFlyout Placement="TopEdgeAlignedRight" VerticalOffset="-6">

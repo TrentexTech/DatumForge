@@ -91,8 +91,12 @@ public sealed class DrawingAidsBarTests
         var contents = window.FindControl<Border>("RibbonContents")!;
         var topics = window.FindControl<StackPanel>("RibbonTopics")!.Children.OfType<Button>().ToArray();
         var expanded = viewport.Bounds.Size;
+        var chevron = Assert.IsType<IconPath>(toggle.Content);
+        Assert.Same(window.FindResource("DfChevronUp"), chevron.Data);
         Assert.True(contents.IsEffectivelyVisible);
         Click(window, toggle);
+        Assert.Same(window.FindResource("DfChevronDown"), chevron.Data);
+        Assert.Same(toggle.Foreground, chevron.Stroke);
         Assert.True(owner.UserSettings.Window.IsRibbonCollapsed);
         Assert.Equal("Expand ribbon", AutomationProperties.GetName(toggle));
         Assert.False(contents.IsEffectivelyVisible);
@@ -1117,7 +1121,13 @@ public sealed class DrawingAidsBarTests
                 Assert.False(owner.HasUnsavedWork);
                 Assert.Empty(owner.RecentDrawings);
                 owner.AddLayerCommand.Execute(null);
-                Assert.Equal("Untitled 1 *", tab.Title);
+                window.UpdateLayout();
+                var marker = window.GetVisualDescendants().OfType<IconPath>()
+                    .Single(p => AutomationProperties.GetName(p) == "Unsaved changes" && p.DataContext == tab);
+                Assert.True(marker.IsEffectivelyVisible);
+                Assert.NotNull(marker.Stroke);
+                Assert.Equal("Untitled 1 (unsaved changes)", tab.Title);
+                Assert.Equal(tab.Title, ToolTip.GetTip(marker.FindAncestorOfType<StackPanel>()!));
                 window.KeyPressQwerty(PhysicalKey.S, RawInputModifiers.Control);
                 window.KeyReleaseQwerty(PhysicalKey.S, RawInputModifiers.Control);
                 Dispatcher.UIThread.RunJobs();
@@ -1137,6 +1147,7 @@ public sealed class DrawingAidsBarTests
                 Assert.False(owner.HasWarning);
                 Assert.False(owner.HasUnsavedWork);
                 Assert.Equal("Sketch", Assert.Single(owner.DrawingTabs).Title);
+                Assert.False(marker.IsVisible);
                 var saved = await store.LoadDrawingAsync(Path.Combine(directory.FullName, "Sketch.dfdraw"));
                 Assert.Null(saved.ProjectId);
                 Assert.Equal(owner.ActiveDrawing!.Id, saved.Id);
@@ -1242,6 +1253,48 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task VertexButtonsUseThemedVectorChevronsAndNavigateThePolyline() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        try
+        {
+            owner.RunScript("PL 0,0 45,35 90,0\nSELECT ALL");
+            window.UpdateLayout();
+            var panel = window.GetVisualDescendants().OfType<EntityPropertiesPanel>().Single(p => p.IsEffectivelyVisible);
+            Button VertexButton(string name) => panel.GetVisualDescendants().OfType<Button>()
+                .Single(b => AutomationProperties.GetName(b) == name);
+            var previous = VertexButton("Previous vertex");
+            var next = VertexButton("Next vertex");
+            foreach (var theme in new[] { ThemeVariant.Dark, ThemeVariant.Light })
+            {
+                Application.Current!.RequestedThemeVariant = theme;
+                window.UpdateLayout();
+                foreach (var button in new[] { previous, next })
+                {
+                    Assert.True(button.IsEffectivelyVisible);
+                    Assert.Equal(AutomationProperties.GetName(button), ToolTip.GetTip(button));
+                    var icon = Assert.IsType<IconPath>(button.Content);
+                    Assert.Same(window.FindResource(button == previous ? "DfChevronLeft" : "DfChevronRight"), icon.Data);
+                    Assert.Equal(new Size(16, 16), icon.Bounds.Size);
+                    Assert.Equal(1.5, icon.StrokeThickness);
+                    Assert.Equal(PenLineCap.Round, icon.StrokeLineCap);
+                    Assert.Equal(PenLineJoin.Round, icon.StrokeJoin);
+                    Assert.NotNull(icon.Stroke);
+                    Assert.Same(button.Foreground, icon.Stroke);
+                    var center = icon.TranslatePoint(icon.Data!.Bounds.Center, button)!.Value;
+                    Assert.InRange(Math.Abs(center.X - button.Bounds.Width / 2), 0, 0.5);
+                    Assert.InRange(Math.Abs(center.Y - button.Bounds.Height / 2), 0, 0.5);
+                }
+                Click(window, next);
+                Assert.Equal(2, owner.PropertyEditor!.Vertex);
+                Click(window, previous);
+                Assert.Equal(1, owner.PropertyEditor.Vertex);
+            }
+        }
+        finally { owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true); }
+    });
+
+    [Fact]
     public Task ModuleAndLayoutIconsStayCenteredInTheirButtons() => InWorkspace((window, _, _) =>
     {
         var buttons = window.GetVisualDescendants().OfType<Button>().Where(b => b.IsEffectivelyVisible).ToArray();
@@ -1275,6 +1328,9 @@ public sealed class DrawingAidsBarTests
             {
                 var button = icon.FindAncestorOfType<Button>()!;
                 Assert.NotNull(icon.Stroke);
+                Assert.Same(button.Foreground, icon.Stroke);
+                Assert.Equal(new Size(24, 24), icon.Bounds.Size);
+                Assert.Equal(1.6, icon.StrokeThickness);
                 var center = icon.TranslatePoint(icon.Data!.Bounds.Center, button)!.Value;
                 Assert.InRange(Math.Abs(center.X - button.Bounds.Width / 2), 0, 1);
                 Assert.InRange(Math.Abs(icon.Data.Bounds.Center.Y - icon.Bounds.Height / 2), 0, 1);
@@ -1699,6 +1755,8 @@ public sealed class DrawingAidsBarTests
     [Fact]
     public Task ArcMenuSelectsAndRemembersPointOrderForRibbonAndCommandBar() => InWorkspace((window, owner, _) =>
     {
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
         owner.SelectedRibbonTab = "Insert";
         var viewer = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
         var button = window.FindControl<Button>("ArcOrderButton")!;
@@ -1707,6 +1765,15 @@ public sealed class DrawingAidsBarTests
         var items = ((MenuFlyout)button.Flyout!).Items.OfType<MenuItem>().ToArray();
         window.UpdateLayout();
         Assert.Equal(2, items.Length);
+        foreach (var item in items)
+        {
+            var header = Assert.IsType<ContentControl>(item.Header);
+            var arrows = header.GetVisualDescendants().OfType<IconPath>().ToArray();
+            Assert.Equal(2, arrows.Length);
+            Assert.All(arrows, arrow => Assert.NotNull(arrow.Stroke));
+            Assert.Equal(item == items[0] ? new[] { "Start", "End", "Mid" } : new[] { "Start", "Mid", "End" },
+                header.GetVisualDescendants().OfType<TextBlock>().Select(t => t.Text));
+        }
         static string? NumberAt(MenuItem item, string point) =>
             item.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == point).Text;
         Assert.Equal("2", NumberAt(items[0], "End"));

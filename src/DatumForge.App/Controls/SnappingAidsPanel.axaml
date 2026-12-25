@@ -135,7 +135,7 @@
                         ToolTip.Tip="{Binding PolarAngleText, StringFormat='Set polar angle increment (currently {0})'}">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
                         <TextBlock Text="{Binding PolarAngleText}" TextTrimming="CharacterEllipsis" FontSize="13" MaxWidth="43" />
-                        <Path Grid.Column="1" Data="M1,1 L5,5 L9,1" Stroke="{DynamicResource DfMuted}" StrokeThickness="1.5" VerticalAlignment="Center" />
+                        <Path Grid.Column="1" Classes="compact-icon" Data="{StaticResource DfChevronDown}" />
                     </Grid>
                     <Button.Flyout>
                         <controls:DrawingValueFlyout IsAngle="True" FlyoutPresenterClasses="aids" Placement="RightEdgeAlignedBottom" HorizontalOffset="6" />

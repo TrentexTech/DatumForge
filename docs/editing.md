@@ -18,7 +18,7 @@ With a project active, choose **Project drawing** and enter a unique name, or ch
 
 ## Saving and closing standalone drawings
 
-An asterisk on a standalone tab marks unsaved edits. Press **Ctrl+S** to save. On the first save, enter a file name, choose a folder with **Browse** or type its path, then click **Save**. DatumForge adds the `.dfdraw` extension if needed and lists the file in Recent Drawings. Subsequent saves update that file directly.
+An asterisk beside a standalone drawing's name marks unsaved edits. Hover over the name or marker to read the full name and save status. Press **Ctrl+S** to save. On the first save, enter a file name, choose a folder with **Browse** or type its path, then click **Save**. DatumForge adds the `.dfdraw` extension if needed and lists the file in Recent Drawings. Subsequent saves update that file directly.
 
 Click **×** on the tab to close it. Unmodified tabs close immediately. For modified drawings, choose **Save**, **Discard**, or **Cancel**. Cancelling **Save As** keeps the drawing open. After an unexpected exit, DatumForge automatically reopens available [recovery copies](user-data.md#temporary-drawings) as unsaved tabs.
 

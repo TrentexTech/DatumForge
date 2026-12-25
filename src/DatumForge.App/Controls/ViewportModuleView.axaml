@@ -11,17 +11,17 @@
                 <Button Grid.Column="1" Classes="module-action" AutomationProperties.Name="Move module left"
                         Command="{Binding Owner.MoveViewportModuleLeftCommand}" CommandParameter="{Binding}"
                         IsEnabled="{Binding CanMoveLeft}" ToolTip.Tip="Move module left">
-                    <Path Data="M13.5,7 H1.5 M6,2.5 L1.5,7 L6,11.5" />
+                    <Path Classes="compact-icon" Data="{StaticResource DfArrowLeft}" />
                 </Button>
                 <Button Grid.Column="2" Classes="module-action" AutomationProperties.Name="Move module right"
                         Command="{Binding Owner.MoveViewportModuleRightCommand}" CommandParameter="{Binding}"
                         IsEnabled="{Binding CanMoveRight}" ToolTip.Tip="Move module right">
-                    <Path Data="M1.5,7 H13.5 M9,2.5 L13.5,7 L9,11.5" />
+                    <Path Classes="compact-icon" Data="{StaticResource DfArrowRight}" />
                 </Button>
                 <Button Grid.Column="3" Classes="module-action" AutomationProperties.Name="Remove module"
                         Command="{Binding Owner.RemoveViewportModuleCommand}" CommandParameter="{Binding}"
                         ToolTip.Tip="Remove module">
-                    <Path Data="M3.5,3 L11.5,11 M11.5,3 L3.5,11" />
+                    <Path Classes="compact-icon" Data="{StaticResource DfClose}" />
                 </Button>
             </Grid>
         </Border>
