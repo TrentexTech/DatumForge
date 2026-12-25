@@ -124,7 +124,6 @@ public sealed partial class DrawingViewport
             case "Line":
             case "Move":
             case "Copy":
-            case "Scale":
             case "Mirror":
                 DrawSegment(context, pen, first, second);
                 break;
@@ -184,9 +183,15 @@ public sealed partial class DrawingViewport
             if (layer.IsVisible) pens.TryAdd(layer.Id, CreateLayerPen(layer));
 
         var candidates = VisibleCandidates(drawing, pens);
-        var rotation = ActiveTool == "Rotate" && _measurementError is null && _target is { } target
-            ? Engine.PreviewRotation(target.Point) : [];
-        var rotatingLayers = rotation.Count > 0
+        IReadOnlyList<DrawingEntity> preview = _measurementError is null && _target is { } target
+            ? ActiveTool switch
+            {
+                "Rotate" => Engine.PreviewRotation(target.Point),
+                "Scale" => Engine.PreviewScale(target.Point),
+                _ => []
+            }
+            : [];
+        var previewLayers = preview.Count > 0
             ? drawing.Layers.Where(layer => layer.IsVisible && !layer.IsLocked).Select(layer => layer.Id).ToHashSet()
             : null;
         foreach (var entity in candidates)
@@ -195,10 +200,10 @@ public sealed partial class DrawingViewport
             if (!MayBeVisible(entity, pen.Thickness)) continue;
 
             var selected = Engine.Selection.Contains(entity.Id);
-            if (selected && rotatingLayers?.Contains(entity.LayerId) == true)
+            if (selected && previewLayers?.Contains(entity.LayerId) == true)
             {
                 using (context.PushOpacity(0.35))
-                    DrawEntity(context, entity, RotationOriginalPen, false);
+                    DrawEntity(context, entity, TransformOriginalPen, false);
                 continue;
             }
             // Text and dimension labels would be illegible with both versions superimposed.
@@ -214,12 +219,12 @@ public sealed partial class DrawingViewport
             DrawEntity(context, entity, pen, selected);
         }
 
-        if (rotatingLayers is null) return;
-        // A selected object outside the spatial query can rotate into view.
+        if (previewLayers is null) return;
+        // A selected object outside the spatial query can rotate or scale into view.
         var labelCount = _dimensionLabels.Count;
-        foreach (var copy in rotation)
-            if (rotatingLayers.Contains(copy.LayerId) && copy.Points.Count > 0 && MayBeVisible(copy, RotationPreviewPen.Thickness))
-                DrawEntity(context, copy, RotationPreviewPen, false);
+        foreach (var copy in preview)
+            if (previewLayers.Contains(copy.LayerId) && copy.Points.Count > 0 && MayBeVisible(copy, TransformPreviewPen.Thickness))
+                DrawEntity(context, copy, TransformPreviewPen, false);
         // Only labels belonging to live entities can be picked.
         _dimensionLabels.RemoveRange(labelCount, _dimensionLabels.Count - labelCount);
     }

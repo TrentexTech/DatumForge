@@ -118,7 +118,7 @@ Select entities before choosing a modify tool. Object snapping is evaluated befo
 - **Move**: choose a base point and then its target point.
 - **Copy**: choose a base point and then the target for the copied entities. Copies retain geometry and layer ownership but receive new entity IDs.
 - **Rotate** uses the center of the editable selection. Click the arrow beside it for [Rotate around point](#rotate-around-point).
-- **Scale**: the selection bounds center is the origin. Choose a reference point and then a target point to define the distance ratio.
+- **Scale** marks the center of the editable selection with a gold bullseye. Click a reference point away from it, then move the pointer to preview the new size in green over the dimmed blue original. The gold arrow shows where the reference point moves. Only distance from the center matters. Move twice as far from the center for **2×** or half as far for **0.5×**. Click to apply or press **Esc** to cancel.
 - **Mirror**: choose two distinct points to define the reflection axis. The selected entities are reflected across that axis while circles retain their radius.
 - **Split** divides [one selected object](#split) into two pieces.
 - **Trim** removes [the picked portion](#trim) up to the nearest intersections.
@@ -127,7 +127,7 @@ Select entities before choosing a modify tool. Object snapping is evaluated befo
 
 Degenerate operations, such as a zero-distance move or a rotation reference at the pivot, do not create journal entries.
 
-Before the first click, the viewport marks the resolved insertion or reference point beneath the pointer and extends horizontal and vertical alignment guides across the viewport. After that point is set, a dimmer guide pair stays anchored to the first point while a brighter pair follows the moving preview point. Line-like tools and most transforms show a reference-to-target guide. Rotate shows two directions from the pivot, rectangles show their pending bounds, and circles show their pending radius. Both preview stages use the same object-snap, grid-snap, and orthographic result that the next click will commit.
+Before the first click, the viewport marks the resolved insertion or reference point beneath the pointer and extends horizontal and vertical alignment guides across the viewport. After that point is set, a dimmer guide pair stays anchored to the first point while a brighter pair follows the moving preview point. Line-like tools and most transforms show a reference-to-target guide. Rotate and Scale show both the reference and the target from the pivot, rectangles show their pending bounds, and circles show their pending radius. Both preview stages use the same object-snap, grid-snap, and orthographic result that the next click will commit.
 
 ### Rotate around point
 

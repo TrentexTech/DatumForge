@@ -57,24 +57,24 @@ public sealed partial class DrawingCommandEngine
     }
 
     // Keep the editable sources with the pivot. Pointer movement must not rescan the drawing.
-    private DrawingEntity[] _rotationSources = [];
+    private DrawingEntity[] _pivotSources = [];
 
     private void UpdatePivot()
     {
-        _rotationSources = Tool == DrawingCommand.Rotate && Drawing is not null
+        _pivotSources = Tool is DrawingCommand.Rotate or DrawingCommand.Scale && Drawing is not null
             ? DrawingEditJournal.EditableEntities(Drawing, _selection).ToArray()
             : [];
-        Pivot = Tool switch
-        {
-            DrawingCommand.Rotate when !UsesPickedPivot => EntityGeometry.SelectionCenter(_rotationSources),
-            DrawingCommand.Scale when Drawing is not null => DrawingEditJournal.EditableSelectionCenter(Drawing, _selection),
-            _ => null
-        };
+        Pivot = UsesPickedPivot || _pivotSources.Length == 0 ? null : EntityGeometry.SelectionCenter(_pivotSources);
     }
 
     public IReadOnlyList<DrawingEntity> PreviewRotation(CadPoint target) =>
         Tool == DrawingCommand.Rotate && !PickingRotationReference && Pivot is { } pivot && Anchor is { } reference
-            ? DrawingEditJournal.RotatedCopies(_rotationSources, pivot, reference, target)
+            ? DrawingEditJournal.RotatedCopies(_pivotSources, pivot, reference, target)
+            : [];
+
+    public IReadOnlyList<DrawingEntity> PreviewScale(CadPoint target) =>
+        Tool == DrawingCommand.Scale && Pivot is { } pivot && Anchor is { } reference
+            ? DrawingEditJournal.ScaledCopies(_pivotSources, pivot, reference, target)
             : [];
 
     private void ReturnToSelect()
@@ -83,7 +83,7 @@ public sealed partial class DrawingCommandEngine
         Tool = DrawingCommand.Select;
         UsesPickedPivot = false;
         Pivot = null;
-        _rotationSources = [];
+        _pivotSources = [];
     }
 
     /// <summary>Literal text takes precedence over command names after an insertion point.</summary>
@@ -198,7 +198,7 @@ public sealed partial class DrawingCommandEngine
         Tool = command;
         UsesPickedPivot = pickPivot;
         UpdatePivot();
-        if (pickPivot && _rotationSources.Length == 0)
+        if (pickPivot && _pivotSources.Length == 0)
         {
             ReturnToSelect();
             return CommandResult.Failure("Select geometry on an unlocked layer before choosing Rotate.");

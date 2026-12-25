@@ -148,16 +148,25 @@ public sealed partial class DrawingEditJournal
 
     public int Scale(DrawingDocument drawing, IEnumerable<Guid> entityIds, CadPoint reference, CadPoint target)
     {
-        var ids = EditableEntities(drawing, entityIds).Select(entity => entity.Id).ToArray();
-        var center = EntityGeometry.SelectionCenter(drawing, ids);
-        if (center is null) return 0;
-        var factor = EntityGeometry.ScaleBetween(center.Value, reference, target);
-        if (!double.IsFinite(factor) || factor <= 0 || Math.Abs(factor - 1) < 1e-9) return 0;
-        return Transform(drawing, ids, "Scale", entity =>
+        var entities = EditableEntities(drawing, entityIds).ToArray();
+        if (EntityGeometry.SelectionCenter(entities) is not { } center) return 0;
+        var after = ScaledCopies(entities, center, reference, target);
+        return CommitTransform(drawing, entities, "Scale", after);
+    }
+
+    internal static DrawingEntity[] ScaledCopies(DrawingEntity[] entities, CadPoint center, CadPoint reference, CadPoint target)
+    {
+        var factor = EntityGeometry.ScaleBetween(center, reference, target);
+        if (!double.IsFinite(factor) || factor <= 0 || Math.Abs(factor - 1) < 1e-9) return [];
+        return TransformedCopies(entities, entity =>
         {
-            entity.Points = entity.Points.Select(point => new CadPoint(
-                center.Value.X + (point.X - center.Value.X) * factor,
-                center.Value.Y + (point.Y - center.Value.Y) * factor)).ToList();
+            for (var i = 0; i < entity.Points.Count; i++)
+            {
+                var point = entity.Points[i];
+                entity.Points[i] = new CadPoint(
+                    center.X + (point.X - center.X) * factor,
+                    center.Y + (point.Y - center.Y) * factor);
+            }
             entity.Radius *= factor;
             entity.DimensionOffset *= factor;
             if (entity.Kind == EntityKind.Text)
