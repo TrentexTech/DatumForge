@@ -118,8 +118,12 @@ public sealed partial class DrawingCommandEngine
             if (Anchor is not { } reference)
             {
                 Anchor = point;
+                if (Tool == DrawingCommand.Mirror)
+                    return CommandResult.Pending($"Axis start set to {FormatPoint(point)} · Pick a second point to reflect the selection.");
                 return CommandResult.Pending($"Reference point set to {FormatPoint(point)}; enter the target point.");
             }
+            if (Tool == DrawingCommand.Mirror && EntityGeometry.Distance(reference, point) < 1e-9)
+                return CommandResult.Failure("Pick a second point away from the axis start.");
             return Transform(transform, _selection, reference, point, UsesPickedPivot ? Pivot : null);
         }
 

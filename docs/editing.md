@@ -119,7 +119,7 @@ Select entities before choosing a modify tool. Object snapping is evaluated befo
 - **Copy**: choose a base point and then the target for the copied entities. Copies retain geometry and layer ownership but receive new entity IDs.
 - **Rotate** uses the center of the editable selection. Click the arrow beside it for [Rotate around point](#rotate-around-point).
 - **Scale** uses the center of the editable selection. Click a reference point away from the center, then move the pointer to preview the new size. Click to apply or press **Esc** to cancel. To hold a different point fixed, click the arrow beside **Scale** and choose [Scale around point](#scale-around-point).
-- **Mirror**: choose two distinct points to define the reflection axis. The selected entities are reflected across that axis while circles retain their radius.
+- **Mirror** shows a live reflection across a [two-point axis](#mirror). Click once to start the axis and again to apply the reflection.
 - **Split** divides [one selected object](#split) into two pieces.
 - **Trim** removes [the picked portion](#trim) up to the nearest intersections.
 - **Extend** lengthens [one end of an open path](#extend) to the next boundary.
@@ -148,6 +148,14 @@ Press **Esc** to pick a new pivot. If you have typed an angle, the first **Esc**
 5. Click to apply, or type a positive factor such as `0.5` or `2` and press **Enter**.
 
 Press **Esc** to pick a new pivot. If you have typed a factor, the first **Esc** clears it. One **Undo** restores the whole selection. The main **Scale** button always uses the selection center.
+
+### Mirror
+
+1. Select one or more objects and choose **Modify → Mirror**.
+2. Click the first point on the reflection axis. A gold bullseye marks this fixed point.
+3. Move the pointer to aim the axis. The solid gold line joins the two points and the dashed ends show how the axis extends across the drawing. The readout shows the distance and angle between the points.
+4. Check the green reflection against the dimmed blue original. A gold arrow shows where the selection center moves. For a left-to-right flip, aim straight up or down from the first point.
+5. Click the second point to apply the reflection. The selected objects move to the green positions. Circles keep their radius. Press **Esc** before the second click to cancel the preview or **Undo** after it to restore the original.
 
 ### Arcs and polylines
 

@@ -54,28 +54,36 @@ public sealed partial class DrawingCommandEngine
         if (_selection.SetEquals(next)) return;
         _selection = next;
         if (DrawingCommands.IsModify(Tool)) Cancel();
-        UpdatePivot();
+        UpdateTransformSources();
     }
 
-    // Keep the editable sources with the pivot. Pointer movement must not rescan the drawing.
-    private DrawingEntity[] _pivotSources = [];
+    // Cache the editable geometry so pointer movement never rescans the drawing.
+    private DrawingEntity[] _transformSources = [];
+    public CadPoint? MirrorSourceCenter { get; private set; }
 
-    private void UpdatePivot()
+    private void UpdateTransformSources()
     {
-        _pivotSources = Tool is DrawingCommand.Rotate or DrawingCommand.Scale && Drawing is not null
+        _transformSources = Tool is DrawingCommand.Rotate or DrawingCommand.Scale or DrawingCommand.Mirror && Drawing is not null
             ? DrawingEditJournal.EditableEntities(Drawing, _selection).ToArray()
             : [];
-        Pivot = UsesPickedPivot || _pivotSources.Length == 0 ? null : EntityGeometry.SelectionCenter(_pivotSources);
+        var center = UsesPickedPivot || _transformSources.Length == 0 ? null : EntityGeometry.SelectionCenter(_transformSources);
+        MirrorSourceCenter = Tool == DrawingCommand.Mirror ? center : null;
+        Pivot = Tool == DrawingCommand.Mirror ? null : center;
     }
 
     public IReadOnlyList<DrawingEntity> PreviewRotation(CadPoint target) =>
         Tool == DrawingCommand.Rotate && !PickingRotationReference && Pivot is { } pivot && Anchor is { } reference
-            ? DrawingEditJournal.RotatedCopies(_pivotSources, pivot, reference, target)
+            ? DrawingEditJournal.RotatedCopies(_transformSources, pivot, reference, target)
             : [];
 
     public IReadOnlyList<DrawingEntity> PreviewScale(CadPoint target) =>
         Tool == DrawingCommand.Scale && !PickingPivotReference && Pivot is { } pivot && Anchor is { } reference
-            ? DrawingEditJournal.ScaledCopies(_pivotSources, pivot, reference, target)
+            ? DrawingEditJournal.ScaledCopies(_transformSources, pivot, reference, target)
+            : [];
+
+    public IReadOnlyList<DrawingEntity> PreviewMirror(CadPoint target) =>
+        Tool == DrawingCommand.Mirror && Anchor is { } start
+            ? DrawingEditJournal.MirroredCopies(_transformSources, start, target)
             : [];
 
     private void ReturnToSelect()
@@ -84,7 +92,8 @@ public sealed partial class DrawingCommandEngine
         Tool = DrawingCommand.Select;
         UsesPickedPivot = false;
         Pivot = null;
-        _pivotSources = [];
+        MirrorSourceCenter = null;
+        _transformSources = [];
     }
 
     /// <summary>Literal text takes precedence over command names after an insertion point.</summary>
@@ -200,8 +209,8 @@ public sealed partial class DrawingCommandEngine
 
         Tool = command;
         UsesPickedPivot = pickPivot;
-        UpdatePivot();
-        if (pickPivot && _pivotSources.Length == 0)
+        UpdateTransformSources();
+        if (pickPivot && _transformSources.Length == 0)
         {
             ReturnToSelect();
             return CommandResult.Failure($"Select geometry on an unlocked layer before choosing {command}.");

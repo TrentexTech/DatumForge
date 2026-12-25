@@ -172,11 +172,16 @@ public sealed partial class DrawingEditJournal
 
     public int Mirror(DrawingDocument drawing, IEnumerable<Guid> entityIds, CadPoint axisStart, CadPoint axisEnd)
     {
-        var axisX = axisEnd.X - axisStart.X;
-        var axisY = axisEnd.Y - axisStart.Y;
-        if (axisX * axisX + axisY * axisY < 1e-18) return 0;
+        var entities = EditableEntities(drawing, entityIds).ToArray();
+        return CommitTransform(drawing, entities, "Mirror", MirroredCopies(entities, axisStart, axisEnd));
+    }
 
-        return Transform(drawing, entityIds, "Mirror", entity =>
+    internal static DrawingEntity[] MirroredCopies(DrawingEntity[] entities, CadPoint axisStart, CadPoint axisEnd)
+    {
+        var length = EntityGeometry.Distance(axisStart, axisEnd);
+        if (!double.IsFinite(length) || length < 1e-9) return [];
+
+        return TransformedCopies(entities, entity =>
         {
             if (entity.Kind == EntityKind.Dimension)
             {
@@ -189,9 +194,8 @@ public sealed partial class DrawingEditJournal
             if (entity.Kind == EntityKind.Text)
                 entity.TextRotationDegrees = TextGeometry.MirroredRotation(
                     entity.TextRotationDegrees, axisStart, axisEnd);
-            entity.Points = entity.Points
-                .Select(point => EntityGeometry.ReflectAcrossLine(point, axisStart, axisEnd))
-                .ToList();
+            for (var i = 0; i < entity.Points.Count; i++)
+                entity.Points[i] = EntityGeometry.ReflectAcrossLine(entity.Points[i], axisStart, axisEnd);
         });
     }
 

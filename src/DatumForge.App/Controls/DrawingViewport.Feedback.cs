@@ -53,6 +53,7 @@ public sealed partial class DrawingViewport
         get
         {
             if (NeedsEditableLayer) return NoLayerMessage;
+            if (ActiveTool == "Mirror" && Engine.MirrorSourceCenter is null) return "Select editable geometry first";
             if (IsAwaitingTextEntry) return "Enter text in the command bar";
             if (_measurementError is not null && ActiveTool != "Rectangle" && _target?.Distance is null)
             {
@@ -163,9 +164,10 @@ public sealed partial class DrawingViewport
                     return dy == 0 ? "Choose a different Y" : $"Height  {Length(Math.Abs(dy))}";
                 case "Polyline" when distance == 0 && Engine.Vertices.Count > 1:
                     return "Next vertex or Enter to finish";
+                case "Mirror":
+                    return distance < 1e-9 ? "Pick a different second axis point" : $"Axis  {Length(distance)}    {Degrees(Math.Atan2(dy, dx))}";
                 default:
-                    var label = ActiveTool == "Mirror" ? "Axis" : "Length";
-                    return distance == 0 ? "Pick next point" : $"{label}  {Length(distance)}    {Degrees(Math.Atan2(dy, dx))}";
+                    return distance == 0 ? "Pick next point" : $"Length  {Length(distance)}    {Degrees(Math.Atan2(dy, dx))}";
             }
         }
     }
@@ -176,7 +178,11 @@ public sealed partial class DrawingViewport
         if (_arcStart is { } start) DrawAnchor(context, ToScreen(start));
         if (Engine.DimensionEnd is { } end) DrawAnchor(context, ToScreen(end));
         if (Engine.FirstAnglePoint is { } ray && ray != _anchor) DrawAnchor(context, ToScreen(ray));
-        if (_anchor is { } anchor) DrawAnchor(context, ToScreen(anchor));
+        if (_anchor is { } anchor)
+        {
+            if (ActiveTool == "Mirror") DrawFixedPoint(context, ToScreen(anchor));
+            else DrawAnchor(context, ToScreen(anchor));
+        }
         if (_lastPanPosition is not null) return;
 
         if (_target is not { } resolved)
@@ -314,7 +320,7 @@ public sealed partial class DrawingViewport
             ReadoutOffset(point.X, origin.X, width, Bounds.Width),
             ReadoutOffset(point.Y, origin.Y, height, Bounds.Height), width, height);
         bool CoversMarker(Rect rect) =>
-            (_pivot is not null && (rect.Inflate(12).Contains(origin) ||
+            ((_pivot is not null || ActiveTool == "Mirror") && (rect.Inflate(12).Contains(origin) ||
                 (_anchor is { } referencePoint && rect.Inflate(10).Contains(ToScreen(referencePoint))))) ||
             (_lastPointerPosition is { } mouse && rect.Inflate(8).Contains(mouse)) ||
             (aim is { } marker && rect.Inflate(10).Contains(marker));

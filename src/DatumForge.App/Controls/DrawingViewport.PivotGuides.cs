@@ -29,11 +29,30 @@ public sealed partial class DrawingViewport
             }
         }
 
-        // A filled bullseye distinguishes the fixed pivot from the open reference cross.
+        DrawFixedPoint(context, center);
+    }
+
+    private void DrawFixedPoint(DrawingContext context, Point center)
+    {
+        // A filled bullseye distinguishes a fixed point from the open reference cross.
         if (!MarkerVisible(center, 12)) return;
         context.DrawEllipse(Brushes.Black, Outline, center, 9, 9);
         context.DrawEllipse(null, PivotPen, center, 9, 9);
         context.DrawEllipse(SnapColor, null, center, 3.5, 3.5);
+    }
+
+    private void DrawMirrorAxis(DrawingContext context, Point start, Point end)
+    {
+        var delta = end - start;
+        var distance = double.Hypot(delta.X, delta.Y);
+        if (!double.IsFinite(distance) || distance == 0) return;
+        var direction = delta / distance;
+        // Center the infinite guide on the viewport, even if both picks are off screen.
+        var offset = new Rect(Bounds.Size).Center - start;
+        var middle = start + direction * (offset.X * direction.X + offset.Y * direction.Y);
+        var reach = direction * double.Hypot(Bounds.Width, Bounds.Height);
+        DrawSegment(context, TransformPen, middle - reach, middle + reach);
+        DrawSegment(context, PivotPen, start, end);
     }
 
     private void DrawScaleArrow(DrawingContext context, CadPoint pivot, CadPoint reference, CadPoint target)
@@ -44,11 +63,15 @@ public sealed partial class DrawingViewport
         var center = ToScreen(pivot);
         var start = ToScreen(reference);
         var end = center + (start - center) * factor;
+        DrawTransformArrow(context, start, end, ToScreen(target));
+    }
+
+    private void DrawTransformArrow(DrawingContext context, Point start, Point end, Point cursor)
+    {
         var distance = double.Hypot(end.X - start.X, end.Y - start.Y);
         if (!double.IsFinite(distance) || distance < 18) return;
 
-        // Leave the arrowhead clear of the crosshair when scaling along the reference ray.
-        var cursor = ToScreen(target);
+        // Leave the arrowhead clear of the crosshair.
         var clearance = double.Hypot(cursor.X - end.X, cursor.Y - end.Y) < 16 ? 17 : 4;
         var available = distance - clearance - 10;
         if (available < 4) return;

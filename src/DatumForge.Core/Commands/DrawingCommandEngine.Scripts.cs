@@ -69,7 +69,7 @@ public sealed partial class DrawingCommandEngine
         Tool = staged.Tool;
         UsesPickedPivot = staged.UsesPickedPivot;
         SetSelection(staged.Selection);
-        UpdatePivot();
+        UpdateTransformSources();
         var effect = changed ? CommandEffect.Script : sessionChanged ? CommandEffect.Selection : CommandEffect.None;
         Publish(new(true, true, result.Message, effect) { Report = result.Report });
         return result;

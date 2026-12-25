@@ -124,8 +124,10 @@ public sealed partial class DrawingViewport
             case "Line":
             case "Move":
             case "Copy":
-            case "Mirror":
                 DrawSegment(context, pen, first, second);
+                break;
+            case "Mirror" when _measurementError is null && EntityGeometry.Distance(anchor, target) >= 1e-9:
+                DrawMirrorAxis(context, first, second);
                 break;
             case "DimRadius":
             case "DimDiameter":
@@ -188,6 +190,7 @@ public sealed partial class DrawingViewport
             {
                 "Rotate" => Engine.PreviewRotation(target.Point),
                 "Scale" => Engine.PreviewScale(target.Point),
+                "Mirror" => Engine.PreviewMirror(target.Point),
                 _ => []
             }
             : [];
@@ -220,13 +223,18 @@ public sealed partial class DrawingViewport
         }
 
         if (previewLayers is null) return;
-        // A selected object outside the spatial query can rotate or scale into view.
+        // A transform can bring objects into view from outside the spatial query.
         var labelCount = _dimensionLabels.Count;
         foreach (var copy in preview)
             if (previewLayers.Contains(copy.LayerId) && copy.Points.Count > 0 && MayBeVisible(copy, TransformPreviewPen.Thickness))
                 DrawEntity(context, copy, TransformPreviewPen, false);
         // Only labels belonging to live entities can be picked.
         _dimensionLabels.RemoveRange(labelCount, _dimensionLabels.Count - labelCount);
+        if (Engine.MirrorSourceCenter is { } center && _anchor is { } start && _target is { } end)
+        {
+            var reflected = EntityGeometry.ReflectAcrossLine(center, start, end.Point);
+            DrawTransformArrow(context, ToScreen(center), ToScreen(reflected), ToScreen(end.Point));
+        }
     }
 
     private IReadOnlyList<DrawingEntity> VisibleCandidates(DrawingDocument drawing, Dictionary<Guid, Pen> pens)
