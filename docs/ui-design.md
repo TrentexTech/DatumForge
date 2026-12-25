@@ -91,6 +91,8 @@ Use a tooltip to identify an icon, reveal a clipped value or explain what an act
 
 Use the current key binding and omit the parentheses when unassigned. Follow [`BuildShortcutToolTip`](../src/DatumForge.App/ViewModels/MainViewModel.cs) for the format. Update state-dependent wording when the action changes. Use the same command name and shortcut in the ribbon, panels and status bar.
 
+Set `ToolTip.Tip` to a string for simple help or bind it to a [`CommandTip`](../src/DatumForge.App/ViewModels/MainViewModel.ToolTips.cs) for a title and explanation. [App.axaml](../src/DatumForge.App/App.axaml) defines both presentations. Keep keyboard and pointer behavior in [ToolTipInteraction](../src/DatumForge.App/Controls/ToolTipInteraction.cs).
+
 ### Appearance and behavior
 
 - **Shared style** — Use one application-level `ToolTip` style for both themes. Use `DfHeader` with a 1-unit `DfBorder`, radius 7, horizontal padding 12 and vertical padding 8. Wrap at 320 units. Use 13 regular in `DfText` for simple tips. For extended tips use a 13 semibold title, a 4-unit gap and 12 regular in `DfSecondary` for the explanation.

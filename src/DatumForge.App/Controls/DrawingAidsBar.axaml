@@ -108,7 +108,7 @@
                 </StackPanel>
             </ToggleButton>
             <Button x:Name="SnappingSettings" Classes="aid" Classes.active="{Binding SnappingAidsEnabled}"
-                    ToolTip.Tip="Configure snapping and tracking" AutomationProperties.Name="Snapping aids settings">
+                    ToolTip.Tip="Configure snapping aids" AutomationProperties.Name="Snapping aids settings">
                 <Path Classes="chevron" />
                 <Button.Flyout>
                     <Flyout FlyoutPresenterClasses="aids" Placement="TopEdgeAlignedRight" VerticalOffset="-6">

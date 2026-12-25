@@ -20,19 +20,21 @@ public partial class MainViewModel
     public string PolarStatus => PolarEnabled ? "Polar on" : "Polar off";
     public string SnapStatus => GridSnapEnabled ? "Grid snap on" : "Grid snap off";
     public string ObjectSnapStatus => ObjectSnapEnabled ? "Object snap on" : "Object snap off";
-    public string SnappingSummary => SnappingAidsEnabled
-        ? $"Pause snapping and tracking\n{SnapStatus} · {ObjectSnapStatus}" +
-          (OrthoEnabled ? " · Ortho" : PolarEnabled ? $" · Polar {PolarAngleText}" : "")
-        : "Resume snapping and tracking";
+    public CommandTip SnappingSummary => new(SnappingAidsEnabled ? "Pause snapping aids" : "Resume snapping aids",
+        $"{SnapStatus} · {ObjectSnapStatus}" + (OrthoEnabled ? " · Ortho" : PolarEnabled ? $" · Polar {PolarAngleText}" : ""));
     public string GridSpacingText => SelectedLayout?.GridSpacing.ToString(CultureInfo.InvariantCulture) ?? "—";
     public string PolarAngleText => SelectedLayout is { } layout
         ? FormattableString.Invariant($"{layout.PolarIncrementDegrees}°") : "—";
 
-    public string GridToolTip => BuildShortcutToolTip("Show or hide the grid", KeyBindingDefaults.ToggleGrid);
-    public string OrthoToolTip => BuildShortcutToolTip("Constrain to horizontal or vertical", KeyBindingDefaults.ToggleOrtho);
-    public string PolarToolTip => BuildShortcutToolTip("Track at the selected angle increment", KeyBindingDefaults.TogglePolar);
-    public string GridSnapToolTip => BuildShortcutToolTip("Snap to the grid even when hidden", KeyBindingDefaults.ToggleGridSnap);
-    public string ObjectSnapToolTip => BuildShortcutToolTip("Snap to points on geometry", KeyBindingDefaults.ToggleObjectSnap);
+    public string GridToolTip => BuildShortcutToolTip(GridVisible ? "Hide grid" : "Show grid", KeyBindingDefaults.ToggleGrid);
+    public CommandTip OrthoToolTip => new(BuildShortcutToolTip("Ortho", KeyBindingDefaults.ToggleOrtho),
+        "Constrain movement to horizontal or vertical.");
+    public CommandTip PolarToolTip => new(BuildShortcutToolTip("Polar", KeyBindingDefaults.TogglePolar),
+        "Track at the selected angle increment.");
+    public CommandTip GridSnapToolTip => new(BuildShortcutToolTip("Grid snap", KeyBindingDefaults.ToggleGridSnap),
+        "Snap to grid points even when the grid is hidden.");
+    public CommandTip ObjectSnapToolTip => new(BuildShortcutToolTip("Object snap", KeyBindingDefaults.ToggleObjectSnap),
+        "Snap to points on geometry using the selected modes.");
     public bool SnapEndpointEnabled { get => HasSnapMode(ObjectSnapMode.Endpoint); set => SetSnapMode(ObjectSnapMode.Endpoint, value); }
     public bool SnapMidpointEnabled { get => HasSnapMode(ObjectSnapMode.Midpoint); set => SetSnapMode(ObjectSnapMode.Midpoint, value); }
     public bool SnapCenterEnabled { get => HasSnapMode(ObjectSnapMode.Center); set => SetSnapMode(ObjectSnapMode.Center, value); }
@@ -98,6 +100,7 @@ public partial class MainViewModel
         LayoutRevision++;
         OnPropertyChanged(nameof(HasLayout));
         OnPropertyChanged(nameof(GridVisible));
+        OnPropertyChanged(nameof(GridToolTip));
         OnPropertyChanged(nameof(SnappingAidsEnabled));
         OnPropertyChanged(nameof(OrthoEnabled));
         OnPropertyChanged(nameof(PolarEnabled));

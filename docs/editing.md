@@ -4,6 +4,8 @@ The ribbon, command bar and viewport share a [drawing command engine](architectu
 
 ## Ribbon
 
+Hover over a command or use Tab to focus it for help. Drawing tooltips include your assigned keyboard shortcuts. If a tooltip is open, **Esc** dismisses it and leaves your drawing command in progress.
+
 Click the **up arrow** at the right end of the ribbon to leave just the topic tabs visible. Click a topic to open its tools over the workspace. Switching topics keeps the drawing in place.
 
 Choose a tool, click the same topic again, click outside the pop-up, or press **Esc** to close it. Clicking outside won't place a drawing point. Click the **down arrow** to keep the ribbon open. DatumForge remembers this preference across sessions.

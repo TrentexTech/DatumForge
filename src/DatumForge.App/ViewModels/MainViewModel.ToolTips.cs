@@ -1,0 +1,41 @@
+using DatumForge.Infrastructure.Persistence;
+
+namespace DatumForge.App.ViewModels;
+
+public sealed record CommandTip(string Title, string Description);
+
+public partial class MainViewModel
+{
+    public IReadOnlyDictionary<string, CommandTip> ToolTips { get; private set; }
+
+    private Dictionary<string, CommandTip> BuildToolTips()
+    {
+        CommandTip Tip(string id, string name, string description) => new(BuildShortcutToolTip(name, id), description);
+
+        return new()
+        {
+            ["Line"] = Tip(KeyBindingDefaults.Line, "Line", "Pick a start point and an end point."),
+            ["Polyline"] = Tip(KeyBindingDefaults.Polyline, "Polyline", "Pick successive vertices, then press Enter to finish."),
+            ["Circle"] = Tip(KeyBindingDefaults.Circle, "Circle", "Pick the center, then pick a point or enter a radius."),
+            ["Rectangle"] = Tip(KeyBindingDefaults.Rectangle, "Rectangle", "Pick two opposite corners."),
+            ["Text"] = Tip(KeyBindingDefaults.Text, "Text", "Place text in model space."),
+            ["Dimension"] = Tip(KeyBindingDefaults.Dimension, "Aligned dimension", "Measure along two points, then place the dimension line (DAL)."),
+            ["DimHorizontal"] = Tip(KeyBindingDefaults.DimHorizontal, "Horizontal dimension", "Measure the difference in X, then place the dimension line (DHO)."),
+            ["DimVertical"] = Tip(KeyBindingDefaults.DimVertical, "Vertical dimension", "Measure the difference in Y, then place the dimension line (DVE)."),
+            ["DimRadius"] = Tip(KeyBindingDefaults.DimRadius, "Radius dimension", "Pick a circle or arc, then place its radius label (DRA)."),
+            ["DimDiameter"] = Tip(KeyBindingDefaults.DimDiameter, "Diameter dimension", "Pick a circle, then place its diameter label (DDI)."),
+            ["DimAngular"] = Tip(KeyBindingDefaults.DimAngular, "Angular dimension", "Pick two lines, then place the angle arc (DAN)."),
+            ["DimAngular3P"] = Tip(KeyBindingDefaults.DimAngular3P, "Three-point angular dimension", "Pick the first point, vertex and second point, then place the angle arc (DAN3)."),
+            ["Select"] = Tip(KeyBindingDefaults.Select, "Select", "Click an object or drag a selection window."),
+            ["Move"] = Tip(KeyBindingDefaults.Move, "Move", "Pick a base point and destination for the selected objects."),
+            ["Copy"] = Tip(KeyBindingDefaults.Copy, "Copy", "Pick a base point and destination for the copies."),
+            ["Rotate"] = Tip(KeyBindingDefaults.Rotate, "Rotate", "Rotate around the selection center."),
+            ["Scale"] = Tip(KeyBindingDefaults.Scale, "Scale", "Resize around the selection center."),
+            ["Mirror"] = Tip(KeyBindingDefaults.Mirror, "Mirror", "Pick two points to define the mirror axis."),
+            ["Split"] = Tip(KeyBindingDefaults.Split, "Split", "Pick one point on an open object or two points on a closed shape."),
+            ["Trim"] = Tip(KeyBindingDefaults.Trim, "Trim", "Remove part of an object up to visible intersections."),
+            ["Extend"] = Tip(KeyBindingDefaults.Extend, "Extend", "Extend the picked end of a line, arc or open polyline to the next visible boundary."),
+            ["Erase"] = Tip(KeyBindingDefaults.Erase, "Erase", "Remove selected objects from the drawing.")
+        };
+    }
+}

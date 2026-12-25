@@ -23,6 +23,7 @@ public partial class MainViewModel : ViewModelBase
         _userSettingsStore = userSettingsStore;
         _recovery = new DrawingRecoveryStore(userSettingsStore.DataDirectoryPath);
         UserSettings = _userSettingsStore.Load();
+        ToolTips = BuildToolTips();
         Commands.ArcOrder = ArcOrder;
         Commands.Executed += OnCommandExecuted;
         ProjectTabs.Add(ProjectTabViewModel.CreateWelcome());
@@ -273,7 +274,8 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(SaveToolTip));
         OnPropertyChanged(nameof(UndoToolTip));
         OnPropertyChanged(nameof(RedoToolTip));
-        OnPropertyChanged(nameof(EraseToolTip));
+        ToolTips = BuildToolTips();
+        OnPropertyChanged(nameof(ToolTips));
         OnPropertyChanged(nameof(ArcToolTip));
         OnPropertyChanged(nameof(GridToolTip));
         OnPropertyChanged(nameof(OrthoToolTip));

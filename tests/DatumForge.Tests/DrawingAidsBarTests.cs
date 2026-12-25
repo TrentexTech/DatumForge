@@ -6,6 +6,8 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Platform;
 using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using DatumForge.App.Controls;
@@ -1561,7 +1563,11 @@ public sealed class DrawingAidsBarTests
         owner.AddLayerCommand.Execute(null);
         owner.Layers[0].IsLocked = true;
         Assert.False(Delete("Layer 0").IsEffectivelyEnabled);
+        var help = Assert.IsType<CommandTip>(ToolTip.GetTip(Delete("Layer 0")));
+        Assert.Equal("Unlock this layer before deleting it.", help.Description);
+        Assert.Equal(help.Description, AutomationProperties.GetHelpText(Delete("Layer 0")));
         owner.Layers[0].IsLocked = false;
+        Assert.Equal("Delete Layer 0", ToolTip.GetTip(Delete("Layer 0")));
         owner.SelectToolCommand.Execute("Line");
         Assert.True(viewer.SubmitCoordinate("-50,0").Success);
         Assert.True(viewer.SubmitCoordinate("50,0").Completed);
@@ -1845,6 +1851,136 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task TooltipsShareThemeAndWrapSimpleAndExtendedContent() => InWorkspace((window, owner, bar) =>
+    {
+        owner.SelectedRibbonTab = "Modify";
+        window.UpdateLayout();
+        var extend = window.GetVisualDescendants().OfType<Button>().Single(b => b.CommandParameter as string == "Extend");
+        var layer = window.GetVisualDescendants().OfType<LayersPanel>().Single(p => p.IsEffectivelyVisible).FindControl<Button>("AddLayer")!;
+        var grid = bar.FindControl<ToggleButton>("GridToggle")!;
+        Assert.Equal(PlacementMode.Right, ToolTip.GetPlacement(layer));
+        Assert.Equal(PlacementMode.Bottom, ToolTip.GetPlacement(extend));
+        Assert.Equal(PlacementMode.Top, ToolTip.GetPlacement(grid));
+        Assert.Equal(500, ToolTip.GetShowDelay(grid));
+        Assert.True(ToolTip.GetShowOnDisabled(extend));
+        var help = Assert.IsType<CommandTip>(ToolTip.GetTip(extend));
+        Assert.Equal("Extend", help.Title);
+        ToolTip.SetIsOpen(extend, true);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        var tip = window.GetVisualDescendants().OfType<ToolTip>().Single();
+        Assert.Equal(new Thickness(12, 8), tip.Padding);
+        Assert.Equal(new CornerRadius(7), tip.CornerRadius);
+        Assert.Equal(new Thickness(1), tip.BorderThickness);
+        Assert.InRange(tip.Bounds.Width, 100, 320);
+        var lines = tip.GetVisualDescendants().OfType<TextBlock>().ToArray();
+        Assert.Collection(lines, title =>
+        {
+            Assert.Equal(help.Title, title.Text);
+            Assert.Equal(13, title.FontSize);
+            Assert.Equal(FontWeight.SemiBold, title.FontWeight);
+        }, description =>
+        {
+            Assert.Equal(help.Description, description.Text);
+            Assert.Equal(12, description.FontSize);
+            Assert.Equal(TextWrapping.Wrap, description.TextWrapping);
+        });
+        foreach (var theme in new[] { ThemeVariant.Dark, ThemeVariant.Light })
+        {
+            Application.Current!.RequestedThemeVariant = theme;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.Equal(theme, tip.ActualThemeVariant);
+            Assert.Same(window.FindResource(theme, "DfHeader"), tip.Background);
+            Assert.Same(window.FindResource(theme, "DfBorder"), tip.BorderBrush);
+            Assert.Same(window.FindResource(theme, "DfText"), tip.Foreground);
+            Assert.Same(window.FindResource(theme, "DfSecondary"), lines[1].Foreground);
+        }
+        ToolTip.SetIsOpen(extend, false);
+        ToolTip.SetTip(layer, new string('W', 120));
+        ToolTip.SetIsOpen(layer, true);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        var simple = window.GetVisualDescendants().OfType<ToolTip>().Single();
+        Assert.InRange(simple.Bounds.Width, 100, 320);
+        Assert.True(simple.Bounds.Height > 50);
+        ToolTip.SetIsOpen(layer, false);
+    });
+
+    [Fact]
+    public Task TooltipsFollowHoverAndDismissOnEscapeWithoutEndingDrawing() => InWorkspace((window, owner, bar) =>
+    {
+        owner.SelectToolCommand.Execute("Line");
+        window.UpdateLayout();
+        var viewport = window.GetVisualDescendants().OfType<DrawingViewport>().Single(p => p.IsEffectivelyVisible);
+        viewport.Focus();
+        var grid = bar.FindControl<ToggleButton>("GridToggle")!;
+        ToolTip.SetShowDelay(grid, 0);
+        var point = grid.TranslatePoint(new Rect(grid.Bounds.Size).Center, window)!.Value;
+        window.MouseMove(point);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Assert.True(ToolTip.GetIsOpen(grid));
+        var tip = window.GetVisualDescendants().OfType<ToolTip>().Single();
+        window.MouseMove(tip.TranslatePoint(new Rect(tip.Bounds.Size).Center, window)!.Value);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(ToolTip.GetIsOpen(grid), "Keep help open over the tip.");
+        Press(window, PhysicalKey.Escape);
+        Assert.False(ToolTip.GetIsOpen(grid));
+        Assert.Equal("Line", owner.ActiveTool);
+    });
+
+    [Fact]
+    public Task TooltipsStayClosedDuringDragAndWhileFlyoutIsOpen() => InWorkspace((window, _, bar) =>
+    {
+        var settings = bar.FindControl<Button>("SnappingSettings")!;
+        var point = settings.TranslatePoint(new Rect(settings.Bounds.Size).Center, window)!.Value;
+        var elsewhere = new Point(400, 400);
+        ToolTip.SetShowDelay(settings, 0);
+        window.MouseMove(elsewhere);
+        window.MouseDown(elsewhere, MouseButton.Left);
+        window.MouseMove(point, RawInputModifiers.LeftMouseButton);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(ToolTip.GetIsOpen(settings));
+        Assert.Empty(window.GetVisualDescendants().OfType<ToolTip>());
+        window.MouseUp(point, MouseButton.Left);
+        window.MouseMove(elsewhere);
+        settings.Flyout!.ShowAt(settings);
+        Dispatcher.UIThread.RunJobs();
+        window.MouseMove(point);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Empty(window.GetVisualDescendants().OfType<ToolTip>());
+        settings.Flyout.Hide();
+        window.MouseMove(elsewhere);
+        window.MouseMove(point);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Single(window.GetVisualDescendants().OfType<ToolTip>());
+        window.MouseMove(elsewhere);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Empty(window.GetVisualDescendants().OfType<ToolTip>());
+    });
+
+    [Fact]
+    public Task TooltipsDismissBeforePendingDrawingAndFollowKeyboardFocus() => InWorkspace((window, owner, bar) =>
+    {
+        owner.SelectToolCommand.Execute("Line");
+        var grid = bar.FindControl<ToggleButton>("GridToggle")!;
+        grid.Focus(NavigationMethod.Tab);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(ToolTip.GetIsOpen(grid));
+        Press(window, PhysicalKey.Escape);
+        Assert.False(ToolTip.GetIsOpen(grid));
+        Assert.Equal("Line", owner.ActiveTool);
+        Assert.True(grid.IsFocused);
+        var settings = bar.FindControl<Button>("SnappingSettings")!;
+        settings.Focus(NavigationMethod.Tab);
+        Assert.True(ToolTip.GetIsOpen(settings));
+        Press(window, PhysicalKey.Enter);
+        Assert.False(ToolTip.GetIsOpen(settings));
+        Assert.True(settings.Flyout!.IsOpen);
+    });
+
+    [Fact]
     public Task TooltipsStayAboveTheDrawingAidsAndLeaveButtonsClickable() => InWorkspace((window, owner, bar) =>
     {
         var targets = bar.GetVisualDescendants().OfType<Control>().Where(c => ToolTip.GetTip(c) is not null).ToArray();
@@ -1874,12 +2010,16 @@ public sealed class DrawingAidsBarTests
         Press(window, PhysicalKey.F8);
         var toggle = bar.FindControl<ToggleButton>("SnappingToggle")!;
         var ribbon = window.FindControl<ToggleButton>("RibbonSnappingToggle")!;
+        Assert.Equal("Pause snapping aids", Assert.IsType<CommandTip>(ToolTip.GetTip(ribbon)).Title);
+        Assert.Equal(ToolTip.GetTip(toggle), ToolTip.GetTip(ribbon));
         Assert.Null(bar.FindControl<ToggleButton>("OrthoToggle"));
         Assert.Null(bar.FindControl<ToggleButton>("PolarToggle"));
         Assert.Null(bar.FindControl<Button>("PolarSettings"));
         Assert.True(toggle.IsChecked);
         Click(window, toggle);
         Assert.False(ribbon.IsChecked);
+        Assert.Equal("Resume snapping aids", Assert.IsType<CommandTip>(ToolTip.GetTip(ribbon)).Title);
+        Assert.Equal(ToolTip.GetTip(toggle), ToolTip.GetTip(ribbon));
         Assert.Empty(window.GetVisualDescendants().OfType<SnappingAidsPanel>());
         Assert.True(owner.GridVisible);
         Assert.True(owner.OrthoEnabled);
@@ -1888,6 +2028,7 @@ public sealed class DrawingAidsBarTests
 
         var panel = OpenSnappingSettings(window, bar);
         Assert.False(owner.SnappingAidsEnabled);
+        Assert.Equal("Grid snap (F9)", Assert.IsType<CommandTip>(ToolTip.GetTip(panel.FindControl<ToggleButton>("GridSnapToggle")!)).Title);
         Click(window, panel.FindControl<ToggleButton>("GridSnapToggle")!);
         Click(window, panel.FindControl<ToggleButton>("PolarToggle")!);
         Assert.False(owner.SnappingAidsEnabled);

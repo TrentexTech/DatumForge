@@ -2,6 +2,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="DatumForge.App.App"
              xmlns:local="using:DatumForge.App"
+             xmlns:vm="using:DatumForge.App.ViewModels"
+             xmlns:controls="using:DatumForge.App.Controls"
              RequestedThemeVariant="Dark">
 
     <Application.Resources>
@@ -13,11 +15,59 @@
     </Application.Resources>
 
     <Application.DataTemplates>
+        <DataTemplate DataType="vm:CommandTip">
+            <StackPanel Spacing="4">
+                <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Description}" FontSize="12" TextWrapping="Wrap"
+                           Foreground="{DynamicResource DfSecondary}" />
+            </StackPanel>
+        </DataTemplate>
         <local:ViewLocator />
     </Application.DataTemplates>
 
     <Application.Styles>
         <FluentTheme />
+        <Style Selector=":is(Control)">
+            <Setter Property="ToolTip.ShowDelay" Value="500" />
+            <Setter Property="ToolTip.BetweenShowDelay" Value="-1" />
+            <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
+            <Setter Property="ToolTip.Placement" Value="Bottom" />
+            <Setter Property="ToolTip.VerticalOffset" Value="0" />
+        </Style>
+        <Style Selector="Button.title-action, Button.ribbon-command, ToggleButton.drawing-aid">
+            <Setter Property="ToolTip.VerticalOffset" Value="6" />
+        </Style>
+        <Style Selector="controls|LayersPanel :is(Button), controls|LayersPanel TextBlock">
+            <Setter Property="ToolTip.Placement" Value="Right" />
+            <Setter Property="ToolTip.HorizontalOffset" Value="6" />
+            <Setter Property="ToolTip.VerticalOffset" Value="0" />
+        </Style>
+        <Style Selector="controls|EntityPropertiesPanel :is(Button), controls|EntityPropertiesPanel TextBox, controls|SnappingAidsPanel :is(Button)">
+            <Setter Property="ToolTip.Placement" Value="Left" />
+            <Setter Property="ToolTip.HorizontalOffset" Value="-6" />
+            <Setter Property="ToolTip.VerticalOffset" Value="0" />
+        </Style>
+        <Style Selector="ToolTip">
+            <Setter Property="Background" Value="{DynamicResource DfHeader}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="7" />
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="MaxWidth" Value="320" />
+            <Setter Property="FontFamily" Value="Inter" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontWeight" Value="Normal" />
+            <Setter Property="Foreground" Value="{DynamicResource DfText}" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}" TextWrapping="Wrap"
+                                      Background="{TemplateBinding Background}" Foreground="{TemplateBinding Foreground}"
+                                      BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                      CornerRadius="{TemplateBinding CornerRadius}" Padding="{TemplateBinding Padding}" />
+                </ControlTemplate>
+            </Setter>
+        </Style>
         <Style Selector="Window">
             <Setter Property="FontFamily" Value="Inter" />
             <Setter Property="Background" Value="{DynamicResource DfWindow}" />

@@ -54,11 +54,11 @@
                 <StackPanel IsVisible="{Binding !!Fields.Length}" Spacing="5">
                     <TextBlock Classes="section" Text="GEOMETRY" />
                     <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding HasVertices}">
-                        <Button Content="‹" Command="{Binding PreviousVertexCommand}" AutomationProperties.Name="Previous vertex" />
+                        <Button Content="‹" Command="{Binding PreviousVertexCommand}" AutomationProperties.Name="Previous vertex" ToolTip.Tip="Previous vertex" />
                         <TextBlock Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="12">
                             <Run Text="Vertex " /><Run Text="{Binding Vertex}" /><Run Text=" / " /><Run Text="{Binding VertexCount}" />
                         </TextBlock>
-                        <Button Grid.Column="2" Content="›" Command="{Binding NextVertexCommand}" AutomationProperties.Name="Next vertex" />
+                        <Button Grid.Column="2" Content="›" Command="{Binding NextVertexCommand}" AutomationProperties.Name="Next vertex" ToolTip.Tip="Next vertex" />
                     </Grid>
                     <ItemsControl ItemsSource="{Binding Fields}" IsEnabled="{Binding Editable}">
                         <ItemsControl.ItemTemplate>

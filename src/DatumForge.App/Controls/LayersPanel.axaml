@@ -109,7 +109,8 @@
                                     </Canvas>
                                 </ToggleButton>
                                 <ToggleButton Grid.Column="3" Classes="layer-action lock" IsChecked="{Binding IsLocked, Mode=TwoWay}"
-                                              ToolTip.Tip="{Binding LockAction}" AutomationProperties.Name="{Binding LockAction}">
+                                              ToolTip.Tip="{Binding LockAction}" AutomationProperties.Name="{Binding LockAction}"
+                                              AutomationProperties.HelpText="{Binding DeleteRestriction}">
                                     <Canvas Width="18" Height="18">
                                         <Path Data="M4,8 H14 V16 H4 Z M9,11 V13" />
                                         <Path Data="M6,8 V5 A3,3 0 0 1 12,5 V8" IsVisible="{Binding IsLocked}" />
@@ -120,7 +121,7 @@
                                         IsVisible="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).HasMultipleLayers}"
                                         IsEnabled="{Binding !IsLocked}" Click="DeleteLayer_OnClick"
                                         AutomationProperties.Name="{Binding Name, StringFormat='Delete {0}'}"
-                                        ToolTip.Tip="{Binding Name, StringFormat='Delete {0}'}" ToolTip.Placement="Top">
+                                        ToolTip.Tip="{Binding DeleteToolTip}" AutomationProperties.HelpText="{Binding DeleteRestriction}">
                                     <Path Data="M1,4 H15 M5,4 V2 H11 V4 M3,4 L4,16 H12 L13,4 M6.5,7 V13 M9.5,7 V13"
                                           Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4"
                                           StrokeJoin="Round" StrokeLineCap="Round" />

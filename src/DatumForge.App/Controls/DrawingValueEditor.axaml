@@ -21,7 +21,7 @@
     </UserControl.Styles>
     <StackPanel Width="246" Spacing="10" KeyDown="Editor_OnKeyDown">
         <ToggleButton x:Name="ShowGrid" Classes="aid-row" Content="Show grid"
-                      IsChecked="{Binding GridVisible, Mode=OneWay}" Command="{Binding ToggleGridCommand}" />
+                      IsChecked="{Binding GridVisible, Mode=OneWay}" Command="{Binding ToggleGridCommand}" ToolTip.Tip="{Binding GridToolTip}" />
         <Grid ColumnDefinitions="*,Auto">
             <TextBlock x:Name="EditorTitle" FontSize="14" FontWeight="SemiBold" />
             <TextBlock x:Name="EditorUnit" Grid.Column="1" FontSize="12" Foreground="{DynamicResource DfMuted}" VerticalAlignment="Center" />

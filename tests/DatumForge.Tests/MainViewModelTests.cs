@@ -730,6 +730,8 @@ public sealed class MainViewModelTests : IDisposable
         Assert.Equal("Ctrl+Shift+S", loaded.KeyBindings[KeyBindingDefaults.Save]);
         Assert.Equal("L", loaded.KeyBindings[KeyBindingDefaults.Line]);
         Assert.Equal("Save (Ctrl+Shift+S)", viewModel.SaveToolTip);
+        Assert.Equal("Line (L)", viewModel.ToolTips["Line"].Title);
+        Assert.Equal("Polyline", viewModel.ToolTips["Polyline"].Title);
     }
 
     [Fact]

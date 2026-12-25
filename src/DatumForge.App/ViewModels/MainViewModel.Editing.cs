@@ -22,11 +22,10 @@ public partial class MainViewModel
 
     public string UndoToolTip => BuildShortcutToolTip("Undo", KeyBindingDefaults.Undo);
     public string RedoToolTip => BuildShortcutToolTip("Redo", KeyBindingDefaults.Redo);
-    public string EraseToolTip => BuildShortcutToolTip("Erase selected entities", KeyBindingDefaults.Erase);
     public ArcPointOrder ArcOrder => UserSettings.Preferences.ArcOrder;
     public bool IsArcEndSecond => ArcOrder == ArcPointOrder.StartEndMid;
-    private string ArcPrompt => Commands.ArcPrompt;
-    public string ArcToolTip => BuildShortcutToolTip(ArcPrompt, KeyBindingDefaults.Arc);
+    public CommandTip ArcToolTip => new(BuildShortcutToolTip("Arc", KeyBindingDefaults.Arc),
+        IsArcEndSecond ? "Pick the start, end and then a point on the arc." : "Pick the start, a point on the arc and then the end.");
 
     private void NotifyToolChanged()
     {

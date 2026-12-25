@@ -32,6 +32,8 @@ public class LayerItemViewModel : ViewModelBase
     public string StyleSummary => $"{LineType} · {LineWeight}";
     public string VisibilityAction => IsVisible ? $"Hide {Name}" : $"Show {Name}";
     public string LockAction => IsLocked ? $"Unlock {Name}" : $"Lock {Name}";
+    public string? DeleteRestriction => IsLocked ? "Unlock this layer before deleting it." : null;
+    public object DeleteToolTip => DeleteRestriction is { } reason ? new CommandTip($"Delete {Name}", reason) : $"Delete {Name}";
     public string Opacity => $"{Layer.Opacity:P0}";
 
     internal void UpdateProperties(string name, string color, CadLineType lineType, double weight)
@@ -41,6 +43,7 @@ public class LayerItemViewModel : ViewModelBase
         Layer.LineType = lineType;
         Layer.LineWeightMm = weight;
         OnPropertyChanged(nameof(Name));
+        OnPropertyChanged(nameof(DeleteToolTip));
         OnPropertyChanged(nameof(VisibilityAction));
         OnPropertyChanged(nameof(LockAction));
         OnPropertyChanged(nameof(Color));
@@ -73,6 +76,8 @@ public class LayerItemViewModel : ViewModelBase
     {
         OnPropertyChanged(nameof(IsEditable));
         OnPropertyChanged(nameof(EditRestriction));
+        OnPropertyChanged(nameof(DeleteRestriction));
+        OnPropertyChanged(nameof(DeleteToolTip));
         OnPropertyChanged(nameof(VisibilityAction));
         OnPropertyChanged(nameof(LockAction));
         ActivateCommand.NotifyCanExecuteChanged();
