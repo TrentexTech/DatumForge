@@ -1,17 +1,25 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <ControlTheme x:Key="ArcOrderMenu" TargetType="MenuFlyoutPresenter">
+    <ControlTheme x:Key="RibbonOptionMenu" TargetType="MenuFlyoutPresenter">
         <Setter Property="Template">
             <ControlTemplate>
                 <Border Background="{DynamicResource DfHeader}" BorderBrush="{DynamicResource DfBorder}" BorderThickness="1" CornerRadius="8" Padding="6">
                     <StackPanel>
-                        <TextBlock Text="ARC POINT ORDER" Foreground="{DynamicResource DfMuted}" FontSize="10" FontWeight="SemiBold"
+                        <TextBlock Text="{TemplateBinding Tag}" Foreground="{DynamicResource DfMuted}" FontSize="10" FontWeight="SemiBold"
                                    LetterSpacing="1" Margin="10,5,0,7" />
                         <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
                     </StackPanel>
                 </Border>
             </ControlTemplate>
         </Setter>
+    </ControlTheme>
+
+    <ControlTheme x:Key="ArcOrderMenu" TargetType="MenuFlyoutPresenter" BasedOn="{StaticResource RibbonOptionMenu}">
+        <Setter Property="Tag" Value="ARC POINT ORDER" />
+    </ControlTheme>
+
+    <ControlTheme x:Key="RotationMenu" TargetType="MenuFlyoutPresenter" BasedOn="{StaticResource RibbonOptionMenu}">
+        <Setter Property="Tag" Value="ROTATION PIVOT" />
     </ControlTheme>
 
     <ControlTheme x:Key="ArcDiagram" TargetType="ContentControl">
@@ -55,7 +63,7 @@
         </Style>
     </ControlTheme>
 
-    <ControlTheme x:Key="ArcOrderOption" TargetType="MenuItem">
+    <ControlTheme x:Key="RibbonOption" TargetType="MenuItem">
         <Setter Property="Foreground" Value="{DynamicResource DfLabel}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
@@ -64,7 +72,7 @@
                 <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                         BorderThickness="1" CornerRadius="5" Margin="0,1" Padding="11,10">
                     <Grid ColumnDefinitions="68,*,16" ColumnSpacing="14">
-                        <ContentControl Name="Diagram" Foreground="{TemplateBinding Foreground}" />
+                        <ContentControl Name="Diagram" Foreground="{TemplateBinding Foreground}" Content="{TemplateBinding Icon}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
                             <ContentPresenter Name="PART_HeaderPresenter" Content="{TemplateBinding Header}"
                                               FontSize="14" FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}" />
@@ -77,12 +85,6 @@
                 </Border>
             </ControlTemplate>
         </Setter>
-        <Style Selector="^ /template/ ContentControl#Diagram">
-            <Setter Property="Theme" Value="{StaticResource ArcDiagram}" />
-        </Style>
-        <Style Selector="^.mid-second /template/ ContentControl#Diagram">
-            <Setter Property="Theme" Value="{StaticResource MidSecondDiagram}" />
-        </Style>
         <Style Selector="^:selected">
             <Setter Property="Background" Value="{DynamicResource DfHover}" />
             <Setter Property="BorderBrush" Value="{DynamicResource DfStrongBorder}" />
@@ -94,6 +96,15 @@
         </Style>
         <Style Selector="^:checked:selected">
             <Setter Property="BorderBrush" Value="{DynamicResource DfFocus}" />
+        </Style>
+    </ControlTheme>
+
+    <ControlTheme x:Key="ArcOrderOption" TargetType="MenuItem" BasedOn="{StaticResource RibbonOption}">
+        <Style Selector="^ /template/ ContentControl#Diagram">
+            <Setter Property="Theme" Value="{StaticResource ArcDiagram}" />
+        </Style>
+        <Style Selector="^.mid-second /template/ ContentControl#Diagram">
+            <Setter Property="Theme" Value="{StaticResource MidSecondDiagram}" />
         </Style>
     </ControlTheme>
 </ResourceDictionary>

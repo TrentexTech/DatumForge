@@ -353,12 +353,44 @@
                                             <TextBlock Classes="ribbon-command-label" Text="Copy" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="ribbon-command" Width="56" Command="{Binding SelectToolCommand}" CommandParameter="Rotate" ToolTip.Tip="Rotate selected entities" AutomationProperties.Name="Rotate">
-                                        <StackPanel Spacing="5">
-                                            <Path Classes="ribbon-icon" Data="M20,9 A9,9 0 1 0 20.5,15 M20,3 V9 H14" />
-                                            <TextBlock Classes="ribbon-command-label" Text="Rotate" />
-                                        </StackPanel>
-                                    </Button>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button Classes="ribbon-command" Width="56" Command="{Binding SelectToolCommand}" CommandParameter="Rotate"
+                                                ToolTip.Tip="Rotate around the selection center" AutomationProperties.Name="Rotate">
+                                            <StackPanel Spacing="5">
+                                                <Path Classes="ribbon-icon" Data="M20,9 A9,9 0 1 0 20.5,15 M20,3 V9 H14" />
+                                                <TextBlock Classes="ribbon-command-label" Text="Rotate" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button x:Name="RotationPivotButton" Classes="ribbon-command" Width="22" Padding="4,0" HorizontalContentAlignment="Center"
+                                                ToolTip.Tip="Choose a rotation pivot" ToolTip.Placement="Bottom" AutomationProperties.Name="Rotation pivot">
+                                            <Path Data="M1,2 L5,6 L9,2" Stroke="{DynamicResource DfLabel}" StrokeThickness="1.5" />
+                                            <Button.Flyout>
+                                                <MenuFlyout Placement="BottomEdgeAlignedLeft" VerticalOffset="4" HorizontalOffset="-56"
+                                                            FlyoutPresenterTheme="{StaticResource RotationMenu}" ItemContainerTheme="{StaticResource RibbonOption}">
+                                                    <MenuItem Header="Rotate around center" Tag="Use the center of the selection."
+                                                              Command="{Binding SelectToolCommand}" CommandParameter="Rotate">
+                                                        <MenuItem.Icon>
+                                                            <Canvas Width="68" Height="42">
+                                                                <Path Data="M13,13 H55 V29 H13 Z" Stroke="{DynamicResource DfMuted}" StrokeThickness="1.5" />
+                                                                <Path Data="M13,26 L47,2 L55,16 L21,40 Z" Stroke="{DynamicResource DfAccentText}" StrokeThickness="2" />
+                                                                <Ellipse Canvas.Left="30" Canvas.Top="17" Width="8" Height="8" Fill="{DynamicResource DfWarning}" />
+                                                            </Canvas>
+                                                        </MenuItem.Icon>
+                                                    </MenuItem>
+                                                    <MenuItem Header="Rotate around point" Tag="Pick a pivot anywhere in the drawing."
+                                                              Command="{Binding RotateAroundPointCommand}">
+                                                        <MenuItem.Icon>
+                                                            <Canvas Width="68" Height="42">
+                                                                <Path Data="M13,37 H55 V21 H13 Z" Stroke="{DynamicResource DfMuted}" StrokeThickness="1.5" />
+                                                                <Path Data="M13,37 L47,13 L38,0 L4,24 Z" Stroke="{DynamicResource DfAccentText}" StrokeThickness="2" />
+                                                                <Ellipse Canvas.Left="9" Canvas.Top="33" Width="8" Height="8" Fill="{DynamicResource DfWarning}" />
+                                                            </Canvas>
+                                                        </MenuItem.Icon>
+                                                    </MenuItem>
+                                                </MenuFlyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                    </StackPanel>
                                     <Button Classes="ribbon-command" Width="54" Command="{Binding SelectToolCommand}" CommandParameter="Scale" ToolTip.Tip="Scale selected entities" AutomationProperties.Name="Scale">
                                         <StackPanel Spacing="5">
                                             <Path Classes="ribbon-icon" Data="M3,14 V3 H14 M10,21 H21 V10 M3,3 L21,21" />

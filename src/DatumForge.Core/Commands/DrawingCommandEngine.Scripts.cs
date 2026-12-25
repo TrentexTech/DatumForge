@@ -47,7 +47,8 @@ public sealed partial class DrawingCommandEngine
         {
             Layout = batch.Layout,
             ArcOrder = ArcOrder,
-            Tool = Tool
+            Tool = Tool,
+            UsesPickedPivot = UsesPickedPivot
         };
         staged.SetSelection(Selection);
         var result = staged.RunLines(script, startLine, mode);
@@ -66,6 +67,7 @@ public sealed partial class DrawingCommandEngine
         var changed = batch.CommitTo(Journal, result.CommandsCompleted);
         var sessionChanged = Tool != staged.Tool || !_selection.SetEquals(staged.Selection);
         Tool = staged.Tool;
+        UsesPickedPivot = staged.UsesPickedPivot;
         SetSelection(staged.Selection);
         UpdatePivot();
         var effect = changed ? CommandEffect.Script : sessionChanged ? CommandEffect.Selection : CommandEffect.None;

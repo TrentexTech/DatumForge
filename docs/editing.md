@@ -109,7 +109,7 @@ The crosshair marks the point the next click will use. A small white dot shows t
 
 With **Circle**, pick a center or type its coordinates. The center stays marked while you move the pointer. The dashed radius and the displayed value both end at the crosshair. Clicking the center again keeps the operation open so you can choose a nonzero radius.
 
-Lines and polyline segments show length and direction, rectangles show width and height, and three-point arcs show radius and signed sweep once the points define an arc. Move and Copy show the displacement along each axis. Rotate and Scale mark the center of the editable selection and show the rotation angle or scale factor. Lengths use the drawing's units. Press **Escape** to abandon the current operation.
+Lines and polyline segments show length and direction, rectangles show width and height, and three-point arcs show radius and signed sweep once the points define an arc. Move and Copy show the displacement along each axis. Rotate marks the pivot and shows the rotation angle. Scale marks the center of the editable selection and shows the scale factor. Lengths use the drawing's units. Press **Escape** to abandon the current operation.
 
 ## Modify tools
 
@@ -117,7 +117,7 @@ Select entities before choosing a modify tool. Object snapping is evaluated befo
 
 - **Move**: choose a base point and then its target point.
 - **Copy**: choose a base point and then the target for the copied entities. Copies retain geometry and layer ownership but receive new entity IDs.
-- **Rotate** marks the center of the editable selection with a gold bullseye. Click a reference point away from it, such as the midpoint of a rectangle's right edge. Move the pointer directly above the pivot to preview a 90° counterclockwise turn. The dashed gold line shows the starting direction, the green line follows the target, and the curved arrow shows the turn. The original stays dimmed in blue while the green outline previews the result. Click to apply, or type a signed angle in degrees and press **Enter**.
+- **Rotate** uses the center of the editable selection. Click the arrow beside it for [Rotate around point](#rotate-around-point).
 - **Scale**: the selection bounds center is the origin. Choose a reference point and then a target point to define the distance ratio.
 - **Mirror**: choose two distinct points to define the reflection axis. The selected entities are reflected across that axis while circles retain their radius.
 - **Split** divides [one selected object](#split) into two pieces.
@@ -128,6 +128,18 @@ Select entities before choosing a modify tool. Object snapping is evaluated befo
 Degenerate operations, such as a zero-distance move or a rotation reference at the pivot, do not create journal entries.
 
 Before the first click, the viewport marks the resolved insertion or reference point beneath the pointer and extends horizontal and vertical alignment guides across the viewport. After that point is set, a dimmer guide pair stays anchored to the first point while a brighter pair follows the moving preview point. Line-like tools and most transforms show a reference-to-target guide. Rotate shows two directions from the pivot, rectangles show their pending bounds, and circles show their pending radius. Both preview stages use the same object-snap, grid-snap, and orthographic result that the next click will commit.
+
+### Rotate around point
+
+1. Select one or more objects. On **Modify**, click the arrow beside **Rotate** and choose **Rotate around point**.
+2. Click the point that should stay fixed. You can snap to a corner, use geometry on another object, or pick an empty spot. A gold bullseye marks this pivot.
+3. Click a different point to set the starting direction. To turn a rectangle around its bottom-left corner, use that corner as the pivot and the bottom-right corner as the reference.
+4. Move the pointer directly above the pivot to preview a 90° counterclockwise turn. The dashed gold line shows the starting direction, the green line follows the target, and the curved arrow shows the turn. The original stays dimmed in blue while the green outline previews the result.
+5. Click to apply, or type a signed angle in degrees and press **Enter**. Negative angles turn clockwise.
+
+Press **Esc** to pick a new pivot. If you have typed an angle, the first **Esc** clears it. One **Undo** reverses the whole rotation. The main **Rotate** button always uses the selection center and starts at step 3.
+
+### Arcs and polylines
 
 On the **Insert** ribbon, use the arrow beside **Arc** to choose a point order and start drawing. DatumForge remembers your choice for the **Arc** button, keyboard shortcut, and `arc` command.
 

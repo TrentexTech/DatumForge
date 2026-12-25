@@ -55,7 +55,9 @@ public sealed partial class DrawingViewport : Control
     public DrawingCommandEngine? CommandEngine { get => GetValue(CommandEngineProperty); set => SetValue(CommandEngineProperty, value); }
     private readonly DrawingCommandEngine _localEngine = new();
     private DrawingCommandEngine Engine => CommandEngine ?? _localEngine;
-    private CadPoint? _anchor => Engine.Anchor;
+    // The pivot counts as pending input, but is not the reference for an angle yet.
+    private CadPoint? _anchor => Engine.PickingRotationReference ? null : Engine.Anchor;
+    private CadPoint? TrackingOrigin => Engine.UsesPickedPivot ? _pivot : _anchor;
     private CadPoint? _arcStart => Engine.ArcStart;
     private PointerTarget? _target;
     private TrimPreview? _trimPreview;
@@ -309,7 +311,7 @@ public sealed partial class DrawingViewport : Control
             return true;
         }
 
-        switch (ViewportEscapeBehavior.Decide(Drawing is not null, _anchor is not null, ActiveTool))
+        switch (ViewportEscapeBehavior.Decide(Drawing is not null, Engine.Anchor is not null, ActiveTool))
         {
             case ViewportEscapeAction.CancelInteraction:
                 Engine.Cancel();
@@ -468,7 +470,7 @@ public sealed partial class DrawingViewport : Control
                 12 / EffectiveZoom,
                 layout.ObjectSnaps,
                 SpatialIndex,
-                _anchor,
+                TrackingOrigin,
                 _snapGuide)
             : null;
         if (snap is not null && (!forDistance || snap.Point != _anchor))
@@ -481,7 +483,7 @@ public sealed partial class DrawingViewport : Control
                 Math.Round(point.Y / spacing) * spacing);
         }
 
-        if (track && !Engine.PlacingAngle && Engine.DimensionEnd is null && _anchor is { } anchor)
+        if (track && !Engine.PlacingAngle && Engine.DimensionEnd is null && TrackingOrigin is { } anchor)
         {
             if (layout.OrthographicTracking)
                 return new(TrackingConstraints.ApplyOrthographic(anchor, point), spacing > 0 ? "Grid + Ortho" : "Ortho");
@@ -528,4 +530,5 @@ public sealed class EntityTransformRequestedEventArgs(
     public IReadOnlyCollection<Guid> EntityIds { get; } = entityIds;
     public CadPoint Reference { get; } = reference;
     public CadPoint Target { get; } = target;
+    public CadPoint? RotationPivot { get; init; }
 }

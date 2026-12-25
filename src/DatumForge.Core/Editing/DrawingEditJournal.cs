@@ -113,10 +113,11 @@ public sealed partial class DrawingEditJournal
         return copies.Length;
     }
 
-    public int Rotate(DrawingDocument drawing, IEnumerable<Guid> entityIds, CadPoint reference, CadPoint target)
+    public int Rotate(DrawingDocument drawing, IEnumerable<Guid> entityIds, CadPoint reference, CadPoint target,
+        CadPoint? pivot = null)
     {
         var entities = EditableEntities(drawing, entityIds).ToArray();
-        if (EntityGeometry.SelectionCenter(entities) is not { } center) return 0;
+        if ((pivot ?? EntityGeometry.SelectionCenter(entities)) is not { } center) return 0;
         var after = RotatedCopies(entities, center, reference, target);
         return CommitTransform(drawing, entities, "Rotate", after);
     }

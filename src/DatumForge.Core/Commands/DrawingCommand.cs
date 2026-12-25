@@ -116,7 +116,10 @@ public static class DrawingCommands
 public enum CommandEffect { None, Tool, Drawing, Layout, Selection, Layers, Script, Properties }
 
 public sealed record TransformOperation(EntityTransformKind Kind, IReadOnlyCollection<Guid> EntityIds,
-    CadPoint Reference, CadPoint Target);
+    CadPoint Reference, CadPoint Target)
+{
+    public CadPoint? RotationPivot { get; init; }
+}
 
 public sealed record CommandResult(bool Success, bool Completed, string Message,
     CommandEffect Effect = CommandEffect.None, DrawingEntity? CreatedEntity = null, TransformOperation? Transform = null)

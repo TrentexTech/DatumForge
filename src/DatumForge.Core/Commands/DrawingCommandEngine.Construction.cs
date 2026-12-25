@@ -16,6 +16,7 @@ public sealed partial class DrawingCommandEngine
 
     public void Cancel()
     {
+        if (UsesPickedPivot) Pivot = null;
         Anchor = null;
         ArcStart = null;
         DimensionEnd = null;
@@ -95,12 +96,29 @@ public sealed partial class DrawingCommandEngine
         if (DrawingCommands.TransformKind(Tool) is { } transform)
         {
             if (_selection.Count == 0) return CommandResult.Failure("Select entities before entering transform coordinates.");
+            if (UsesPickedPivot)
+            {
+                if (Pivot is not { } pivot)
+                {
+                    Pivot = Anchor = point;
+                    return CommandResult.Pending($"Pivot set to {FormatPoint(point)} · Pick a reference away from the pivot");
+                }
+                if (EntityGeometry.Distance(pivot, point) < 1e-9)
+                    return CommandResult.Failure(PickingRotationReference
+                        ? "Choose a reference away from the pivot."
+                        : "Choose a target away from the pivot.");
+                if (PickingRotationReference)
+                {
+                    Anchor = point;
+                    return CommandResult.Pending("Pick a target or type a signed angle and press Enter.");
+                }
+            }
             if (Anchor is not { } reference)
             {
                 Anchor = point;
                 return CommandResult.Pending($"Reference point set to {FormatPoint(point)}; enter the target point.");
             }
-            return Transform(transform, _selection, reference, point);
+            return Transform(transform, _selection, reference, point, UsesPickedPivot ? Pivot : null);
         }
 
         if (Tool == DrawingCommand.Text)

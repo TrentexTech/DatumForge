@@ -23,6 +23,9 @@ public sealed partial class DrawingCommandEngine
     public DrawingCommand Tool { get; private set; } = DrawingCommand.Select;
     public IReadOnlySet<Guid> Selection => _selection;
     public CadPoint? Pivot { get; private set; }
+    public bool UsesPickedPivot { get; private set; }
+    // The pivot is the last accepted point until a distinct reference is picked.
+    public bool PickingRotationReference => UsesPickedPivot && Pivot is not null && Anchor == Pivot;
     public bool CanUndo => Drawing is not null && Journal.CanUndo(Drawing.Id);
     public bool CanRedo => Drawing is not null && Journal.CanRedo(Drawing);
     public bool CanErase => Drawing is not null && _selection.Count != 0;
@@ -63,14 +66,14 @@ public sealed partial class DrawingCommandEngine
             : [];
         Pivot = Tool switch
         {
-            DrawingCommand.Rotate => EntityGeometry.SelectionCenter(_rotationSources),
+            DrawingCommand.Rotate when !UsesPickedPivot => EntityGeometry.SelectionCenter(_rotationSources),
             DrawingCommand.Scale when Drawing is not null => DrawingEditJournal.EditableSelectionCenter(Drawing, _selection),
             _ => null
         };
     }
 
     public IReadOnlyList<DrawingEntity> PreviewRotation(CadPoint target) =>
-        Tool == DrawingCommand.Rotate && Pivot is { } pivot && Anchor is { } reference
+        Tool == DrawingCommand.Rotate && !PickingRotationReference && Pivot is { } pivot && Anchor is { } reference
             ? DrawingEditJournal.RotatedCopies(_rotationSources, pivot, reference, target)
             : [];
 
@@ -78,6 +81,7 @@ public sealed partial class DrawingCommandEngine
     {
         Cancel();
         Tool = DrawingCommand.Select;
+        UsesPickedPivot = false;
         Pivot = null;
         _rotationSources = [];
     }
@@ -97,6 +101,8 @@ public sealed partial class DrawingCommandEngine
     }
 
     public CommandResult Execute(DrawingCommand command) => ExecuteCommand(command, "", Expressions);
+
+    public CommandResult BeginRotationAroundPoint() => Publish(Activate(DrawingCommand.Rotate, pickPivot: true));
 
     private CommandResult ExecuteCommand(DrawingCommand command, string arguments, CommandExpressions expressions)
     {
@@ -176,12 +182,13 @@ public sealed partial class DrawingCommandEngine
 
     public string ArcPrompt => ArcOrder == ArcPointOrder.StartEndMid ? "Arc · Start → End → Mid" : "Arc · Start → Mid → End";
 
-    private CommandResult Activate(DrawingCommand command)
+    private CommandResult Activate(DrawingCommand command, bool pickPivot = false)
     {
         if (command is DrawingCommand.Split or DrawingCommand.Trim or DrawingCommand.Extend &&
             PathProblem(SelectedPath, command) is { } error)
             return CommandResult.Failure(error);
-        if (Tool != command || DrawingCommands.IsRadialDimension(command) || DrawingCommands.IsAngularDimension(command)) Cancel();
+        if (Tool != command || pickPivot || UsesPickedPivot ||
+            DrawingCommands.IsRadialDimension(command) || DrawingCommands.IsAngularDimension(command)) Cancel();
         if (DrawingCommands.TransformKind(command) is not null && _selection.Count == 0)
         {
             ReturnToSelect();
@@ -189,7 +196,13 @@ public sealed partial class DrawingCommandEngine
         }
 
         Tool = command;
+        UsesPickedPivot = pickPivot;
         UpdatePivot();
+        if (pickPivot && _rotationSources.Length == 0)
+        {
+            ReturnToSelect();
+            return CommandResult.Failure("Select geometry on an unlocked layer before choosing Rotate.");
+        }
         if (DrawingCommands.IsAngularDimension(command)) return ActivateAngle();
         if (DrawingCommands.IsRadialDimension(command))
         {
@@ -200,6 +213,7 @@ public sealed partial class DrawingCommandEngine
         {
             DrawingCommand.Select => "Select entities",
             DrawingCommand.Move or DrawingCommand.Copy => $"{Tool}: choose a base point, then a target point",
+            DrawingCommand.Rotate when UsesPickedPivot => "Rotate around point · Pick the pivot",
             DrawingCommand.Rotate => "Rotate: choose a reference point, then type degrees or pick a target",
             DrawingCommand.Scale => "Scale: choose reference and target points around the selection center",
             DrawingCommand.Mirror => "Mirror: choose two distinct points on the reflection axis",
@@ -237,7 +251,8 @@ public sealed partial class DrawingCommandEngine
         return new(true, true, message, CommandEffect.Script);
     }
 
-    private CommandResult Transform(EntityTransformKind kind, IEnumerable<Guid> ids, CadPoint reference, CadPoint target)
+    private CommandResult Transform(EntityTransformKind kind, IEnumerable<Guid> ids, CadPoint reference, CadPoint target,
+        CadPoint? rotationPivot = null)
     {
         if (Drawing is null) return CommandResult.Failure("Open a drawing first.");
         if (!IsFinite(reference) || !IsFinite(target)) return CommandResult.Failure("Point out of range.");
@@ -246,7 +261,7 @@ public sealed partial class DrawingCommandEngine
         {
             EntityTransformKind.Move => (Journal.Move(Drawing, selected, reference, target), "Moved"),
             EntityTransformKind.Copy => (Journal.Copy(Drawing, selected, reference, target), "Copied"),
-            EntityTransformKind.Rotate => (Journal.Rotate(Drawing, selected, reference, target), "Rotated"),
+            EntityTransformKind.Rotate => (Journal.Rotate(Drawing, selected, reference, target, rotationPivot), "Rotated"),
             EntityTransformKind.Scale => (Journal.Scale(Drawing, selected, reference, target), "Scaled"),
             EntityTransformKind.Mirror => (Journal.Mirror(Drawing, selected, reference, target), "Mirrored"),
             _ => (0, "")
@@ -254,7 +269,7 @@ public sealed partial class DrawingCommandEngine
         if (count == 0) return CommandResult.Failure("Transform needs editable entities and two distinct reference points");
         ReturnToSelect();
         return CommandResult.Edited($"{action} {count} {(count == 1 ? "entity" : "entities")}",
-            transform: new(kind, selected, reference, target));
+            transform: new(kind, selected, reference, target) { RotationPivot = rotationPivot });
     }
 
     private CommandResult Toggle(DrawingCommand command)

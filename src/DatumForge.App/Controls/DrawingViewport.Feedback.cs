@@ -27,6 +27,7 @@ public sealed partial class DrawingViewport
     {
         get
         {
+            if (Engine.PickingRotationReference && _pivot is { } pivot) return $"Pivot  ({FormatPoint(pivot)})";
             if (_anchor is not { } anchor) return null;
             var label = ActiveTool switch
             {
@@ -87,6 +88,7 @@ public sealed partial class DrawingViewport
                     "Rectangle" => "Pick first corner",
                     "Text" => "Pick insertion point",
                     "Move" or "Copy" => "Pick base point",
+                    "Rotate" when Engine.UsesPickedPivot && _pivot is null => "Pick the rotation pivot",
                     "Rotate" when _pivot is null => "Select editable geometry first",
                     "Rotate" => "Pick a reference away from the pivot",
                     "Scale" => "Pick reference point",

@@ -17,7 +17,7 @@ public partial class MainViewModel
     public IReadOnlyList<string> DrawingTools => DrawingCommands.DrawingTools;
     public IReadOnlyList<string> ModifyTools => DrawingCommands.ModifyTools;
 
-    public string ToolStatus => $"TOOL: {ActiveTool.ToUpperInvariant()}";
+    public string ToolStatus => Commands.UsesPickedPivot ? "TOOL: ROTATE AROUND POINT" : $"TOOL: {ActiveTool.ToUpperInvariant()}";
 
     public string UndoToolTip => BuildShortcutToolTip("Undo", KeyBindingDefaults.Undo);
     public string RedoToolTip => BuildShortcutToolTip("Redo", KeyBindingDefaults.Redo);
@@ -49,6 +49,12 @@ public partial class MainViewModel
 
     private void OnCommandExecuted(CommandResult result)
     {
+        // Switching pivot modes keeps the same Rotate tool binding.
+        if (result.Effect == CommandEffect.Tool && Commands.Tool == DrawingCommand.Rotate && Commands.Anchor is null)
+        {
+            if (DrawingCommandEngine.IsMeasurementText(CoordinateInputText, false)) CoordinateInputText = string.Empty;
+            LayoutRevision++;
+        }
         if (result.Report is not null || result.Effect is CommandEffect.Drawing or CommandEffect.Script or CommandEffect.Layers or CommandEffect.Properties)
             InspectionReport = result.Report;
         if (result.Effect == CommandEffect.Properties)
@@ -126,6 +132,9 @@ public partial class MainViewModel
         }
         SelectTool("Arc");
     }
+
+    [RelayCommand]
+    private void RotateAroundPoint() => Commands.BeginRotationAroundPoint();
 
     [RelayCommand]
     private void SelectTool(string? tool)

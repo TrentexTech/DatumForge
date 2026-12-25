@@ -18,7 +18,7 @@ public sealed partial class DrawingViewport
             Engine.PickingAngleLine || ActiveTool is "DimRadius" or "DimDiameter" && _anchor is null || Drawing is null ||
             Layout is not { SnappingAidsEnabled: true, SnapToObjects: true } layout) return;
         var modes = layout.ObjectSnaps & ObjectSnapper.GuideModes;
-        if (_anchor is null) modes &= ~ObjectSnapMode.Parallel;
+        if (TrackingOrigin is null) modes &= ~ObjectSnapMode.Parallel;
         if (modes == ObjectSnapMode.None) return;
         // Keep the last edge while the pointer moves out along its guide.
         _snapGuide = ObjectSnapper.AcquireGuide(Drawing, pointer, 6 / EffectiveZoom, modes, SpatialIndex, _snapGuide)
@@ -53,7 +53,7 @@ public sealed partial class DrawingViewport
             DrawSegment(context, GuidePath, start, BeyondView(start, -unit));
             DrawSegment(context, GuidePath, end, BeyondView(end, unit));
         }
-        if (layout.ObjectSnaps.HasFlag(ObjectSnapMode.Parallel) && _anchor is { } anchor)
+        if (layout.ObjectSnaps.HasFlag(ObjectSnapMode.Parallel) && TrackingOrigin is { } anchor)
         {
             var origin = ToScreen(anchor);
             DrawSegment(context, GuidePath, BeyondView(origin, -unit), BeyondView(origin, unit));
