@@ -79,6 +79,63 @@ public sealed class DrawingAidsBarTests
     }
 
     [Fact]
+    public Task RadialDimensionsPickCurvesPreviewAndPlaceFromAnnotate() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        try
+        {
+            owner.RunScript("ARC START -180,-135 MID -305,-10 END -55,-10\nCIRCLE 155,-10 125");
+            owner.SelectedLayout!.SnapToGrid = true;
+            owner.SelectedLayout.GridSpacing = 25;
+            window.UpdateLayout();
+            var viewport = window.GetVisualDescendants().OfType<DrawingViewport>().Single(p => p.IsEffectivelyVisible);
+            Button ButtonFor(string name) => window.GetVisualDescendants().OfType<Button>()
+                .Single(b => b.CommandParameter as string == name);
+            Click(window, ButtonFor("Annotate"));
+            var center = viewport.TranslatePoint(new Rect(viewport.Bounds.Size).Center, window)!.Value;
+            void Pick(int x, int y)
+            {
+                var location = center + new Vector(x, -y);
+                window.MouseMove(location);
+                window.MouseDown(location, MouseButton.Left);
+                window.MouseUp(location, MouseButton.Left);
+            }
+            var entities = owner.ActiveDrawing!.Entities;
+            Click(window, ButtonFor("DimRadius"));
+            Pick(-310, -10);
+            window.MouseMove(center + new Vector(-300, -150));
+            Assert.Equal("Place  R125 mm", viewport.ToolHint);
+            Assert.Equal(2, entities.Count);
+            Pick(-300, 150);
+            Assert.Equal(DimensionKind.Radius, entities[2].DimensionKind);
+            Click(window, ButtonFor("DimDiameter"));
+            Pick(284, -10);
+            window.MouseMove(center + new Vector(275, -150));
+            Assert.Equal("Place  Ø250 mm", viewport.ToolHint);
+            Assert.Equal(3, entities.Count);
+            Pick(275, 150);
+            Assert.Equal(DimensionKind.Diameter, entities[3].DimensionKind);
+            Press(window, PhysicalKey.Escape);
+            window.MouseMove(new Point(455, 85));
+            window.UpdateLayout();
+            using var frame = window.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            using var stream = new MemoryStream();
+            frame.Save(stream, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+            using var image = SkiaSharp.SKBitmap.Decode(stream.ToArray());
+            bool HasStroke(int x, int y) => Enumerable.Range(-1, 3).Any(dx =>
+                image.GetPixel((int)center.X + x + dx, (int)center.Y - y).Red > 100);
+            Assert.True(HasStroke(-210, 30));
+            Assert.True(HasStroke(125, -50));
+            Pick(312, 150);
+            Assert.Equal("Diameter dimension", owner.PropertyEditor!.Title);
+            owner.UndoCommand.Execute(null);
+            Assert.Equal(3, entities.Count);
+        }
+        finally { owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true); }
+    });
+
+    [Fact]
     public Task AnnotateRibbonPlacesDimensionsWithoutChangingTheReferencePoints() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();

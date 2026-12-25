@@ -49,6 +49,8 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
                 Math.Abs(TextGeometry.Height(first) - TextGeometry.Height(second)) <= tolerance &&
                 Math.Abs(Math.IEEERemainder(first.TextRotationDegrees - second.TextRotationDegrees, 360)) <= tolerance;
         if ((first.Kind == EntityKind.Dimension) != (second.Kind == EntityKind.Dimension)) return false;
+        if (first.Kind == EntityKind.Dimension && (first.DimensionKind != second.DimensionKind ||
+            first.DimensionKind != DimensionKind.Linear && !Near(first.Points[1], second.Points[1]))) return false;
         if (ObjectSnapper.TryGetCurve(first, out var a))
         {
             if (first.Kind != second.Kind || !ObjectSnapper.TryGetCurve(second, out var b) || !SameCircle(a, b)) return false;

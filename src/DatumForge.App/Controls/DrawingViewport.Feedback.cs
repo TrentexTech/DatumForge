@@ -30,7 +30,7 @@ public sealed partial class DrawingViewport
             if (_anchor is not { } anchor) return null;
             var label = ActiveTool switch
             {
-                "Circle" => "Center",
+                "Circle" or "DimRadius" or "DimDiameter" => "Center",
                 "Rectangle" => "Corner",
                 "Polyline" => $"Vertex {Engine.Vertices.Count}",
                 "Text" => "Insertion",
@@ -61,6 +61,12 @@ public sealed partial class DrawingViewport
                 return $"{CommandText}   ·   {_measurementError}";
             }
             if (_target is not { Point: var point }) return null;
+            if (ActiveTool is "DimRadius" or "DimDiameter")
+            {
+                if (_anchor is null) return Engine.RadialPrompt;
+                return Engine.TryPendingRadialDimension(point, out var radial, out _)
+                    ? $"Place  {DimensionGeometry.Label(radial, Drawing!.Units)}" : "Choose a point away from the center";
+            }
             if (ActiveTool == "Split") return Engine.SplitPrompt;
             if (ActiveTool == "Trim") return _trimPreview is null ? _pathError : "Click to remove the red portion";
             if (ActiveTool == "Extend") return _extendPreview is { } extension

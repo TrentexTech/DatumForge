@@ -90,7 +90,8 @@ public static class EntityProperties
         if (entity.Kind == EntityKind.Circle && (!double.IsFinite(entity.Points[0].X + entity.Radius) ||
             !double.IsFinite(entity.Points[0].X - entity.Radius) || !double.IsFinite(entity.Points[0].Y + entity.Radius) ||
             !double.IsFinite(entity.Points[0].Y - entity.Radius))) return "Circle bounds out of range.";
-        if (DimensionGeometry.TryCreate(entity, out var dimension)) entity.Radius = dimension.Length;
+        if (entity.DimensionKind == DimensionKind.Linear && DimensionGeometry.TryCreate(entity, out var dimension))
+            entity.Radius = dimension.Length;
         if (entity.Kind is EntityKind.Line or EntityKind.Rectangle)
             entity.Radius = EntityInspection.Distance(entity.Points[0], entity.Points[entity.Kind == EntityKind.Rectangle ? 2 : 1]);
         return double.IsFinite(entity.Radius) ? null : "Size out of range.";
@@ -103,6 +104,16 @@ public static class EntityProperties
         var p = entity.Points;
         switch (entity.Kind)
         {
+            case EntityKind.Dimension when entity.DimensionKind != DimensionKind.Linear:
+                foreach (var field in Position("Center", p[0], point => Translate(p, p[0], point))) yield return field;
+                foreach (var field in Position("Label", p[1], point => p[1] = point)) yield return field;
+                yield return new("ANGLE", "Angle (°)", Angle(p[0], p[1]),
+                    n => p[1] = Polar(p[0], EntityInspection.Distance(p[0], p[1]), n));
+                if (entity.DimensionKind == DimensionKind.Diameter)
+                    yield return new("DIAMETER", "Diameter", entity.Radius * 2, n => entity.Radius = n / 2, true);
+                else
+                    yield return new("RADIUS", "Radius", entity.Radius, n => entity.Radius = n, true);
+                break;
             case EntityKind.Line:
             case EntityKind.Dimension:
                 foreach (var field in Position("Start", p[0], point => p[0] = point)) yield return field;

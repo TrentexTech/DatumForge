@@ -18,6 +18,7 @@
 - [Trim](editing.md#trim) to visible intersections or specified cutters, with a live preview and undo/redo — complete
 - [Extend](editing.md#extend) lines, arcs and open polylines to visible or specified boundaries, with a live preview and undo/redo — complete
 - [Linear dimensions](editing.md#linear-dimensions) with aligned, horizontal and vertical measurements, interactive placement and editable offsets — complete
+- [Radius and diameter dimensions](editing.md#radius-and-diameter-dimensions) with curve picking, live label placement and editable leaders — complete
 - command line plus absolute, relative Cartesian, and relative polar point entry — complete
 - shared command engine for interactive and UI-independent drawing input — complete
 - complete single-line commands for geometry, transforms, selection, layers and drawing aids — complete
@@ -34,7 +35,7 @@
 ## Documentation and interchange
 
 - external references with repairable relative paths
-- print layouts, viewports, radial, diameter and angular dimensions, styles, and PDF output
+- print layouts, viewports, angular dimensions, styles, and PDF output
 - import/export work beginning with open, documented formats such as DXF/SVG
 - drawing recovery and history browser
 

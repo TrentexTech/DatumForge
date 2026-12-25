@@ -20,7 +20,8 @@ public sealed class DrawingCommandEngineTests
             Assert.False(DrawingCommands.TryResolve(input, out _));
 
         Assert.Equal(Enum.GetNames<EntityTransformKind>().Append("Split").Append("Trim").Append("Extend"), DrawingCommands.ModifyTools);
-        Assert.Equal(Enum.GetNames<EntityKind>().Append("DimHorizontal").Append("DimVertical"), DrawingCommands.DrawingTools.Skip(1));
+        Assert.Equal(Enum.GetNames<EntityKind>().Concat(["DimHorizontal", "DimVertical", "DimRadius", "DimDiameter"]),
+            DrawingCommands.DrawingTools.Skip(1));
     }
 
     [Theory]

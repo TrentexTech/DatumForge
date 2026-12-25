@@ -164,7 +164,8 @@ public sealed partial class DrawingViewport : Control
         }
 
         var target = ResolvePointerPoint(ToWorld(pointer.Position));
-        ProcessInputPoint(target.Point);
+        if (target.DimensionCurve is { } source) ProcessResult(Engine.SubmitDimensionCurve(source));
+        else ProcessInputPoint(target.Point);
     }
 
     protected override void OnPointerEntered(PointerEventArgs e)
@@ -277,7 +278,8 @@ public sealed partial class DrawingViewport : Control
             e.Handled = true;
             return;
         }
-        if (e.Key == Key.Enter && Engine.DimensionEnd is not null)
+        if (e.Key == Key.Enter && (Engine.DimensionEnd is not null ||
+            DrawingCommands.IsRadialDimension(Engine.Tool) && _anchor is not null))
         {
             SubmitCoordinate("");
             e.Handled = true;
@@ -415,10 +417,20 @@ public sealed partial class DrawingViewport : Control
 
     private readonly record struct PointerTarget(
         CadPoint Point, string Mode, ObjectSnapKind? ObjectKind = null,
-        double? Distance = null, DirectionSnap? Direction = null, string? AngleText = null);
+        double? Distance = null, DirectionSnap? Direction = null, string? AngleText = null, DrawingEntity? DimensionCurve = null);
 
     private PointerTarget ResolvePointerPoint(CadPoint point, bool forDistance = false, bool track = true)
     {
+        if (DrawingCommands.IsRadialDimension(Engine.Tool))
+        {
+            if (_anchor is null)
+                return Engine.FindDimensionCurve(point, 12 / EffectiveZoom, SpatialIndex) is { } curve
+                    ? new(curve.Point, curve.Source.Kind.ToString(), ObjectSnapKind.Nearest, DimensionCurve: curve.Source)
+                    : new(point, "Pick curve");
+            var placement = ResolveSnappedPoint(point, forDistance, track);
+            return Engine.TryPendingRadialDimension(placement.Point, out _, out var label) && label != placement.Point
+                ? new(label, "Arc endpoint") : placement;
+        }
         // Pick along the selected object without a grid or nearby snap changing the chosen side.
         if (ActiveTool == "Extend")
             return Engine.ProjectExtendPoint(point, 12 / EffectiveZoom) is { } location

@@ -57,7 +57,9 @@ public sealed partial class DrawingViewport
                 context.DrawEllipse(Brushes.Black, RetainedPen, destination, 4, 4);
         }
 
-        if (ActiveTool == "Polyline" && Engine.Vertices.Count > 0)
+        if (_target?.DimensionCurve is { } source)
+            DrawEntity(context, source, RetainedPen, false);
+        else if (ActiveTool == "Polyline" && Engine.Vertices.Count > 0)
             DrawPolylinePreview(context);
         else if (_anchor is { } previewAnchor && _target is { Point: var previewPoint })
             DrawInteractionPreview(context, previewAnchor, previewPoint);
@@ -113,6 +115,11 @@ public sealed partial class DrawingViewport
             case "Scale":
             case "Mirror":
                 DrawSegment(context, pen, first, second);
+                break;
+            case "DimRadius":
+            case "DimDiameter":
+                if (Engine.TryPendingRadialDimension(target, out var radial, out var label))
+                    DrawDimension(context, pen, anchor, label, radial, null);
                 break;
             case "Dimension":
             case "DimHorizontal":
@@ -311,6 +318,32 @@ public sealed partial class DrawingViewport
         var arrowLength = Math.Min(9, screenLength / 3);
         var arrowWidth = Math.Min(4, screenLength / 6);
         DrawSegment(context, pen, first, second);
+        var label = DimensionLabel(dimension, entity?.Text);
+        if (dimension.Kind != DimensionKind.Linear)
+        {
+            if (dimension.Kind == DimensionKind.Diameter)
+                DrawArrowhead(context, pen, first, direction, normal, arrowLength, arrowWidth);
+            else
+            {
+                DrawSegment(context, pen, first - new Point(4, 0), first + new Point(4, 0));
+                DrawSegment(context, pen, first - new Point(0, 4), first + new Point(0, 4));
+            }
+            var landing = ToScreen(end);
+            var extension = (landing.X - second.X) * direction.X + (landing.Y - second.Y) * direction.Y;
+            if (extension > 0) DrawSegment(context, pen, second, landing);
+            var arrow = dimension.Kind == DimensionKind.Radius && extension > arrowLength ? direction : direction * -1;
+            DrawArrowhead(context, pen, second, arrow, normal, arrowLength, arrowWidth);
+            if (extension >= 0)
+            {
+                normal = new Point(direction.X < 0 ? -1 : 1, 0);
+                var elbow = landing + normal * 12;
+                DrawSegment(context, pen, landing, elbow);
+                landing = elbow;
+            }
+            else if (normal.Y > 0 || normal.Y == 0 && normal.X > 0) normal *= -1;
+            DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, landing, normal, entity);
+            return;
+        }
         var startReference = ToScreen(start);
         var endReference = ToScreen(end);
         DrawWitnessLine(context, pen, startReference, first, normal);
@@ -318,12 +351,11 @@ public sealed partial class DrawingViewport
         DrawArrowhead(context, pen, first, direction, normal, arrowLength, arrowWidth);
         DrawArrowhead(context, pen, second, new Point(-direction.X, -direction.Y), normal, arrowLength, arrowWidth);
 
-        var label = DimensionLabel(dimension, entity?.Text);
         var outward = (first.X - startReference.X + second.X - endReference.X) * normal.X +
             (first.Y - startReference.Y + second.Y - endReference.Y) * normal.Y;
         if (outward < 0 || outward == 0 && (normal.Y > 0 || Math.Abs(normal.Y) < 1e-9 && normal.X > 0))
             normal = new Point(-normal.X, -normal.Y);
-        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, first, second, normal, entity);
+        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, ToScreen(dimension.Midpoint), normal, entity);
     }
 
     private void DrawWitnessLine(
@@ -357,12 +389,10 @@ public sealed partial class DrawingViewport
         DrawingContext context,
         IBrush brush,
         string label,
-        Point first,
-        Point second,
+        Point midpoint,
         Point normal,
         DrawingEntity? entity)
     {
-        var midpoint = new Point(first.X / 2 + second.X / 2, first.Y / 2 + second.Y / 2);
         if (!MayShowText(midpoint, label, LabelFontSize)) return;
         var text = new FormattedText(
             label,

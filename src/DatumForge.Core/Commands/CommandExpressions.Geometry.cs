@@ -19,6 +19,7 @@ internal sealed partial class CommandExpressions
     }
 
     public bool IsPoint(string name) => _points.ContainsKey(name.Trim());
+    public bool IsEntity(string name) => name.StartsWith('#') || _entities.ContainsKey(name);
 
     public CadPoint RequirePoint(string input) => Parse($"({input})") is CadPoint p
         ? p : throw new ExpressionError("Expected a point such as (0,0) or MIDPOINT(A,B).");

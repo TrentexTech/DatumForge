@@ -85,6 +85,7 @@ Use `SET property value` on the selection in the command bar, a script or MCP. H
 | All types | `LAYER` | Move to a layer by name. Quote names containing spaces. |
 | Line, aligned dimension | `STARTX`, `STARTY`, `ENDX`, `ENDY`, `LENGTH`, `ANGLE` | Length and angle move the end while keeping the start fixed. Dimensions also support `OFFSET`. |
 | Horizontal, vertical or rotated dimension | `STARTX`, `STARTY`, `ENDX`, `ENDY`, `LENGTH`, `OFFSET` | Length moves the second point along the measurement axis. Offset moves the dimension line while keeping both reference points fixed. |
+| Radius or diameter dimension | `CENTERX`, `CENTERY`, `LABELX`, `LABELY`, `ANGLE`, and either `RADIUS` or `DIAMETER` | Move the center and label together, reposition the label, rotate the leader or edit the annotation's measurement. |
 | Circle | `CENTERX`, `CENTERY`, `RADIUS`, `DIAMETER` | Keep the radius grip on the rim. |
 | Arc | `CENTERX`, `CENTERY`, `RADIUS`, `STARTANGLE`, `SWEEP` | Positive sweeps go counterclockwise. Use a nonzero sweep of less than 360° in magnitude. |
 | Rectangle | `ORIGINX`, `ORIGINY`, `WIDTH`, `HEIGHT`, `ANGLE` | Resize or rotate about the first stored corner, preserving mirrored orientation. |
@@ -158,6 +159,30 @@ DVE -200,-150 200,150 275,0
 ```
 
 Click a dimension label, dimension line or extension line to select it. Edit **Offset** in Properties or use `SET OFFSET -15` to reposition it. A dimension stores its own reference points. Moving the original shape separately leaves those points in place. Rotate and Mirror transform the measurement axis along with the points. Scale changes the measurement and offset together.
+
+### Radius and diameter dimensions
+
+| Annotate tool | Command | Pick | Example label |
+|---|---|---|---|
+| Radius | `DIMRADIUS` (`DRA`) | Circle or arc | R25 mm |
+| Diameter | `DIMDIAMETER` (`DDI`) | Circle | Ø50 mm |
+
+Pick a curve within 12 screen pixels or select one before starting the tool. A visible curve on a locked layer can supply the measurement. DatumForge places the annotation on the active editable layer.
+
+Move the pointer to preview the dimension. Click to place the label inside or outside the curve, type a placement point, or press **Enter** for automatic placement. Relative coordinates start at the center. For an arc, moving beyond the sweep keeps the arrow on the nearer endpoint and preserves the label's distance from the center. **Esc** cancels a pending placement.
+
+Commands and scripts accept an object name or drawing number followed by an optional placement point. Omitting the point chooses a diagonal direction on a circle or the middle of an arc.
+
+```text
+ARC Bend = START -180,-135 MID -305,-10 END -55,-10
+CIRCLE Bore = 155,-10 125
+DRA Bend -300,150
+DDI Bore 275,150
+```
+
+Click the label or leader to edit the dimension in Properties. The label coordinates control the leader, and changing them leaves the measured size intact. Each dimension stores its own copy of the measurement. Editing the original curve later leaves the annotation unchanged. Select both objects to transform them together.
+
+### Text
 
 The **Annotate → Text** tool first accepts an insertion point, then focuses the command bar for literal text content. Press **Enter** to create the text or **Escape** to cancel. Content that matches a command name, such as `line`, remains text while an insertion point is active. Text has model-space height and rotation, participates in click/window/crossing selection across its visible bounds, and follows move, copy, rotate, scale, mirror, undo, and redo operations.
 
@@ -265,7 +290,7 @@ While the Text tool is waiting for content, the command bar accepts the entry li
 
 For a polyline, submit each vertex as a coordinate and then submit an empty command line to finish it.
 
-Commands include `select` (`sel`), `line` (`l`), `polyline` (`pl`), `circle` (`c`), `arc` (`a`), `rectangle` (`rect`), `text` (`t`), `dimension` (`dim`, `dimaligned`, `dal`), `dimhorizontal` (`dho`), `dimvertical` (`dve`), `move` (`m`), `copy` (`co`), `rotate` (`ro`), `scale` (`sc`), `mirror` (`mi`), `split` (`spl`), `trim` (`tr`), `extend` (`ex`), `erase` (`e`), `undo` (`u`), `redo`, `grid`, `ortho`, `polar`, `snap`, and `osnap`.
+Commands include `select` (`sel`), `line` (`l`), `polyline` (`pl`), `circle` (`c`), `arc` (`a`), `rectangle` (`rect`), `text` (`t`), `dimension` (`dim`, `dimaligned`, `dal`), `dimhorizontal` (`dho`), `dimvertical` (`dve`), `dimradius` (`dra`), `dimdiameter` (`ddi`), `move` (`m`), `copy` (`co`), `rotate` (`ro`), `scale` (`sc`), `mirror` (`mi`), `split` (`spl`), `trim` (`tr`), `extend` (`ex`), `erase` (`e`), `undo` (`u`), `redo`, `grid`, `ortho`, `polar`, `snap`, and `osnap`.
 
 ## Complete single-line commands
 
@@ -289,6 +314,8 @@ Enter one command per line. Use a decimal point for fractions, a comma between c
 | `DAL 0,0 40,30 10` | Measure 50 units and offset the aligned line by 10. |
 | `DHO 0,0 40,30 5,-10` | Measure 40 units on a horizontal line at Y = −10. |
 | `DVE 0,0 40,30 55,0` | Measure 30 units on a vertical line at X = 55. |
+| `DRA #001 30,40` | Measure a circle or arc radius and aim the label toward 30,40. |
+| `DDI #002` | Measure a circle diameter with automatic placement. |
 | `TEXT 0,75 "Step 1" HEIGHT 10 ROTATION 0 ALIGN CENTER` | Place a label. All three options are optional and can appear in any order. |
 
 Use double quotes around text or layer names containing spaces. Inside a quoted value, type two double quotes for one literal quote. For example, `TEXT 0,0 "Point ""A"""` displays **Point "A"**. When the interactive Text tool is already waiting for content, the next entry remains literal.
@@ -383,7 +410,7 @@ CALC S
 
 `POINT` remembers a location without adding a mark or an undo step. Use a named point wherever a command accepts coordinates, including when a tool is waiting for a point. `CALC P` displays the coordinates. `LENGTH` is an alias for `LET`. Use `VARS` to see numbers, points and named objects in the current scope.
 
-To name an editable object, put `name =` before the usual arguments of `LINE`, `CIRCLE`, `ARC`, `RECT`, `PL`, `TEXT`, `DIM`, `DIMALIGNED`, `DIMHORIZONTAL` or `DIMVERTICAL`. For example, `CIRCLE Rim = O 65` draws a circle. Use `SELECT Rim` before a move or copy. Hidden objects cannot be selected and locked layers keep their usual protection.
+To name an editable object, put `name =` before the usual arguments of `LINE`, `CIRCLE`, `ARC`, `RECT`, `PL`, `TEXT`, `DIM`, `DIMALIGNED`, `DIMHORIZONTAL`, `DIMVERTICAL`, `DIMRADIUS` or `DIMDIAMETER`. For example, `CIRCLE Rim = O 65` draws a circle. Use `SELECT Rim` before a move or copy. Hidden objects cannot be selected and locked layers keep their usual protection.
 
 Numbers and points can each be reassigned within their own type. Choose a fresh name for each drawn object. The name follows that object through edits and undo. Erasing it makes the reference unavailable until the object is restored. A previously calculated point keeps its coordinates even if the source moves. Drawing files save the resulting objects. Save the script to keep the names and construction steps.
 
@@ -437,7 +464,8 @@ MEASURE AREA Square
 | `MEASURE DISTANCE A P` | Distance between named points, coordinates or point expressions. |
 | `MEASURE ANGLE A B`, `MEASURE ANGLE A O B` | Signed direction or the smaller angle at O, in degrees. |
 | `MEASURE LENGTH #002` | Total path length, circle circumference, arc length or dimension length. |
-| `MEASURE RADIUS Rim` | Radius of a circle or arc. |
+| `MEASURE RADIUS Rim` | Radius of a circle, arc or radial dimension. |
+| `MEASURE DIAMETER Rim` | Diameter of a circle, an arc's parent circle or a radial dimension. |
 | `MEASURE AREA Square` | Area of a circle, rectangle or simple closed polyline. |
 
 ### Checks that stop a script

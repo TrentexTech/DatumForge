@@ -288,6 +288,18 @@
                                             <TextBlock Classes="ribbon-command-label" Text="Vertical" />
                                         </StackPanel>
                                     </Button>
+                                    <Button Classes="ribbon-command" Width="58" Command="{Binding SelectToolCommand}" CommandParameter="DimRadius" ToolTip.Tip="Pick a circle or arc, then place its radius label (DRA)" AutomationProperties.Name="Radius dimension">
+                                        <StackPanel Spacing="5">
+                                            <Path Classes="ribbon-icon" Data="M2,12 A10,10 0 1 1 12,22 M9,12 H15 M12,9 V15 M12,12 L19,5 M14,5 H19 V10" />
+                                            <TextBlock Classes="ribbon-command-label" Text="Radius" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="ribbon-command" Width="66" Command="{Binding SelectToolCommand}" CommandParameter="DimDiameter" ToolTip.Tip="Pick a circle, then place its diameter label (DDI)" AutomationProperties.Name="Diameter dimension">
+                                        <StackPanel Spacing="5">
+                                            <Path Classes="ribbon-icon" Data="M2,12 A10,10 0 1 1 22,12 A10,10 0 1 1 2,12 M5,19 L19,5 M14,5 H19 V10 M10,19 H5 V14" />
+                                            <TextBlock Classes="ribbon-command-label" Text="Diameter" />
+                                        </StackPanel>
+                                    </Button>
                                 </StackPanel>
                                 <TextBlock Grid.Row="1" Classes="ribbon-group-label" Text="DIMENSIONS" />
                             </Grid>

@@ -40,6 +40,8 @@ public static class ShortcutCatalog
         new(KeyBindingDefaults.Dimension, "Aligned dimension", "Annotate", "Dimension"),
         new(KeyBindingDefaults.DimHorizontal, "Horizontal dimension", "Annotate", "DimHorizontal"),
         new(KeyBindingDefaults.DimVertical, "Vertical dimension", "Annotate", "DimVertical"),
+        new(KeyBindingDefaults.DimRadius, "Radius dimension", "Annotate", "DimRadius"),
+        new(KeyBindingDefaults.DimDiameter, "Diameter dimension", "Annotate", "DimDiameter"),
         new(KeyBindingDefaults.Move, "Move tool", "Modify", "Move"),
         new(KeyBindingDefaults.Copy, "Copy tool", "Modify", "Copy"),
         new(KeyBindingDefaults.Rotate, "Rotate tool", "Modify", "Rotate"),

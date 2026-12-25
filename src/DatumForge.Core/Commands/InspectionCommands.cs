@@ -81,6 +81,10 @@ internal sealed class InspectionCommands(DrawingDocument drawing, IReadOnlySet<G
             if (entity.Kind == EntityKind.Arc)
                 text += $" · Start {Point(entity.Points[0])} · End {Point(entity.Points[^1])} · Sweep {Number(arc.SweepAngle * 180 / Math.PI)}°";
         }
+        else if (entity.Kind == EntityKind.Dimension && entity.DimensionKind != DimensionKind.Linear)
+        {
+            text += $" · {DimensionGeometry.Mode(entity)} · Center {Point(entity.Points[0])} · Label {Point(entity.Points[1])}";
+        }
         else if (entity.Kind == EntityKind.Text)
         {
             text += $" · {Point(entity.Points[0])} · \"{entity.Text}\" · Height {Number(TextGeometry.Height(entity))} · Rotation {Number(entity.TextRotationDegrees)}°";
@@ -111,12 +115,15 @@ internal sealed class InspectionCommands(DrawingDocument drawing, IReadOnlySet<G
                 "LENGTH" => Length(entity),
                 "AREA" => Area(entity),
                 "RADIUS" when ObjectSnapper.TryGetCurve(entity, out var curve) => curve.Radius,
+                "DIAMETER" when ObjectSnapper.TryGetCurve(entity, out var circle) => 2 * circle.Radius,
+                "RADIUS" when entity.Kind == EntityKind.Dimension && entity.DimensionKind != DimensionKind.Linear => entity.Radius,
+                "DIAMETER" when entity.Kind == EntityKind.Dimension && entity.DimensionKind != DimensionKind.Linear => 2 * entity.Radius,
                 _ => null
             };
-            if (value is { } n) return Result(Number(n));
+            if (value is { } n && double.IsFinite(n)) return Result(Number(n));
             throw new ExpressionError($"Cannot measure {args[0]} on this {entity.Kind}.");
         }
-        throw new ExpressionError("Use MEASURE DISTANCE A B, ANGLE A [O] B, LENGTH object, AREA object or RADIUS object.");
+        throw new ExpressionError("Use MEASURE DISTANCE A B, ANGLE A [O] B, LENGTH object, AREA object, RADIUS object or DIAMETER object.");
     }
 
     private CommandResult Check(string[] args)

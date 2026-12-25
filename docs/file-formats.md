@@ -24,7 +24,9 @@ Drawing format version 3 expands rectangles from two opposite corners to four or
 
 Drawing format version 4 adds text height and rotation. Text from earlier drawings remains readable and receives a safe default height when next saved.
 
-Drawing format version 5 adds placed [linear dimensions](editing.md#linear-dimensions). The two stored points remain the measurement references. An absent `dimensionAxisDegrees` means aligned. Horizontal uses 0° and vertical uses −90°. A transform can produce another angle. The signed `dimensionOffset` measures distance from the first point along the left normal to the axis and defaults to zero. Earlier dimensions load aligned with zero offset. Saving upgrades the drawing to version 5, which older builds cannot open.
+Drawing format version 5 adds placed [linear dimensions](editing.md#linear-dimensions). The two stored points remain the measurement references. An absent `dimensionAxisDegrees` means aligned. Horizontal uses 0° and vertical uses −90°. A transform can produce another angle. The signed `dimensionOffset` measures distance from the first point along the left normal to the axis and defaults to zero. Earlier dimensions load aligned with zero offset.
+
+Drawing format version 6 adds [radius and diameter dimensions](editing.md#radius-and-diameter-dimensions). A missing `dimensionKind` means linear. For `radius` and `diameter`, the two points are the center and label placement. Both store the measured curve's radius in `radius`. The diameter label displays twice this value. These dimensions keep no link to the source entity. Saving upgrades drawings to version 6, which earlier builds cannot open.
 
 Before overwriting an existing document, DatumForge copies the previous revision into `.datumforge/history/project` or `.datumforge/history/drawing` and appends metadata to `index.json`. The project setting `historyLimit` limits retained snapshot files per document.
 

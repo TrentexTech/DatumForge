@@ -289,6 +289,33 @@ public sealed class ProjectStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task VersionFiveDimensionsRetainTheirProjectionAndOffset()
+    {
+        Directory.CreateDirectory(_directory);
+        var path = Path.Combine(_directory, "Horizontal.dfdraw");
+        await File.WriteAllTextAsync(path, """
+            {
+              "formatVersion": 5,
+              "entities": [
+                { "kind": "dimension", "points": [{ "x": 1, "y": 2 }, { "x": 4, "y": 6 }],
+                  "dimensionAxisDegrees": 0, "dimensionOffset": -5, "radius": 3 }
+              ]
+            }
+            """);
+        var drawing = await _store.LoadDrawingAsync(path);
+        var entity = Assert.Single(drawing.Entities);
+        Assert.Equal(DimensionKind.Linear, entity.DimensionKind);
+        Assert.True(DimensionGeometry.TryCreate(entity, out var line));
+        Assert.Equal(new CadPoint(1, -3), line.Start);
+        Assert.Equal(new CadPoint(4, -3), line.End);
+        await _store.SaveDrawingAsync(path, drawing);
+        var saved = await _store.LoadDrawingAsync(path);
+        Assert.Equal(DrawingDocument.CurrentFormatVersion, saved.FormatVersion);
+        Assert.True(DimensionGeometry.TryCreate(Assert.Single(saved.Entities), out var restored));
+        Assert.Equal(line, restored);
+    }
+
+    [Fact]
     public async Task LegacyDimensionsLoadAlignedAndUpgradeOnSave()
     {
         Directory.CreateDirectory(_directory);

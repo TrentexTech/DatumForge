@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 namespace DatumForge.Core.Models;
 
 public enum EntityKind { Line, Polyline, Circle, Arc, Rectangle, Text, Dimension }
+public enum DimensionKind { Linear, Radius, Diameter }
 
 public sealed class DrawingEntity
 {
@@ -14,6 +15,11 @@ public sealed class DrawingEntity
     public string? Text { get; set; }
     public double TextHeight { get; set; }
     public double TextRotationDegrees { get; set; }
+
+    // Radial dimensions store the center and label position in Points and the
+    // measured curve radius in Radius. Earlier dimensions are all linear.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public DimensionKind DimensionKind { get; set; }
 
     // Null follows the reference points (including legacy aligned dimensions).
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

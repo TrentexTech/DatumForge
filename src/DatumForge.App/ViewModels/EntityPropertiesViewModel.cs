@@ -51,7 +51,7 @@ public sealed partial class EntityPropertiesViewModel : ViewModelBase
         _owner = owner;
         _selected = selected;
         Title = selected.Length != 1 ? $"{selected.Length} selected" : selected[0].Kind == EntityKind.Dimension
-            ? $"{DimensionGeometry.Mode(selected[0].DimensionAxisDegrees)} dimension" : selected[0].Kind.ToString();
+            ? $"{DimensionGeometry.Mode(selected[0])} dimension" : selected[0].Kind.ToString();
         Subtitle = selected.Length == 1 ? $"#{drawing.Entities.IndexOf(selected[0]) + 1:000}   ·   {owner.UnitSymbol}"
             : $"{(selected.All(e => e.Kind == selected[0].Kind) ? selected[0].Kind.ToString() : "Mixed types")}   ·   {owner.UnitSymbol}";
         VertexCount = selected.Min(EntityProperties.VertexCount);

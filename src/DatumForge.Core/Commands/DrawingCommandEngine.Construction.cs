@@ -19,6 +19,7 @@ public sealed partial class DrawingCommandEngine
         Anchor = null;
         ArcStart = null;
         DimensionEnd = null;
+        _dimensionCurve = null;
         _polyline.Reset();
         _trimCache = null;
         _extendCache = null;
@@ -40,6 +41,12 @@ public sealed partial class DrawingCommandEngine
         if (Tool == DrawingCommand.Extend && ParseExtendEnd(input) is { } atStart)
             return ExtendAt(null, atStart);
         if (DimensionEnd is not null && string.IsNullOrWhiteSpace(input)) return FinishDimension(null);
+        if (DrawingCommands.IsRadialDimension(Tool))
+        {
+            if (_dimensionCurve is not null && string.IsNullOrWhiteSpace(input)) return FinishRadialDimension(null);
+            if (_dimensionCurve is null && input?.Trim() is { } name && Expressions.IsEntity(name))
+                return BeginRadialDimension(Expressions.Entity(name));
+        }
         if (Tool == DrawingCommand.Polyline && string.IsNullOrWhiteSpace(input))
             return _polyline.TryComplete(out var vertices)
                 ? AddEntity(EntityKind.Polyline, vertices)
@@ -71,6 +78,12 @@ public sealed partial class DrawingCommandEngine
         if (Tool == DrawingCommand.Split) return SplitAt(point);
         if (Tool == DrawingCommand.Trim) return TrimAt(point);
         if (Tool == DrawingCommand.Extend) return ExtendAt(point);
+        if (DrawingCommands.IsRadialDimension(Tool))
+        {
+            if (_dimensionCurve is not null) return FinishRadialDimension(point);
+            return FindDimensionCurve(point, EntityInspection.DefaultTolerance) is { } pick
+                ? BeginRadialDimension(pick.Source) : CommandResult.Failure(RadialPrompt);
+        }
         if (DrawingCommands.TransformKind(Tool) is { } transform)
         {
             if (_selection.Count == 0) return CommandResult.Failure("Select entities before entering transform coordinates.");
@@ -155,7 +168,7 @@ public sealed partial class DrawingCommandEngine
 
     private CommandResult AddEntity(EntityKind kind, List<CadPoint> points, double radius = 0, string? text = null,
         double textHeight = TextGeometry.DefaultHeight, double rotation = 0, double alignment = 0,
-        double dimensionOffset = 0)
+        double dimensionOffset = 0, DimensionKind dimensionKind = DimensionKind.Linear)
     {
         var layer = Drawing!.GetActiveLayer();
         if (layer is null) return CommandResult.Failure(NoLayerMessage);
@@ -165,6 +178,7 @@ public sealed partial class DrawingCommandEngine
             LayerId = layer.Id,
             Points = points,
             Radius = radius,
+            DimensionKind = dimensionKind,
             DimensionAxisDegrees = kind == EntityKind.Dimension ? DimensionAxis : null,
             DimensionOffset = dimensionOffset,
             Text = text,

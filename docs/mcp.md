@@ -52,7 +52,7 @@ For entity and selection queries, `offset` starts at zero and `limit` defaults t
 | --- | --- |
 | `drawing.create` | Create and activate an untitled standalone drawing. Returns its `drawingId`. |
 | `drawing.activate` | Switch to a unique open `drawingId`. |
-| `entity.create` | Supply `drawingId` and one complete drawing `command`, such as `LINE 0,0 30,40`. [Linear dimensions](editing.md#linear-dimensions) accept two reference points and an optional placement point or signed offset, for example `DHO 0,0 30,40 -10`. |
+| `entity.create` | Supply `drawingId` and one complete drawing `command`, such as `LINE 0,0 30,40`. [Linear dimensions](editing.md#linear-dimensions) take two points and an optional placement or offset. [Radius and diameter dimensions](editing.md#radius-and-diameter-dimensions) take a curve number and optional label point, such as `DRA #001 30,40` or `DDI #002`. |
 | `entity.modify` | Supply `drawingId`, `entityId` and one transform, [split](editing.md#split), [trim](editing.md#trim), erase or [property command](editing.md#entity-properties), such as `MOVE @10,0`, `SPLIT 5,0` or `SET RADIUS 25 * 3`. The selection changes. |
 | `layer.create` | Supply `drawingId` and `name`, with optional `color`, `weight` in millimeters and `lineType`. Makes the layer current. |
 | `script.execute` | Supply `drawingId` and a multiline `script`. A successful edit takes one undo step. A failure reports the line and rolls back the transaction. |

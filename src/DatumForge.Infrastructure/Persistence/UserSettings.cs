@@ -170,6 +170,8 @@ public static class KeyBindingDefaults
     public const string Dimension = "tool.dimension";
     public const string DimHorizontal = "tool.dimHorizontal";
     public const string DimVertical = "tool.dimVertical";
+    public const string DimRadius = "tool.dimRadius";
+    public const string DimDiameter = "tool.dimDiameter";
     public const string Move = "tool.move";
     public const string Copy = "tool.copy";
     public const string Rotate = "tool.rotate";
@@ -200,6 +202,8 @@ public static class KeyBindingDefaults
         [Dimension] = string.Empty,
         [DimHorizontal] = string.Empty,
         [DimVertical] = string.Empty,
+        [DimRadius] = string.Empty,
+        [DimDiameter] = string.Empty,
         [Move] = string.Empty,
         [Copy] = string.Empty,
         [Rotate] = string.Empty,

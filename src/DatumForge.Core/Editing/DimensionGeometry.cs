@@ -7,7 +7,8 @@ public readonly record struct CadDimension(
     CadPoint End,
     CadPoint Midpoint,
     double Length,
-    double Offset = 0);
+    double Offset = 0,
+    DimensionKind Kind = DimensionKind.Linear);
 
 public static class DimensionGeometry
 {
@@ -17,8 +18,31 @@ public static class DimensionGeometry
     public static bool TryCreate(DrawingEntity entity, out CadDimension dimension)
     {
         dimension = default;
-        return entity.Kind == EntityKind.Dimension && entity.Points.Count == 2 &&
-            TryPlace(entity.Points[0], entity.Points[1], entity.DimensionAxisDegrees, null, entity.DimensionOffset, out dimension);
+        if (entity.Kind != EntityKind.Dimension || entity.Points.Count != 2) return false;
+        var (start, end) = (entity.Points[0], entity.Points[1]);
+        if (entity.DimensionKind == DimensionKind.Linear)
+            return TryPlace(start, end, entity.DimensionAxisDegrees, null, entity.DimensionOffset, out dimension);
+        return entity.DimensionAxisDegrees is null && entity.DimensionOffset == 0 &&
+            TryRadial(start, end, entity.Radius, entity.DimensionKind, out dimension);
+    }
+
+    // The label sets the direction and leader length. Moving it never resizes the measured circle.
+    internal static bool TryRadial(CadPoint center, CadPoint label, double radius, DimensionKind kind, out CadDimension line)
+    {
+        line = default;
+        if (kind is not (DimensionKind.Radius or DimensionKind.Diameter) || radius <= 0) return false;
+        var distance = EntityInspection.Distance(center, label);
+        if (!double.IsFinite(distance) || distance < 1e-9) return false;
+        var dx = (label.X - center.X) / distance * radius;
+        var dy = (label.Y - center.Y) / distance * radius;
+        var diameter = kind == DimensionKind.Diameter;
+        var first = diameter ? new CadPoint(center.X - dx, center.Y - dy) : center;
+        var second = new CadPoint(center.X + dx, center.Y + dy);
+        var length = diameter ? 2 * radius : radius;
+        if (!double.IsFinite(length) || !double.IsFinite(first.X) || !double.IsFinite(first.Y) ||
+            !double.IsFinite(second.X) || !double.IsFinite(second.Y) || second == center || first == second) return false;
+        line = new(first, second, diameter ? center : new(center.X + dx / 2, center.Y + dy / 2), length, Kind: kind);
+        return true;
     }
 
     // Measure along the axis. The pick controls only the perpendicular distance
@@ -57,6 +81,9 @@ public static class DimensionGeometry
         return true;
     }
 
+    public static string Mode(DrawingEntity entity) => entity.DimensionKind == DimensionKind.Linear
+        ? Mode(entity.DimensionAxisDegrees) : entity.DimensionKind.ToString();
+
     public static string Mode(double? axis) => axis switch
     {
         null => "Aligned",
@@ -81,6 +108,9 @@ public static class DimensionGeometry
     internal static CadPoint[] Path(DrawingEntity entity)
     {
         if (!TryCreate(entity, out var line)) return [];
+        if (line.Kind != DimensionKind.Linear)
+            return EntityInspection.Distance(entity.Points[0], entity.Points[1]) > entity.Radius
+                ? [line.Start, line.End, entity.Points[1]] : [line.Start, line.End];
         return [entity.Points[0], line.Start, line.End, entity.Points[1]];
     }
 
@@ -92,7 +122,12 @@ public static class DimensionGeometry
     }
 
     public static string Label(CadDimension dimension, DrawingUnits units) =>
-        FormatLength(dimension.Length, units);
+        (dimension.Kind switch
+        {
+            DimensionKind.Radius => "R",
+            DimensionKind.Diameter => "Ø",
+            _ => ""
+        }) + FormatLength(dimension.Length, units);
 
     public static string FormatLength(double length, DrawingUnits units) =>
         FormattableString.Invariant($"{length:0.###;-0.###;0} {UnitSymbol(units)}");

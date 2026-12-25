@@ -264,7 +264,7 @@ public sealed partial class DrawingEditJournal
     internal static bool SameEntity(DrawingEntity a, DrawingEntity b) =>
         a.Id == b.Id && a.Kind == b.Kind && a.LayerId == b.LayerId && a.Radius == b.Radius &&
         a.Text == b.Text && a.TextHeight == b.TextHeight && a.TextRotationDegrees == b.TextRotationDegrees &&
-        a.DimensionAxisDegrees == b.DimensionAxisDegrees && a.DimensionOffset == b.DimensionOffset &&
+        a.DimensionKind == b.DimensionKind && a.DimensionAxisDegrees == b.DimensionAxisDegrees && a.DimensionOffset == b.DimensionOffset &&
         a.Points.SequenceEqual(b.Points);
 
     private static bool HasFiniteGeometry(DrawingEntity entity) =>
@@ -278,6 +278,7 @@ public sealed partial class DrawingEditJournal
         entity.LayerId = snapshot.LayerId;
         entity.Points = [.. snapshot.Points];
         entity.Radius = snapshot.Radius;
+        entity.DimensionKind = snapshot.DimensionKind;
         entity.DimensionAxisDegrees = snapshot.DimensionAxisDegrees;
         entity.DimensionOffset = snapshot.DimensionOffset;
         entity.Text = snapshot.Text;
