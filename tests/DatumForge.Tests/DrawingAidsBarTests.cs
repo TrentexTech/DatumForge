@@ -79,6 +79,86 @@ public sealed class DrawingAidsBarTests
     }
 
     [Fact]
+    public Task CollapsedRibbonDisplaysTopicsOverTheWorkspaceAndPinsTheSelectedTab() => InWorkspace((window, owner, _) =>
+    {
+        window.Width = window.MinWidth;
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        var viewport = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        var toggle = window.FindControl<ToggleButton>("CollapseRibbon")!;
+        var contents = window.FindControl<Border>("RibbonContents")!;
+        var topics = window.FindControl<StackPanel>("RibbonTopics")!.Children.OfType<Button>().ToArray();
+        var expanded = viewport.Bounds.Size;
+        Assert.True(contents.IsEffectivelyVisible);
+        Click(window, toggle);
+        Assert.True(owner.UserSettings.Window.IsRibbonCollapsed);
+        Assert.Equal("Expand ribbon", AutomationProperties.GetName(toggle));
+        Assert.False(contents.IsEffectivelyVisible);
+        var collapsed = viewport.Bounds.Size;
+        Assert.True(collapsed.Height > expanded.Height);
+        foreach (var topic in topics)
+        {
+            Assert.True(topic.IsEffectivelyVisible);
+            Click(window, topic);
+            Assert.Equal(topic.CommandParameter, owner.SelectedRibbonTab);
+            Assert.True(contents.IsEffectivelyVisible);
+            Assert.Equal(collapsed, viewport.Bounds.Size);
+            Assert.True(contents.Bounds.Width > 0 && contents.Bounds.Right <= window.Bounds.Width);
+        }
+        Click(window, topics[^1]);
+        Assert.False(contents.IsEffectivelyVisible);
+        Click(window, topics[1]);
+        Click(window, toggle);
+        Assert.False(owner.UserSettings.Window.IsRibbonCollapsed);
+        Assert.True(contents.IsEffectivelyVisible);
+        Assert.Equal("Insert", owner.SelectedRibbonTab);
+        Assert.Equal(expanded, viewport.Bounds.Size);
+        Assert.False(owner.HasUnsavedWork);
+    });
+
+    [Fact]
+    public Task CollapsedRibbonDismissalPreservesDrawingInputAndSupportsSplitButtons() => InWorkspace((window, owner, _) =>
+    {
+        var viewport = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        var contents = window.FindControl<Border>("RibbonContents")!;
+        var insert = window.GetVisualDescendants().OfType<Button>().Single(b => b.CommandParameter as string == "Insert");
+        Click(window, window.FindControl<ToggleButton>("CollapseRibbon")!);
+        Click(window, insert);
+        var arc = window.FindControl<Button>("ArcOrderButton")!;
+        Click(window, arc);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(contents.IsEffectivelyVisible);
+        var menu = Assert.IsType<MenuFlyout>(arc.Flyout);
+        Click(window, menu.Items.OfType<MenuItem>().Last());
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Arc", owner.ActiveTool);
+        Assert.False(contents.IsEffectivelyVisible);
+        Click(window, insert);
+        Click(window, contents.GetVisualDescendants().OfType<Button>().Single(b => b.CommandParameter as string == "Line"));
+        Assert.Equal("Line", owner.ActiveTool);
+        Assert.False(contents.IsEffectivelyVisible);
+        Click(window, viewport);
+        var anchor = owner.Commands.Anchor;
+        Assert.NotNull(anchor);
+        Click(window, insert);
+        Press(window, PhysicalKey.Escape);
+        Assert.False(contents.IsEffectivelyVisible);
+        Assert.Equal(anchor, owner.Commands.Anchor);
+        Click(window, insert);
+        Click(window, viewport);
+        Assert.False(contents.IsEffectivelyVisible);
+        Assert.Equal(anchor, owner.Commands.Anchor);
+        Click(window, insert);
+        Press(window, PhysicalKey.F11);
+        Assert.False(contents.IsEffectivelyVisible);
+        Press(window, PhysicalKey.F11);
+        Assert.False(contents.IsEffectivelyVisible);
+        Assert.True(insert.IsEffectivelyVisible);
+        Assert.Equal(anchor, owner.Commands.Anchor);
+        Assert.False(owner.HasUnsavedWork);
+    });
+
+    [Fact]
     public Task NavigationRibbonAndZoomMenuDoNotModifyTheDrawing() => InWorkspace((window, owner, bar) =>
     {
         window.UpdateLayout();
@@ -1891,14 +1971,17 @@ public sealed class DrawingAidsBarTests
         Assert.Equal(indicators[0].Stroke, indicators[1].Stroke);
     });
 
-    [Fact]
-    public Task ClosingRibbonSnappingSettingsResumesTypedLineInput() => InWorkspace((window, owner, _) =>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task ClosingRibbonSnappingSettingsResumesTypedLineInput(bool collapsed) => InWorkspace((window, owner, _) =>
     {
         owner.SelectToolCommand.Execute("Line");
         var viewer = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
         Click(window, viewer);
         window.KeyTextInput("12");
-        owner.SelectedRibbonTab = "View";
+        if (collapsed) Click(window, window.FindControl<ToggleButton>("CollapseRibbon")!);
+        Click(window, window.GetVisualDescendants().OfType<Button>().Single(b => b.CommandParameter as string == "View"));
         var ribbon = window.FindControl<Button>("RibbonSnappingSettings")!;
         Click(window, ribbon);
         Dispatcher.UIThread.RunJobs();
@@ -1906,6 +1989,7 @@ public sealed class DrawingAidsBarTests
         Click(window, panel.FindControl<ToggleButton>("GridSnapToggle")!);
         Press(window, PhysicalKey.Escape);
         Assert.False(ribbon.Flyout!.IsOpen);
+        Assert.Equal(!collapsed, ribbon.IsEffectivelyVisible);
         var center = viewer.TranslatePoint(new Rect(viewer.Bounds.Size).Center, window)!.Value;
         window.MouseMove(center + new Vector(95, -41));
         Assert.True(viewer.IsFocused);

@@ -1,4 +1,5 @@
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
@@ -14,11 +15,17 @@ public partial class MainWindow : Window
     private bool _closeApproved;
     private bool _closePromptOpen;
     private WindowState? _beforeFullScreen;
+    private Button? _openRibbonTopic;
     private readonly DispatcherTimer _recoveryTimer = new() { Interval = TimeSpan.FromSeconds(5) };
 
     public MainWindow()
     {
         InitializeComponent();
+        RibbonTopics.AddHandler(Button.ClickEvent, RibbonTopic_OnClick);
+        RibbonContents.AddHandler(Button.ClickEvent, RibbonTool_OnClick, handledEventsToo: true);
+        Ribbon.PointerPressed += DismissRibbon_OnPointerPressed;
+        TitleBar.AddHandler(PointerPressedEvent, DismissRibbon_OnPointerPressed, RoutingStrategies.Tunnel);
+        Deactivated += (_, _) => UpdateRibbon();
         StatusAids.NavigationRequested += Navigate;
         CoordinateInput.AddHandler(KeyDownEvent, CoordinateInput_OnKeyDown, RoutingStrategies.Tunnel);
         DataContextChanged += (_, _) =>
@@ -135,6 +142,8 @@ public partial class MainWindow : Window
     {
         if (DataContext is not MainViewModel viewModel) return;
         var settings = viewModel.UserSettings.Window;
+        CollapseRibbon.IsChecked = settings.IsRibbonCollapsed;
+        UpdateRibbon();
         if (double.IsFinite(settings.Width)) Width = Math.Clamp(settings.Width, MinWidth, 7680);
         if (double.IsFinite(settings.Height)) Height = Math.Clamp(settings.Height, MinHeight, 4320);
         if (settings.IsMaximized) WindowState = WindowState.Maximized;
@@ -156,6 +165,54 @@ public partial class MainWindow : Window
         catch (Exception exception) { viewModel.StatusText = $"Could not save user settings: {exception.Message}"; }
     }
 
+    private void CollapseRibbon_OnClick(object? sender, RoutedEventArgs e)
+    {
+        ViewModel.UserSettings.Window.IsRibbonCollapsed = CollapseRibbon.IsChecked == true;
+        UpdateRibbon();
+    }
+
+    private void UpdateRibbon(Button? topic = null)
+    {
+        var collapsed = CollapseRibbon.IsChecked == true;
+        var closingPopup = _openRibbonTopic is not null && topic is null;
+        _openRibbonTopic = topic;
+        RibbonDismissLayer.IsVisible = topic is not null;
+        RibbonContents.Classes.Set("floating", collapsed);
+        RibbonContents.IsVisible = Ribbon.IsVisible && (!collapsed || topic is not null);
+        if (closingPopup && IsActive) ViewportModulesHost.Canvas?.Focus();
+    }
+
+    private void RibbonTopic_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (CollapseRibbon.IsChecked == true && e.Source is Button topic)
+            UpdateRibbon(topic == _openRibbonTopic ? null : topic);
+    }
+
+    private void RibbonTool_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (_openRibbonTopic is null || e.Source is not Button button) return;
+        if (button.Flyout is { } menu)
+        {
+            // Keep the anchor visible while a split button's own menu is in use.
+            menu.Closed += RibbonMenu_OnClosed;
+            return;
+        }
+        UpdateRibbon();
+    }
+
+    private void RibbonMenu_OnClosed(object? sender, EventArgs e)
+    {
+        if (sender is FlyoutBase menu) menu.Closed -= RibbonMenu_OnClosed;
+        UpdateRibbon();
+    }
+
+    private void DismissRibbon_OnPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (_openRibbonTopic is null) return;
+        UpdateRibbon();
+        if (sender == RibbonDismissLayer) e.Handled = true;
+    }
+
     private void CoordinateInput_OnKeyDown(object? sender, KeyEventArgs e)
     {
         if (e.Key != Key.Enter || e.KeyModifiers.HasFlag(KeyModifiers.Shift)) return;
@@ -172,6 +229,12 @@ public partial class MainWindow : Window
             return;
         }
         if (e.Key != Key.Escape) return;
+        if (_openRibbonTopic is not null)
+        {
+            UpdateRibbon();
+            e.Handled = true;
+            return;
+        }
         if (ViewportModulesHost.HandleEscape())
         {
             e.Handled = true;
@@ -224,6 +287,7 @@ public partial class MainWindow : Window
     private void ShowWorkspaceChrome(bool visible)
     {
         TitleBar.IsVisible = Ribbon.IsVisible = ProjectStrip.IsVisible = DrawingStrip.IsVisible = visible;
+        UpdateRibbon();
         ExitFullScreen.IsVisible = !visible;
         ViewportModulesHost.SetViewerOnly(!visible);
     }

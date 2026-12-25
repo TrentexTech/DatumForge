@@ -30,6 +30,7 @@ public sealed class UserSettingsStoreTests : IDisposable
         settings.Window.Width = 1280;
         settings.Window.Height = 720;
         settings.Window.IsMaximized = true;
+        settings.Window.IsRibbonCollapsed = true;
         settings.KeyBindings[KeyBindingDefaults.Save] = "Ctrl+Shift+S";
         settings.KeyBindings[KeyBindingDefaults.Line] = "L";
         settings.RememberProject(Path.Combine(_directory, "Workshop.dfproj"), "Workshop");
@@ -46,6 +47,7 @@ public sealed class UserSettingsStoreTests : IDisposable
         Assert.Equal(1280, loaded.Window.Width);
         Assert.Equal(720, loaded.Window.Height);
         Assert.True(loaded.Window.IsMaximized);
+        Assert.True(loaded.Window.IsRibbonCollapsed);
         Assert.Equal("Ctrl+Shift+S", loaded.KeyBindings[KeyBindingDefaults.Save]);
         Assert.Equal("L", loaded.KeyBindings[KeyBindingDefaults.Line]);
         Assert.Equal("Workshop", Assert.Single(loaded.RecentProjects).DisplayName);

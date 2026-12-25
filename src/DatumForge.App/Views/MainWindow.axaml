@@ -26,6 +26,44 @@
     </Window.Resources>
 
     <Window.Styles>
+        <Style Selector="Border#RibbonContents">
+            <Setter Property="Margin" Value="0,31,0,0" />
+            <Setter Property="Height" Value="87" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DfDivider}" />
+            <Setter Property="BorderThickness" Value="0,0,0,1" />
+        </Style>
+        <Style Selector="Border#RibbonContents.floating">
+            <Setter Property="Grid.Row" Value="1" />
+            <Setter Property="Grid.RowSpan" Value="4" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Setter Property="Margin" Value="8,3,8,0" />
+            <Setter Property="Height" Value="90" />
+            <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="BoxShadow" Value="0 4 14 0 #60000000" />
+        </Style>
+        <Style Selector="ToggleButton#CollapseRibbon">
+            <Setter Property="AutomationProperties.Name" Value="Collapse ribbon" />
+            <Setter Property="ToolTip.Tip" Value="Collapse ribbon" />
+        </Style>
+        <Style Selector="ToggleButton#CollapseRibbon:checked">
+            <Setter Property="AutomationProperties.Name" Value="Expand ribbon" />
+            <Setter Property="ToolTip.Tip" Value="Expand ribbon" />
+        </Style>
+        <Style Selector="ToggleButton#CollapseRibbon:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource DfHover}" />
+        </Style>
+        <Style Selector="ToggleButton#CollapseRibbon:checked /template/ ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource DfSelected}" />
+        </Style>
+        <Style Selector="ToggleButton#CollapseRibbon:checked Path">
+            <Setter Property="RenderTransform" Value="rotate(180deg)" />
+            <Setter Property="Stroke" Value="{DynamicResource DfAccentText}" />
+        </Style>
+        <Style Selector="ToggleButton#CollapseRibbon Path">
+            <Setter Property="Stroke" Value="{DynamicResource DfLabel}" />
+        </Style>
         <Style Selector="ListBox.tabs ListBoxItem:selected /template/ ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource DfSelected}" />
             <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
@@ -137,24 +175,36 @@
 
         <Grid Grid.Row="1" RowDefinitions="Auto,Auto,Auto,Auto,*,Auto">
         <!-- Excel-inspired application ribbon -->
-        <Border x:Name="Ribbon" Grid.Row="0" Background="{DynamicResource DfChrome}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1">
-            <Grid RowDefinitions="31,86">
-                <Border BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1">
-                    <StackPanel Orientation="Horizontal" Margin="10,0,0,0">
-                        <Button Classes.active="{Binding IsFileRibbonTab}" Classes="ribbon-tab"
-                                Content="FILE" Command="{Binding SelectRibbonTabCommand}" CommandParameter="File" />
-                        <Button Classes.active="{Binding IsInsertRibbonTab}" Classes="ribbon-tab"
-                                Content="INSERT" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Insert" />
-                        <Button Classes.active="{Binding IsModifyRibbonTab}" Classes="ribbon-tab"
-                                Content="MODIFY" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Modify" />
-                        <Button Classes.active="{Binding IsAnnotateRibbonTab}" Classes="ribbon-tab"
-                                Content="ANNOTATE" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Annotate" />
-                        <Button Classes.active="{Binding IsViewRibbonTab}" Classes="ribbon-tab"
-                                Content="VIEW" Command="{Binding SelectRibbonTabCommand}" CommandParameter="View" />
-                    </StackPanel>
-                </Border>
+        <Border x:Name="Ribbon" Grid.Row="0" Height="31" VerticalAlignment="Top"
+                Background="{DynamicResource DfChrome}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel x:Name="RibbonTopics" Orientation="Horizontal" Margin="10,0,0,0">
+                    <Button Classes.active="{Binding IsFileRibbonTab}" Classes="ribbon-tab"
+                            Content="FILE" Command="{Binding SelectRibbonTabCommand}" CommandParameter="File" />
+                    <Button Classes.active="{Binding IsInsertRibbonTab}" Classes="ribbon-tab"
+                            Content="INSERT" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Insert" />
+                    <Button Classes.active="{Binding IsModifyRibbonTab}" Classes="ribbon-tab"
+                            Content="MODIFY" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Modify" />
+                    <Button Classes.active="{Binding IsAnnotateRibbonTab}" Classes="ribbon-tab"
+                            Content="ANNOTATE" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Annotate" />
+                    <Button Classes.active="{Binding IsViewRibbonTab}" Classes="ribbon-tab"
+                            Content="VIEW" Command="{Binding SelectRibbonTabCommand}" CommandParameter="View" />
+                </StackPanel>
+                <ToggleButton x:Name="CollapseRibbon" Grid.Column="1" Click="CollapseRibbon_OnClick"
+                              Width="32" Height="24" Margin="0,0,8,0" Padding="0" CornerRadius="4"
+                              HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                              Background="Transparent" BorderThickness="0">
+                    <Path Data="M 1,7 L 7,1 L 13,7" StrokeThickness="1.7" StrokeLineCap="Round" />
+                </ToggleButton>
+            </Grid>
+        </Border>
 
-                <ScrollViewer Grid.Row="1" IsVisible="{Binding IsFileRibbonTab}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+        <!-- Absorb the dismissing click before it can place geometry in the drawing. -->
+        <Border x:Name="RibbonDismissLayer" Grid.Row="1" Grid.RowSpan="5" ZIndex="1"
+                Background="Transparent" IsVisible="False" PointerPressed="DismissRibbon_OnPointerPressed" />
+        <Border x:Name="RibbonContents" ZIndex="2" VerticalAlignment="Top" Background="{DynamicResource DfChrome}">
+            <Grid>
+                <ScrollViewer IsVisible="{Binding IsFileRibbonTab}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                     <StackPanel Orientation="Horizontal">
                         <Border BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,1,0" Padding="6,3,7,0">
                             <Grid RowDefinitions="*,18">
@@ -198,7 +248,7 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <ScrollViewer Grid.Row="1" IsVisible="{Binding IsInsertRibbonTab}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <ScrollViewer IsVisible="{Binding IsInsertRibbonTab}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                     <StackPanel Orientation="Horizontal">
                         <Border BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,1,0" Padding="7,3,7,0">
                             <Grid RowDefinitions="*,18">
@@ -265,7 +315,7 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <ScrollViewer Grid.Row="1" IsVisible="{Binding IsAnnotateRibbonTab}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <ScrollViewer IsVisible="{Binding IsAnnotateRibbonTab}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                     <StackPanel Orientation="Horizontal">
                         <Border BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,1,0" Padding="7,3,7,0">
                             <Grid RowDefinitions="*,18">
@@ -330,7 +380,7 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <ScrollViewer Grid.Row="1" IsVisible="{Binding IsModifyRibbonTab}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <ScrollViewer IsVisible="{Binding IsModifyRibbonTab}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                     <StackPanel Orientation="Horizontal">
                         <Border BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,1,0" Padding="7,3,7,0">
                             <Grid RowDefinitions="*,18">
@@ -466,7 +516,7 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <ScrollViewer Grid.Row="1" IsVisible="{Binding IsViewRibbonTab}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                <ScrollViewer IsVisible="{Binding IsViewRibbonTab}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                     <StackPanel Orientation="Horizontal">
                         <Border BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,1,0" Padding="7,3,7,0" IsEnabled="{Binding HasLayout}">
                             <Grid RowDefinitions="*,18">

@@ -241,6 +241,7 @@ public sealed class WindowSettings
     public double Width { get; set; } = 1440;
     public double Height { get; set; } = 900;
     public bool IsMaximized { get; set; }
+    public bool IsRibbonCollapsed { get; set; }
 }
 
 public sealed class ProjectViewSettings
