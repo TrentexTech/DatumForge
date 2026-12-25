@@ -1,65 +1,575 @@
-# Run in a new drawing. Change radius to scale all five stages together.
+# Run in a blank millimeter drawing. Read each row from left to right.
+# To resize, change radius and update the literal "65 mm" caption in step 01.
 LET radius = 65
 LET unit = radius / 65
-LET pitch = 180 * unit
-LET left = -2 * pitch
-LET right = 2 * pitch
+LET pitch = 225 * unit
+LET first = -540 * unit
+LET row = 258 * unit
+LET marker = 1.55 * unit
+LET label = 10.5 * unit
+LET caption = 12 * unit
+LET heading = 14 * unit
 
-# A is at the top. M bisects the horizontal radius on the right.
+LAYER CREATE "Earlier steps" COLOR #899DAA WEIGHT 0.25
+LAYER CREATE "Current step" COLOR #FFDA55 WEIGHT 0.52
+LAYER CREATE Pentagon COLOR #46D9F0 WEIGHT 0.7
+LAYER CREATE Instructions COLOR #E8EDF2 WEIGHT 0.25
+LAYER CREATE "Compass guides" COLOR #607990 WEIGHT 0.18
+LAYER CREATE "Sheet rules" COLOR #3B505F WEIGHT 0.22
+LINE -640*unit,375*unit 460*unit,375*unit
+LAYER CURRENT Pentagon
+TEXT -640*unit,387*unit "REGULAR PENTAGON" HEIGHT 22*unit
+TEXT 352*unit,389*unit "Pentagon" HEIGHT caption
+LAYER CURRENT Instructions
+TEXT -380*unit,389*unit "Ruler and compass" HEIGHT 15*unit
+LAYER CURRENT "Earlier steps"
+TEXT 92*unit,389*unit "Earlier steps" HEIGHT caption
+LAYER CURRENT "Current step"
+TEXT 222*unit,389*unit "Current step" HEIGHT caption
+
+# Construct points around O. Each panel translates them by dx and dy.
+# Label offsets use the printed widths of the letters in Inter.
+# The sweep angles trim the compass marks without changing their crossings.
+
+# 01  Draw the circle
 POINT O = (0,0)
-POINT A = (0,radius)
+POINT tagO = OFFSET(O,-12.958008*unit,-25*unit)
+LET dy = 245 * unit
+LET dx = first
+LAYER CURRENT "Sheet rules"
+LINE dx-100*unit,dy-130*unit dx+100*unit,dy-130*unit
+LAYER CURRENT "Current step"
+CIRCLE dx,dy @0,radius
+CIRCLE dx,dy @0,marker
+TEXT OFFSET(tagO,dx,dy) "O" HEIGHT label
+TEXT dx-59.041992*unit,dy+94*unit "01   Draw the circle" HEIGHT heading
+LAYER CURRENT Instructions
+TEXT dx-64.716797*unit,dy-94*unit "Mark the center O. Draw" HEIGHT caption
+TEXT dx-64.508789*unit,dy-111*unit "a circle of radius 65 mm." HEIGHT caption
+
+# 02  Draw diameter LB
+POINT L = (-radius,0)
 POINT B = (radius,0)
-POINT M = MIDPOINT(O,B)
-LAYER CREATE Guides COLOR #899DAA WEIGHT 0.18
-CIRCLE left,0 radius
-LINE left-radius,0 left+radius,0
-LINE left,-radius left,radius
-CIRCLE -pitch,0 radius
-LINE -pitch-radius,0 -pitch+radius,0
-LINE -pitch,-radius -pitch,radius
-CIRCLE Guide = CENTER(O) THROUGH(A)
-LINE -radius,0 B
-LINE 0,-radius A
-CIRCLE pitch,0 radius
-CIRCLE Rim = right,0 radius
+POINT tagL = OFFSET(L,-12.471191*unit,-6*unit)
+POINT tagB = OFFSET(B,6.990479*unit,-6*unit)
+LET dx = dx + pitch
+LAYER CURRENT "Sheet rules"
+LINE dx-100*unit,dy-130*unit dx+100*unit,dy-130*unit
+LAYER CURRENT "Earlier steps"
+CIRCLE dx,dy @0,radius
+CIRCLE dx,dy @0,marker
+LAYER CURRENT "Current step"
+LINE OFFSET(L,dx,dy) OFFSET(B,dx,dy)
+CIRCLE OFFSET(L,dx,dy) @0,marker
+TEXT OFFSET(tagL,dx,dy) "L" HEIGHT label
+CIRCLE OFFSET(B,dx,dy) @0,marker
+TEXT OFFSET(tagB,dx,dy) "B" HEIGHT label
+TEXT dx-67.938965*unit,dy+94*unit "02   Draw diameter LB" HEIGHT heading
+LAYER CURRENT Instructions
+TEXT OFFSET(tagO,dx,dy) "O" HEIGHT label
+TEXT dx-75.56543*unit,dy-94*unit "Draw a line through O. Label" HEIGHT caption
+TEXT dx-71.373047*unit,dy-111*unit "the ends L and B as shown." HEIGHT caption
 
-# Swing MA about M. The left intersection P determines the chord AP.
-POINT P = INTERSECTION(CIRCLE(M,A), XAXIS, LEFT)
-LAYER CREATE Compass COLOR #FFDA55
-CIRCLE OFFSET(M,-pitch,0) 1.2*unit
-LINE OFFSET(M,-pitch,0) OFFSET(A,-pitch,0)
-ARC CENTER OFFSET(M,-pitch,0) START OFFSET(A,-pitch,0) END OFFSET(P,-pitch,0)
-ARC CENTER M START A END P
-CIRCLE P 1.2*unit
+# 03  Swing from L
+LET span = HYPOT(radius,35*unit)
+POINT X = INTERSECTION(CIRCLE(L,span), CIRCLE(B,span), TOP)
+LET wide = 0.185 * 180 / PI
+LET dx = dx + pitch
+LAYER CURRENT "Sheet rules"
+LINE dx-100*unit,dy-130*unit dx+100*unit,dy-130*unit
+LAYER CURRENT "Earlier steps"
+CIRCLE dx,dy @0,radius
+LINE OFFSET(L,dx,dy) OFFSET(B,dx,dy)
+CIRCLE dx,dy @0,marker
+CIRCLE OFFSET(B,dx,dy) @0,marker
+LAYER CURRENT "Current step"
+ARC START OFFSET(ROTATE(X,L,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,L,wide),dx,dy)
+CIRCLE OFFSET(L,dx,dy) @0,marker
+TEXT OFFSET(tagL,dx,dy) "L" HEIGHT label
+TEXT dx-53.638184*unit,dy+94*unit "03   Swing from L" HEIGHT heading
+LAYER CURRENT Instructions
+TEXT OFFSET(tagO,dx,dy) "O" HEIGHT label
+TEXT OFFSET(tagB,dx,dy) "B" HEIGHT label
+TEXT dx-79.274414*unit,dy-94*unit "Open the compass wider than" HEIGHT caption
+TEXT dx-67.453125*unit,dy-111*unit "OB. Draw an arc above O." HEIGHT caption
 
-# Step AP from A to the neighbors, then once more from each neighbor.
+# 04  Swing from B
+POINT tagX = OFFSET(X,-14.09668*unit,-9*unit)
+LET dx = dx + pitch
+LAYER CURRENT "Sheet rules"
+LINE dx-100*unit,dy-130*unit dx+100*unit,dy-130*unit
+LAYER CURRENT "Earlier steps"
+CIRCLE dx,dy @0,radius
+LINE OFFSET(L,dx,dy) OFFSET(B,dx,dy)
+CIRCLE dx,dy @0,marker
+CIRCLE OFFSET(L,dx,dy) @0,marker
+LAYER CURRENT "Compass guides"
+ARC START OFFSET(ROTATE(X,L,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,L,wide),dx,dy)
+LAYER CURRENT "Current step"
+ARC START OFFSET(ROTATE(X,B,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,B,wide),dx,dy)
+CIRCLE OFFSET(B,dx,dy) @0,marker
+TEXT OFFSET(tagB,dx,dy) "B" HEIGHT label
+CIRCLE OFFSET(X,dx,dy) @0,marker
+TEXT OFFSET(tagX,dx,dy) "X" HEIGHT label
+TEXT dx-54.355957*unit,dy+94*unit "04   Swing from B" HEIGHT heading
+LAYER CURRENT Instructions
+TEXT OFFSET(tagO,dx,dy) "O" HEIGHT label
+TEXT OFFSET(tagL,dx,dy) "L" HEIGHT label
+TEXT dx-79.189453*unit,dy-94*unit "Keep the same opening. Draw" HEIGHT caption
+TEXT dx-74.554688*unit,dy-111*unit "an arc crossing the first at X." HEIGHT caption
+
+# 05  Locate vertex A
+POINT A = INTERSECTION(LINE(O,X), CIRCLE(O,radius), TOP)
+POINT base = ROTATE(A,O,180)
+POINT corner = OFFSET(O,-8*unit,8*unit)
+POINT tagA = OFFSET(A,-3.386353*unit,4*unit)
+LET dx = dx + pitch
+LAYER CURRENT "Sheet rules"
+LINE dx-100*unit,dy-130*unit dx+100*unit,dy-130*unit
+LAYER CURRENT "Earlier steps"
+CIRCLE dx,dy @0,radius
+LINE OFFSET(L,dx,dy) OFFSET(B,dx,dy)
+CIRCLE dx,dy @0,marker
+CIRCLE OFFSET(L,dx,dy) @0,marker
+CIRCLE OFFSET(B,dx,dy) @0,marker
+CIRCLE OFFSET(X,dx,dy) @0,marker
+LAYER CURRENT "Compass guides"
+ARC START OFFSET(ROTATE(X,L,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,L,wide),dx,dy)
+ARC START OFFSET(ROTATE(X,B,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,B,wide),dx,dy)
+LAYER CURRENT "Current step"
+LINE OFFSET(base,dx,dy) OFFSET(A,dx,dy)
+PL dx-8*unit,dy OFFSET(corner,dx,dy) dx,dy+8*unit
+CIRCLE OFFSET(A,dx,dy) @0,marker
+TEXT OFFSET(tagA,dx,dy) "A" HEIGHT label
+TEXT dx-60.566406*unit,dy+94*unit "05   Locate vertex A" HEIGHT heading
+LAYER CURRENT Instructions
+TEXT OFFSET(tagO,dx,dy) "O" HEIGHT label
+TEXT OFFSET(tagL,dx,dy) "L" HEIGHT label
+TEXT OFFSET(tagB,dx,dy) "B" HEIGHT label
+TEXT OFFSET(tagX,dx,dy) "X" HEIGHT label
+TEXT dx-77.317383*unit,dy-94*unit "Draw the diameter through X" HEIGHT caption
+TEXT dx-75.914063*unit,dy-111*unit "and O. Mark the top point A." HEIGHT caption
+
+# 06  Swing from O
+LET halfSpan = 44 * unit
+POINT U = INTERSECTION(CIRCLE(O,halfSpan), CIRCLE(B,halfSpan), TOP)
+POINT V = INTERSECTION(CIRCLE(O,halfSpan), CIRCLE(B,halfSpan), BOTTOM)
+LET tick = 0.215 * 180 / PI
+LET dy = dy - row
+LET dx = first
+LAYER CURRENT "Sheet rules"
+LINE dx-100*unit,dy-130*unit dx+100*unit,dy-130*unit
+LAYER CURRENT "Earlier steps"
+CIRCLE dx,dy @0,radius
+LINE OFFSET(L,dx,dy) OFFSET(B,dx,dy)
+LINE OFFSET(base,dx,dy) OFFSET(A,dx,dy)
+CIRCLE OFFSET(L,dx,dy) @0,marker
+CIRCLE OFFSET(B,dx,dy) @0,marker
+CIRCLE OFFSET(X,dx,dy) @0,marker
+CIRCLE OFFSET(A,dx,dy) @0,marker
+LAYER CURRENT "Compass guides"
+ARC START OFFSET(ROTATE(X,L,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,L,wide),dx,dy)
+ARC START OFFSET(ROTATE(X,B,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,B,wide),dx,dy)
+PL dx-8*unit,dy OFFSET(corner,dx,dy) dx,dy+8*unit
+LAYER CURRENT "Current step"
+ARC START OFFSET(ROTATE(U,O,-tick),dx,dy) MID OFFSET(U,dx,dy) END OFFSET(ROTATE(U,O,tick),dx,dy)
+ARC START OFFSET(ROTATE(V,O,-tick),dx,dy) MID OFFSET(V,dx,dy) END OFFSET(ROTATE(V,O,tick),dx,dy)
+CIRCLE dx,dy @0,marker
+TEXT OFFSET(tagO,dx,dy) "O" HEIGHT label
+TEXT dx-55.620605*unit,dy+94*unit "06   Swing from O" HEIGHT heading
+LAYER CURRENT Instructions
+TEXT OFFSET(tagL,dx,dy) "L" HEIGHT label
+TEXT OFFSET(tagB,dx,dy) "B" HEIGHT label
+TEXT OFFSET(tagX,dx,dy) "X" HEIGHT label
+TEXT OFFSET(tagA,dx,dy) "A" HEIGHT label
+TEXT dx-73.87793*unit,dy-94*unit "Set a span just over half OB." HEIGHT caption
+TEXT dx-83.677734*unit,dy-111*unit "Draw arcs above and below OB." HEIGHT caption
+
+# 07  Swing from B
+LET dx = dx + pitch
+LAYER CURRENT "Sheet rules"
+LINE dx-100*unit,dy-130*unit dx+100*unit,dy-130*unit
+LAYER CURRENT "Earlier steps"
+CIRCLE dx,dy @0,radius
+LINE OFFSET(L,dx,dy) OFFSET(B,dx,dy)
+LINE OFFSET(base,dx,dy) OFFSET(A,dx,dy)
+CIRCLE dx,dy @0,marker
+CIRCLE OFFSET(L,dx,dy) @0,marker
+CIRCLE OFFSET(X,dx,dy) @0,marker
+CIRCLE OFFSET(A,dx,dy) @0,marker
+LAYER CURRENT "Compass guides"
+ARC START OFFSET(ROTATE(X,L,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,L,wide),dx,dy)
+ARC START OFFSET(ROTATE(X,B,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,B,wide),dx,dy)
+PL dx-8*unit,dy OFFSET(corner,dx,dy) dx,dy+8*unit
+ARC START OFFSET(ROTATE(U,O,-tick),dx,dy) MID OFFSET(U,dx,dy) END OFFSET(ROTATE(U,O,tick),dx,dy)
+ARC START OFFSET(ROTATE(V,O,-tick),dx,dy) MID OFFSET(V,dx,dy) END OFFSET(ROTATE(V,O,tick),dx,dy)
+LAYER CURRENT "Current step"
+ARC START OFFSET(ROTATE(U,B,-tick),dx,dy) MID OFFSET(U,dx,dy) END OFFSET(ROTATE(U,B,tick),dx,dy)
+ARC START OFFSET(ROTATE(V,B,-tick),dx,dy) MID OFFSET(V,dx,dy) END OFFSET(ROTATE(V,B,tick),dx,dy)
+CIRCLE OFFSET(B,dx,dy) @0,marker
+TEXT OFFSET(tagB,dx,dy) "B" HEIGHT label
+TEXT dx-54.355957*unit,dy+94*unit "07   Swing from B" HEIGHT heading
+LAYER CURRENT Instructions
+TEXT OFFSET(tagO,dx,dy) "O" HEIGHT label
+TEXT OFFSET(tagL,dx,dy) "L" HEIGHT label
+TEXT OFFSET(tagX,dx,dy) "X" HEIGHT label
+TEXT OFFSET(tagA,dx,dy) "A" HEIGHT label
+TEXT dx-70.042969*unit,dy-94*unit "Keep the opening. From B," HEIGHT caption
+TEXT dx-73.037109*unit,dy-111*unit "cross both arcs from step 6." HEIGHT caption
+
+# 08  Find midpoint M
+POINT M = INTERSECTION(LINE(U,V), LINE(O,B))
+POINT tagM = OFFSET(M,5.285767*unit,-21*unit)
+LET dx = dx + pitch
+LAYER CURRENT "Sheet rules"
+LINE dx-100*unit,dy-130*unit dx+100*unit,dy-130*unit
+LAYER CURRENT "Earlier steps"
+CIRCLE dx,dy @0,radius
+LINE OFFSET(L,dx,dy) OFFSET(B,dx,dy)
+LINE OFFSET(base,dx,dy) OFFSET(A,dx,dy)
+CIRCLE dx,dy @0,marker
+CIRCLE OFFSET(L,dx,dy) @0,marker
+CIRCLE OFFSET(B,dx,dy) @0,marker
+CIRCLE OFFSET(X,dx,dy) @0,marker
+CIRCLE OFFSET(A,dx,dy) @0,marker
+LAYER CURRENT "Compass guides"
+ARC START OFFSET(ROTATE(X,L,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,L,wide),dx,dy)
+ARC START OFFSET(ROTATE(X,B,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,B,wide),dx,dy)
+PL dx-8*unit,dy OFFSET(corner,dx,dy) dx,dy+8*unit
+ARC START OFFSET(ROTATE(U,O,-tick),dx,dy) MID OFFSET(U,dx,dy) END OFFSET(ROTATE(U,O,tick),dx,dy)
+ARC START OFFSET(ROTATE(V,O,-tick),dx,dy) MID OFFSET(V,dx,dy) END OFFSET(ROTATE(V,O,tick),dx,dy)
+ARC START OFFSET(ROTATE(U,B,-tick),dx,dy) MID OFFSET(U,dx,dy) END OFFSET(ROTATE(U,B,tick),dx,dy)
+ARC START OFFSET(ROTATE(V,B,-tick),dx,dy) MID OFFSET(V,dx,dy) END OFFSET(ROTATE(V,B,tick),dx,dy)
+LAYER CURRENT "Current step"
+LINE OFFSET(V,dx,dy) OFFSET(U,dx,dy)
+CIRCLE OFFSET(M,dx,dy) @0,marker
+TEXT OFFSET(tagM,dx,dy) "M" HEIGHT label
+TEXT dx-64.708984*unit,dy+94*unit "08   Find midpoint M" HEIGHT heading
+LAYER CURRENT Instructions
+TEXT OFFSET(tagO,dx,dy) "O" HEIGHT label
+TEXT OFFSET(tagL,dx,dy) "L" HEIGHT label
+TEXT OFFSET(tagB,dx,dy) "B" HEIGHT label
+TEXT OFFSET(tagX,dx,dy) "X" HEIGHT label
+TEXT OFFSET(tagA,dx,dy) "A" HEIGHT label
+TEXT dx-74.733398*unit,dy-94*unit "Join the two crossings. Mark" HEIGHT caption
+TEXT dx-68.575195*unit,dy-111*unit "M where this line cuts OB." HEIGHT caption
+
+# 09  Set the span MA
+LET dx = dx + pitch
+LAYER CURRENT "Sheet rules"
+LINE dx-100*unit,dy-130*unit dx+100*unit,dy-130*unit
+LAYER CURRENT "Earlier steps"
+CIRCLE dx,dy @0,radius
+LINE OFFSET(L,dx,dy) OFFSET(B,dx,dy)
+LINE OFFSET(base,dx,dy) OFFSET(A,dx,dy)
+CIRCLE dx,dy @0,marker
+CIRCLE OFFSET(L,dx,dy) @0,marker
+CIRCLE OFFSET(B,dx,dy) @0,marker
+CIRCLE OFFSET(X,dx,dy) @0,marker
+CIRCLE OFFSET(A,dx,dy) @0,marker
+CIRCLE OFFSET(M,dx,dy) @0,marker
+LAYER CURRENT "Compass guides"
+ARC START OFFSET(ROTATE(X,L,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,L,wide),dx,dy)
+ARC START OFFSET(ROTATE(X,B,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,B,wide),dx,dy)
+PL dx-8*unit,dy OFFSET(corner,dx,dy) dx,dy+8*unit
+ARC START OFFSET(ROTATE(U,O,-tick),dx,dy) MID OFFSET(U,dx,dy) END OFFSET(ROTATE(U,O,tick),dx,dy)
+ARC START OFFSET(ROTATE(V,O,-tick),dx,dy) MID OFFSET(V,dx,dy) END OFFSET(ROTATE(V,O,tick),dx,dy)
+ARC START OFFSET(ROTATE(U,B,-tick),dx,dy) MID OFFSET(U,dx,dy) END OFFSET(ROTATE(U,B,tick),dx,dy)
+ARC START OFFSET(ROTATE(V,B,-tick),dx,dy) MID OFFSET(V,dx,dy) END OFFSET(ROTATE(V,B,tick),dx,dy)
+LINE OFFSET(V,dx,dy) OFFSET(U,dx,dy)
+LAYER CURRENT "Current step"
+LINE OFFSET(M,dx,dy) OFFSET(A,dx,dy)
+TEXT dx-64.206543*unit,dy+94*unit "09   Set the span MA" HEIGHT heading
+LAYER CURRENT Instructions
+TEXT OFFSET(tagO,dx,dy) "O" HEIGHT label
+TEXT OFFSET(tagL,dx,dy) "L" HEIGHT label
+TEXT OFFSET(tagB,dx,dy) "B" HEIGHT label
+TEXT OFFSET(tagX,dx,dy) "X" HEIGHT label
+TEXT OFFSET(tagA,dx,dy) "A" HEIGHT label
+TEXT OFFSET(tagM,dx,dy) "M" HEIGHT label
+TEXT dx-76.526367*unit,dy-94*unit "Join M to A. Set the compass" HEIGHT caption
+TEXT dx-50.496094*unit,dy-111*unit "points on M and A." HEIGHT caption
+
+# 10  Locate point P
+POINT P = INTERSECTION(CIRCLE(M,A), LINE(L,O), LEFT)
+POINT tagP = OFFSET(P,-1.940308*unit,-21*unit)
+LET dx = dx + pitch
+LAYER CURRENT "Sheet rules"
+LINE dx-100*unit,dy-130*unit dx+100*unit,dy-130*unit
+LAYER CURRENT "Earlier steps"
+CIRCLE dx,dy @0,radius
+LINE OFFSET(L,dx,dy) OFFSET(B,dx,dy)
+LINE OFFSET(base,dx,dy) OFFSET(A,dx,dy)
+CIRCLE dx,dy @0,marker
+CIRCLE OFFSET(L,dx,dy) @0,marker
+CIRCLE OFFSET(B,dx,dy) @0,marker
+CIRCLE OFFSET(X,dx,dy) @0,marker
+CIRCLE OFFSET(A,dx,dy) @0,marker
+LAYER CURRENT "Compass guides"
+ARC START OFFSET(ROTATE(X,L,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,L,wide),dx,dy)
+ARC START OFFSET(ROTATE(X,B,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,B,wide),dx,dy)
+PL dx-8*unit,dy OFFSET(corner,dx,dy) dx,dy+8*unit
+ARC START OFFSET(ROTATE(U,O,-tick),dx,dy) MID OFFSET(U,dx,dy) END OFFSET(ROTATE(U,O,tick),dx,dy)
+ARC START OFFSET(ROTATE(V,O,-tick),dx,dy) MID OFFSET(V,dx,dy) END OFFSET(ROTATE(V,O,tick),dx,dy)
+ARC START OFFSET(ROTATE(U,B,-tick),dx,dy) MID OFFSET(U,dx,dy) END OFFSET(ROTATE(U,B,tick),dx,dy)
+ARC START OFFSET(ROTATE(V,B,-tick),dx,dy) MID OFFSET(V,dx,dy) END OFFSET(ROTATE(V,B,tick),dx,dy)
+LINE OFFSET(V,dx,dy) OFFSET(U,dx,dy)
+LINE OFFSET(M,dx,dy) OFFSET(A,dx,dy)
+LAYER CURRENT "Current step"
+ARC CENTER OFFSET(M,dx,dy) START OFFSET(A,dx,dy) END OFFSET(P,dx,dy)
+CIRCLE OFFSET(M,dx,dy) @0,marker
+TEXT OFFSET(tagM,dx,dy) "M" HEIGHT label
+CIRCLE OFFSET(P,dx,dy) @0,marker
+TEXT OFFSET(tagP,dx,dy) "P" HEIGHT label
+TEXT dx-57.524414*unit,dy+94*unit "10   Locate point P" HEIGHT heading
+LAYER CURRENT Instructions
+TEXT OFFSET(tagO,dx,dy) "O" HEIGHT label
+TEXT OFFSET(tagL,dx,dy) "L" HEIGHT label
+TEXT OFFSET(tagB,dx,dy) "B" HEIGHT label
+TEXT OFFSET(tagX,dx,dy) "X" HEIGHT label
+TEXT OFFSET(tagA,dx,dy) "A" HEIGHT label
+TEXT dx-75.55957*unit,dy-94*unit "Pivot at M. Draw an arc from" HEIGHT caption
+TEXT dx-76.511719*unit,dy-111*unit "A to OL. Mark the crossing P." HEIGHT caption
+
+# 11  Set the side length
 LENGTH side = DISTANCE(A,P)
-POINT NW = INTERSECTION(Guide, CIRCLE(A,side), LEFT)
-POINT NE = INTERSECTION(Guide, CIRCLE(A,side), RIGHT)
-POINT SW = INTERSECTION(Guide, CIRCLE(NW,side), BOTTOM)
-POINT SE = INTERSECTION(Guide, CIRCLE(NE,side), BOTTOM)
-ARC CENTER OFFSET(A,pitch,0) START OFFSET(NW,pitch,0) END OFFSET(NE,pitch,0)
-LAYER CREATE Edges COLOR #46D9F0 WEIGHT 0.5
-LINE Chord = A P
-PL OFFSET(NW,pitch,0) OFFSET(A,pitch,0) OFFSET(NE,pitch,0)
-PL Pentagon = OFFSET(A,right,0) OFFSET(NE,right,0) OFFSET(SE,right,0) OFFSET(SW,right,0) OFFSET(NW,right,0) CLOSE
+LET dy = dy - row
+LET dx = first
+LAYER CURRENT "Earlier steps"
+CIRCLE dx,dy @0,radius
+LINE OFFSET(L,dx,dy) OFFSET(B,dx,dy)
+LINE OFFSET(base,dx,dy) OFFSET(A,dx,dy)
+CIRCLE dx,dy @0,marker
+CIRCLE OFFSET(L,dx,dy) @0,marker
+CIRCLE OFFSET(B,dx,dy) @0,marker
+CIRCLE OFFSET(X,dx,dy) @0,marker
+CIRCLE OFFSET(A,dx,dy) @0,marker
+CIRCLE OFFSET(M,dx,dy) @0,marker
+CIRCLE OFFSET(P,dx,dy) @0,marker
+LAYER CURRENT "Compass guides"
+ARC START OFFSET(ROTATE(X,L,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,L,wide),dx,dy)
+ARC START OFFSET(ROTATE(X,B,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,B,wide),dx,dy)
+PL dx-8*unit,dy OFFSET(corner,dx,dy) dx,dy+8*unit
+ARC START OFFSET(ROTATE(U,O,-tick),dx,dy) MID OFFSET(U,dx,dy) END OFFSET(ROTATE(U,O,tick),dx,dy)
+ARC START OFFSET(ROTATE(V,O,-tick),dx,dy) MID OFFSET(V,dx,dy) END OFFSET(ROTATE(V,O,tick),dx,dy)
+ARC START OFFSET(ROTATE(U,B,-tick),dx,dy) MID OFFSET(U,dx,dy) END OFFSET(ROTATE(U,B,tick),dx,dy)
+ARC START OFFSET(ROTATE(V,B,-tick),dx,dy) MID OFFSET(V,dx,dy) END OFFSET(ROTATE(V,B,tick),dx,dy)
+LINE OFFSET(V,dx,dy) OFFSET(U,dx,dy)
+LINE OFFSET(M,dx,dy) OFFSET(A,dx,dy)
+ARC CENTER OFFSET(M,dx,dy) START OFFSET(A,dx,dy) END OFFSET(P,dx,dy)
+LAYER CURRENT "Current step"
+LINE OFFSET(A,dx,dy) OFFSET(P,dx,dy)
+TEXT dx-71.018555*unit,dy+94*unit "11   Set the side length" HEIGHT heading
+LAYER CURRENT Instructions
+TEXT OFFSET(tagO,dx,dy) "O" HEIGHT label
+TEXT OFFSET(tagL,dx,dy) "L" HEIGHT label
+TEXT OFFSET(tagB,dx,dy) "B" HEIGHT label
+TEXT OFFSET(tagX,dx,dy) "X" HEIGHT label
+TEXT OFFSET(tagA,dx,dy) "A" HEIGHT label
+TEXT OFFSET(tagM,dx,dy) "M" HEIGHT label
+TEXT OFFSET(tagP,dx,dy) "P" HEIGHT label
+TEXT dx-74.499023*unit,dy-94*unit "Join A to P. Set the compass" HEIGHT caption
+TEXT dx-61.306641*unit,dy-111*unit "to AP and keep it fixed." HEIGHT caption
 
-LAYER CREATE Labels COLOR #E8EDF2
-LET labelY = 70 * unit
-LET captionY = -85 * unit
-TEXT left,labelY "A" HEIGHT 7*unit ALIGN CENTER
-TEXT -pitch,labelY "A" HEIGHT 7*unit ALIGN CENTER
-TEXT OFFSET(M,-pitch,-11*unit) "M" HEIGHT 7*unit ALIGN CENTER
-TEXT OFFSET(P,-pitch,-11*unit) "P" HEIGHT 7*unit ALIGN CENTER
-TEXT 0,labelY "A" HEIGHT 7*unit ALIGN CENTER
-TEXT OFFSET(P,0,-11*unit) "P" HEIGHT 7*unit ALIGN CENTER
-TEXT left,captionY "1. Draw two diameters" HEIGHT 9*unit ALIGN CENTER
-TEXT -pitch,captionY "2. Swing MA about M" HEIGHT 9*unit ALIGN CENTER
-TEXT 0,captionY "3. Set compass to AP" HEIGHT 9*unit ALIGN CENTER
-TEXT pitch,captionY "4. Mark both neighbors" HEIGHT 9*unit ALIGN CENTER
-TEXT right,captionY "5. Step AP around the circle" HEIGHT 9*unit ALIGN CENTER
-LAYER CURRENT Edges
-# Check the finished drawing before committing the script.
+# 12  Mark C and F
+POINT C = INTERSECTION(CIRCLE(O,radius), CIRCLE(A,side), RIGHT)
+POINT F = INTERSECTION(CIRCLE(O,radius), CIRCLE(A,side), LEFT)
+LET overrun = 0.115 * 180 / PI
+POINT tagC = OFFSET(C,10.749512*unit,-5*unit)
+POINT tagF = OFFSET(F,-16.563477*unit,-5*unit)
+LET dx = dx + pitch
+LAYER CURRENT "Earlier steps"
+CIRCLE dx,dy @0,radius
+LINE OFFSET(L,dx,dy) OFFSET(B,dx,dy)
+LINE OFFSET(base,dx,dy) OFFSET(A,dx,dy)
+LINE OFFSET(A,dx,dy) OFFSET(P,dx,dy)
+CIRCLE dx,dy @0,marker
+CIRCLE OFFSET(L,dx,dy) @0,marker
+CIRCLE OFFSET(B,dx,dy) @0,marker
+CIRCLE OFFSET(X,dx,dy) @0,marker
+CIRCLE OFFSET(M,dx,dy) @0,marker
+CIRCLE OFFSET(P,dx,dy) @0,marker
+LAYER CURRENT "Compass guides"
+ARC START OFFSET(ROTATE(X,L,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,L,wide),dx,dy)
+ARC START OFFSET(ROTATE(X,B,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,B,wide),dx,dy)
+PL dx-8*unit,dy OFFSET(corner,dx,dy) dx,dy+8*unit
+ARC START OFFSET(ROTATE(U,O,-tick),dx,dy) MID OFFSET(U,dx,dy) END OFFSET(ROTATE(U,O,tick),dx,dy)
+ARC START OFFSET(ROTATE(V,O,-tick),dx,dy) MID OFFSET(V,dx,dy) END OFFSET(ROTATE(V,O,tick),dx,dy)
+ARC START OFFSET(ROTATE(U,B,-tick),dx,dy) MID OFFSET(U,dx,dy) END OFFSET(ROTATE(U,B,tick),dx,dy)
+ARC START OFFSET(ROTATE(V,B,-tick),dx,dy) MID OFFSET(V,dx,dy) END OFFSET(ROTATE(V,B,tick),dx,dy)
+LINE OFFSET(V,dx,dy) OFFSET(U,dx,dy)
+LINE OFFSET(M,dx,dy) OFFSET(A,dx,dy)
+ARC CENTER OFFSET(M,dx,dy) START OFFSET(A,dx,dy) END OFFSET(P,dx,dy)
+LAYER CURRENT "Current step"
+ARC START OFFSET(ROTATE(F,A,-overrun),dx,dy) MID OFFSET(P,dx,dy) END OFFSET(ROTATE(C,A,overrun),dx,dy)
+CIRCLE OFFSET(A,dx,dy) @0,marker
+TEXT OFFSET(tagA,dx,dy) "A" HEIGHT label
+CIRCLE OFFSET(C,dx,dy) @0,marker
+TEXT OFFSET(tagC,dx,dy) "C" HEIGHT label
+CIRCLE OFFSET(F,dx,dy) @0,marker
+TEXT OFFSET(tagF,dx,dy) "F" HEIGHT label
+TEXT dx-54.208984*unit,dy+94*unit "12   Mark C and F" HEIGHT heading
+LAYER CURRENT Instructions
+TEXT OFFSET(tagO,dx,dy) "O" HEIGHT label
+TEXT OFFSET(tagL,dx,dy) "L" HEIGHT label
+TEXT OFFSET(tagB,dx,dy) "B" HEIGHT label
+TEXT OFFSET(tagX,dx,dy) "X" HEIGHT label
+TEXT OFFSET(tagM,dx,dy) "M" HEIGHT label
+TEXT OFFSET(tagP,dx,dy) "P" HEIGHT label
+TEXT dx-72.243164*unit,dy-94*unit "Pivot at A. Swing through P" HEIGHT caption
+TEXT dx-70.505859*unit,dy-111*unit "to cut the circle at C and F." HEIGHT caption
+
+# 13  Mark D
+POINT D = INTERSECTION(CIRCLE(O,radius), CIRCLE(C,side), BOTTOM)
+LET lower = 0.165 * 180 / PI
+POINT tagD = OFFSET(D,-0.681152*unit,-18*unit)
+LET dx = dx + pitch
+LAYER CURRENT "Earlier steps"
+CIRCLE dx,dy @0,radius
+LINE OFFSET(L,dx,dy) OFFSET(B,dx,dy)
+LINE OFFSET(base,dx,dy) OFFSET(A,dx,dy)
+LINE OFFSET(A,dx,dy) OFFSET(P,dx,dy)
+CIRCLE dx,dy @0,marker
+CIRCLE OFFSET(L,dx,dy) @0,marker
+CIRCLE OFFSET(B,dx,dy) @0,marker
+CIRCLE OFFSET(X,dx,dy) @0,marker
+CIRCLE OFFSET(A,dx,dy) @0,marker
+CIRCLE OFFSET(M,dx,dy) @0,marker
+CIRCLE OFFSET(P,dx,dy) @0,marker
+CIRCLE OFFSET(F,dx,dy) @0,marker
+LAYER CURRENT "Compass guides"
+ARC START OFFSET(ROTATE(X,L,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,L,wide),dx,dy)
+ARC START OFFSET(ROTATE(X,B,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,B,wide),dx,dy)
+PL dx-8*unit,dy OFFSET(corner,dx,dy) dx,dy+8*unit
+ARC START OFFSET(ROTATE(U,O,-tick),dx,dy) MID OFFSET(U,dx,dy) END OFFSET(ROTATE(U,O,tick),dx,dy)
+ARC START OFFSET(ROTATE(V,O,-tick),dx,dy) MID OFFSET(V,dx,dy) END OFFSET(ROTATE(V,O,tick),dx,dy)
+ARC START OFFSET(ROTATE(U,B,-tick),dx,dy) MID OFFSET(U,dx,dy) END OFFSET(ROTATE(U,B,tick),dx,dy)
+ARC START OFFSET(ROTATE(V,B,-tick),dx,dy) MID OFFSET(V,dx,dy) END OFFSET(ROTATE(V,B,tick),dx,dy)
+LINE OFFSET(V,dx,dy) OFFSET(U,dx,dy)
+LINE OFFSET(M,dx,dy) OFFSET(A,dx,dy)
+ARC CENTER OFFSET(M,dx,dy) START OFFSET(A,dx,dy) END OFFSET(P,dx,dy)
+ARC START OFFSET(ROTATE(F,A,-overrun),dx,dy) MID OFFSET(P,dx,dy) END OFFSET(ROTATE(C,A,overrun),dx,dy)
+LAYER CURRENT "Current step"
+ARC START OFFSET(ROTATE(D,C,-lower),dx,dy) MID OFFSET(D,dx,dy) END OFFSET(ROTATE(D,C,lower),dx,dy)
+CIRCLE OFFSET(C,dx,dy) @0,marker
+TEXT OFFSET(tagC,dx,dy) "C" HEIGHT label
+CIRCLE OFFSET(D,dx,dy) @0,marker
+TEXT OFFSET(tagD,dx,dy) "D" HEIGHT label
+TEXT dx-35.885254*unit,dy+94*unit "13   Mark D" HEIGHT heading
+LAYER CURRENT Instructions
+TEXT OFFSET(tagO,dx,dy) "O" HEIGHT label
+TEXT OFFSET(tagL,dx,dy) "L" HEIGHT label
+TEXT OFFSET(tagB,dx,dy) "B" HEIGHT label
+TEXT OFFSET(tagX,dx,dy) "X" HEIGHT label
+TEXT OFFSET(tagA,dx,dy) "A" HEIGHT label
+TEXT OFFSET(tagM,dx,dy) "M" HEIGHT label
+TEXT OFFSET(tagP,dx,dy) "P" HEIGHT label
+TEXT OFFSET(tagF,dx,dy) "F" HEIGHT label
+TEXT dx-77.677734*unit,dy-94*unit "Pivot at C with span AP. Mark" HEIGHT caption
+TEXT dx-55.379883*unit,dy-111*unit "the lower crossing D." HEIGHT caption
+
+# 14  Mark E
+POINT E = INTERSECTION(CIRCLE(O,radius), CIRCLE(F,side), BOTTOM)
+POINT tagE = OFFSET(E,-5.655762*unit,-18*unit)
+LET dx = dx + pitch
+LAYER CURRENT "Earlier steps"
+CIRCLE dx,dy @0,radius
+LINE OFFSET(L,dx,dy) OFFSET(B,dx,dy)
+LINE OFFSET(base,dx,dy) OFFSET(A,dx,dy)
+LINE OFFSET(A,dx,dy) OFFSET(P,dx,dy)
+CIRCLE dx,dy @0,marker
+CIRCLE OFFSET(L,dx,dy) @0,marker
+CIRCLE OFFSET(B,dx,dy) @0,marker
+CIRCLE OFFSET(X,dx,dy) @0,marker
+CIRCLE OFFSET(A,dx,dy) @0,marker
+CIRCLE OFFSET(M,dx,dy) @0,marker
+CIRCLE OFFSET(P,dx,dy) @0,marker
+CIRCLE OFFSET(C,dx,dy) @0,marker
+CIRCLE OFFSET(D,dx,dy) @0,marker
+LAYER CURRENT "Compass guides"
+ARC START OFFSET(ROTATE(X,L,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,L,wide),dx,dy)
+ARC START OFFSET(ROTATE(X,B,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,B,wide),dx,dy)
+PL dx-8*unit,dy OFFSET(corner,dx,dy) dx,dy+8*unit
+ARC START OFFSET(ROTATE(U,O,-tick),dx,dy) MID OFFSET(U,dx,dy) END OFFSET(ROTATE(U,O,tick),dx,dy)
+ARC START OFFSET(ROTATE(V,O,-tick),dx,dy) MID OFFSET(V,dx,dy) END OFFSET(ROTATE(V,O,tick),dx,dy)
+ARC START OFFSET(ROTATE(U,B,-tick),dx,dy) MID OFFSET(U,dx,dy) END OFFSET(ROTATE(U,B,tick),dx,dy)
+ARC START OFFSET(ROTATE(V,B,-tick),dx,dy) MID OFFSET(V,dx,dy) END OFFSET(ROTATE(V,B,tick),dx,dy)
+LINE OFFSET(V,dx,dy) OFFSET(U,dx,dy)
+LINE OFFSET(M,dx,dy) OFFSET(A,dx,dy)
+ARC CENTER OFFSET(M,dx,dy) START OFFSET(A,dx,dy) END OFFSET(P,dx,dy)
+ARC START OFFSET(ROTATE(F,A,-overrun),dx,dy) MID OFFSET(P,dx,dy) END OFFSET(ROTATE(C,A,overrun),dx,dy)
+ARC START OFFSET(ROTATE(D,C,-lower),dx,dy) MID OFFSET(D,dx,dy) END OFFSET(ROTATE(D,C,lower),dx,dy)
+LAYER CURRENT "Current step"
+ARC START OFFSET(ROTATE(E,F,-lower),dx,dy) MID OFFSET(E,dx,dy) END OFFSET(ROTATE(E,F,lower),dx,dy)
+CIRCLE OFFSET(F,dx,dy) @0,marker
+TEXT OFFSET(tagF,dx,dy) "F" HEIGHT label
+CIRCLE OFFSET(E,dx,dy) @0,marker
+TEXT OFFSET(tagE,dx,dy) "E" HEIGHT label
+TEXT dx-34.518066*unit,dy+94*unit "14   Mark E" HEIGHT heading
+LAYER CURRENT Instructions
+TEXT OFFSET(tagO,dx,dy) "O" HEIGHT label
+TEXT OFFSET(tagL,dx,dy) "L" HEIGHT label
+TEXT OFFSET(tagB,dx,dy) "B" HEIGHT label
+TEXT OFFSET(tagX,dx,dy) "X" HEIGHT label
+TEXT OFFSET(tagA,dx,dy) "A" HEIGHT label
+TEXT OFFSET(tagM,dx,dy) "M" HEIGHT label
+TEXT OFFSET(tagP,dx,dy) "P" HEIGHT label
+TEXT OFFSET(tagC,dx,dy) "C" HEIGHT label
+TEXT OFFSET(tagD,dx,dy) "D" HEIGHT label
+TEXT dx-76.892578*unit,dy-94*unit "Pivot at F with span AP. Mark" HEIGHT caption
+TEXT dx-54.208008*unit,dy-111*unit "the lower crossing E." HEIGHT caption
+
+# 15  Join the vertices
+LET dx = dx + pitch
+LAYER CURRENT "Earlier steps"
+CIRCLE Rim = dx,dy @0,radius
+LINE OFFSET(L,dx,dy) OFFSET(B,dx,dy)
+LINE OFFSET(base,dx,dy) OFFSET(A,dx,dy)
+LINE OFFSET(A,dx,dy) OFFSET(P,dx,dy)
+CIRCLE dx,dy @0,marker
+CIRCLE OFFSET(L,dx,dy) @0,marker
+CIRCLE OFFSET(B,dx,dy) @0,marker
+CIRCLE OFFSET(X,dx,dy) @0,marker
+CIRCLE OFFSET(M,dx,dy) @0,marker
+CIRCLE OFFSET(P,dx,dy) @0,marker
+LAYER CURRENT "Compass guides"
+ARC START OFFSET(ROTATE(X,L,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,L,wide),dx,dy)
+ARC START OFFSET(ROTATE(X,B,-wide),dx,dy) MID OFFSET(X,dx,dy) END OFFSET(ROTATE(X,B,wide),dx,dy)
+PL dx-8*unit,dy OFFSET(corner,dx,dy) dx,dy+8*unit
+ARC START OFFSET(ROTATE(U,O,-tick),dx,dy) MID OFFSET(U,dx,dy) END OFFSET(ROTATE(U,O,tick),dx,dy)
+ARC START OFFSET(ROTATE(V,O,-tick),dx,dy) MID OFFSET(V,dx,dy) END OFFSET(ROTATE(V,O,tick),dx,dy)
+ARC START OFFSET(ROTATE(U,B,-tick),dx,dy) MID OFFSET(U,dx,dy) END OFFSET(ROTATE(U,B,tick),dx,dy)
+ARC START OFFSET(ROTATE(V,B,-tick),dx,dy) MID OFFSET(V,dx,dy) END OFFSET(ROTATE(V,B,tick),dx,dy)
+LINE OFFSET(V,dx,dy) OFFSET(U,dx,dy)
+LINE OFFSET(M,dx,dy) OFFSET(A,dx,dy)
+ARC CENTER OFFSET(M,dx,dy) START OFFSET(A,dx,dy) END OFFSET(P,dx,dy)
+ARC START OFFSET(ROTATE(F,A,-overrun),dx,dy) MID OFFSET(P,dx,dy) END OFFSET(ROTATE(C,A,overrun),dx,dy)
+ARC START OFFSET(ROTATE(D,C,-lower),dx,dy) MID OFFSET(D,dx,dy) END OFFSET(ROTATE(D,C,lower),dx,dy)
+ARC START OFFSET(ROTATE(E,F,-lower),dx,dy) MID OFFSET(E,dx,dy) END OFFSET(ROTATE(E,F,lower),dx,dy)
+LAYER CURRENT Pentagon
+PL Pentagon = OFFSET(A,dx,dy) OFFSET(C,dx,dy) OFFSET(D,dx,dy) OFFSET(E,dx,dy) OFFSET(F,dx,dy) CLOSE
+CIRCLE OFFSET(A,dx,dy) @0,marker
+TEXT OFFSET(tagA,dx,dy) "A" HEIGHT label
+CIRCLE OFFSET(C,dx,dy) @0,marker
+TEXT OFFSET(tagC,dx,dy) "C" HEIGHT label
+CIRCLE OFFSET(F,dx,dy) @0,marker
+TEXT OFFSET(tagF,dx,dy) "F" HEIGHT label
+CIRCLE OFFSET(D,dx,dy) @0,marker
+TEXT OFFSET(tagD,dx,dy) "D" HEIGHT label
+CIRCLE OFFSET(E,dx,dy) @0,marker
+TEXT OFFSET(tagE,dx,dy) "E" HEIGHT label
+TEXT dx-62.76416*unit,dy+94*unit "15   Join the vertices" HEIGHT heading
+LAYER CURRENT Instructions
+TEXT OFFSET(tagO,dx,dy) "O" HEIGHT label
+TEXT OFFSET(tagL,dx,dy) "L" HEIGHT label
+TEXT OFFSET(tagB,dx,dy) "B" HEIGHT label
+TEXT OFFSET(tagX,dx,dy) "X" HEIGHT label
+TEXT OFFSET(tagM,dx,dy) "M" HEIGHT label
+TEXT OFFSET(tagP,dx,dy) "P" HEIGHT label
+TEXT dx-71.581055*unit,dy-94*unit "Draw straight lines in order" HEIGHT caption
+TEXT dx-54.363281*unit,dy-111*unit "A – C – D – E – F – A." HEIGHT caption
+
+# Verify the completed construction before committing the drawing.
 CHECK CLOSED Pentagon
 CHECK EQUAL_LENGTH Pentagon
 CHECK ON_CIRCLE Pentagon Rim

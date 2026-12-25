@@ -141,7 +141,7 @@ public sealed class CommandScriptTests
     [InlineData(65)]
     [InlineData(130)]
     [InlineData(26)]
-    public async Task PentagonSampleConstructsFiveStagesAndClosesWithEqualSides(int radius)
+    public async Task PentagonSampleBuildsFifteenCumulativeStepsAndClosesWithEqualSides(int radius)
     {
         var engine = CreateEngine();
         var source = await CommandScriptFile.ReadAsync(Path.Combine(AppContext.BaseDirectory, "regular-pentagon.dfscript"));
@@ -152,10 +152,29 @@ public sealed class CommandScriptTests
             Assert.Contains($"CHECK {check} passed", result.Report);
         Assert.Contains("0 invalid entities", result.Report);
         var entities = engine.Drawing!.Entities;
-        Assert.Equal(5, entities.Count(e => e.Kind == EntityKind.Circle && e.Radius == radius));
         var unit = radius / 65d;
-        Assert.Equal(7 * unit, entities.First(e => e.Kind == EntityKind.Text).TextHeight, 9);
-        var polygon = entities.Last(e => e.Kind == EntityKind.Polyline).Points;
+        var rims = entities.Where(e => e.Kind == EntityKind.Circle && Math.Abs(e.Radius - radius) < 1e-9).ToArray();
+        Assert.Equal(15, rims.Length);
+        var previous = new HashSet<(EntityKind Kind, CadPoint Start, CadPoint Mid, CadPoint End)>();
+        for (var i = 0; i < rims.Length; i++)
+        {
+            var center = rims[i].Points[0];
+            Assert.Equal((-540 + 225 * (i % 5)) * unit, center.X, 9);
+            Assert.Equal((245 - 258 * (i / 5)) * unit, center.Y, 9);
+            var heading = Assert.Single(entities, e => e.Text?.StartsWith($"{i + 1:00}   ", StringComparison.Ordinal) == true);
+            Assert.Equal(14 * unit, heading.TextHeight, 9);
+            Assert.Equal(center.Y + 94 * unit, heading.Points[0].Y, 9);
+
+            // Compare construction marks in local coordinates, ignoring captions and row separators.
+            CadPoint Local(CadPoint p) => new(Math.Round((p.X - center.X) / unit, 8), Math.Round((p.Y - center.Y) / unit, 8));
+            var marks = entities.Where(e => e.Kind != EntityKind.Text &&
+                    double.Hypot(e.Points[0].X - center.X, e.Points[0].Y - center.Y) < 85 * unit)
+                .Select(e => (e.Kind, Local(e.Points[0]), Local(e.Points[1]), Local(e.Points[^1])))
+                .ToHashSet();
+            Assert.True(previous.IsProperSubsetOf(marks), $"Step {i + 1} must add to the preceding construction.");
+            previous = marks;
+        }
+        var polygon = Assert.Single(entities, e => e.Kind == EntityKind.Polyline && e.Points.Count == 6).Points;
         Assert.Equal(6, polygon.Count);
         Assert.Equal(polygon[0], polygon[^1]);
         var side = 2 * radius * Math.Sin(Math.PI / 5);
@@ -163,7 +182,8 @@ public sealed class CommandScriptTests
         {
             var a = polygon[i];
             var b = polygon[i + 1];
-            Assert.Equal(radius, double.Hypot(a.X - 360 * unit, a.Y), 9);
+            var center = rims[^1].Points[0];
+            Assert.Equal(radius, double.Hypot(a.X - center.X, a.Y - center.Y), 9);
             Assert.Equal(side, double.Hypot(b.X - a.X, b.Y - a.Y), 9);
         }
         var ids = entities.Select(entity => entity.Id).ToArray();
@@ -175,7 +195,7 @@ public sealed class CommandScriptTests
         Assert.True(engine.Execute("redo").Success);
         Assert.Equal(ids, entities.Select(entity => entity.Id));
         Assert.Equal(layers, engine.Drawing.Layers.Select(layer => layer.Id));
-        Assert.Equal("Edges", engine.Drawing.GetActiveLayer()!.Name);
+        Assert.Equal("Instructions", engine.Drawing.GetActiveLayer()!.Name);
         Assert.False(engine.CanRedo);
     }
 

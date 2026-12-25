@@ -506,7 +506,7 @@ Use spaces freely in `LET` and `CALC`. Within a drawing command, put expressions
 
 Individual command-bar submissions share names until you switch drawings. Each multiline submission or script starts with a fresh set of names. Define all required values inside the script. **Resume** keeps the values and named objects from completed lines when the preceding text is unchanged. A successful script displays the last calculation, variable listing or inspection result alongside the completion count.
 
-Variables are temporary and do not add undo steps. Drawing files store the resulting geometry. Changing a variable affects subsequent commands only. To resize the [pentagon example](../samples/regular-pentagon.dfscript), change `LET radius = 65` at the top, then run it in a blank drawing.
+Variables are temporary and do not add undo steps. Drawing files store the resulting geometry. Changing a variable affects subsequent commands only. To resize the [pentagon example](../samples/regular-pentagon.dfscript), change `LET radius = 65` at the top and update the literal “65 mm” caption in step 01, then run it in a blank drawing.
 
 ## Named geometry and construction functions
 
@@ -549,7 +549,7 @@ Numbers and points can each be reassigned within their own type. Choose a fresh 
 
 Omit the last argument of `INTERSECTION` or `TANGENT` for a single solution. When there are two, choose `LEFT` or `RIGHT` by X, or `BOTTOM` or `TOP` by Y. If the two points tie on an axis, choose the other axis. Missing or ambiguous solutions stop the command.
 
-To keep the second circle invisible, replace the `CIRCLE C2` and `POINT P` lines above with `POINT P = INTERSECTION(CIRCLE(M,A),XAXIS,LEFT)`. The [five-stage example](../samples/regular-pentagon.dfscript) uses helper circles to step the chord around the rim.
+To keep the second circle invisible, replace the `CIRCLE C2` and `POINT P` lines above with `POINT P = INTERSECTION(CIRCLE(M,A),XAXIS,LEFT)`. The [15-step example](../samples/regular-pentagon.dfscript) uses helper circles to step the chord around the rim.
 
 ## Inspection and validation
 
@@ -629,7 +629,11 @@ For longer scripts, select **Script** beside the command bar. Paste into the edi
 
 Toggle **Script** to hide the editor and keep your draft. Use **Save As** to save the script separately from your drawing. DatumForge prompts you about unsaved script text when you open another script or close the application.
 
-Try [regular-pentagon.dfscript](../samples/regular-pentagon.dfscript) in a new drawing. Zoom out to see the five stages. The arc centered at M meets the left radius at P. Set the compass to AP to step off the five equal sides.
+Try [regular-pentagon.dfscript](../samples/regular-pentagon.dfscript) in a new millimeter drawing. Zoom out to see all 15 panels and read each row from left to right. Gray marks carry over from earlier steps. Yellow highlights the current construction and compass pivot. The final pentagon appears in cyan.
+
+- **01–05** Draw the circle and diameter LB. Use equal arcs from L and B to locate X, then draw the perpendicular diameter through O and X to find A.
+- **06–10** Bisect OB to find M. Swing an arc from A about M to meet OL at P.
+- **11–15** Keep the compass set to AP. Mark C and F from A, then D from C and E from F. Connect A, C, D, E, F and A in order.
 
 ### Execution and errors
 

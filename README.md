@@ -42,13 +42,13 @@ Use [Modify → Trim](docs/editing.md#trim) to remove a portion of one selected 
 
 Use [Modify → Extend](docs/editing.md#extend) to lengthen a selected line, arc or open polyline. Hover near either end to preview the extension in green, then click to reach the next visible boundary.
 
-Use [variables and expressions](docs/editing.md#variables-and-expressions) to reuse dimensions. Enter `LET radius = 65`, then `CALC 2 * radius * SIN(36)` to check a regular pentagon's side length. Change the radius at the top of the sample script to resize all five stages.
+Use [variables and expressions](docs/editing.md#variables-and-expressions) to reuse dimensions. Enter `LET radius = 65`, then `CALC 2 * radius * SIN(36)` to check a regular pentagon's side length. To resize the [15-step construction](samples/regular-pentagon.dfscript), change `radius` at the top and update the “65 mm” caption in step 01.
 
 Use [named geometry and construction functions](docs/editing.md#named-geometry-and-construction-functions) to draw from points, lines and curves. Try `CIRCLE Rim = 0,0 65`, then `LINE CENTER(Rim) INTERSECTION(Rim,XAXIS,LEFT)` to draw the left radius.
 
 Use [inspection and validation](docs/editing.md#inspection-and-validation) to check a drawing. Select an object and enter `INSPECT`, or run `FIND DUPLICATES` across the drawing. Click **Report** beside the command bar to read or copy the results.
 
-Paste several commands into the command bar and press **Enter** to run them as one undo step. If a command fails, the drawing stays unchanged. To try a [drawing script](docs/editing.md#drawing-scripts), create a blank drawing, click **Script** beside the command bar, open [regular-pentagon.dfscript](samples/regular-pentagon.dfscript) and choose **Run all**. Use **Undo** and **Redo** to remove and restore all five construction stages together.
+Paste several commands into the command bar and press **Enter** to run them as one undo step. If a command fails, the drawing stays unchanged. To try a [drawing script](docs/editing.md#drawing-scripts), create a blank drawing, click **Script** beside the command bar, open [regular-pentagon.dfscript](samples/regular-pentagon.dfscript) and choose **Run all**. Use **Undo** and **Redo** to remove and restore all 15 panels together.
 
 ## Connect an MCP client
 
