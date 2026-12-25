@@ -190,7 +190,9 @@ public sealed class TrimTests
         engine.Execute("SELECT ALL");
         Assert.False(engine.Execute("TRIM").Success);
         engine.Execute("SELECT NONE");
-        Assert.False(engine.Execute("TRIM").Success);
+        Assert.True(engine.Execute("TRIM").Success);
+        Assert.True(engine.IsSelectingTargets);
+        Assert.False(engine.Execute("TRIM 1,0").Success);
     }
 
     [Fact]

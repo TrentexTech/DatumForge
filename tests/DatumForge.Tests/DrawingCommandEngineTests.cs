@@ -19,7 +19,9 @@ public sealed class DrawingCommandEngineTests
         var fixedEdge = new DrawingEntity { LayerId = locked.Id, Points = [new(40, 0), new(50, 0)] };
         drawing.Entities.AddRange([edge, circle, fixedEdge]);
         var engine = new DrawingCommandEngine(drawing);
-        Assert.False(engine.BeginRotationAroundPoint().Success);
+        Assert.True(engine.BeginRotationAroundPoint().Success);
+        Assert.True(engine.IsSelectingTargets);
+        Assert.True(engine.CancelTargetSelection().Success);
         engine.SetSelection([fixedEdge.Id]);
         Assert.False(engine.BeginRotationAroundPoint().Success);
         engine.SetSelection([edge.Id, circle.Id, fixedEdge.Id]);
@@ -65,7 +67,9 @@ public sealed class DrawingCommandEngineTests
         var fixedEdge = new DrawingEntity { LayerId = locked.Id, Points = [new(40, 0), new(50, 0)] };
         drawing.Entities.AddRange([edge, circle, fixedEdge]);
         var engine = new DrawingCommandEngine(drawing);
-        Assert.False(engine.BeginScaleAroundPoint().Success);
+        Assert.True(engine.BeginScaleAroundPoint().Success);
+        Assert.True(engine.IsSelectingTargets);
+        Assert.True(engine.CancelTargetSelection().Success);
         engine.SetSelection([fixedEdge.Id]);
         Assert.False(engine.BeginScaleAroundPoint().Success);
         engine.SetSelection([edge.Id, circle.Id, fixedEdge.Id]);
@@ -249,8 +253,10 @@ public sealed class DrawingCommandEngineTests
     {
         var drawing = NewDrawing();
         var engine = new DrawingCommandEngine(drawing);
-        Assert.False(engine.Execute(alias).Success);
+        Assert.True(engine.Execute(alias).Success);
+        Assert.True(engine.IsSelectingTargets);
         engine.Execute("l");
+        Assert.False(engine.IsSelectingTargets);
         engine.Execute("0,0");
         var line = engine.Execute("10,0").CreatedEntity!;
         engine.SetSelection([line.Id]);

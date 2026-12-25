@@ -7,7 +7,7 @@ public sealed partial class DrawingCommandEngine
 {
     private readonly PolylineConstruction _polyline = new();
     public const string NoLayerMessage = "Drawing needs a visible, unlocked layer.";
-    public bool NeedsEditableLayer => Tool != DrawingCommand.Select && !DrawingCommands.IsModify(Tool)
+    public bool NeedsEditableLayer => !IsSelectingTargets && Tool != DrawingCommand.Select && !DrawingCommands.IsModify(Tool)
         && Drawing is not null && Drawing.GetActiveLayer() is null;
     public CadPoint? Anchor { get; private set; }
     public CadPoint? ArcStart { get; private set; }
@@ -31,6 +31,8 @@ public sealed partial class DrawingCommandEngine
 
     private CommandResult SubmitInput(string? input, MeasurementContext context)
     {
+        if (IsSelectingTargets)
+            return string.IsNullOrWhiteSpace(input) ? ConfirmTargets() : CommandResult.Failure(TargetPrompt);
         if (Drawing is null) return CommandResult.Failure("Open a drawing before entering coordinates.");
         if (NeedsEditableLayer) return CommandResult.Failure(NoLayerMessage);
         if (IsAwaitingText)
@@ -79,6 +81,7 @@ public sealed partial class DrawingCommandEngine
 
     private CommandResult ProcessPoint(CadPoint point, double? distance = null)
     {
+        if (IsSelectingTargets) return CommandResult.Failure(TargetPrompt);
         if (Drawing is null) return CommandResult.Failure("Open a drawing before entering coordinates.");
         if (NeedsEditableLayer) return CommandResult.Failure(NoLayerMessage);
         if (!IsFinite(point)) return CommandResult.Failure("Point out of range.");

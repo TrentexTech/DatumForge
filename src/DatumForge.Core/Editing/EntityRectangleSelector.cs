@@ -52,7 +52,8 @@ public static class EntityRectangleSelector
         CadPoint first,
         CadPoint second,
         bool crossing,
-        DrawingSpatialIndex? index = null)
+        DrawingSpatialIndex? index = null,
+        Predicate<DrawingEntity>? filter = null)
     {
         var bounds = CadSelectionBounds.FromPoints(first, second);
         var visibleLayerIds = drawing.Layers
@@ -67,6 +68,7 @@ public static class EntityRectangleSelector
         return candidates
             .Where(entity => visibleLayerIds.Contains(entity.LayerId))
             .Where(entity => crossing ? Intersects(entity, bounds) : IsContained(entity, bounds))
+            .Where(entity => filter is null || filter(entity))
             .Select(entity => entity.Id)
             .ToArray();
     }

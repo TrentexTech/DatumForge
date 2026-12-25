@@ -54,7 +54,7 @@ public sealed partial class DrawingCommandEngine
         if (_selection.SetEquals(next)) return;
         _selection = next;
         if (DrawingCommands.IsModify(Tool)) Cancel();
-        UpdateTransformSources();
+        if (!IsSelectingTargets) UpdateTransformSources();
     }
 
     // Cache the editable geometry so pointer movement never rescans the drawing.
@@ -97,6 +97,7 @@ public sealed partial class DrawingCommandEngine
     private void ReturnToSelect()
     {
         Cancel();
+        IsSelectingTargets = false;
         Tool = DrawingCommand.Select;
         UsesPickedPivot = false;
         Pivot = null;
@@ -121,9 +122,9 @@ public sealed partial class DrawingCommandEngine
 
     public CommandResult Execute(DrawingCommand command) => ExecuteCommand(command, "", Expressions);
 
-    public CommandResult BeginRotationAroundPoint() => Publish(Activate(DrawingCommand.Rotate, pickPivot: true));
+    public CommandResult BeginRotationAroundPoint() => Publish(StartTool(DrawingCommand.Rotate, pickPivot: true));
 
-    public CommandResult BeginScaleAroundPoint() => Publish(Activate(DrawingCommand.Scale, pickPivot: true));
+    public CommandResult BeginScaleAroundPoint() => Publish(StartTool(DrawingCommand.Scale, pickPivot: true));
 
     private CommandResult ExecuteCommand(DrawingCommand command, string arguments, CommandExpressions expressions)
     {
@@ -139,7 +140,8 @@ public sealed partial class DrawingCommandEngine
 
     private CommandResult ExecuteBare(DrawingCommand command) => command switch
     {
-        DrawingCommand.Undo or DrawingCommand.Redo or DrawingCommand.Erase => Edit(command),
+        DrawingCommand.Undo or DrawingCommand.Redo => Edit(command),
+        DrawingCommand.Erase => StartTool(command),
         DrawingCommand.Layer => CommandResult.Failure(LayerUsage),
         DrawingCommand.Set => CommandResult.Failure(PropertyUsage),
         DrawingCommand.Let => CommandResult.Failure("Use LET name = expression."),
@@ -147,7 +149,7 @@ public sealed partial class DrawingCommandEngine
         DrawingCommand.Calc => CommandResult.Failure("Use CALC expression."),
         DrawingCommand.Grid or DrawingCommand.Ortho or DrawingCommand.Polar or DrawingCommand.Snap
             or DrawingCommand.Osnap => Toggle(command),
-        _ when DrawingCommands.IsTool(command) => Activate(command),
+        _ when DrawingCommands.IsTool(command) => StartTool(command),
         _ => CommandResult.Failure("Unknown command.")
     };
 
@@ -218,7 +220,7 @@ public sealed partial class DrawingCommandEngine
         if (result.Effect == CommandEffect.Drawing)
         {
             _selection.Clear();
-            if (DrawingCommands.IsModify(Tool)) ReturnToSelect();
+            if (DrawingCommands.IsModify(Tool) || IsSelectingTargets) ReturnToSelect();
         }
         Executed?.Invoke(result);
         return result;
@@ -239,6 +241,7 @@ public sealed partial class DrawingCommandEngine
             return CommandResult.Failure($"Select one or more editable entities before choosing {command}");
         }
 
+        IsSelectingTargets = false;
         Tool = command;
         UsesPickedPivot = pickPivot;
         UpdateTransformSources();

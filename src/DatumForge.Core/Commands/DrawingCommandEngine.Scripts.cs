@@ -39,7 +39,7 @@ public sealed partial class DrawingCommandEngine
         ArgumentNullException.ThrowIfNull(script);
         ArgumentOutOfRangeException.ThrowIfLessThan(startLine, 1);
         if (!Enum.IsDefined(mode)) throw new ArgumentOutOfRangeException(nameof(mode));
-        if (mode == ScriptExecutionMode.LineByLine || Drawing is null || Anchor is not null)
+        if (mode == ScriptExecutionMode.LineByLine || Drawing is null || Anchor is not null || IsSelectingTargets)
             return RunLines(script, startLine, mode);
 
         var batch = new DrawingEditJournal.ScriptBatch(Drawing, Layout);
@@ -146,7 +146,7 @@ public sealed partial class DrawingCommandEngine
         var recognized = DrawingCommands.TrySplit(input, out command, out var arguments);
         if (Drawing is null)
             return Publish(CommandResult.Failure("Open a drawing first."));
-        if (Anchor is not null)
+        if (Anchor is not null || IsSelectingTargets)
             return Publish(CommandResult.Failure("Finish or cancel the current operation before running a script."));
         if (!recognized)
             return Publish(CommandResult.Failure($"Unknown command '{input.Split((char[]?)null, 2)[0]}'."));
@@ -154,6 +154,7 @@ public sealed partial class DrawingCommandEngine
             return Publish(CommandResult.Failure("UNDO and REDO require line-by-line mode."));
         if (arguments.Length == 0 && DrawingCommands.IsTool(command) && command != DrawingCommand.Select)
             return Publish(CommandResult.Failure($"Supply all arguments for {command} on one line."));
+        if (command == DrawingCommand.Erase && arguments.Length == 0) return Publish(Edit(command));
 
         return ExecuteCommand(command, arguments, expressions);
     }

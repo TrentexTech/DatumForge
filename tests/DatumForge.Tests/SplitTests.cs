@@ -145,7 +145,12 @@ public sealed class SplitTests
     {
         var engine = Create("LINE 0,0 10,0\nTEXT 1,1 note\nDIM 0,0 1,0");
         var drawing = engine.Drawing!;
-        foreach (var selection in new[] { "NONE", "ALL", "#002", "#003" })
+        engine.Execute("SELECT NONE");
+        Assert.True(engine.Execute("SPLIT").Success);
+        Assert.True(engine.IsSelectingTargets);
+        Assert.False(engine.Execute("SPLIT 5,0").Success);
+        engine.CancelTargetSelection();
+        foreach (var selection in new[] { "ALL", "#002", "#003" })
         {
             engine.Execute("SELECT " + selection);
             Assert.False(engine.Execute("SPLIT").Success);

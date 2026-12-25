@@ -37,6 +37,7 @@ public sealed partial class DrawingViewport
 
     // Labels use screen-space fonts. Reuse the painted boxes at the current zoom.
     private readonly List<(Rect Bounds, DrawingEntity Entity)> _dimensionLabels = [];
+    private Predicate<DrawingEntity>? TargetFilter => Engine.IsSelectingTargets ? Engine.CanPickTarget : null;
 
     private Guid? HitEntity(CadPoint point)
     {
@@ -46,9 +47,9 @@ public sealed partial class DrawingViewport
         {
             var (box, entity) = _dimensionLabels[i];
             if (box.Contains(screen) && drawing.Layers.Any(l => l.Id == entity.LayerId && l.IsVisible) &&
-                drawing.Entities.Contains(entity)) return entity.Id;
+                drawing.Entities.Contains(entity) && (!Engine.IsSelectingTargets || Engine.CanPickTarget(entity))) return entity.Id;
         }
-        return EntityHitTester.HitTest(drawing, point, 8 / EffectiveZoom, SpatialIndex)?.Id;
+        return EntityHitTester.HitTest(drawing, point, 8 / EffectiveZoom, SpatialIndex, TargetFilter)?.Id;
     }
 
     private void UpdateSelectionPreview(CadPoint point)
@@ -68,7 +69,7 @@ public sealed partial class DrawingViewport
     }
 
     private IReadOnlyList<Guid> WindowMatches(SelectionDrag drag) => Drawing is { } drawing
-        ? EntityRectangleSelector.Select(drawing, ToWorld(drag.Start), ToWorld(drag.Current), drag.IsCrossing, SpatialIndex)
+        ? EntityRectangleSelector.Select(drawing, ToWorld(drag.Start), ToWorld(drag.Current), drag.IsCrossing, SpatialIndex, TargetFilter)
         : [];
 
     private void UpdateSelectionWindowPreview(SelectionDrag drag, Point current)
@@ -86,6 +87,12 @@ public sealed partial class DrawingViewport
             ? WindowMatches(drag)
             : HitEntity(ToWorld(end)) is { } hit ? [hit] : [];
 
+        if (Engine.IsSelectingTargets)
+        {
+            EndSelectionDrag(drag);
+            if (matches.Count > 0) ProcessResult(Engine.PickTargets(matches, drag.Toggle));
+            return;
+        }
         if (drag.Toggle)
         {
             var selected = Engine.Selection.ToHashSet();

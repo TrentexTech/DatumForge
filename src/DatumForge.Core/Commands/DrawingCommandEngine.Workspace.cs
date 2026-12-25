@@ -32,18 +32,22 @@ public sealed partial class DrawingCommandEngine
         const string usage = "Use SELECT ALL, SELECT LAST, SELECT NONE, SELECT name or SELECT #001.";
         if (args.Length != 1) return CommandResult.Failure(usage);
         var visible = Drawing!.Layers.Where(layer => layer.IsVisible).Select(layer => layer.Id).ToHashSet();
-        var ids = Drawing.Entities.Where(entity => visible.Contains(entity.LayerId)).Select(entity => entity.Id);
+        var ids = Drawing.Entities.Where(entity => visible.Contains(entity.LayerId) &&
+            (!IsSelectingTargets || CanPickTarget(entity))).Select(entity => entity.Id);
+        IEnumerable<Guid> selected;
         switch (args[0].ToUpperInvariant())
         {
-            case "ALL": SetSelection(ids); break;
-            case "LAST": SetSelection(ids.TakeLast(1)); break;
-            case "NONE": SetSelection([]); break;
+            case "ALL": selected = ids; break;
+            case "LAST": selected = ids.TakeLast(1); break;
+            case "NONE": selected = []; break;
             default:
                 var entity = expressions.Entity(args[0]);
                 if (!visible.Contains(entity.LayerId)) return CommandResult.Failure("The named entity is hidden.");
-                SetSelection([entity.Id]);
+                selected = [entity.Id];
                 break;
         }
+        if (IsSelectingTargets) return UpdateTargets(selected, toggle: false, replace: true);
+        SetSelection(selected);
         ReturnToSelect();
         return new(true, true, Selection.Count == 0 ? "No selection" : $"{Selection.Count} selected", CommandEffect.Selection);
     }

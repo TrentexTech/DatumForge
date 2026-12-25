@@ -12,6 +12,7 @@
 ## Editing core
 
 - single and additive selection, [interactive grips](editing.md#interactive-grips), locked-layer-aware erase — complete
+- [Tool-first selection](editing.md#modify-tools) for transforms, Split, Trim, Extend and Erase — complete
 - undo/redo transaction journal for create and erase operations — complete
 - move/copy/rotate/scale with two-point viewport input and undo/redo — complete
 - [Split](editing.md#split) for open and closed geometry with two-piece previews and undo/redo — complete

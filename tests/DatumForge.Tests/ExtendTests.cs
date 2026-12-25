@@ -137,7 +137,11 @@ public sealed class ExtendTests
         engine.Execute("SELECT ALL");
         Assert.False(engine.Execute("EX").Success);
         engine.Execute("SELECT NONE");
-        Assert.False(engine.Execute("EX").Success);
+        Assert.True(engine.Execute("EX").Success);
+        Assert.True(engine.IsSelectingTargets);
+        Assert.False(engine.Execute("SELECT #001").Success);
+        Assert.True(engine.Execute("SELECT #002").Success);
+        Assert.False(engine.IsSelectingTargets);
     }
 
     [Fact]

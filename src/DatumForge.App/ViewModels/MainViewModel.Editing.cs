@@ -17,7 +17,8 @@ public partial class MainViewModel
     public IReadOnlyList<string> DrawingTools => DrawingCommands.DrawingTools;
     public IReadOnlyList<string> ModifyTools => DrawingCommands.ModifyTools;
 
-    public string ToolStatus => $"TOOL: {ActiveTool.ToUpperInvariant()}" + (Commands.UsesPickedPivot ? " AROUND POINT" : "");
+    public string ToolStatus => $"TOOL: {ActiveTool.ToUpperInvariant()}" + (Commands.UsesPickedPivot ? " AROUND POINT" : "") +
+        (Commands.IsSelectingTargets ? " · SELECT OBJECTS" : "");
 
     public string UndoToolTip => BuildShortcutToolTip("Undo", KeyBindingDefaults.Undo);
     public string RedoToolTip => BuildShortcutToolTip("Redo", KeyBindingDefaults.Redo);
@@ -143,7 +144,8 @@ public partial class MainViewModel
     [RelayCommand]
     private void SelectTool(string? tool)
     {
-        if (DrawingCommands.TryResolveTool(tool, out var command)) Commands.Execute(command);
+        if (tool == "Erase") Commands.Execute(DrawingCommand.Erase);
+        else if (DrawingCommands.TryResolveTool(tool, out var command)) Commands.Execute(command);
     }
 
     [RelayCommand(CanExecute = nameof(CanErase))]

@@ -54,6 +54,7 @@ public sealed partial class DrawingViewport
     {
         get
         {
+            if (Engine.IsSelectingTargets) return Engine.TargetPrompt;
             if (_gripError is not null) return _gripError;
             if (NeedsEditableLayer) return NoLayerMessage;
             if (ActiveTool is "Move" or "Copy" && Engine.TranslationSourceBounds is null)
@@ -189,6 +190,12 @@ public sealed partial class DrawingViewport
 
     private void DrawPointerFeedback(DrawingContext context)
     {
+        if (Engine.IsSelectingTargets)
+        {
+            if (_lastPointerPosition is { } cursor && _lastPanPosition is null && _selectionDrag is null)
+                DrawReadout(context, cursor, TargetColor, ActiveTool, ToolHint);
+            return;
+        }
         if (_pivot is { } pivot) DrawPivotGuides(context, pivot);
         if (_arcStart is { } start) DrawAnchor(context, ToScreen(start));
         if (Engine.DimensionEnd is { } end) DrawAnchor(context, ToScreen(end));

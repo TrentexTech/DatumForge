@@ -131,7 +131,17 @@ Lines and polyline segments show length and direction, rectangles show width and
 
 ## Modify tools
 
-Select entities before choosing a modify tool. Object snapping is evaluated before grid snapping for pointer input.
+Choose a modify tool before or after selecting the objects. If you have already selected the required objects, the tool starts immediately.
+
+With nothing selected, choose a tool on **Modify**, use its shortcut or type its name or alias in the command bar.
+
+- **Move, Copy, Rotate, Scale, Mirror and Erase** let you build a selection. Click objects to add them, or drag a window or crossing box. Hold **Ctrl** or **Shift** to toggle objects. Press **Enter**, **Space** or right-click on the canvas to confirm. Erase removes the objects at confirmation. Other tools then ask for the first point, including a custom pivot if you chose one.
+- **Split, Trim and Extend** need one eligible object. Pick it once to start the preview. Your next click sets the split point, chooses the portion to trim or picks the end to extend.
+- While picking objects, **Esc** cancels a box in progress. Otherwise it discards the pending selection and returns to Select. Selecting objects creates no undo step.
+
+The selection stage skips hidden, locked and unsupported objects. The command bar also accepts `SELECT ALL`, `SELECT LAST`, `SELECT NONE`, `SELECT #001` or `SELECT name` to replace the pending selection. For a transform or Erase, submit an empty line to confirm. Scripts still require complete commands with the selection established before the edit.
+
+After selection, object snapping is evaluated before grid snapping for pointer input.
 
 - **Move** shows the original in dimmed blue and the [new position](#move-and-copy) in green.
 - **Copy** keeps the original bright blue and shows the [proposed copy](#move-and-copy) in green. Copies retain geometry and layer ownership but receive new entity IDs.
@@ -141,7 +151,7 @@ Select entities before choosing a modify tool. Object snapping is evaluated befo
 - **Split** divides [one selected object](#split) into two pieces.
 - **Trim** removes [the picked portion](#trim) up to the nearest intersections.
 - **Extend** lengthens [one end of an open path](#extend) to the next boundary.
-- **Erase**: click the toolbar action or press **Delete** or **Backspace**.
+- **Erase** removes the selection immediately if you select first. **Delete** also erases an existing selection.
 
 Degenerate operations, such as a zero-distance move or a rotation reference at the pivot, do not create journal entries.
 

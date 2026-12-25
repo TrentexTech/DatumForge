@@ -33,6 +33,8 @@ public sealed partial class DrawingViewport
             SetCurrentValue(ActiveToolProperty, Engine.Tool.ToString());
         if (CommandEngine is null && result.Effect is CommandEffect.Drawing or CommandEffect.Script) RefreshFromModel();
         if (CommandEngine is null && result.Effect == CommandEffect.Properties) _spatialIndex?.OnDrawingChanged(Drawing);
+        if (CommandEngine is null && result.Effect == CommandEffect.Selection)
+            SelectionChanged?.Invoke(this, new EntitySelectionChangedEventArgs(Engine.Selection.ToArray()));
         if (Engine.IsAwaitingText && !result.Completed) TextEntryRequested?.Invoke(this, EventArgs.Empty);
         if (result.CreatedEntity is { } entity) EntityCreated?.Invoke(this, new EntityCreatedEventArgs(entity));
         if (result.Transform is { } transform)

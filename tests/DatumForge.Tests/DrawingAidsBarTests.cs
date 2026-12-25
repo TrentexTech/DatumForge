@@ -370,6 +370,54 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task ToolFirstRibbonUpdatesSelectionAndOnlyErasesOnConfirmation() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        try
+        {
+            var drawing = owner.ActiveDrawing!;
+            var line = new DrawingEntity { LayerId = drawing.Layers[0].Id, Points = [new(-50, 0), new(50, 0)] };
+            drawing.Entities.Add(line);
+            window.UpdateLayout();
+            var viewport = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+            Button ButtonFor(string name) => window.GetVisualDescendants().OfType<Button>()
+                .Single(b => b.CommandParameter as string == name);
+            Click(window, ButtonFor("Modify"));
+            Click(window, ButtonFor("Move"));
+            Assert.True(owner.Commands.IsSelectingTargets);
+            Click(window, viewport);
+            Assert.Equal(1, owner.SelectedEntityCount);
+            Assert.NotNull(owner.PropertyEditor);
+            Assert.False(owner.HasUnsavedWork);
+            Press(window, PhysicalKey.Space);
+            Assert.False(owner.Commands.IsSelectingTargets);
+            Assert.Equal("Pick base point", viewport.ToolHint);
+            Press(window, PhysicalKey.Escape);
+            Press(window, PhysicalKey.Escape);
+            Assert.False(owner.HasSelection);
+
+            Click(window, ButtonFor("Erase"));
+            Click(window, viewport);
+            Assert.Equal("Erase", owner.ActiveTool);
+            Assert.Single(drawing.Entities);
+            Assert.False(owner.HasUnsavedWork);
+            Press(window, PhysicalKey.Escape);
+            Assert.False(owner.HasSelection);
+            Assert.Equal("Select", owner.ActiveTool);
+            Assert.False(owner.Commands.CanUndo);
+            Click(window, ButtonFor("Erase"));
+            Click(window, viewport);
+            Press(window, PhysicalKey.Enter);
+            Assert.Empty(drawing.Entities);
+            Assert.True(owner.HasUnsavedWork);
+            Assert.Equal("Select", owner.ActiveTool);
+            owner.UndoCommand.Execute(null);
+            Assert.Equal(line.Id, Assert.Single(drawing.Entities).Id);
+        }
+        finally { owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true); }
+    });
+
+    [Fact]
     public Task GripPlacementUpdatesPropertiesAndDirtyStateOnlyAfterCommit() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();

@@ -144,6 +144,13 @@ public sealed partial class DrawingViewport : Control
         }
 
         if (Drawing is null) return;
+        if (Engine.IsSelectingTargets)
+        {
+            if (properties.IsRightButtonPressed && _selectionDrag is null) SubmitCoordinate("");
+            else if (properties.IsLeftButtonPressed) BeginSelectionDrag(pointer.Position, e.KeyModifiers, e.Pointer);
+            e.Handled = true;
+            return;
+        }
         if (ActiveTool == "Select")
         {
             if (!properties.IsLeftButtonPressed) return;
@@ -221,7 +228,7 @@ public sealed partial class DrawingViewport : Control
             return;
         }
 
-        AcquireSnapGuide(ToWorld(_lastPointerPosition.Value));
+        if (!Engine.IsSelectingTargets) AcquireSnapGuide(ToWorld(_lastPointerPosition.Value));
         RefreshPointerFeedback();
         if (_selectionDrag is not null || _grip is not null) e.Handled = true;
     }
@@ -305,6 +312,12 @@ public sealed partial class DrawingViewport : Control
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        if (Engine.IsSelectingTargets && e.Key is Key.Enter or Key.Space && e.KeyModifiers == KeyModifiers.None)
+        {
+            if (_selectionDrag is null) SubmitCoordinate("");
+            e.Handled = true;
+            return;
+        }
         if (HandleMeasurementKey(e))
         {
             e.Handled = true;
@@ -345,6 +358,12 @@ public sealed partial class DrawingViewport : Control
             return true;
         }
 
+        if (Engine.IsSelectingTargets)
+        {
+            ProcessResult(Engine.CancelTargetSelection());
+            return true;
+        }
+
         switch (ViewportEscapeBehavior.Decide(Drawing is not null, Engine.Anchor is not null, ActiveTool))
         {
             case ViewportEscapeAction.CancelInteraction:
@@ -370,6 +389,7 @@ public sealed partial class DrawingViewport : Control
 
     private void ResetInteraction(string? previousTool = null)
     {
+        if (_selectionDrag is { } drag) EndSelectionDrag(drag);
         EndGrip();
         _hotGrip = null;
         _snapGuide = null;
@@ -381,8 +401,13 @@ public sealed partial class DrawingViewport : Control
     private void ChangeActiveTool(string? previousTool)
     {
         ResetInteraction(previousTool);
-        if (CommandEngine is null && DrawingCommands.TryResolveTool(ActiveTool, out var command))
-            _localEngine.Execute(command);
+        if (CommandEngine is null)
+        {
+            if (ActiveTool == "Erase" && _localEngine.Tool != DrawingCommand.Erase)
+                ProcessResult(_localEngine.Execute(DrawingCommand.Erase));
+            else if (DrawingCommands.TryResolveTool(ActiveTool, out var command))
+                _localEngine.Execute(command);
+        }
         RefreshPointerFeedback();
     }
 
@@ -435,9 +460,9 @@ public sealed partial class DrawingViewport : Control
             else if (_grip is { } edit)
                 _target = _lastPointerPosition is { } mouse && AtGripPress(mouse)
                     ? new(edit.Grip.Position, "Grip") : ResolvePointerPoint(point);
-            else if (ActiveTool == "Select")
+            else if (ActiveTool == "Select" || Engine.IsSelectingTargets)
             {
-                _hotGrip = HitGrip(point);
+                if (!Engine.IsSelectingTargets) _hotGrip = HitGrip(point);
                 UpdateSelectionPreview(point);
             }
             else _target = ResolvePointerPoint(point);
@@ -464,7 +489,7 @@ public sealed partial class DrawingViewport : Control
         }
         if (previous.HasValue != HasPointTarget)
             RaisePropertyChanged(HasPointTargetProperty, previous.HasValue, HasPointTarget);
-        if (previousGrip != _hotGrip || previous is not null || _target is not null) InvalidateVisual();
+        if (Engine.IsSelectingTargets || previousGrip != _hotGrip || previous is not null || _target is not null) InvalidateVisual();
     }
 
     private readonly record struct DirectionSnap(CadPoint Point, string Mode, ObjectSnapKind? ObjectKind);

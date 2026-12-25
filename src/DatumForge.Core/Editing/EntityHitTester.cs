@@ -5,7 +5,7 @@ namespace DatumForge.Core.Editing;
 public static class EntityHitTester
 {
     public static DrawingEntity? HitTest(DrawingDocument drawing, CadPoint point, double tolerance,
-        DrawingSpatialIndex? index = null)
+        DrawingSpatialIndex? index = null, Predicate<DrawingEntity>? filter = null)
     {
         if (tolerance < 0) throw new ArgumentOutOfRangeException(nameof(tolerance));
 
@@ -19,7 +19,8 @@ public static class EntityHitTester
         for (var i = candidates.Count - 1; i >= 0; i--)
         {
             var entity = candidates[i];
-            if (visibleLayerIds.Contains(entity.LayerId) && IsHit(entity, point, tolerance)) return entity;
+            if (visibleLayerIds.Contains(entity.LayerId) && IsHit(entity, point, tolerance) &&
+                (filter is null || filter(entity))) return entity;
         }
         return null;
     }
