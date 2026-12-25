@@ -53,6 +53,8 @@ public sealed partial class DrawingViewport
         get
         {
             if (NeedsEditableLayer) return NoLayerMessage;
+            if (ActiveTool is "Move" or "Copy" && Engine.TranslationSourceBounds is null)
+                return "Select editable geometry first";
             if (ActiveTool == "Mirror" && Engine.MirrorSourceCenter is null) return "Select editable geometry first";
             if (IsAwaitingTextEntry) return "Enter text in the command bar";
             if (_measurementError is not null && ActiveTool != "Rectangle" && _target?.Distance is null)
@@ -155,7 +157,9 @@ public sealed partial class DrawingViewport
                 case "Rotate" or "Scale":
                     return "Select editable geometry";
                 case "Move" or "Copy":
-                    return $"ΔX  {Length(dx)}    ΔY  {Length(dy)}";
+                    return Math.Abs(dx) < 1e-9 && Math.Abs(dy) < 1e-9
+                        ? "Pick a target away from the base point"
+                        : $"{ActiveTool}    ΔX  {Length(dx)}    ΔY  {Length(dy)}";
                 case "Dimension":
                     return $"Distance  {Length(distance)}";
                 case "DimHorizontal":
@@ -180,7 +184,7 @@ public sealed partial class DrawingViewport
         if (Engine.FirstAnglePoint is { } ray && ray != _anchor) DrawAnchor(context, ToScreen(ray));
         if (_anchor is { } anchor)
         {
-            if (ActiveTool == "Mirror") DrawFixedPoint(context, ToScreen(anchor));
+            if (ActiveTool is "Move" or "Copy" or "Mirror") DrawFixedPoint(context, ToScreen(anchor));
             else DrawAnchor(context, ToScreen(anchor));
         }
         if (_lastPanPosition is not null) return;
@@ -320,7 +324,7 @@ public sealed partial class DrawingViewport
             ReadoutOffset(point.X, origin.X, width, Bounds.Width),
             ReadoutOffset(point.Y, origin.Y, height, Bounds.Height), width, height);
         bool CoversMarker(Rect rect) =>
-            ((_pivot is not null || ActiveTool == "Mirror") && (rect.Inflate(12).Contains(origin) ||
+            ((_pivot is not null || ActiveTool is "Move" or "Copy" or "Mirror") && (rect.Inflate(12).Contains(origin) ||
                 (_anchor is { } referencePoint && rect.Inflate(10).Contains(ToScreen(referencePoint))))) ||
             (_lastPointerPosition is { } mouse && rect.Inflate(8).Contains(mouse)) ||
             (aim is { } marker && rect.Inflate(10).Contains(marker));
@@ -332,6 +336,22 @@ public sealed partial class DrawingViewport
             if (!CoversMarker(aboveOrBelow)) box = aboveOrBelow;
             else if (!CoversMarker(leftOrRight)) box = leftOrRight;
             else box = aboveOrBelow.WithX(leftOrRight.X);
+        }
+        // Slide the readout past the translated outline when an edge forces it back over the preview.
+        if (Engine.TranslationSourceBounds is { } bounds && _anchor is not null &&
+            _measurementError is null && _target is { } target && point == ToScreen(target.Point))
+        {
+            var delta = point - origin;
+            var preview = new Rect(ToScreen(new(bounds.Left, bounds.Top)) + delta,
+                ToScreen(new(bounds.Right, bounds.Bottom)) + delta).Inflate(18);
+            if (preview.Contains(point) && preview.Intersects(box))
+            {
+                var vertical = box.WithY(point.Y < origin.Y ? preview.Top - height : preview.Bottom);
+                var horizontal = box.WithX(point.X < origin.X ? preview.Left - width : preview.Right);
+                var available = new Rect(Bounds.Size).Deflate(5);
+                if (available.Contains(vertical) && !CoversMarker(vertical)) box = vertical;
+                else if (available.Contains(horizontal) && !CoversMarker(horizontal)) box = horizontal;
+            }
         }
         context.DrawRectangle(ReadoutBackground, BorderPen, box, 5, 5);
 

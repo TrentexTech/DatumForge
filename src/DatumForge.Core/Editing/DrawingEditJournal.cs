@@ -84,33 +84,33 @@ public sealed partial class DrawingEditJournal
 
     public int Move(DrawingDocument drawing, IEnumerable<Guid> entityIds, CadPoint reference, CadPoint target)
     {
-        var dx = target.X - reference.X;
-        var dy = target.Y - reference.Y;
-        if (Math.Abs(dx) < 1e-9 && Math.Abs(dy) < 1e-9) return 0;
-        return Transform(drawing, entityIds, "Move", entity =>
-            entity.Points = entity.Points.Select(point => new CadPoint(point.X + dx, point.Y + dy)).ToList());
+        var entities = EditableEntities(drawing, entityIds).ToArray();
+        return CommitTransform(drawing, entities, "Move", TranslatedCopies(entities, reference, target));
     }
 
     public int Copy(DrawingDocument drawing, IEnumerable<Guid> entityIds, CadPoint reference, CadPoint target)
     {
-        var dx = target.X - reference.X;
-        var dy = target.Y - reference.Y;
-        if (Math.Abs(dx) < 1e-9 && Math.Abs(dy) < 1e-9) return 0;
-
-        var source = EditableEntities(drawing, entityIds).ToArray();
-        if (source.Length == 0) return 0;
-        var copies = source.Select(entity =>
-        {
-            var copy = Clone(entity);
-            RectangleGeometry.Normalize(copy);
-            copy.Id = Guid.NewGuid();
-            copy.Points = copy.Points.Select(point => new CadPoint(point.X + dx, point.Y + dy)).ToList();
-            return copy;
-        }).ToArray();
-        if (!copies.All(HasFiniteGeometry)) return 0;
+        var copies = TranslatedCopies(EditableEntities(drawing, entityIds).ToArray(), reference, target);
+        if (copies.Length == 0) return 0;
+        foreach (var copy in copies) copy.Id = Guid.NewGuid();
         drawing.Entities.AddRange(copies);
         Push(drawing, new AddEntitiesEdit("Copy", copies.Select(Clone).ToArray()), copies.Length);
         return copies.Length;
+    }
+
+    internal static DrawingEntity[] TranslatedCopies(DrawingEntity[] entities, CadPoint reference, CadPoint target)
+    {
+        var dx = target.X - reference.X;
+        var dy = target.Y - reference.Y;
+        if (Math.Abs(dx) < 1e-9 && Math.Abs(dy) < 1e-9) return [];
+        return TransformedCopies(entities, entity =>
+        {
+            for (var i = 0; i < entity.Points.Count; i++)
+            {
+                var point = entity.Points[i];
+                entity.Points[i] = new CadPoint(point.X + dx, point.Y + dy);
+            }
+        });
     }
 
     public int Rotate(DrawingDocument drawing, IEnumerable<Guid> entityIds, CadPoint reference, CadPoint target,
@@ -251,12 +251,6 @@ public sealed partial class DrawingEditJournal
         var state = StateFor(drawing.Id);
         state.Undo.Push(edit);
         state.Redo.Clear();
-    }
-
-    private int Transform(DrawingDocument drawing, IEnumerable<Guid> entityIds, string description, Action<DrawingEntity> transform)
-    {
-        var entities = EditableEntities(drawing, entityIds).ToArray();
-        return CommitTransform(drawing, entities, description, TransformedCopies(entities, transform));
     }
 
     private static DrawingEntity[] TransformedCopies(DrawingEntity[] entities, Action<DrawingEntity> transform)

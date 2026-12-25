@@ -122,9 +122,11 @@ public sealed partial class DrawingViewport
                     DrawFrame(context, pen, bounds);
                 break;
             case "Line":
-            case "Move":
-            case "Copy":
                 DrawSegment(context, pen, first, second);
+                break;
+            case "Move" or "Copy" when _measurementError is null && Engine.TranslationSourceBounds is not null:
+                DrawSegment(context, TransformPen, first, second);
+                DrawTransformArrow(context, first, second, second);
                 break;
             case "Mirror" when _measurementError is null && EntityGeometry.Distance(anchor, target) >= 1e-9:
                 DrawMirrorAxis(context, first, second);
@@ -188,6 +190,7 @@ public sealed partial class DrawingViewport
         IReadOnlyList<DrawingEntity> preview = _measurementError is null && _target is { } target
             ? ActiveTool switch
             {
+                "Move" or "Copy" => Engine.PreviewTranslation(target.Point),
                 "Rotate" => Engine.PreviewRotation(target.Point),
                 "Scale" => Engine.PreviewScale(target.Point),
                 "Mirror" => Engine.PreviewMirror(target.Point),
@@ -205,7 +208,8 @@ public sealed partial class DrawingViewport
             var selected = Engine.Selection.Contains(entity.Id);
             if (selected && previewLayers?.Contains(entity.LayerId) == true)
             {
-                using (context.PushOpacity(0.35))
+                // Copy keeps the blue source in place. Other transforms leave a ghost.
+                using (context.PushOpacity(ActiveTool == "Copy" ? 1 : 0.35))
                     DrawEntity(context, entity, TransformOriginalPen, false);
                 continue;
             }

@@ -9,13 +9,15 @@ public static class EntityGeometry
     public static CadSelectionBounds? VisibleBounds(DrawingDocument drawing)
     {
         var visible = drawing.Layers.Where(layer => layer.IsVisible).Select(layer => layer.Id).ToHashSet();
+        return SelectionBounds(drawing.Entities.Where(entity => visible.Contains(entity.LayerId)));
+    }
+
+    internal static CadSelectionBounds? SelectionBounds(IEnumerable<DrawingEntity> entities)
+    {
         CadSelectionBounds? bounds = null;
-        foreach (var entity in drawing.Entities)
-        {
-            if (!visible.Contains(entity.LayerId)) continue;
+        foreach (var entity in entities)
             foreach (var point in BoundsPoints(entity))
                 bounds = bounds?.Include(point) ?? CadSelectionBounds.Around(point, 0);
-        }
         return bounds;
     }
 
@@ -27,12 +29,8 @@ public static class EntityGeometry
 
     internal static CadPoint? SelectionCenter(IEnumerable<DrawingEntity> entities)
     {
-        var bounds = entities.SelectMany(BoundsPoints).ToArray();
-
-        if (bounds.Length == 0) return null;
-        return new CadPoint(
-            (bounds.Min(point => point.X) + bounds.Max(point => point.X)) / 2,
-            (bounds.Min(point => point.Y) + bounds.Max(point => point.Y)) / 2);
+        if (SelectionBounds(entities) is not { } bounds) return null;
+        return new CadPoint((bounds.Left + bounds.Right) / 2, (bounds.Bottom + bounds.Top) / 2);
     }
 
     public static double AngleBetween(CadPoint center, CadPoint reference, CadPoint target)

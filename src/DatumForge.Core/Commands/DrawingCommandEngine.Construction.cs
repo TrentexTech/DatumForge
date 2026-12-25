@@ -118,6 +118,8 @@ public sealed partial class DrawingCommandEngine
             if (Anchor is not { } reference)
             {
                 Anchor = point;
+                if (Tool is DrawingCommand.Move or DrawingCommand.Copy)
+                    return CommandResult.Pending($"{Tool} from {FormatPoint(point)} · Pick a target or enter a distance.");
                 if (Tool == DrawingCommand.Mirror)
                     return CommandResult.Pending($"Axis start set to {FormatPoint(point)} · Pick a second point to reflect the selection.");
                 return CommandResult.Pending($"Reference point set to {FormatPoint(point)}; enter the target point.");

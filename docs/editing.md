@@ -115,8 +115,8 @@ Lines and polyline segments show length and direction, rectangles show width and
 
 Select entities before choosing a modify tool. Object snapping is evaluated before grid snapping for pointer input.
 
-- **Move**: choose a base point and then its target point.
-- **Copy**: choose a base point and then the target for the copied entities. Copies retain geometry and layer ownership but receive new entity IDs.
+- **Move** shows the original in dimmed blue and the [new position](#move-and-copy) in green.
+- **Copy** keeps the original bright blue and shows the [proposed copy](#move-and-copy) in green. Copies retain geometry and layer ownership but receive new entity IDs.
 - **Rotate** uses the center of the editable selection. Click the arrow beside it for [Rotate around point](#rotate-around-point).
 - **Scale** uses the center of the editable selection. Click a reference point away from the center, then move the pointer to preview the new size. Click to apply or press **Esc** to cancel. To hold a different point fixed, click the arrow beside **Scale** and choose [Scale around point](#scale-around-point).
 - **Mirror** shows a live reflection across a [two-point axis](#mirror). Click once to start the axis and again to apply the reflection.
@@ -128,6 +128,15 @@ Select entities before choosing a modify tool. Object snapping is evaluated befo
 Degenerate operations, such as a zero-distance move or a rotation reference at the pivot, do not create journal entries.
 
 Before the first click, the viewport marks the resolved insertion or reference point beneath the pointer and extends horizontal and vertical alignment guides across the viewport. After that point is set, a dimmer guide pair stays anchored to the first point while a brighter pair follows the moving preview point. Line-like tools and most transforms show a reference-to-target guide. Rotate and Scale show both the reference and the target from the pivot, rectangles show their pending bounds, and circles show their pending radius. Both preview stages use the same object-snap, grid-snap, and orthographic result that the next click will commit.
+
+### Move and Copy
+
+1. Select one or more objects and choose **Modify → Move** or **Modify → Copy**.
+2. Click a base point. A gold bullseye marks it. To place a particular corner precisely, snap to that corner.
+3. Move the pointer to preview the destination in green. The gold arrow runs from the base point toward the target. **ΔX** and **ΔY** show how far the objects will shift horizontally and vertically.
+4. Click to apply, or aim in the desired direction, type a distance and press **Enter**. Use **Tab** to enter an exact angle.
+
+Press **Esc** to cancel the preview. If you have typed a measurement, the first **Esc** clears it. One **Undo** restores the moved objects or removes the new copies.
 
 ### Rotate around point
 

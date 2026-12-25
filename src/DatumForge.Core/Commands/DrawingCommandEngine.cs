@@ -59,17 +59,25 @@ public sealed partial class DrawingCommandEngine
 
     // Cache the editable geometry so pointer movement never rescans the drawing.
     private DrawingEntity[] _transformSources = [];
+    public CadSelectionBounds? TranslationSourceBounds { get; private set; }
     public CadPoint? MirrorSourceCenter { get; private set; }
 
     private void UpdateTransformSources()
     {
-        _transformSources = Tool is DrawingCommand.Rotate or DrawingCommand.Scale or DrawingCommand.Mirror && Drawing is not null
+        _transformSources = DrawingCommands.TransformKind(Tool) is not null && Drawing is not null
             ? DrawingEditJournal.EditableEntities(Drawing, _selection).ToArray()
             : [];
-        var center = UsesPickedPivot || _transformSources.Length == 0 ? null : EntityGeometry.SelectionCenter(_transformSources);
-        MirrorSourceCenter = Tool == DrawingCommand.Mirror ? center : null;
-        Pivot = Tool == DrawingCommand.Mirror ? null : center;
+        TranslationSourceBounds = Tool is DrawingCommand.Move or DrawingCommand.Copy
+            ? EntityGeometry.SelectionBounds(_transformSources) : null;
+        MirrorSourceCenter = Tool == DrawingCommand.Mirror ? EntityGeometry.SelectionCenter(_transformSources) : null;
+        Pivot = !UsesPickedPivot && Tool is DrawingCommand.Rotate or DrawingCommand.Scale
+            ? EntityGeometry.SelectionCenter(_transformSources) : null;
     }
+
+    public IReadOnlyList<DrawingEntity> PreviewTranslation(CadPoint target) =>
+        Tool is DrawingCommand.Move or DrawingCommand.Copy && Anchor is { } start
+            ? DrawingEditJournal.TranslatedCopies(_transformSources, start, target)
+            : [];
 
     public IReadOnlyList<DrawingEntity> PreviewRotation(CadPoint target) =>
         Tool == DrawingCommand.Rotate && !PickingRotationReference && Pivot is { } pivot && Anchor is { } reference
@@ -93,6 +101,7 @@ public sealed partial class DrawingCommandEngine
         UsesPickedPivot = false;
         Pivot = null;
         MirrorSourceCenter = null;
+        TranslationSourceBounds = null;
         _transformSources = [];
     }
 
