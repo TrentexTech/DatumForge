@@ -8,7 +8,8 @@ public readonly record struct CadDimension(
     CadPoint Midpoint,
     double Length,
     double Offset = 0,
-    DimensionKind Kind = DimensionKind.Linear);
+    DimensionKind Kind = DimensionKind.Linear,
+    CadArc? AngleArc = null);
 
 public static class DimensionGeometry
 {
@@ -18,7 +19,11 @@ public static class DimensionGeometry
     public static bool TryCreate(DrawingEntity entity, out CadDimension dimension)
     {
         dimension = default;
-        if (entity.Kind != EntityKind.Dimension || entity.Points.Count != 2) return false;
+        if (entity.Kind != EntityKind.Dimension) return false;
+        if (entity.DimensionKind == DimensionKind.Angular)
+            return entity.Points.Count == 3 && entity.DimensionAxisDegrees is null && entity.DimensionOffset == 0 &&
+                AngularDimension.TryCreate(entity.Points[0], entity.Points[1], entity.Points[2], entity.Radius, out dimension);
+        if (entity.Points.Count != 2) return false;
         var (start, end) = (entity.Points[0], entity.Points[1]);
         if (entity.DimensionKind == DimensionKind.Linear)
             return TryPlace(start, end, entity.DimensionAxisDegrees, null, entity.DimensionOffset, out dimension);
@@ -108,6 +113,8 @@ public static class DimensionGeometry
     internal static CadPoint[] Path(DrawingEntity entity)
     {
         if (!TryCreate(entity, out var line)) return [];
+        if (line.AngleArc is { } angle)
+            return [line.Start, angle.Center, line.End];
         if (line.Kind != DimensionKind.Linear)
             return EntityInspection.Distance(entity.Points[0], entity.Points[1]) > entity.Radius
                 ? [line.Start, line.End, entity.Points[1]] : [line.Start, line.End];
@@ -122,6 +129,7 @@ public static class DimensionGeometry
     }
 
     public static string Label(CadDimension dimension, DrawingUnits units) =>
+        dimension.AngleArc is { } arc ? FormattableString.Invariant($"{arc.SweepAngle * 180 / Math.PI:0.###}°") :
         (dimension.Kind switch
         {
             DimensionKind.Radius => "R",

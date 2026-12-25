@@ -31,6 +31,8 @@ public sealed partial class DrawingViewport
             var label = ActiveTool switch
             {
                 "Circle" or "DimRadius" or "DimDiameter" => "Center",
+                "DimAngular" when Engine.PickingAngleLine => "First line",
+                "DimAngular" or "DimAngular3P" when Engine.FirstAnglePoint != anchor => "Vertex",
                 "Rectangle" => "Corner",
                 "Polyline" => $"Vertex {Engine.Vertices.Count}",
                 "Text" => "Insertion",
@@ -61,6 +63,13 @@ public sealed partial class DrawingViewport
                 return $"{CommandText}   ·   {_measurementError}";
             }
             if (_target is not { Point: var point }) return null;
+            if (ActiveTool is "DimAngular" or "DimAngular3P")
+            {
+                if (!Engine.PlacingAngle) return Engine.AngularPrompt;
+                return Engine.TryPendingDimension(point, out var angular)
+                    ? $"Place  {DimensionGeometry.Label(angular, Drawing!.Units)}    Radius  {Length(angular.AngleArc!.Value.Radius)}"
+                    : "Choose a point away from the vertex";
+            }
             if (ActiveTool is "DimRadius" or "DimDiameter")
             {
                 if (_anchor is null) return Engine.RadialPrompt;
@@ -166,6 +175,7 @@ public sealed partial class DrawingViewport
         }
         if (_arcStart is { } start) DrawAnchor(context, ToScreen(start));
         if (Engine.DimensionEnd is { } end) DrawAnchor(context, ToScreen(end));
+        if (Engine.FirstAnglePoint is { } ray && ray != _anchor) DrawAnchor(context, ToScreen(ray));
         if (_anchor is { } anchor) DrawAnchor(context, ToScreen(anchor));
         if (_lastPanPosition is not null) return;
 

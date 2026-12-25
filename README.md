@@ -9,7 +9,7 @@ DatumForge is an open-source, cross-platform 2D CAD workspace built with C#, .NE
 
 - CAD-style top ribbon with file actions and drawing tools
 - multiple named drawings per project, with separate drawing tabs, layouts, layers and undo histories
-- interactive 2D viewport with a crosshair at the snap target, live coordinates and tool measurements, grid snapping, endpoint, midpoint, center, intersection, quadrant, perpendicular, tangent, extension, parallel and nearest object snaps, zoom-aware rendering, and line, polyline, circle, three-point arc, rectangle, model-space text, and linear, radius and diameter dimension entities
+- interactive 2D viewport with a crosshair at the snap target, live coordinates and tool measurements, grid snapping, endpoint, midpoint, center, intersection, quadrant, perpendicular, tangent, extension, parallel and nearest object snaps, zoom-aware rendering, and line, polyline, circle, three-point arc, rectangle, model-space text, and linear, radius, diameter and angular dimension entities
 - direct radius and distance entry on the canvas, plus a command bar supporting absolute, relative Cartesian, and relative polar points
 - optional [local MCP access](docs/mcp.md) for assistants working with the running desktop, with separate editing and saving permissions
 - per-project layouts with an Excel-like bottom switcher and layout-specific display options
@@ -28,7 +28,7 @@ Enter `CIRCLE 0,0 R65` in the command bar to draw a circle in one step. See [com
 
 Select the circle to edit its [entity properties](docs/editing.md#entity-properties). Type `25 * 3` in **Radius** to preview the new circle, diameter, circumference and area. Press **Enter** to apply or **Esc** to cancel. The equivalent command is `SET RADIUS 25 * 3`.
 
-Use [Annotate → Dimensions](docs/editing.md#linear-dimensions) to measure a distance, width or height. Pick two points, then place the dimension line or enter a signed offset. For [radius and diameter dimensions](docs/editing.md#radius-and-diameter-dimensions), pick a curve and place its label. **Text** is also on the Annotate tab.
+Use [Annotate → Dimensions](docs/editing.md#linear-dimensions) to measure a distance, width or height. Pick two points, then place the dimension line or enter a signed offset. For [radius and diameter dimensions](docs/editing.md#radius-and-diameter-dimensions), pick a curve and place its label. For [angular dimensions](docs/editing.md#angular-dimensions), choose two lines or three points and place the arc. **Text** is also on the Annotate tab.
 
 Use [Modify → Split](docs/editing.md#split) to divide a selected object into two pieces. Pick one point on a line, arc or open polyline, or pick two points on a circle, rectangle or closed polyline. Both pieces stay on the original layer.
 

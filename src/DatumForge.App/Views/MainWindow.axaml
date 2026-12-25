@@ -300,6 +300,18 @@
                                             <TextBlock Classes="ribbon-command-label" Text="Diameter" />
                                         </StackPanel>
                                     </Button>
+                                    <Button Classes="ribbon-command" Width="62" Command="{Binding SelectToolCommand}" CommandParameter="DimAngular" ToolTip.Tip="Pick two lines, then place the angle arc (DAN)" AutomationProperties.Name="Angular dimension">
+                                        <StackPanel Spacing="5">
+                                            <Path Classes="ribbon-icon" Data="M14,3 L2,21 H22 M8,12 A11,11 0 0 1 13,21 M12,11 L8,12 L9,16 M10,18 L13,21 L16,18" />
+                                            <TextBlock Classes="ribbon-command-label" Text="Angular" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="ribbon-command" Width="62" Command="{Binding SelectToolCommand}" CommandParameter="DimAngular3P" ToolTip.Tip="Pick the first point, vertex and second point, then place the angle arc (DAN3)" AutomationProperties.Name="Three-point angular dimension">
+                                        <StackPanel Spacing="5">
+                                            <Path Classes="ribbon-icon" Data="M13,5 L4,19 H19 M9,11 A10,10 0 0 1 14,19 M12,2 H16 V6 H12 Z M2,17 H6 V21 H2 Z M18,17 H22 V21 H18 Z" />
+                                            <TextBlock Classes="ribbon-command-label" Text="3 Points" />
+                                        </StackPanel>
+                                    </Button>
                                 </StackPanel>
                                 <TextBlock Grid.Row="1" Classes="ribbon-group-label" Text="DIMENSIONS" />
                             </Grid>

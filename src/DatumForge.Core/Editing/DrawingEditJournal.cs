@@ -169,6 +169,8 @@ public sealed partial class DrawingEditJournal
         {
             if (entity.Kind == EntityKind.Dimension)
             {
+                // A reflection reverses orientation. Keep the same measured sector.
+                if (entity.DimensionKind == DimensionKind.Angular) entity.Points.Reverse();
                 entity.DimensionOffset = -entity.DimensionOffset;
                 if (entity.DimensionAxisDegrees is { } axis)
                     DimensionGeometry.SetAxis(entity, TextGeometry.MirroredRotation(axis, axisStart, axisEnd));

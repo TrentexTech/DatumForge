@@ -57,7 +57,9 @@ public sealed partial class DrawingViewport
                 context.DrawEllipse(Brushes.Black, RetainedPen, destination, 4, 4);
         }
 
-        if (_target?.DimensionCurve is { } source)
+        if (Engine.PickingAngleLine && Engine.FirstAngleLine is { } selectedLine)
+            DrawEntity(context, selectedLine, RetainedPen, false);
+        if (_target?.DimensionSource is { } source)
             DrawEntity(context, source, RetainedPen, false);
         else if (ActiveTool == "Polyline" && Engine.Vertices.Count > 0)
             DrawPolylinePreview(context);
@@ -80,6 +82,17 @@ public sealed partial class DrawingViewport
         if (ActiveTool is "Select" or "Text") return;
         var isTransform = Enum.TryParse<EntityTransformKind>(ActiveTool, out _);
         var pen = isTransform ? TransformPen : PreviewPen;
+        if (ActiveTool is "DimAngular" or "DimAngular3P")
+        {
+            if (Engine.TryPendingDimension(target, out var angular))
+                DrawDimension(context, pen, angular.Start, angular.End, angular, null);
+            else if (Engine.FirstAnglePoint is { } start && !Engine.PlacingAngle)
+            {
+                if (start != anchor) DrawSegment(context, pen, ToScreen(start), ToScreen(anchor));
+                DrawSegment(context, pen, ToScreen(anchor), ToScreen(target));
+            }
+            return;
+        }
         var first = ToScreen(anchor);
         var second = ToScreen(target);
         DrawAlignmentGuides(context, first, isTransform, 0.4);
@@ -306,6 +319,11 @@ public sealed partial class DrawingViewport
         CadDimension dimension,
         DrawingEntity? entity)
     {
+        if (dimension.AngleArc is { } angle)
+        {
+            DrawAngularDimension(context, pen, dimension, angle, entity);
+            return;
+        }
         var first = ToScreen(dimension.Start);
         var second = ToScreen(dimension.End);
         var dx = second.X - first.X;
@@ -356,6 +374,26 @@ public sealed partial class DrawingViewport
         if (outward < 0 || outward == 0 && (normal.Y > 0 || Math.Abs(normal.Y) < 1e-9 && normal.X > 0))
             normal = new Point(-normal.X, -normal.Y);
         DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, ToScreen(dimension.Midpoint), normal, entity);
+    }
+
+    private void DrawAngularDimension(DrawingContext context, IPen pen, CadDimension dimension,
+        CadArc arc, DrawingEntity? entity)
+    {
+        static Point Radial(double angle) => new(Math.Cos(angle), -Math.Sin(angle));
+        var center = ToScreen(arc.Center);
+        var length = Math.Min(9, dimension.Length * EffectiveZoom / 3);
+        void DrawArm(CadPoint end, CadPoint tip, double angle, int direction)
+        {
+            var normal = Radial(angle);
+            var tangent = new Point(normal.Y, -normal.X) * direction;
+            DrawSegment(context, pen, center, ToScreen(end) + normal * 5);
+            DrawArrowhead(context, pen, ToScreen(tip), tangent, normal, length, length * .45);
+        }
+        DrawArc(context, pen, arc);
+        DrawArm(dimension.Start, arc.Start, arc.StartAngle, 1);
+        DrawArm(dimension.End, arc.End, arc.StartAngle + arc.SweepAngle, -1);
+        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, DimensionLabel(dimension, entity?.Text),
+            ToScreen(dimension.Midpoint), Radial(arc.StartAngle + arc.SweepAngle / 2), entity);
     }
 
     private void DrawWitnessLine(

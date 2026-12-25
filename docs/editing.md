@@ -86,6 +86,7 @@ Use `SET property value` on the selection in the command bar, a script or MCP. H
 | Line, aligned dimension | `STARTX`, `STARTY`, `ENDX`, `ENDY`, `LENGTH`, `ANGLE` | Length and angle move the end while keeping the start fixed. Dimensions also support `OFFSET`. |
 | Horizontal, vertical or rotated dimension | `STARTX`, `STARTY`, `ENDX`, `ENDY`, `LENGTH`, `OFFSET` | Length moves the second point along the measurement axis. Offset moves the dimension line while keeping both reference points fixed. |
 | Radius or diameter dimension | `CENTERX`, `CENTERY`, `LABELX`, `LABELY`, `ANGLE`, and either `RADIUS` or `DIAMETER` | Move the center and label together, reposition the label, rotate the leader or edit the annotation's measurement. |
+| Angular dimension | `VERTEXX`, `VERTEXY`, `RADIUS`, `STARTANGLE`, `ANGLE` | Move the vertex and rays together, resize the arc, rotate the annotation or change the counterclockwise sweep in degrees. |
 | Circle | `CENTERX`, `CENTERY`, `RADIUS`, `DIAMETER` | Keep the radius grip on the rim. |
 | Arc | `CENTERX`, `CENTERY`, `RADIUS`, `STARTANGLE`, `SWEEP` | Positive sweeps go counterclockwise. Use a nonzero sweep of less than 360° in magnitude. |
 | Rectangle | `ORIGINX`, `ORIGINY`, `WIDTH`, `HEIGHT`, `ANGLE` | Resize or rotate about the first stored corner, preserving mirrored orientation. |
@@ -181,6 +182,34 @@ DDI Bore 275,150
 ```
 
 Click the label or leader to edit the dimension in Properties. The label coordinates control the leader, and changing them leaves the measured size intact. Each dimension stores its own copy of the measurement. Editing the original curve later leaves the annotation unchanged. Select both objects to transform them together.
+
+### Angular dimensions
+
+Choose a tool on **Annotate → Dimensions**.
+
+| Tool | Command | Picks |
+| --- | --- | --- |
+| Angular | `DIMANGULAR` (`DAN`) | Two visible lines, then a point in the angle to measure. |
+| 3 Points | `DIMANGULAR3P` (`DAN3`) | First ray point, vertex, second ray point, then arc placement. |
+
+**Angular** accepts one or two preselected lines. The lines may meet beyond their endpoints. Parallel or coincident lines have no unique vertex. Move around the intersection to preview each of the four sectors. You can measure lines on locked layers and place the annotation on the active editable layer.
+
+With **3 Points**, place the arc inside the smaller angle or move outside it for a reflex angle. Opposite rays give 180°. Each ray needs a point distinct from the vertex.
+
+Click to set the arc radius and sector, or aim and type a positive radius. Relative placement coordinates start at the vertex. **Enter** chooses automatic placement and **Esc** cancels. The degree label sits at the middle of the arc.
+
+In the command bar or a script, `DAN` accepts either two line references or three points. The optional final argument is a placement point or radius. Without a placement point, the command uses the smaller angle between the rays. For lines, the default rays point toward the farther endpoints. Omitting the radius uses 60% of the shorter ray length.
+
+```text
+LINE BaseEdge = 0,0 40,0
+LINE Slope = 0,0 30,30
+DAN Acute = BaseEdge Slope 20,10
+DAN Obtuse = BaseEdge Slope -10,20
+DAN3 Reflex = 70,0 60,0 60,10 55,-5
+MEASURE ANGLE Reflex
+```
+
+These examples produce 45°, 135° and 270°. Select the arc, a ray or the label to edit the annotation in Properties. Angular dimensions keep their own geometry. Editing a source line later leaves the dimension unchanged.
 
 ### Text
 
@@ -410,7 +439,7 @@ CALC S
 
 `POINT` remembers a location without adding a mark or an undo step. Use a named point wherever a command accepts coordinates, including when a tool is waiting for a point. `CALC P` displays the coordinates. `LENGTH` is an alias for `LET`. Use `VARS` to see numbers, points and named objects in the current scope.
 
-To name an editable object, put `name =` before the usual arguments of `LINE`, `CIRCLE`, `ARC`, `RECT`, `PL`, `TEXT`, `DIM`, `DIMALIGNED`, `DIMHORIZONTAL`, `DIMVERTICAL`, `DIMRADIUS` or `DIMDIAMETER`. For example, `CIRCLE Rim = O 65` draws a circle. Use `SELECT Rim` before a move or copy. Hidden objects cannot be selected and locked layers keep their usual protection.
+To name an editable object, put `name =` before the usual arguments of `LINE`, `CIRCLE`, `ARC`, `RECT`, `PL`, `TEXT`, `DIM`, `DIMALIGNED`, `DIMHORIZONTAL`, `DIMVERTICAL`, `DIMRADIUS`, `DIMDIAMETER`, `DIMANGULAR` or `DIMANGULAR3P`. For example, `CIRCLE Rim = O 65` draws a circle. Use `SELECT Rim` before a move or copy. Hidden objects cannot be selected and locked layers keep their usual protection.
 
 Numbers and points can each be reassigned within their own type. Choose a fresh name for each drawn object. The name follows that object through edits and undo. Erasing it makes the reference unavailable until the object is restored. A previously calculated point keeps its coordinates even if the source moves. Drawing files save the resulting objects. Save the script to keep the names and construction steps.
 
@@ -463,8 +492,9 @@ MEASURE AREA Square
 | `CALC CENTER(#001)` | Use a numbered object in a construction expression. |
 | `MEASURE DISTANCE A P` | Distance between named points, coordinates or point expressions. |
 | `MEASURE ANGLE A B`, `MEASURE ANGLE A O B` | Signed direction or the smaller angle at O, in degrees. |
-| `MEASURE LENGTH #002` | Total path length, circle circumference, arc length or dimension length. |
-| `MEASURE RADIUS Rim` | Radius of a circle, arc or radial dimension. |
+| `MEASURE ANGLE #003` | Sweep of an angular dimension in degrees, including reflex angles. |
+| `MEASURE LENGTH #002` | Total path length, circle circumference, arc length or dimension length. Angular dimensions report arc length. |
+| `MEASURE RADIUS Rim` | Radius of a circle, arc, radial dimension or angular dimension arc. |
 | `MEASURE DIAMETER Rim` | Diameter of a circle, an arc's parent circle or a radial dimension. |
 | `MEASURE AREA Square` | Area of a circle, rectangle or simple closed polyline. |
 

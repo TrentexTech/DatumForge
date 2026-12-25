@@ -20,6 +20,9 @@ public sealed partial class DrawingCommandEngine
         ArcStart = null;
         DimensionEnd = null;
         _dimensionCurve = null;
+        FirstAngleLine = _secondAngleLine = null;
+        FirstAnglePoint = null;
+        _angleRays = null;
         _polyline.Reset();
         _trimCache = null;
         _extendCache = null;
@@ -41,6 +44,9 @@ public sealed partial class DrawingCommandEngine
         if (Tool == DrawingCommand.Extend && ParseExtendEnd(input) is { } atStart)
             return ExtendAt(null, atStart);
         if (DimensionEnd is not null && string.IsNullOrWhiteSpace(input)) return FinishDimension(null);
+        if (PlacingAngle && string.IsNullOrWhiteSpace(input)) return FinishAngle(null);
+        if (PickingAngleLine && input?.Trim() is { } line && Expressions.IsEntity(line))
+            return BeginAngleLine(Expressions.Entity(line));
         if (DrawingCommands.IsRadialDimension(Tool))
         {
             if (_dimensionCurve is not null && string.IsNullOrWhiteSpace(input)) return FinishRadialDimension(null);
@@ -53,6 +59,7 @@ public sealed partial class DrawingCommandEngine
                 : CommandResult.Failure("A polyline needs at least two distinct vertices.");
 
         if (!string.IsNullOrWhiteSpace(input)) input = Expressions.ResolveInput(input, Tool == DrawingCommand.Rectangle && CanMeasure);
+        if (PlacingAngle && TryNumber(input!, out var radius)) return FinishAngle(context.Pointer, radius);
         if (CanMeasure && IsMeasurementText(input, Tool == DrawingCommand.Rectangle))
         {
             if (DimensionEnd is not null)
@@ -78,6 +85,7 @@ public sealed partial class DrawingCommandEngine
         if (Tool == DrawingCommand.Split) return SplitAt(point);
         if (Tool == DrawingCommand.Trim) return TrimAt(point);
         if (Tool == DrawingCommand.Extend) return ExtendAt(point);
+        if (DrawingCommands.IsAngularDimension(Tool)) return ProcessAnglePoint(point);
         if (DrawingCommands.IsRadialDimension(Tool))
         {
             if (_dimensionCurve is not null) return FinishRadialDimension(point);

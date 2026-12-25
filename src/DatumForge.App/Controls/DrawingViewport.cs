@@ -164,7 +164,8 @@ public sealed partial class DrawingViewport : Control
         }
 
         var target = ResolvePointerPoint(ToWorld(pointer.Position));
-        if (target.DimensionCurve is { } source) ProcessResult(Engine.SubmitDimensionCurve(source));
+        if (Engine.PickingAngleLine) ProcessResult(Engine.SubmitAngleLine(target.DimensionSource));
+        else if (target.DimensionSource is { } source) ProcessResult(Engine.SubmitDimensionCurve(source));
         else ProcessInputPoint(target.Point);
     }
 
@@ -278,7 +279,7 @@ public sealed partial class DrawingViewport : Control
             e.Handled = true;
             return;
         }
-        if (e.Key == Key.Enter && (Engine.DimensionEnd is not null ||
+        if (e.Key == Key.Enter && (Engine.DimensionEnd is not null || Engine.PlacingAngle ||
             DrawingCommands.IsRadialDimension(Engine.Tool) && _anchor is not null))
         {
             SubmitCoordinate("");
@@ -417,15 +418,19 @@ public sealed partial class DrawingViewport : Control
 
     private readonly record struct PointerTarget(
         CadPoint Point, string Mode, ObjectSnapKind? ObjectKind = null,
-        double? Distance = null, DirectionSnap? Direction = null, string? AngleText = null, DrawingEntity? DimensionCurve = null);
+        double? Distance = null, DirectionSnap? Direction = null, string? AngleText = null, DrawingEntity? DimensionSource = null);
 
     private PointerTarget ResolvePointerPoint(CadPoint point, bool forDistance = false, bool track = true)
     {
+        if (Engine.PickingAngleLine)
+            return Engine.FindDimensionLine(point, 12 / EffectiveZoom, SpatialIndex) is { } line
+                ? new(line.Point, "Line", ObjectSnapKind.Nearest, DimensionSource: line.Source)
+                : new(point, "Pick line");
         if (DrawingCommands.IsRadialDimension(Engine.Tool))
         {
             if (_anchor is null)
                 return Engine.FindDimensionCurve(point, 12 / EffectiveZoom, SpatialIndex) is { } curve
-                    ? new(curve.Point, curve.Source.Kind.ToString(), ObjectSnapKind.Nearest, DimensionCurve: curve.Source)
+                    ? new(curve.Point, curve.Source.Kind.ToString(), ObjectSnapKind.Nearest, DimensionSource: curve.Source)
                     : new(point, "Pick curve");
             var placement = ResolveSnappedPoint(point, forDistance, track);
             return Engine.TryPendingRadialDimension(placement.Point, out _, out var label) && label != placement.Point
@@ -476,7 +481,7 @@ public sealed partial class DrawingViewport : Control
                 Math.Round(point.Y / spacing) * spacing);
         }
 
-        if (track && Engine.DimensionEnd is null && _anchor is { } anchor)
+        if (track && !Engine.PlacingAngle && Engine.DimensionEnd is null && _anchor is { } anchor)
         {
             if (layout.OrthographicTracking)
                 return new(TrackingConstraints.ApplyOrthographic(anchor, point), spacing > 0 ? "Grid + Ortho" : "Ortho");

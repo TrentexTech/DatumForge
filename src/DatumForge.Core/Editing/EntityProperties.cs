@@ -78,6 +78,8 @@ public static class EntityProperties
                 return $"Enter a {(field.Positive ? "positive" : "finite")} value for {field.Label}.";
             if (key == "SWEEP" && (number == 0 || Math.Abs(number) >= 360))
                 return "Use a nonzero sweep smaller than a full turn.";
+            if (entity.DimensionKind == DimensionKind.Angular && key == "ANGLE" && (number <= 0 || number >= 360))
+                return "Use an angle between 0 and 360 degrees, excluding both endpoints.";
             if (field.Value == number) return null;
             field.Write(number);
         }
@@ -104,7 +106,20 @@ public static class EntityProperties
         var p = entity.Points;
         switch (entity.Kind)
         {
-            case EntityKind.Dimension when entity.DimensionKind != DimensionKind.Linear:
+            case EntityKind.Dimension when AngularDimension.TryGetArc(entity, out var angleArc):
+                foreach (var field in Position("Vertex", p[1], point => Translate(p, p[1], point))) yield return field;
+                yield return new("RADIUS", "Arc radius", entity.Radius, n => entity.Radius = n, true);
+                var startDegrees = angleArc.StartAngle * 180 / Math.PI;
+                var span = angleArc.SweepAngle * 180 / Math.PI;
+                yield return new("STARTANGLE", "Start (°)", startDegrees, n =>
+                {
+                    p[0] = Polar(p[1], EntityInspection.Distance(p[0], p[1]), n);
+                    p[2] = Polar(p[1], EntityInspection.Distance(p[2], p[1]), n % 360 + span);
+                });
+                yield return new("ANGLE", "Angle (°)", span, n =>
+                    p[2] = Polar(p[1], EntityInspection.Distance(p[2], p[1]), startDegrees + n), true);
+                break;
+            case EntityKind.Dimension when entity.DimensionKind is DimensionKind.Radius or DimensionKind.Diameter:
                 foreach (var field in Position("Center", p[0], point => Translate(p, p[0], point))) yield return field;
                 foreach (var field in Position("Label", p[1], point => p[1] = point)) yield return field;
                 yield return new("ANGLE", "Angle (°)", Angle(p[0], p[1]),

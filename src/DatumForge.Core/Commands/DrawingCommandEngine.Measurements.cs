@@ -14,7 +14,7 @@ public sealed partial class DrawingCommandEngine
     public const string RectangleCharacters = "0123456789.+-eExX×";
     public const string DirectionCharacters = "0123456789.+-eE<°";
 
-    public bool CanMeasure => Anchor is not null && Tool is DrawingCommand.Circle or DrawingCommand.Rectangle
+    public bool CanMeasure => PlacingAngle || Anchor is not null && Tool is DrawingCommand.Circle or DrawingCommand.Rectangle
         or DrawingCommand.Line or DrawingCommand.Polyline or DrawingCommand.Mirror or DrawingCommand.Dimension
         or DrawingCommand.DimHorizontal or DrawingCommand.DimVertical
         or DrawingCommand.Move or DrawingCommand.Copy or DrawingCommand.Rotate;
@@ -37,6 +37,14 @@ public sealed partial class DrawingCommandEngine
             return null;
         }
         if (Tool == DrawingCommand.Rectangle) return ResolveRectangle(input, context, out error, preview);
+        if (_angleRays is { } rays)
+        {
+            error = "Enter a positive radius";
+            if (!TryNumber(input, out var radius) ||
+                !rays.TryPlace(context.Pointer, radius, out var angular, out _)) return null;
+            error = null;
+            return new(angular.Midpoint, radius);
+        }
         if (DimensionEnd is { } end)
         {
             error = "Enter a signed offset";

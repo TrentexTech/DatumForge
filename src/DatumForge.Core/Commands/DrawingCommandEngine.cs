@@ -164,7 +164,7 @@ public sealed partial class DrawingCommandEngine
         if (command is DrawingCommand.Split or DrawingCommand.Trim or DrawingCommand.Extend &&
             PathProblem(SelectedPath, command) is { } error)
             return CommandResult.Failure(error);
-        if (Tool != command || DrawingCommands.IsRadialDimension(command)) Cancel();
+        if (Tool != command || DrawingCommands.IsRadialDimension(command) || DrawingCommands.IsAngularDimension(command)) Cancel();
         if (DrawingCommands.TransformKind(command) is not null && _selection.Count == 0)
         {
             ReturnToSelect();
@@ -173,6 +173,7 @@ public sealed partial class DrawingCommandEngine
 
         Tool = command;
         UpdatePivot();
+        if (DrawingCommands.IsAngularDimension(command)) return ActivateAngle();
         if (DrawingCommands.IsRadialDimension(command))
         {
             if (SelectedPath is { } source && CanDimensionCurve(source)) BeginRadialDimension(source);

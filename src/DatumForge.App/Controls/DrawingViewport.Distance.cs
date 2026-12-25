@@ -19,6 +19,7 @@ public sealed partial class DrawingViewport
     private string? MeasurementLabel => _anchor is null ? null : ActiveTool switch
     {
         "Circle" => "Radius",
+        _ when Engine.PlacingAngle => "Radius",
         "Rectangle" => EditingSecondField ? "Height" : "Width",
         _ when Engine.DimensionEnd is not null => "Offset",
         "Line" or "Polyline" or "Mirror" => "Length",
@@ -104,7 +105,7 @@ public sealed partial class DrawingViewport
         var context = MeasurementInput(pointer, out var aim);
         var target = Engine.ResolveMeasurement(input, context, out error, preview: true);
         if (target is not { } value) return null;
-        DirectionSnap? direction = Engine.DimensionEnd is null && value.Distance is not null && value.AngleText is null &&
+        DirectionSnap? direction = !Engine.PlacingAngle && Engine.DimensionEnd is null && value.Distance is not null && value.AngleText is null &&
             aim is { Mode: not "Free" } source && source.Point != _anchor
             ? new DirectionSnap(source.Point, source.Mode, source.ObjectKind)
             : null;

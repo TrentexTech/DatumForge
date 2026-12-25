@@ -85,6 +85,8 @@ public static class EntityRectangleSelector
         if (TryGetArc(entity, out var arc))
             return ArcGeometry.BoundsPoints(arc).All(point => bounds.Contains(point));
 
+        if (AngularDimension.TryGetArc(entity, out var angle) &&
+            !ArcGeometry.BoundsPoints(angle).All(point => bounds.Contains(point))) return false;
         return GeometryPoints(entity).All(point => bounds.Contains(point));
     }
 
@@ -93,6 +95,7 @@ public static class EntityRectangleSelector
         if (entity.Points.Count == 0) return false;
         if (entity.Kind == EntityKind.Circle) return CircleIntersects(bounds, entity.Points[0], Math.Abs(entity.Radius));
         if (TryGetArc(entity, out var arc)) return ArcIntersects(bounds, arc);
+        if (AngularDimension.TryGetArc(entity, out var angle) && ArcIntersects(bounds, angle)) return true;
 
         var points = GeometryPoints(entity);
         if (points.Any(point => bounds.Contains(point))) return true;

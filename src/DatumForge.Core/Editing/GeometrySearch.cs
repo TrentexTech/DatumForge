@@ -51,6 +51,9 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
         if ((first.Kind == EntityKind.Dimension) != (second.Kind == EntityKind.Dimension)) return false;
         if (first.Kind == EntityKind.Dimension && (first.DimensionKind != second.DimensionKind ||
             first.DimensionKind != DimensionKind.Linear && !Near(first.Points[1], second.Points[1]))) return false;
+        if (AngularDimension.TryGetArc(first, out var firstAngle) &&
+            (!AngularDimension.TryGetArc(second, out var otherAngle) || !Near(firstAngle.PointAt(.5), otherAngle.PointAt(.5))))
+            return false;
         if (ObjectSnapper.TryGetCurve(first, out var a))
         {
             if (first.Kind != second.Kind || !ObjectSnapper.TryGetCurve(second, out var b) || !SameCircle(a, b)) return false;

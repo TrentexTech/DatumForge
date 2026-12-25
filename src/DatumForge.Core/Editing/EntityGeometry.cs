@@ -87,6 +87,8 @@ public static class EntityGeometry
 
         if (DimensionGeometry.TryCreate(entity, out var dimension))
         {
+            if (dimension.AngleArc is { } angle)
+                foreach (var point in ArcGeometry.Quadrants(angle)) yield return point;
             yield return dimension.Start;
             yield return dimension.End;
         }

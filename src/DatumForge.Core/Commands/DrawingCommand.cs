@@ -6,6 +6,7 @@ namespace DatumForge.Core.Commands;
 public enum DrawingCommand
 {
     Select, Line, Polyline, Circle, Arc, Rectangle, Text, Dimension, DimHorizontal, DimVertical, DimRadius, DimDiameter,
+    DimAngular, DimAngular3P,
     Move, Copy, Rotate, Scale, Mirror, Split, Trim, Extend,
     Undo, Redo, Erase, Grid, Snap, Ortho, Polar, Osnap, Layer,
     Let, Calc, Vars, Point,
@@ -17,7 +18,8 @@ public static class DrawingCommands
     public static IReadOnlyList<string> DrawingTools { get; } =
         Array.AsReadOnly<string>([nameof(DrawingCommand.Select), .. Enum.GetNames<EntityKind>(),
             nameof(DrawingCommand.DimHorizontal), nameof(DrawingCommand.DimVertical),
-            nameof(DrawingCommand.DimRadius), nameof(DrawingCommand.DimDiameter)]);
+            nameof(DrawingCommand.DimRadius), nameof(DrawingCommand.DimDiameter),
+            nameof(DrawingCommand.DimAngular), nameof(DrawingCommand.DimAngular3P)]);
 
     public static IReadOnlyList<string> ModifyTools { get; } =
         Array.AsReadOnly<string>([.. Enum.GetNames<EntityTransformKind>(), nameof(DrawingCommand.Split),
@@ -44,6 +46,8 @@ public static class DrawingCommands
             ["dve"] = DrawingCommand.DimVertical,
             ["dra"] = DrawingCommand.DimRadius,
             ["ddi"] = DrawingCommand.DimDiameter,
+            ["dan"] = DrawingCommand.DimAngular,
+            ["dan3"] = DrawingCommand.DimAngular3P,
             ["m"] = DrawingCommand.Move,
             ["co"] = DrawingCommand.Copy,
             ["ro"] = DrawingCommand.Rotate,
@@ -83,7 +87,10 @@ public static class DrawingCommands
 
     public static bool IsDimension(DrawingCommand command) =>
         command is DrawingCommand.Dimension or DrawingCommand.DimHorizontal or DrawingCommand.DimVertical ||
-        IsRadialDimension(command);
+        IsRadialDimension(command) || IsAngularDimension(command);
+
+    public static bool IsAngularDimension(DrawingCommand command) =>
+        command is DrawingCommand.DimAngular or DrawingCommand.DimAngular3P;
 
     public static bool IsRadialDimension(DrawingCommand command) =>
         command is DrawingCommand.DimRadius or DrawingCommand.DimDiameter;

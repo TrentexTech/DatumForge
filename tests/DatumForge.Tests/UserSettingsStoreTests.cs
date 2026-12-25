@@ -82,6 +82,8 @@ public sealed class UserSettingsStoreTests : IDisposable
         Assert.True(settings.KeyBindings.ContainsKey(KeyBindingDefaults.DimVertical));
         Assert.True(settings.KeyBindings.ContainsKey(KeyBindingDefaults.DimRadius));
         Assert.True(settings.KeyBindings.ContainsKey(KeyBindingDefaults.DimDiameter));
+        Assert.True(settings.KeyBindings.ContainsKey(KeyBindingDefaults.DimAngular));
+        Assert.True(settings.KeyBindings.ContainsKey(KeyBindingDefaults.DimAngular3P));
     }
 
     [Fact]

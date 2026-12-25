@@ -81,6 +81,10 @@ internal sealed class InspectionCommands(DrawingDocument drawing, IReadOnlySet<G
             if (entity.Kind == EntityKind.Arc)
                 text += $" · Start {Point(entity.Points[0])} · End {Point(entity.Points[^1])} · Sweep {Number(arc.SweepAngle * 180 / Math.PI)}°";
         }
+        else if (AngularDimension.TryGetArc(entity, out var angle))
+        {
+            text += $" · Angular · Vertex {Point(angle.Center)} · Angle {Number(angle.SweepAngle * 180 / Math.PI)}° · Arc radius {Number(angle.Radius)}";
+        }
         else if (entity.Kind == EntityKind.Dimension && entity.DimensionKind != DimensionKind.Linear)
         {
             text += $" · {DimensionGeometry.Mode(entity)} · Center {Point(entity.Points[0])} · Label {Point(entity.Points[1])}";
@@ -117,13 +121,14 @@ internal sealed class InspectionCommands(DrawingDocument drawing, IReadOnlySet<G
                 "RADIUS" when ObjectSnapper.TryGetCurve(entity, out var curve) => curve.Radius,
                 "DIAMETER" when ObjectSnapper.TryGetCurve(entity, out var circle) => 2 * circle.Radius,
                 "RADIUS" when entity.Kind == EntityKind.Dimension && entity.DimensionKind != DimensionKind.Linear => entity.Radius,
-                "DIAMETER" when entity.Kind == EntityKind.Dimension && entity.DimensionKind != DimensionKind.Linear => 2 * entity.Radius,
+                "DIAMETER" when entity.Kind == EntityKind.Dimension && entity.DimensionKind is DimensionKind.Radius or DimensionKind.Diameter => 2 * entity.Radius,
+                "ANGLE" when AngularDimension.TryGetArc(entity, out var angle) => angle.SweepAngle * 180 / Math.PI,
                 _ => null
             };
             if (value is { } n && double.IsFinite(n)) return Result(Number(n));
             throw new ExpressionError($"Cannot measure {args[0]} on this {entity.Kind}.");
         }
-        throw new ExpressionError("Use MEASURE DISTANCE A B, ANGLE A [O] B, LENGTH object, AREA object, RADIUS object or DIAMETER object.");
+        throw new ExpressionError("Use MEASURE DISTANCE A B, ANGLE A [O] B, ANGLE dimension, LENGTH object, AREA object, RADIUS object or DIAMETER object.");
     }
 
     private CommandResult Check(string[] args)

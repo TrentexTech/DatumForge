@@ -79,6 +79,63 @@ public sealed class DrawingAidsBarTests
     }
 
     [Fact]
+    public Task AngularDimensionsPickLinesAndPointsFromAnnotate() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        try
+        {
+            owner.RunScript("LINE -330,-100 -30,-100\nLINE -330,-100 -80,150");
+            owner.SelectedLayout!.SnappingAidsEnabled = false;
+            window.UpdateLayout();
+            var viewport = window.GetVisualDescendants().OfType<DrawingViewport>().Single(p => p.IsEffectivelyVisible);
+            Button ButtonFor(string name) => window.GetVisualDescendants().OfType<Button>()
+                .Single(b => b.CommandParameter as string == name);
+            Click(window, ButtonFor("Annotate"));
+            var center = viewport.TranslatePoint(new Rect(viewport.Bounds.Size).Center, window)!.Value;
+            void Pick(int x, int y)
+            {
+                var location = center + new Vector(x, -y);
+                window.MouseMove(location);
+                window.MouseDown(location, MouseButton.Left);
+                window.MouseUp(location, MouseButton.Left);
+            }
+            var entities = owner.ActiveDrawing!.Entities;
+            Click(window, ButtonFor("DimAngular"));
+            Pick(-110, -103);
+            Pick(-123, 108);
+            window.MouseMove(center + new Vector(-160, 20));
+            Assert.StartsWith("Place  45°", viewport.ToolHint);
+            Assert.Equal(2, entities.Count);
+            Pick(-160, -20);
+            Assert.Equal(DimensionKind.Angular, entities[2].DimensionKind);
+            Click(window, ButtonFor("DimAngular3P"));
+            Pick(335, 0);
+            Pick(165, 0);
+            Pick(165, 170);
+            window.MouseMove(center + new Vector(65, 75));
+            Assert.StartsWith("Place  270°", viewport.ToolHint);
+            Assert.Equal(3, entities.Count);
+            Pick(65, -75);
+            Assert.Equal(125, entities[3].Radius, 8);
+            Press(window, PhysicalKey.Escape);
+            window.MouseMove(new Point(455, 85));
+            window.UpdateLayout();
+            using var frame = window.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            using var stream = new MemoryStream();
+            frame.Save(stream, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+            using var image = SkiaSharp.SKBitmap.Decode(stream.ToArray());
+            Assert.Contains(Enumerable.Range(-1, 3), dy =>
+                image.GetPixel((int)center.X + 165, (int)center.Y + 125 + dy).Red > 100);
+            Pick(165, -125);
+            Assert.Equal("Angular dimension", owner.PropertyEditor!.Title);
+            owner.UndoCommand.Execute(null);
+            Assert.Equal(3, entities.Count);
+        }
+        finally { owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true); }
+    });
+
+    [Fact]
     public Task RadialDimensionsPickCurvesPreviewAndPlaceFromAnnotate() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();

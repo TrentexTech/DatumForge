@@ -24,6 +24,8 @@ public sealed partial class DrawingCommandEngine
     public bool TryPendingDimension(CadPoint candidate, out CadDimension line)
     {
         line = default;
+        if (DrawingCommands.IsAngularDimension(Tool))
+            return _angleRays is { } rays && rays.TryPlace(candidate, null, out line, out _);
         if (DrawingCommands.IsRadialDimension(Tool))
             return TryPendingRadialDimension(candidate, out line, out _);
         return DrawingCommands.IsDimension(Tool) && Anchor is { } start &&

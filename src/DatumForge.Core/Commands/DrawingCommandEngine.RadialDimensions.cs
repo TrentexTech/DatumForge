@@ -22,12 +22,19 @@ public sealed partial class DrawingCommandEngine
         DrawingSpatialIndex? index = null)
     {
         if (Drawing is null || !DrawingCommands.IsRadialDimension(Tool) || _dimensionCurve is not null) return null;
+        return FindDimensionSource(point, tolerance, index, CanDimensionCurve);
+    }
+
+    private (DrawingEntity Source, CadPoint Point)? FindDimensionSource(CadPoint point, double tolerance,
+        DrawingSpatialIndex? index, Func<DrawingEntity, bool> accepts)
+    {
+        if (Drawing is null) return null;
         var candidates = index?.Query(Drawing, CadSelectionBounds.Around(point, tolerance)) ?? Drawing.Entities;
         (DrawingEntity, CadPoint)? best = null;
         for (var i = candidates.Count - 1; i >= 0; i--)
         {
             var entity = candidates[i];
-            if (!CanDimensionCurve(entity) || ObjectSnapper.NearestPoint(entity, point) is not { } nearest) continue;
+            if (!accepts(entity) || ObjectSnapper.NearestPoint(entity, point) is not { } nearest) continue;
             var gap = EntityInspection.Distance(point, nearest);
             if (!double.IsFinite(gap) || gap > tolerance || best.HasValue && gap == tolerance) continue;
             best = (entity, nearest);

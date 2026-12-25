@@ -101,7 +101,8 @@ public static class ObjectSnapper
     {
         foreach (var entity in entities)
         {
-            if (TryGetCurve(entity, out var curve) && Math.Abs(Distance(curve.Center, pointer) - curve.Radius) <= tolerance)
+            if ((TryGetCurve(entity, out var curve) || AngularDimension.TryGetArc(entity, out curve)) &&
+                Math.Abs(Distance(curve.Center, pointer) - curve.Radius) <= tolerance)
                 yield return curve;
         }
     }
@@ -146,6 +147,8 @@ public static class ObjectSnapper
 
         if (modes.HasFlag(ObjectSnapMode.Midpoint))
         {
+            if (AngularDimension.TryGetArc(entity, out var angle))
+                yield return new ObjectSnapResult(angle.PointAt(.5), ObjectSnapKind.Midpoint, entity.Id, 0);
             if (TryGetArc(entity, out var arc))
                 yield return new ObjectSnapResult(arc.PointAt(0.5), ObjectSnapKind.Midpoint, entity.Id, 0);
             else
@@ -157,7 +160,7 @@ public static class ObjectSnapper
         {
             if (entity.Kind == EntityKind.Circle && entity.Points.Count > 0)
                 yield return new ObjectSnapResult(entity.Points[0], ObjectSnapKind.Center, entity.Id, 0);
-            else if (TryGetArc(entity, out var arc))
+            else if (TryGetArc(entity, out var arc) || AngularDimension.TryGetArc(entity, out arc))
                 yield return new ObjectSnapResult(arc.Center, ObjectSnapKind.Center, entity.Id, 0);
             else if (entity.Kind == EntityKind.Rectangle && RectangleGeometry.Center(entity.Points) is { } center)
                 yield return new ObjectSnapResult(center, ObjectSnapKind.Center, entity.Id, 0);
@@ -174,7 +177,8 @@ public static class ObjectSnapper
             yield return new ObjectSnapResult(new CadPoint(center.X - radius, center.Y), ObjectSnapKind.Quadrant, entity.Id, 0);
             yield return new ObjectSnapResult(new CadPoint(center.X, center.Y - radius), ObjectSnapKind.Quadrant, entity.Id, 0);
         }
-        else if (modes.HasFlag(ObjectSnapMode.Quadrant) && TryGetArc(entity, out var arc))
+        else if (modes.HasFlag(ObjectSnapMode.Quadrant) &&
+            (TryGetArc(entity, out var arc) || AngularDimension.TryGetArc(entity, out arc)))
         {
             foreach (var quadrant in ArcGeometry.Quadrants(arc))
                 yield return new ObjectSnapResult(quadrant, ObjectSnapKind.Quadrant, entity.Id, 0);
@@ -182,12 +186,12 @@ public static class ObjectSnapper
 
         if (reference is { } origin && (modes & (ObjectSnapMode.Perpendicular | ObjectSnapMode.Tangent)) != 0)
         {
-            if (TryGetCurve(entity, out var curve))
+            if (TryGetCurve(entity, out var curve) || AngularDimension.TryGetArc(entity, out curve))
             {
                 foreach (var (point, kind) in DirectionalSnaps.OnCurve(curve, origin, modes))
                     yield return new ObjectSnapResult(point, kind, entity.Id, 0);
             }
-            else if (modes.HasFlag(ObjectSnapMode.Perpendicular))
+            if (modes.HasFlag(ObjectSnapMode.Perpendicular) && entity.Kind is not (EntityKind.Circle or EntityKind.Arc))
             {
                 foreach (var segment in Segments(entity))
                     if (DirectionalSnaps.PerpendicularFoot(segment.Start, segment.End, origin) is { } foot)
@@ -220,6 +224,11 @@ public static class ObjectSnapper
             .OrderBy(point => Distance(point, pointer))
             .Select(point => (CadPoint?)point)
             .FirstOrDefault();
+        if (AngularDimension.TryGetArc(entity, out var angle))
+        {
+            var onArc = ArcGeometry.NearestPoint(angle, pointer);
+            if (nearestSegmentPoint is not { } edge || Distance(onArc, pointer) < Distance(edge, pointer)) return onArc;
+        }
         if (nearestSegmentPoint is not null) return nearestSegmentPoint;
         return entity.Points.Count > 0 ? entity.Points[0] : null;
     }
@@ -240,6 +249,11 @@ public static class ObjectSnapper
         }
         if (DimensionGeometry.TryCreate(entity, out var dimension))
         {
+            if (dimension.AngleArc is { } angle)
+            {
+                yield return angle.Start;
+                yield return angle.End;
+            }
             yield return dimension.Start;
             yield return dimension.End;
         }
