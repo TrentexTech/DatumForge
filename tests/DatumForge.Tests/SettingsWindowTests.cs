@@ -136,6 +136,46 @@ public sealed class SettingsWindowTests
     }
 
     [Fact]
+    public Task FormFieldsFollowTheThemeThroughFocusSelectionAndDisable() => InSettings((window, _, _) =>
+    {
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        window.UpdateLayout();
+        var search = window.FindControl<TextBox>("SearchBox")!;
+        var category = window.GetVisualDescendants().OfType<ComboBox>().Single();
+        var outline = search.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PART_BorderElement");
+        var picker = category.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "Background");
+        Assert.Equal(36, search.Bounds.Height);
+        Assert.Equal(search.Bounds.Height, category.Bounds.Height);
+        Assert.Equal(search.Padding, category.Padding);
+        Assert.Equal(new CornerRadius(5), category.CornerRadius);
+        foreach (var theme in new[] { ThemeVariant.Dark, ThemeVariant.Light })
+        {
+            Application.Current!.RequestedThemeVariant = theme;
+            search.Focus(NavigationMethod.Tab);
+            window.UpdateLayout();
+            Assert.Same(window.FindResource(theme, "DfFocus"), outline.BorderBrush);
+            Assert.Same(window.FindResource(theme, "DfPrimary"), search.SelectionBrush);
+            Assert.Equal(new Thickness(2), outline.BorderThickness);
+            category.Focus(NavigationMethod.Tab);
+            Assert.Same(window.FindResource(theme, "DfFocus"), picker.BorderBrush);
+            Assert.Same(window.FindResource(theme, "DfStrongBorder"), outline.BorderBrush);
+            var point = search.TranslatePoint(new Rect(search.Bounds.Size).Center, window)!.Value;
+            window.MouseMove(point);
+            Assert.Same(window.FindResource(theme, "DfHover"), outline.Background);
+            search.IsEnabled = false;
+            Assert.Same(window.FindResource(theme, "DfPanel"), outline.Background);
+            search.IsEnabled = true;
+            category.IsDropDownOpen = true;
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            var popup = window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PopupBorder");
+            Assert.Same(window.FindResource(theme, "DfHeader"), popup.Background);
+            Assert.Equal(new CornerRadius(7), popup.CornerRadius);
+            category.IsDropDownOpen = false;
+        }
+    });
+
+    [Fact]
     public Task SettingsShortcutCaptureHandlesCancelConflictsAndReset() => InSettings((window, owner, settings) =>
     {
         Button Action(string name) => window.GetVisualDescendants().OfType<Button>()
@@ -175,7 +215,14 @@ public sealed class SettingsWindowTests
         Click(window, window.FindControl<ListBoxItem>("McpPage")!);
         var close = window.FindControl<Button>("CloseMcpSettings")!;
         var save = window.FindControl<Button>("SaveSettings")!;
-        Assert.True(window.FindControl<TextBox>("McpConfiguration")!.IsEffectivelyVisible);
+        var configuration = window.FindControl<TextBox>("McpConfiguration")!;
+        Assert.True(configuration.IsEffectivelyVisible);
+        Assert.True(configuration.IsReadOnly);
+        configuration.Focus(NavigationMethod.Tab);
+        configuration.SelectAll();
+        Assert.NotEmpty(configuration.SelectedText);
+        Assert.Same(window.FindResource(window.ActualThemeVariant, "DfPanel"), configuration.Background);
+        Assert.Same(window.FindResource(window.ActualThemeVariant, "DfFocus"), configuration.BorderBrush);
         Assert.True(close.IsEffectivelyVisible);
         Assert.False(save.IsVisible);
         settings.RecentItemLimit++;

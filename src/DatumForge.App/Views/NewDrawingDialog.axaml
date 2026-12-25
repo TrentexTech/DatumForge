@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:DatumForge.App.Controls"
         x:Class="DatumForge.App.Views.NewDrawingDialog"
         Title="New drawing" Width="460" SizeToContent="Height" CanResize="False"
         ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
@@ -21,9 +22,9 @@
             </RadioButton>
         </StackPanel>
         <StackPanel Spacing="6" IsVisible="{Binding IsChecked, ElementName=ProjectOption}">
-            <TextBlock Text="Drawing name" FontWeight="SemiBold" FontSize="13" />
-            <TextBox x:Name="DrawingName" AutomationProperties.Name="Drawing name" />
-            <TextBlock x:Name="Feedback" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource DfError}" MinHeight="16" />
+            <TextBlock Classes="field-label" Text="Drawing name" />
+            <TextBox x:Name="DrawingName" Classes="form" AutomationProperties.Name="Drawing name" controls:Field.Error="{Binding #Feedback.Text}" />
+            <TextBlock x:Name="Feedback" Classes="field-error" />
         </StackPanel>
         <StackPanel Classes="actions">
             <Button Classes="action" Content="Cancel" IsCancel="True" Click="Cancel_OnClick" />

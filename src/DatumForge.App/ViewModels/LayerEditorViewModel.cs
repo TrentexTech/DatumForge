@@ -21,16 +21,16 @@ public partial class LayerEditorViewModel : ViewModelBase
         WeightText = item.Layer.LineWeightMm.ToString(CultureInfo.CurrentCulture);
     }
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(Error))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Error), nameof(NameError))]
     public partial string? Name { get; set; }
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(Error), nameof(PreviewColor))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Error), nameof(PreviewColor), nameof(ColorError))]
     public partial string? ColorText { get; set; }
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(Error), nameof(PreviewWeight))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Error), nameof(PreviewWeight), nameof(WeightError))]
     public partial string? WeightText { get; set; }
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(Error))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Error), nameof(LineTypeError))]
     public partial CadLineType LineType { get; set; }
 
     public IReadOnlyList<CadLineType> LineTypes { get; } = Enum.GetValues<CadLineType>();
@@ -61,22 +61,24 @@ public partial class LayerEditorViewModel : ViewModelBase
         }
     }
 
-    public string? Error
+    public string? NameError
     {
         get
         {
-            if (!_owner.Layers.Contains(_item)) return "This layer is no longer in the active drawing.";
             var name = TrimmedName;
             if (name.Length == 0) return "Enter a layer name.";
             if (name != _item.Name && _owner.Layers.Any(other =>
                 other != _item && string.Equals(other.Name.Trim(), name, StringComparison.OrdinalIgnoreCase)))
                 return "Another layer already has that name.";
-            if (ParsedColor is null) return "Enter a six-digit color such as #36B58A.";
-            if (!Enum.IsDefined(LineType)) return "Choose a line type.";
-            if (ParsedWeight is null) return "Enter a valid positive line weight in millimeters.";
             return null;
         }
     }
+
+    public string? ColorError => ParsedColor is null ? "Enter a six-digit color such as #36B58A." : null;
+    public string? LineTypeError => Enum.IsDefined(LineType) ? null : "Choose a line type.";
+    public string? WeightError => ParsedWeight is null ? "Enter a valid positive line weight in millimeters." : null;
+    public string? LayerError => _owner.Layers.Contains(_item) ? null : "This layer is no longer in the active drawing.";
+    public string? Error => LayerError ?? NameError ?? ColorError ?? LineTypeError ?? WeightError;
 
     public bool TryApply()
     {

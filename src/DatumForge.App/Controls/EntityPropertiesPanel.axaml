@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:DatumForge.App.ViewModels"
+             xmlns:controls="using:DatumForge.App.Controls"
              x:Class="DatumForge.App.Controls.EntityPropertiesPanel"
              x:DataType="vm:EntityPropertiesViewModel">
     <UserControl.Styles>
@@ -16,13 +17,6 @@
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="TextWrapping" Value="Wrap" />
         </Style>
-        <Style Selector="TextBox">
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="MinWidth" Value="0" />
-            <Setter Property="MinHeight" Value="30" />
-            <Setter Property="Padding" Value="6,3" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-        </Style>
     </UserControl.Styles>
     <Grid RowDefinitions="Auto,*,Auto">
         <Border Padding="12,10" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1">
@@ -32,7 +26,8 @@
                            VerticalAlignment="Center" />
             </WrapPanel>
         </Border>
-        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto"
+                      SizeChanged="Fields_OnSizeChanged">
             <StackPanel Margin="12,6,12,12" Spacing="6">
                 <TextBlock Classes="section" Text="GENERAL" />
                 <TextBlock Text="Selection includes a locked or hidden layer." TextWrapping="Wrap" FontSize="12"
@@ -42,7 +37,13 @@
                     <ComboBox Grid.Column="1" x:Name="LayerPicker" ItemsSource="{Binding LayerNames}"
                               SelectedItem="{Binding Layer, Mode=TwoWay}" PlaceholderText="Mixed"
                               AutomationProperties.Name="Layer" IsVisible="{Binding Editable}"
-                              MinWidth="0" FontSize="12" HorizontalAlignment="Stretch" Padding="6,4" />
+                              ToolTip.Tip="{Binding Layer}" controls:Field.Error="{Binding LayerError}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <TextBlock Text="{Binding}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
                     <TextBlock Grid.Column="1" Text="{Binding Layer, TargetNullValue=Mixed}" IsVisible="{Binding !Editable}"
                                TextWrapping="Wrap" />
                 </Grid>
@@ -69,10 +70,10 @@
                     <ItemsControl ItemsSource="{Binding Fields}" IsEnabled="{Binding Editable}">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="vm:PropertyInput">
-                                <Grid ColumnDefinitions="2*,3*" ColumnSpacing="6" Margin="0,0,0,4">
+                                <Grid ColumnDefinitions="2*,3*" ColumnSpacing="6" Margin="0,0,0,6">
                                     <TextBlock Classes="property" Text="{Binding Property.Label}" />
                                     <TextBox Grid.Column="1" Text="{Binding Value, Mode=TwoWay}" PlaceholderText="{Binding Placeholder}"
-                                             AutomationProperties.Name="{Binding Property.Label}"
+                                             AutomationProperties.Name="{Binding Property.Label}" controls:Field.Error="{Binding Error}"
                                              ToolTip.Tip="{Binding Property.Key}" />
                                 </Grid>
                             </DataTemplate>
@@ -97,10 +98,9 @@
         <Border Grid.Row="2" Padding="10" Background="{DynamicResource DfHeader}" IsVisible="{Binding Editable}"
                 BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,1,0,0">
             <StackPanel Spacing="6">
-                <TextBlock Text="Edit one field at a time. Enter applies, Esc cancels." TextWrapping="Wrap"
+                <TextBlock Text="Edit one field at a time. Enter applies, Esc cancels." TextWrapping="Wrap" IsVisible="{Binding !HasError}"
                            Foreground="{DynamicResource DfMuted}" FontSize="11" />
-                <TextBlock Text="{Binding Error}" IsVisible="{Binding HasError}" TextWrapping="Wrap"
-                           Foreground="{DynamicResource DfError}" FontSize="12" MaxLines="3" TextTrimming="CharacterEllipsis" />
+                <TextBlock Text="{Binding Error}" Classes="field-error" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsVisible="{Binding Pending}">
                     <Button Content="Cancel" Command="{Binding CancelCommand}" HorizontalAlignment="Stretch" />
                     <Button Grid.Column="1" Classes="primary" Content="Apply" Command="{Binding ApplyCommand}"

@@ -81,6 +81,40 @@ public sealed class DrawingAidsBarTests
     }
 
     [Fact]
+    public Task CommandFieldKeepsInvalidInputAndFocusVisibleInBothThemes() => InWorkspace((window, _, _) =>
+    {
+        var input = window.FindControl<TextBox>("CoordinateInput")!;
+        var message = window.FindControl<TextBlock>("CommandError")!;
+        var outline = input.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PART_BorderElement");
+        Assert.Equal(30, input.MinHeight);
+        Assert.Equal(13, input.FontSize);
+        Assert.Equal(new CornerRadius(5), input.CornerRadius);
+        Assert.True(input.AcceptsReturn);
+        foreach (var theme in new[] { ThemeVariant.Dark, ThemeVariant.Light })
+        {
+            Application.Current!.RequestedThemeVariant = theme;
+            input.Focus();
+            input.Text = "not-a-command";
+            Press(window, PhysicalKey.Enter);
+            window.UpdateLayout();
+            Assert.Equal("not-a-command", input.Text);
+            Assert.True(message.IsEffectivelyVisible);
+            Assert.False(string.IsNullOrEmpty(message.Text));
+            Assert.Equal(message.Text, AutomationProperties.GetHelpText(input));
+            Assert.Same(window.FindResource(theme, "DfErrorSurface"), outline.Background);
+            Assert.Same(window.FindResource(theme, "DfFocus"), outline.BorderBrush);
+            Assert.Equal(new Thickness(2), outline.BorderThickness);
+            window.FindControl<ToggleButton>("ScriptToggle")!.Focus();
+            Assert.Same(window.FindResource(theme, "DfErrorBorder"), outline.BorderBrush);
+            input.Text = "";
+            Assert.False(message.IsVisible);
+            Assert.DoesNotContain("invalid", input.Classes);
+            Assert.Same(window.FindResource(theme, "DfInput"), outline.Background);
+            Assert.Same(window.FindResource(theme, "DfStrongBorder"), outline.BorderBrush);
+        }
+    });
+
+    [Fact]
     public Task WorkspaceButtonsFollowThemeAndRestoreStateAfterPress() => InWorkspace((window, owner, bar) =>
     {
         window.Width = window.MinWidth;
@@ -730,6 +764,8 @@ public sealed class DrawingAidsBarTests
     [Fact]
     public Task PropertyPanelPreviewsExpressionsAndCommitsOnlyOnApply() => InWorkspace((window, owner, _) =>
     {
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
         owner.NewTemporaryDrawing();
         try
         {
@@ -766,10 +802,18 @@ public sealed class DrawingAidsBarTests
             radius.Text = "-1";
             Press(window, PhysicalKey.Enter);
             Assert.NotNull(owner.PropertyEditor!.Error);
+            Assert.Equal(owner.PropertyEditor.Error, AutomationProperties.GetHelpText(radius));
+            Assert.Contains("invalid", radius.Classes);
+            Assert.DoesNotContain("invalid", Field("DIAMETER").Classes);
             Assert.Equal(50, circle.Radius);
             window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var scroll = radius.FindAncestorOfType<ScrollViewer>()!;
+            Assert.InRange(radius.TranslatePoint(default, scroll)!.Value.Y, 0, scroll.Bounds.Height - radius.Bounds.Height);
             Assert.False(panel.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Apply").IsEffectivelyEnabled);
             radius.Text = "pitch + 5";
+            Assert.DoesNotContain("invalid", radius.Classes);
             Press(window, PhysicalKey.Enter);
             Dispatcher.UIThread.RunJobs();
             Assert.Equal(35, circle.Radius);
@@ -990,9 +1034,12 @@ public sealed class DrawingAidsBarTests
         Assert.False(owner.HasSelection);
         Assert.False(owner.UndoCommand.CanExecute(null));
         Assert.Equal("BAD", editor.SelectedText);
+        Assert.Contains("invalid", editor.Classes);
+        Assert.Equal(panel.FindControl<TextBlock>("Feedback")!.Text, AutomationProperties.GetHelpText(editor));
         Assert.False(panel.FindControl<Button>("ResumeScript")!.IsVisible);
 
         editor.SelectedText = "L 0,0 5,0";
+        Assert.DoesNotContain("invalid", editor.Classes);
         Click(window, run);
         Assert.True(owner.HasUnsavedWork);
         Assert.Equal(before + 1, owner.ViewportRevision);
@@ -1249,6 +1296,8 @@ public sealed class DrawingAidsBarTests
                 folder.Text = "";
                 Dispatcher.UIThread.RunJobs();
                 Assert.False(create.IsEffectivelyEnabled);
+                Assert.Contains("invalid", folder.Classes);
+                Assert.DoesNotContain("invalid", dialog.FindControl<TextBox>("FileName")!.Classes);
                 folder.Text = directory.FullName;
                 dialog.FindControl<TextBox>("FileName")!.Text = "Sketch.dfdraw";
                 Dispatcher.UIThread.RunJobs();
@@ -1631,6 +1680,7 @@ public sealed class DrawingAidsBarTests
         Assert.True(name.IsEffectivelyVisible);
         name.Text = " drawing 1 ";
         Dispatcher.UIThread.RunJobs();
+        Assert.Contains("invalid", name.Classes);
         Assert.False(create.IsEffectivelyEnabled);
         Click(dialog, standaloneOption);
         Dispatcher.UIThread.RunJobs();
@@ -1839,6 +1889,8 @@ public sealed class DrawingAidsBarTests
         dialog.FindControl<TextBox>("LayerName")!.Text = "Centerlines";
         dialog.FindControl<TextBox>("ColorInput")!.Text = "#123";
         var apply = dialog.FindControl<Button>("ApplyButton")!;
+        Assert.Contains("invalid", dialog.FindControl<TextBox>("ColorInput")!.Classes);
+        Assert.DoesNotContain("invalid", dialog.FindControl<TextBox>("WeightInput")!.Classes);
         Assert.False(apply.IsEffectivelyEnabled);
         Click(dialog, dialog.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetName(b) == "#46D9F0"));
         Click(dialog, dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == $"{0.70:0.00}"));
@@ -2350,7 +2402,13 @@ public sealed class DrawingAidsBarTests
                 Dispatcher.UIThread.RunJobs();
                 var input = window.GetVisualDescendants().OfType<TextBox>().Single();
                 Assert.True(input.IsFocused);
+                Assert.Equal(30, input.MinHeight);
+                window.KeyTextInput("-1");
+                Press(window, PhysicalKey.Enter);
+                Assert.Equal("-1", input.SelectedText);
+                Assert.Contains("invalid", input.Classes);
                 window.KeyTextInput("12,5");
+                Assert.DoesNotContain("invalid", input.Classes);
                 Press(window, PhysicalKey.Enter);
                 Assert.Equal(12.5, owner.SelectedLayout!.GridSpacing);
                 Assert.True(owner.GridVisible);

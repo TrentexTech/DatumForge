@@ -20,15 +20,13 @@
                 <Button Grid.Column="6" x:Name="RunScript" Content="Run all" Classes="primary"
                         IsEnabled="{Binding HasDrawing}" Click="Run_OnClick" ToolTip.Tip="Run from the beginning (Ctrl+Enter)" />
             </Grid>
-            <TextBox Grid.Row="1" x:Name="Editor" AutomationProperties.Name="Drawing script"
-                     AcceptsReturn="True" TextWrapping="NoWrap" VerticalContentAlignment="Top"
-                     ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto"
-                     PlaceholderText="POINT O = (0,0)&#10;CIRCLE Rim = O 65&#10;LINE O INTERSECTION(Rim,XAXIS,LEFT)"
-                     FontFamily="Cascadia Mono, Consolas, DejaVu Sans Mono, monospace" FontSize="13" Padding="8,5" />
+            <TextBox Grid.Row="1" x:Name="Editor" AutomationProperties.Name="Drawing script" Classes="multiline code"
+                     TextWrapping="NoWrap" ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                     PlaceholderText="POINT O = (0,0)&#10;CIRCLE Rim = O 65&#10;LINE O INTERSECTION(Rim,XAXIS,LEFT)" />
             <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                <TextBlock x:Name="Feedback" Text="Ctrl+Enter runs all commands. If a line fails, no changes are applied."
-                           TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding #Feedback.Text}"
-                           FontSize="12" Foreground="{DynamicResource DfMuted}" />
+                <ScrollViewer MaxHeight="64" HorizontalScrollBarVisibility="Disabled">
+                    <TextBlock x:Name="Feedback" Classes="feedback" ToolTip.Tip="{Binding #Feedback.Text}" />
+                </ScrollViewer>
                 <TextBlock Grid.Column="1" Text="{Binding ActiveDrawing.Name, StringFormat='Target · {0}'}"
                            MaxWidth="260" TextTrimming="CharacterEllipsis" FontSize="12" Foreground="{DynamicResource DfAccentText}" />
             </Grid>

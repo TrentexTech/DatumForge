@@ -807,15 +807,19 @@
         <Grid Grid.Row="5" RowDefinitions="Auto,Auto,Auto" IsVisible="{Binding IsWorkspaceVisible}">
             <controls:ScriptPanel x:Name="Scripts" IsVisible="{Binding #ScriptToggle.IsChecked}" />
             <Border Grid.Row="1" Background="{DynamicResource DfWindow}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,1,0,0" Padding="10,5">
-                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" ColumnSpacing="8">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
                     <TextBlock Text="COMMAND" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource DfAccentText}" VerticalAlignment="Center" />
                     <TextBox x:Name="CoordinateInput"
                              Grid.Column="1"
                              Text="{Binding CoordinateInputText}"
                              PlaceholderText="Command (e.g. LINE 0,0 100,50), coordinate, distance, length&lt;angle, width×height, or text"
-                             AcceptsReturn="True" MaxHeight="90" ScrollViewer.VerticalScrollBarVisibility="Auto"
-                             ToolTip.Tip="Enter to submit · Shift+Enter for another line · Paste several commands to run a script"
-                             Padding="8,4" />
+                             Classes="multiline" MaxHeight="90" AutomationProperties.Name="Command or coordinate"
+                             controls:Field.Error="{Binding #CommandError.Text}"
+                             ToolTip.Tip="Enter to submit · Shift+Enter for another line · Paste several commands to run a script" />
+                    <ScrollViewer Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4" MaxHeight="64" HorizontalScrollBarVisibility="Disabled"
+                                  IsVisible="{Binding #CommandError.IsVisible}">
+                        <TextBlock Classes="field-error" x:Name="CommandError" Margin="0,4,0,0" />
+                    </ScrollViewer>
                     <Button Grid.Column="2" Content="Enter" Click="CoordinateSubmit_OnClick" />
                     <ToggleButton Grid.Column="3" x:Name="ScriptToggle" Content="Script"
                                   ToolTip.Tip="Edit, open and save .dfscript files" />
@@ -826,9 +830,8 @@
                                 <StackPanel Width="460" Spacing="8">
                                     <TextBlock Text="Inspection report" FontWeight="SemiBold" />
                                     <TextBox Text="{Binding InspectionReport, Mode=OneWay}" IsReadOnly="True"
-                                             AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="300"
-                                             AutomationProperties.Name="Inspection report"
-                                             ScrollViewer.VerticalScrollBarVisibility="Auto" />
+                                             Classes="multiline" TextWrapping="Wrap" MaxHeight="300"
+                                             AutomationProperties.Name="Inspection report" />
                                 </StackPanel>
                             </Flyout>
                         </Button.Flyout>

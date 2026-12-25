@@ -8,11 +8,6 @@
         Title="Layer properties" Width="450" SizeToContent="Height" CanResize="False"
         ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
     <Window.Styles>
-        <Style Selector="TextBlock.label">
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="Foreground" Value="{DynamicResource DfLabel}" />
-        </Style>
         <Style Selector="UniformGrid Button">
             <Setter Property="Padding" Value="2" />
             <Setter Property="Margin" Value="2" />
@@ -20,53 +15,49 @@
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="ToolTip.Placement" Value="Top" />
         </Style>
-        <Style Selector="ListBoxItem">
-            <Setter Property="Padding" Value="9,3" />
-            <Setter Property="MinHeight" Value="0" />
-            <Setter Property="Height" Value="30" />
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        </Style>
-        <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DfSelected}" />
-            <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
-        </Style>
     </Window.Styles>
     <StackPanel Margin="24" Spacing="16">
         <StackPanel Spacing="6">
-            <TextBlock Classes="label" Text="Layer name" />
-            <TextBox x:Name="LayerName" Text="{Binding Name, Mode=TwoWay}" AutomationProperties.Name="Layer name" />
+            <TextBlock Classes="field-label" Text="Layer name" />
+            <TextBox x:Name="LayerName" Classes="form" Text="{Binding Name, Mode=TwoWay}" AutomationProperties.Name="Layer name"
+                     controls:Field.Error="{Binding NameError}" />
+            <TextBlock Classes="field-error" Text="{Binding NameError}" />
         </StackPanel>
         <StackPanel Spacing="6">
             <Grid ColumnDefinitions="*,Auto,116" ColumnSpacing="8">
-                <TextBlock Classes="label" Text="Color" VerticalAlignment="Center" />
+                <TextBlock Classes="field-label" Text="Color" VerticalAlignment="Center" />
                 <Border Grid.Column="1" Width="24" Height="24" CornerRadius="4" BorderBrush="{DynamicResource DfSwatchBorder}" BorderThickness="1">
                     <Border.Background>
                         <SolidColorBrush Color="{Binding PreviewColor}" />
                     </Border.Background>
                 </Border>
-                <TextBox Grid.Column="2" x:Name="ColorInput" Text="{Binding ColorText, Mode=TwoWay}"
+                <TextBox Grid.Column="2" x:Name="ColorInput" Classes="form" Text="{Binding ColorText, Mode=TwoWay}" controls:Field.Error="{Binding ColorError}"
                          PlaceholderText="#RRGGBB" AutomationProperties.Name="Hex color" />
             </Grid>
+            <TextBlock Classes="field-error" Text="{Binding ColorError}" />
             <UniformGrid x:Name="Palette" Columns="12" Margin="-2" />
         </StackPanel>
         <Grid ColumnDefinitions="1.15*,*" ColumnSpacing="16">
-            <StackPanel Spacing="8">
-                <TextBlock Classes="label" Text="Line type" />
-                <ListBox x:Name="LineTypesList" ItemsSource="{Binding LineTypes}" SelectedItem="{Binding LineType, Mode=TwoWay}"
-                         AutomationProperties.Name="Line type" Background="{DynamicResource DfPanel}" CornerRadius="5" Padding="2">
+            <StackPanel Spacing="6">
+                <TextBlock Classes="field-label" Text="Line type" />
+                <ListBox x:Name="LineTypesList" Classes="field" ItemsSource="{Binding LineTypes}" SelectedItem="{Binding LineType, Mode=TwoWay}"
+                         AutomationProperties.Name="Line type" controls:Field.Error="{Binding LineTypeError}">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="models:CadLineType">
-                            <Grid ColumnDefinitions="82,*" ColumnSpacing="8">
-                                <TextBlock Text="{Binding}" FontSize="12" VerticalAlignment="Center" />
+                            <Grid ColumnDefinitions="86,*" ColumnSpacing="8">
+                                <TextBlock Text="{Binding}" VerticalAlignment="Center" />
                                 <controls:LayerStroke Grid.Column="1" LineType="{Binding}" Color="{DynamicResource DfSampleStroke}" Height="16" />
                             </Grid>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
+                <TextBlock Classes="field-error" Text="{Binding LineTypeError}" />
             </StackPanel>
-            <StackPanel Grid.Column="1" Spacing="8">
-                <TextBlock Classes="label" Text="Line weight (mm)" />
-                <TextBox x:Name="WeightInput" Text="{Binding WeightText, Mode=TwoWay}" AutomationProperties.Name="Line weight in mm" />
+            <StackPanel Grid.Column="1" Spacing="6">
+                <TextBlock Classes="field-label" Text="Line weight (mm)" />
+                <TextBox x:Name="WeightInput" Classes="form" Text="{Binding WeightText, Mode=TwoWay}" AutomationProperties.Name="Line weight in mm"
+                         controls:Field.Error="{Binding WeightError}" />
+                <TextBlock Classes="field-error" Text="{Binding WeightError}" />
                 <UniformGrid x:Name="WeightPresets" Columns="3" Margin="-2" />
             </StackPanel>
         </Grid>
@@ -79,7 +70,7 @@
                 </Border>
             </Grid>
         </Border>
-        <TextBlock Text="{Binding Error}" MinHeight="18" Margin="0,-6" TextWrapping="Wrap" Foreground="{DynamicResource DfError}" FontSize="13" />
+        <TextBlock Classes="field-error" Text="{Binding LayerError}" />
         <StackPanel Classes="actions">
             <Button Classes="action" Content="Cancel" IsCancel="True" Click="Cancel_OnClick" />
             <Button x:Name="ApplyButton" Classes="action primary" Content="Apply" IsDefault="True" Click="Apply_OnClick"

@@ -40,11 +40,17 @@ public sealed partial class EntityPropertiesViewModel : ViewModelBase
     [ObservableProperty] public partial string LayerColor { get; private set; } = "Transparent";
     [ObservableProperty] public partial PropertyInput[] Fields { get; private set; } = [];
     [ObservableProperty] public partial IReadOnlyList<DrawingEntity> Preview { get; private set; } = [];
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasError))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasError), nameof(LayerError))]
     public partial string? Error { get; private set; }
     public bool HasError => Error is not null;
+    public string? LayerError => _active is null ? Error : null;
     [ObservableProperty] public partial bool Pending { get; private set; }
     [ObservableProperty] public partial IReadOnlyList<PropertyMeasurement> Measurements { get; private set; } = [];
+
+    partial void OnErrorChanged(string? value)
+    {
+        if (_active is not null) _active.Error = value;
+    }
 
     internal EntityPropertiesViewModel(MainViewModel owner, DrawingDocument drawing, DrawingEntity[] selected, int vertex)
     {
@@ -104,9 +110,9 @@ public sealed partial class EntityPropertiesViewModel : ViewModelBase
     internal void Edit(PropertyInput? field, string input)
     {
         if (_refreshing || _owner.PropertyEditor != this || !Editable) return;
+        Error = null;
         _active = field;
         Pending = input != (field is null ? _originalLayer : field.Property.Value ?? "");
-        Error = null;
         Preview = [];
         if (Pending)
         {
@@ -162,6 +168,7 @@ public sealed partial class PropertyInput(EntityPropertiesViewModel editor, Enti
 {
     public EntityProperty Property => property;
     public string? Placeholder => property.Value is null ? "Mixed" : null;
+    [ObservableProperty] public partial string? Error { get; internal set; }
     [ObservableProperty] public partial string Value { get; set; } = property.Value ?? "";
     partial void OnValueChanged(string value) => editor.Edit(this, value ?? "");
 }

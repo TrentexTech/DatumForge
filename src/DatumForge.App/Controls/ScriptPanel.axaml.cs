@@ -27,11 +27,14 @@ public partial class ScriptPanel : UserControl
         InitializeComponent();
         Editor.AddHandler(KeyDownEvent, Editor_OnKeyDown, RoutingStrategies.Tunnel);
         Editor.TextChanged += (_, _) => UpdateDraft();
+        Editor.TextChanging += (_, _) =>
+        {
+            if (Field.GetError(Editor) is not null) ShowInstructions();
+        };
+        ShowInstructions();
         SingleUndo.IsCheckedChanged += (_, _) =>
         {
-            Feedback.Text = Atomic
-                ? "Ctrl+Enter runs all commands. If a line fails, no changes are applied."
-                : "Line-by-line mode keeps completed edits on error. Use Resume after correcting the failed line.";
+            ShowInstructions();
             UpdateResume();
         };
         PropertyChanged += (_, e) =>
@@ -43,6 +46,17 @@ public partial class ScriptPanel : UserControl
     private string Script => Editor.Text ?? "";
     private bool Atomic => SingleUndo.IsChecked == true;
     internal bool HasUnsavedScript => Script != _savedText;
+
+    private void ShowInstructions() => ShowFeedback(Atomic
+        ? "Ctrl+Enter runs all commands. If a line fails, no changes are applied."
+        : "Line-by-line mode keeps completed edits on error. Use Resume after correcting the failed line.");
+
+    private void ShowFeedback(string message, bool invalid = false)
+    {
+        Feedback.Text = message;
+        Feedback.Classes.Set("field-error", invalid);
+        Field.SetError(Editor, invalid ? message : null);
+    }
 
     private void UpdateDraft()
     {
@@ -70,7 +84,7 @@ public partial class ScriptPanel : UserControl
         else
         {
             UpdateResume();
-            Feedback.Text = "The drawing or earlier lines changed. Review the script before running it again.";
+            ShowFeedback("The drawing or earlier lines changed. Review the script before running it again.");
         }
     }
 
@@ -79,7 +93,7 @@ public partial class ScriptPanel : UserControl
         if (DataContext is not MainViewModel owner) return;
         var script = Script;
         var result = owner.RunScript(script, startLine, Atomic ? ScriptExecutionMode.Atomic : ScriptExecutionMode.LineByLine);
-        Feedback.Text = result.Message;
+        ShowFeedback(result.Message, result.Error is not null);
         _completedPrefix = null;
         if (result.Error is { } error)
         {
@@ -132,9 +146,9 @@ public partial class ScriptPanel : UserControl
             _completedPrefix = null;
             _fileName = file.Name;
             UpdateDraft();
-            Feedback.Text = "Review the script, then press Ctrl+Enter to run it on the active drawing.";
+            ShowFeedback("Review the script, then press Ctrl+Enter to run it on the active drawing.");
         }
-        catch (Exception exception) { Feedback.Text = $"Could not open script: {exception.Message}"; }
+        catch (Exception exception) { ShowFeedback($"Could not open script: {exception.Message}"); }
         finally { IsEnabled = true; }
     }
 
@@ -162,13 +176,14 @@ public partial class ScriptPanel : UserControl
             _fileName = file.Name;
             _savedText = Script;
             UpdateDraft();
-            Feedback.Text = $"Saved {file.Name}";
+            ShowFeedback($"Saved {file.Name}");
             return true;
         }
         catch (Exception exception)
         {
-            Feedback.Text = $"Could not save script: {exception.Message}";
-            if (DataContext is MainViewModel owner) owner.StatusText = Feedback.Text;
+            var message = $"Could not save script: {exception.Message}";
+            ShowFeedback(message);
+            if (DataContext is MainViewModel owner) owner.StatusText = message;
             return false;
         }
         finally { IsEnabled = true; }

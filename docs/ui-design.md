@@ -40,7 +40,7 @@ Use Avalonia device-independent units. These are starting sizes for single-line 
 
 ### Typography
 
-Use Inter for interface text. Use the [Script editor's monospace fallback list](../src/DatumForge.App/Controls/ScriptPanel.axaml) for source text and aligned coordinate readouts.
+Use Inter for interface text. Use the [shared monospace fallback list](../src/DatumForge.App/InputStyles.axaml) for source text and aligned coordinate readouts.
 
 | Role | Size and weight |
 | --- | --- |
@@ -96,6 +96,24 @@ Use the shared roles in [ButtonStyles.axaml](../src/DatumForge.App/ButtonStyles.
 - Join a `split` face to an `expand` options button. Give each a separate command, accessible name and tooltip. Bind the arrow's `active` class to the same mode as the toggle.
 - Use `StackPanel.actions` for a right-aligned form footer. Give each child the `action` class. See [Unsaved changes](../src/DatumForge.App/Views/UnsavedChangesDialog.axaml) for the separate Discard action.
 - Let the shared theme handle hover, press, keyboard focus and disabled appearance. Keep local color and padding overrides off ordinary buttons. For a fixed palette or preset grid, size the cells together so the values fit.
+
+## Input fields
+
+[InputStyles.axaml](../src/DatumForge.App/InputStyles.axaml) styles the native Avalonia editors and pickers. Use their built-in selection, caret, clipboard, scrolling and keyboard behavior. Keep per-view sizing for layout constraints such as the height of the Script editor.
+
+| Purpose | Use |
+| --- | --- |
+| Workspace, Properties or flyout | Plain `TextBox` or `ComboBox`, minimum height 30 and padding 8 × 4. |
+| Dialog or Settings | Add `form` for minimum height 36 and padding 10 × 6. Put a `TextBlock.field-label` 6 units above a stacked field. |
+| Multiple lines | Add `multiline` for top alignment, line breaks and vertical scrolling. Allow the command bar to grow up to its limit. |
+| Source or configuration | Add `code` for monospace text. Keep reports and configuration selectable with `IsReadOnly`. |
+| List of visible choices | Use `ListBox.field` for a field such as line type. Keep navigation lists and drawing tabs separate. |
+| Bounded range | Use a `Slider` with a visible current value and keyboard steps that match the allowed increment. |
+
+- Give every field an accessible name. Keep the label visible when the placeholder disappears. Show a mixed value with a placeholder so editing starts with an empty value.
+- Use `DfInput` and `DfStrongBorder` at rest. Focus uses a 2-unit `DfFocus` outline on text boxes and dropdowns without moving the text. Keep disabled values legible. Use `DfPanel` for read-only values.
+- Bind `controls:Field.Error` and a nearby `TextBlock.field-error` to the same correction. [Field](../src/DatumForge.App/Controls/Field.cs) exposes it as accessible help and marks only the affected control. Keep the error surface visible under the focus outline. Clear the message when corrected or cancelled.
+- Preserve the entered value on failure. Select the failing line in a script. Keep long feedback readable without pushing the editor or its actions offscreen.
 
 ## Tooltips
 

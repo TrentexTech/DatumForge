@@ -88,13 +88,7 @@
         <Style Selector="GridSplitter">
             <Setter Property="Background" Value="{DynamicResource DfDivider}" />
         </Style>
-        <Style Selector="TextBox">
-            <Setter Property="PlaceholderForeground" Value="{DynamicResource DfCaption}" />
-        </Style>
-        <Style Selector="TextBox, ComboBox">
-            <Setter Property="Background" Value="{DynamicResource DfInput}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DfStrongBorder}" />
-        </Style>
+        <StyleInclude Source="InputStyles.axaml" />
         <StyleInclude Source="ButtonStyles.axaml" />
         <Style Selector="FlyoutPresenter.aids">
             <Setter Property="Padding" Value="12" />

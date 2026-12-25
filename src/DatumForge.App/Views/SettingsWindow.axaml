@@ -134,8 +134,8 @@
                 </Button>
             </Grid>
             <Grid Grid.Row="1" ColumnDefinitions="*,155" ColumnSpacing="10">
-                <TextBox x:Name="SearchBox" Height="38" PlaceholderText="Search commands or keys" Text="{Binding SearchText, Mode=TwoWay}"
-                         VerticalContentAlignment="Center" CornerRadius="5" AutomationProperties.Name="Search shortcuts">
+                <TextBox x:Name="SearchBox" Classes="form" PlaceholderText="Search commands or keys" Text="{Binding SearchText, Mode=TwoWay}"
+                         AutomationProperties.Name="Search shortcuts">
                     <TextBox.InnerLeftContent>
                         <Path Classes="compact-icon" Data="{StaticResource DfSearch}" Margin="11,0,0,0" Stroke="{DynamicResource DfMuted}" />
                     </TextBox.InnerLeftContent>
@@ -147,7 +147,7 @@
                     </TextBox.InnerRightContent>
                 </TextBox>
                 <ComboBox Grid.Column="1" ItemsSource="{Binding Categories}" SelectedItem="{Binding Category, Mode=TwoWay}"
-                          HorizontalAlignment="Stretch" Height="38" CornerRadius="5" AutomationProperties.Name="Filter by category" />
+                          Classes="form" AutomationProperties.Name="Filter by category" />
             </Grid>
             <Border Grid.Row="2" Classes="panel" CornerRadius="7" ClipToBounds="True">
                 <Grid RowDefinitions="34,*">
@@ -239,11 +239,11 @@
                 <TextBlock Classes="caption" Text="WELCOME SCREEN" Margin="0,10,0,0" />
                 <Border Classes="panel" CornerRadius="7" Padding="16">
                     <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
-                        <TextBlock Text="Recent items per list" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="15" />
+                        <TextBlock Text="Recent items per list" Classes="field-label" VerticalAlignment="Center" />
                         <Border Grid.Column="1" Background="{DynamicResource DfSelected}" CornerRadius="5" Width="44" Padding="0,4">
                             <TextBlock Text="{Binding RecentItemLimit}" Foreground="{DynamicResource DfAccentText}" HorizontalAlignment="Center" FontWeight="SemiBold" />
                         </Border>
-                        <Slider Grid.Row="1" Grid.ColumnSpan="2" Minimum="1" Maximum="50" TickFrequency="1" IsSnapToTickEnabled="True" Foreground="{DynamicResource DfAccent}"
+                        <Slider Grid.Row="1" Grid.ColumnSpan="2" Minimum="1" Maximum="50" TickFrequency="1" IsSnapToTickEnabled="True"
                                 SmallChange="1" LargeChange="5" Value="{Binding RecentItemLimit, Mode=TwoWay}" AutomationProperties.Name="Recent items per list" />
                         <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="muted"
                                    Text="Keep 1 to 50 entries each for projects and drawings. Lowering the limit removes older entries when you save. Your files stay on disk." />
@@ -281,8 +281,8 @@
                         <Button Grid.Column="1" x:Name="CopyMcpConfiguration" Classes="action" Content="Copy JSON"
                                 Click="CopyMcpConfiguration_OnClick" MinWidth="100" />
                     </Grid>
-                    <TextBox x:Name="McpConfiguration" IsReadOnly="True" AcceptsReturn="True" Height="155"
-                             TextWrapping="Wrap" FontSize="12" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                    <TextBox x:Name="McpConfiguration" Classes="form multiline code" IsReadOnly="True" Height="155"
+                             TextWrapping="Wrap"
                              AutomationProperties.Name="MCP client configuration" />
                 </StackPanel>
             </StackPanel>

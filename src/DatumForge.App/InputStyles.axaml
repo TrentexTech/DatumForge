@@ -1,0 +1,163 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:controls="using:DatumForge.App.Controls"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Compact workspace fields are the default. Forms use the same states at a larger density. -->
+    <Style Selector="TextBox, ComboBox">
+        <Setter Property="FontFamily" Value="Inter" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="MinWidth" Value="0" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfStrongBorder}" />
+        <Setter Property="Background" Value="{DynamicResource DfInput}" />
+        <Setter Property="Foreground" Value="{DynamicResource DfText}" />
+    </Style>
+    <Style Selector="TextBox.form, ComboBox.form">
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="Padding" Value="10,6" />
+    </Style>
+    <Style Selector="TextBox">
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="PlaceholderForeground" Value="{DynamicResource DfMuted}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource DfText}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource DfPrimary}" />
+        <Setter Property="SelectionForegroundBrush" Value="{DynamicResource DfOnSolid}" />
+    </Style>
+    <Style Selector="TextBox.multiline">
+        <Setter Property="AcceptsReturn" Value="True" />
+        <Setter Property="VerticalContentAlignment" Value="Top" />
+        <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
+    </Style>
+    <Style Selector="TextBox.code">
+        <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, DejaVu Sans Mono, monospace" />
+    </Style>
+    <Style Selector="TextBox[IsReadOnly=True]">
+        <Setter Property="Background" Value="{DynamicResource DfPanel}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
+    </Style>
+    <Style Selector="TextBox[IsReadOnly=False]:not(:disabled):pointerover, ComboBox:not(:disabled):pointerover">
+        <Setter Property="Background" Value="{DynamicResource DfHover}" />
+    </Style>
+    <Style Selector="TextBox[IsReadOnly=False]:focus, ComboBox:focus, ComboBox:dropdownopen">
+        <Setter Property="Background" Value="{DynamicResource DfInput}" />
+    </Style>
+    <Style Selector="TextBox:disabled, ComboBox:disabled">
+        <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
+        <Setter Property="Background" Value="{DynamicResource DfPanel}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
+    </Style>
+
+    <!-- Keep Fluent's editing, selection and popup behavior. Its state styles paint
+         the template parts directly, so forward the field brushes in those states too. -->
+    <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement,
+                     TextBox:focus /template/ Border#PART_BorderElement,
+                     TextBox:disabled /template/ Border#PART_BorderElement">
+        <Setter Property="Background" Value="{Binding $parent[TextBox].Background}" />
+        <Setter Property="BorderBrush" Value="{Binding $parent[TextBox].BorderBrush}" />
+    </Style>
+    <Style Selector="ComboBox:pointerover /template/ Border#Background,
+                     ComboBox:pressed /template/ Border#Background,
+                     ComboBox:focus /template/ Border#Background,
+                     ComboBox:dropdownopen /template/ Border#Background,
+                     ComboBox:disabled /template/ Border#Background">
+        <Setter Property="Background" Value="{Binding $parent[ComboBox].Background}" />
+        <Setter Property="BorderBrush" Value="{Binding $parent[ComboBox].BorderBrush}" />
+    </Style>
+    <Style Selector="TextBox:focus /template/ Border#PART_BorderElement,
+                     ComboBox:focus /template/ Border#Background, ComboBox:dropdownopen /template/ Border#Background">
+        <Setter Property="BorderThickness" Value="2" />
+    </Style>
+    <Style Selector="TextBox:not(:disabled) /template/ TextBlock#PART_Placeholder,
+                     ComboBox:not(:disabled) /template/ TextBlock#PlaceholderTextBlock">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="ComboBox">
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="PlaceholderForeground" Value="{DynamicResource DfMuted}" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+    </Style>
+    <Style Selector="ComboBox:focus /template/ Border#HighlightBackground">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="ComboBox /template/ PathIcon#DropDownGlyph">
+        <Setter Property="Foreground" Value="{DynamicResource DfLabel}" />
+    </Style>
+    <Style Selector="ComboBox:disabled /template/ ContentControl#ContentPresenter">
+        <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+    <Style Selector="ComboBox:dropdownopen /template/ Border#PopupBorder">
+        <Setter Property="Background" Value="{DynamicResource DfHeader}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="Padding" Value="4,0" />
+    </Style>
+    <Style Selector="Slider">
+        <Setter Property="MinHeight" Value="36" />
+        <Setter Property="Foreground" Value="{DynamicResource DfAccent}" />
+        <Setter Property="FocusAdorner">
+            <Template>
+                <Border BorderThickness="2" CornerRadius="5" IsHitTestVisible="False"
+                        BorderBrush="{DynamicResource DfFocus}" />
+            </Template>
+        </Setter>
+    </Style>
+    <Style Selector="ListBox.field">
+        <Setter Property="Background" Value="{DynamicResource DfInput}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfStrongBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Padding" Value="2" />
+    </Style>
+    <Style Selector="TextBox.invalid, ComboBox.invalid, ListBox.field.invalid">
+        <Setter Property="AutomationProperties.HelpText" Value="{Binding (controls:Field.Error), RelativeSource={RelativeSource Self}}" />
+        <Setter Property="Background" Value="{DynamicResource DfErrorSurface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfErrorBorder}" />
+    </Style>
+    <Style Selector="TextBox:focus, ComboBox:focus, ComboBox:dropdownopen, ListBox.field:focus-within">
+        <Setter Property="BorderBrush" Value="{DynamicResource DfFocus}" />
+    </Style>
+    <Style Selector="ComboBoxItem, ListBox.field ListBoxItem">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="BorderThickness" Value="3,0,0,0" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Foreground" Value="{DynamicResource DfText}" />
+    </Style>
+    <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter, ListBox.field ListBoxItem:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DfHover}" />
+    </Style>
+    <Style Selector="ComboBoxItem:selected /template/ ContentPresenter, ListBox.field ListBoxItem:selected /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DfSelected}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfAccent}" />
+        <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
+    </Style>
+    <Style Selector="ComboBoxItem:selected:pointerover /template/ ContentPresenter,
+                     ListBox.field ListBoxItem:selected:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DfSelectedHover}" />
+    </Style>
+    <Style Selector="TextBlock.field-label">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource DfLabel}" />
+    </Style>
+    <Style Selector="TextBlock.feedback">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.field-error">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource DfError}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="IsVisible" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </Style>
+</Styles>

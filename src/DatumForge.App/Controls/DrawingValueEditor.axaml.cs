@@ -43,7 +43,7 @@ public partial class DrawingValueEditor : UserControl
         EditorTitle.Text = _editingAngle ? "Polar increment" : "Grid spacing";
         EditorUnit.Text = _editingAngle ? "Degrees" : owner.UnitSymbol;
         AutomationProperties.SetName(CustomValue, EditorTitle.Text);
-        ValueError.IsVisible = false;
+        ValueError.Text = null;
         CustomValue.Text = current.ToString(CultureInfo.InvariantCulture);
         Presets.Children.Clear();
         foreach (var value in _editingAngle ? AnglePresets : GridPresets)
@@ -72,7 +72,7 @@ public partial class DrawingValueEditor : UserControl
         e.Handled = true;
     }
 
-    private void CustomValue_OnTextChanged(object? sender, TextChangedEventArgs e) => ValueError.IsVisible = false;
+    private void CustomValue_OnTextChanging(object? sender, TextChangingEventArgs e) => ValueError.Text = null;
 
     private void Apply_OnClick(object? sender, RoutedEventArgs e) => ApplyCustom();
 
@@ -97,7 +97,6 @@ public partial class DrawingValueEditor : UserControl
         }
 
         ValueError.Text = _editingAngle ? "Enter an angle above 0° and up to 180°." : "Enter a spacing greater than zero.";
-        ValueError.IsVisible = true;
         CustomValue.Focus();
         CustomValue.SelectAll();
     }

@@ -28,6 +28,7 @@ public partial class MainWindow : Window
         Deactivated += (_, _) => UpdateRibbon();
         StatusAids.NavigationRequested += Navigate;
         CoordinateInput.AddHandler(KeyDownEvent, CoordinateInput_OnKeyDown, RoutingStrategies.Tunnel);
+        CoordinateInput.TextChanging += (_, _) => CommandError.Text = null;
         DataContextChanged += (_, _) =>
         {
             if (DataContext is MainViewModel owner) App.ApplyTheme(owner.UserSettings.Preferences.Theme);
@@ -305,6 +306,7 @@ public partial class MainWindow : Window
         var input = ViewModel.CoordinateInputText;
         if (ViewModel.SubmitMultiline(input) is { } script)
         {
+            CommandError.Text = script.Error is null ? null : script.Message;
             CoordinateInput.Focus();
             if (script.Error is { } error)
             {
@@ -315,6 +317,7 @@ public partial class MainWindow : Window
             return;
         }
         var result = ViewportModulesHost.SubmitCoordinate(input) ?? ViewModel.Commands.Execute(input);
+        CommandError.Text = result.Success ? null : result.Message;
         if (!result.Success) return;
         ViewModel.CoordinateInputText = string.Empty;
         CoordinateInput.Focus();

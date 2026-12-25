@@ -22,8 +22,8 @@
         </StackPanel>
         <StackPanel IsVisible="{Binding HasObjects}" Spacing="8">
             <StackPanel IsVisible="{Binding HasDestination}" IsEnabled="{Binding !DeleteObjects}" Spacing="6">
-                <TextBlock Text="Move objects to" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource DfLabel}" />
-                <ComboBox x:Name="DestinationLayer" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                <TextBlock Text="Move objects to" Classes="field-label" />
+                <ComboBox x:Name="DestinationLayer" Classes="form" ToolTip.Tip="{Binding Destination.Name}"
                           ItemsSource="{Binding Destinations}" SelectedItem="{Binding Destination, Mode=TwoWay}"
                           AutomationProperties.Name="Move objects to">
                     <ComboBox.ItemTemplate>
@@ -31,7 +31,7 @@
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="9">
                                 <Border Background="{Binding Color}" Width="11" Height="11" CornerRadius="2" VerticalAlignment="Center"
                                         BorderBrush="{DynamicResource DfSwatchBorder}" BorderThickness="1" />
-                                <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="1" Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
                             </Grid>
                         </DataTemplate>
                     </ComboBox.ItemTemplate>

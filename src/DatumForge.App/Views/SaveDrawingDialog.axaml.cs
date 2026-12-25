@@ -34,12 +34,14 @@ public partial class SaveDrawingDialog : Window
         var name = FileName.Text?.Trim() ?? "";
         if (name.EndsWith(ProjectStore.DrawingExtension, StringComparison.OrdinalIgnoreCase))
             name = name[..^ProjectStore.DrawingExtension.Length].TrimEnd();
-        var error = ProjectStore.StandaloneNameError(name);
+        var nameError = ProjectStore.StandaloneNameError(name);
         var folder = Folder.Text?.Trim() ?? "";
-        if (error is null && !Path.IsPathFullyQualified(folder)) error = "Choose a folder or enter its full path.";
-        Feedback.Text = error;
-        SaveFile.IsEnabled = error is null;
-        return error is null ? Path.Combine(folder, name + ProjectStore.DrawingExtension) : null;
+        var folderError = Path.IsPathFullyQualified(folder) ? null : "Choose a folder or enter its full path.";
+        NameError.Text = nameError;
+        Feedback.Text = folderError;
+        var valid = nameError is null && folderError is null;
+        SaveFile.IsEnabled = valid;
+        return valid ? Path.Combine(folder, name + ProjectStore.DrawingExtension) : null;
     }
 
     private async void Browse_OnClick(object? sender, RoutedEventArgs e)
@@ -62,7 +64,7 @@ public partial class SaveDrawingDialog : Window
         try
         {
             var fullPath = Path.GetFullPath(path);
-            if (_owner.NewDrawingPathError(fullPath) is { } error) Feedback.Text = error;
+            if (_owner.NewDrawingPathError(fullPath) is { } error) NameError.Text = error;
             else Close(fullPath);
         }
         catch (Exception exception) { Feedback.Text = exception.Message; }
