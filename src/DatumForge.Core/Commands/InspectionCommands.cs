@@ -88,6 +88,8 @@ internal sealed class InspectionCommands(DrawingDocument drawing, IReadOnlySet<G
         else
         {
             var path = Path(entity);
+            if (entity.Kind == EntityKind.Dimension)
+                text += $" · {DimensionGeometry.Mode(entity.DimensionAxisDegrees)} · Offset {Number(entity.DimensionOffset)}";
             if (entity.Kind is EntityKind.Polyline or EntityKind.Rectangle)
                 text += $" · {path.Count - 1} edges · {(Closed(entity, DefaultTolerance) ? "closed" : "open")}";
             text += " · " + string.Join(" → ", path.Take(32).Select(Point)) + (path.Count > 32 ? " …" : "");

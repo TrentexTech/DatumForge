@@ -197,7 +197,7 @@ public sealed class DrawingSpatialIndex
             // Match CadArc.ContainsAngle's tolerance at the ends of the sweep.
             return bounds.Inflate(arc.Radius * 1e-9);
         }
-        if (entity.Kind is EntityKind.Circle or EntityKind.Text)
+        if (entity.Kind is EntityKind.Circle or EntityKind.Text or EntityKind.Dimension)
             foreach (var point in EntityGeometry.BoundsPoints(entity)) bounds = bounds.Include(point);
         return bounds.Inflate(bounds.SegmentMargin);
     }

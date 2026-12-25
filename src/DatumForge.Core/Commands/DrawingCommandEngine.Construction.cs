@@ -18,6 +18,7 @@ public sealed partial class DrawingCommandEngine
     {
         Anchor = null;
         ArcStart = null;
+        DimensionEnd = null;
         _polyline.Reset();
         _trimCache = null;
         _extendCache = null;
@@ -38,6 +39,7 @@ public sealed partial class DrawingCommandEngine
             return CommandResult.Failure("Choose a drawing or modify tool before entering coordinates.");
         if (Tool == DrawingCommand.Extend && ParseExtendEnd(input) is { } atStart)
             return ExtendAt(null, atStart);
+        if (DimensionEnd is not null && string.IsNullOrWhiteSpace(input)) return FinishDimension(null);
         if (Tool == DrawingCommand.Polyline && string.IsNullOrWhiteSpace(input))
             return _polyline.TryComplete(out var vertices)
                 ? AddEntity(EntityKind.Polyline, vertices)
@@ -46,6 +48,9 @@ public sealed partial class DrawingCommandEngine
         if (!string.IsNullOrWhiteSpace(input)) input = Expressions.ResolveInput(input, Tool == DrawingCommand.Rectangle && CanMeasure);
         if (CanMeasure && IsMeasurementText(input, Tool == DrawingCommand.Rectangle))
         {
+            if (DimensionEnd is not null)
+                return TryNumber(input!, out var offset) ? FinishDimension(null, offset)
+                    : CommandResult.Failure("Enter a signed offset or a placement point.");
             var target = ResolveMeasurement(input!, context, out var message);
             return target is null ? CommandResult.Failure(message!) : ProcessPoint(target.Value.Point, target.Value.Distance);
         }
@@ -98,15 +103,13 @@ public sealed partial class DrawingCommandEngine
             return CommandResult.Pending($"First point set to {FormatPoint(point)}; enter the next point.");
         }
 
+        if (DrawingCommands.IsDimension(Tool)) return ProcessDimensionPoint(point);
         var radius = distance ?? EntityGeometry.Distance(first, point);
         if (!double.IsFinite(radius)) return CommandResult.Failure("Distance out of range.");
         return Tool switch
         {
             DrawingCommand.Circle when radius == 0 => CommandResult.Failure("Choose a point away from the circle center."),
             DrawingCommand.Circle => AddEntity(EntityKind.Circle, [first, point], radius),
-            DrawingCommand.Dimension when !DimensionGeometry.TryCreate(first, point, out _) =>
-                CommandResult.Failure("A dimension needs two distinct points."),
-            DrawingCommand.Dimension => AddEntity(EntityKind.Dimension, [first, point], radius),
             DrawingCommand.Rectangle when first.X == point.X || first.Y == point.Y =>
                 CommandResult.Failure("A rectangle needs nonzero width and height."),
             DrawingCommand.Rectangle => AddEntity(EntityKind.Rectangle, RectangleGeometry.FromOppositeCorners(first, point).ToList(), radius),
@@ -151,7 +154,8 @@ public sealed partial class DrawingCommandEngine
     }
 
     private CommandResult AddEntity(EntityKind kind, List<CadPoint> points, double radius = 0, string? text = null,
-        double textHeight = TextGeometry.DefaultHeight, double rotation = 0, double alignment = 0)
+        double textHeight = TextGeometry.DefaultHeight, double rotation = 0, double alignment = 0,
+        double dimensionOffset = 0)
     {
         var layer = Drawing!.GetActiveLayer();
         if (layer is null) return CommandResult.Failure(NoLayerMessage);
@@ -161,6 +165,8 @@ public sealed partial class DrawingCommandEngine
             LayerId = layer.Id,
             Points = points,
             Radius = radius,
+            DimensionAxisDegrees = kind == EntityKind.Dimension ? DimensionAxis : null,
+            DimensionOffset = dimensionOffset,
             Text = text,
             TextHeight = text is null ? 0 : textHeight,
             TextRotationDegrees = rotation

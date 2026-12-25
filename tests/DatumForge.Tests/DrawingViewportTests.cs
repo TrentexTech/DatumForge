@@ -108,7 +108,9 @@ public sealed class DrawingViewportLayerTests
     [InlineData("Line", "8,5")]
     [InlineData("Circle", "10")]
     [InlineData("Rectangle", "8,5")]
-    [InlineData("Dimension", "8,5")]
+    [InlineData("Dimension", "8,5", "")]
+    [InlineData("DimHorizontal", "8,5", "0,10")]
+    [InlineData("DimVertical", "8,5", "-4")]
     [InlineData("Polyline", "8,5", "")]
     [InlineData("Arc", "8,0", "4,4")]
     [InlineData("Text", "Detail")]
@@ -285,7 +287,8 @@ public sealed class DrawingViewportDimensionTests
         var viewport = new DrawingViewport { Drawing = drawing, ActiveTool = "Dimension" };
 
         Assert.False(viewport.SubmitCoordinate("0,0").Completed);
-        var result = viewport.SubmitCoordinate("3,4");
+        Assert.False(viewport.SubmitCoordinate("3,4").Completed);
+        var result = viewport.SubmitCoordinate("");
 
         Assert.True(result.Success);
         Assert.True(result.Completed);
@@ -303,7 +306,8 @@ public sealed class DrawingViewportDimensionTests
 
         viewport.SubmitCoordinate("2,2");
         var rejected = viewport.SubmitCoordinate("2,2");
-        var completed = viewport.SubmitCoordinate("5,6");
+        Assert.False(viewport.SubmitCoordinate("5,6").Completed);
+        var completed = viewport.SubmitCoordinate("1,7");
 
         Assert.False(rejected.Success);
         Assert.Contains("distinct", rejected.Message, StringComparison.Ordinal);

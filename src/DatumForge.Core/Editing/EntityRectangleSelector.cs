@@ -104,6 +104,7 @@ public static class EntityRectangleSelector
         {
             EntityKind.Rectangle => RectangleGeometry.Corners(entity.Points),
             EntityKind.Text => TextGeometry.Corners(entity),
+            EntityKind.Dimension => DimensionGeometry.Path(entity),
             _ => [.. entity.Points]
         };
 

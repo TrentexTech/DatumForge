@@ -57,8 +57,8 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
         }
         if (second.Kind is EntityKind.Circle or EntityKind.Arc) return false;
 
-        var p = Path(first);
-        var q = Path(second);
+        var p = first.Kind == EntityKind.Dimension ? DimensionGeometry.Path(first) : Path(first);
+        var q = second.Kind == EntityKind.Dimension ? DimensionGeometry.Path(second) : Path(second);
         var closed = Closed(first, tolerance);
         if (p.Count != q.Count || closed != Closed(second, tolerance)) return false;
         var count = closed ? p.Count - 1 : p.Count;

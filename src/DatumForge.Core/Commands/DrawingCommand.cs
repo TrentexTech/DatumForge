@@ -5,7 +5,7 @@ namespace DatumForge.Core.Commands;
 
 public enum DrawingCommand
 {
-    Select, Line, Polyline, Circle, Arc, Rectangle, Text, Dimension,
+    Select, Line, Polyline, Circle, Arc, Rectangle, Text, Dimension, DimHorizontal, DimVertical,
     Move, Copy, Rotate, Scale, Mirror, Split, Trim, Extend,
     Undo, Redo, Erase, Grid, Snap, Ortho, Polar, Osnap, Layer,
     Let, Calc, Vars, Point,
@@ -15,7 +15,8 @@ public enum DrawingCommand
 public static class DrawingCommands
 {
     public static IReadOnlyList<string> DrawingTools { get; } =
-        Array.AsReadOnly<string>([nameof(DrawingCommand.Select), .. Enum.GetNames<EntityKind>()]);
+        Array.AsReadOnly<string>([nameof(DrawingCommand.Select), .. Enum.GetNames<EntityKind>(),
+            nameof(DrawingCommand.DimHorizontal), nameof(DrawingCommand.DimVertical)]);
 
     public static IReadOnlyList<string> ModifyTools { get; } =
         Array.AsReadOnly<string>([.. Enum.GetNames<EntityTransformKind>(), nameof(DrawingCommand.Split),
@@ -36,6 +37,10 @@ public static class DrawingCommands
             ["rec"] = DrawingCommand.Rectangle,
             ["t"] = DrawingCommand.Text,
             ["dim"] = DrawingCommand.Dimension,
+            ["dimaligned"] = DrawingCommand.Dimension,
+            ["dal"] = DrawingCommand.Dimension,
+            ["dho"] = DrawingCommand.DimHorizontal,
+            ["dve"] = DrawingCommand.DimVertical,
             ["m"] = DrawingCommand.Move,
             ["co"] = DrawingCommand.Copy,
             ["ro"] = DrawingCommand.Rotate,
@@ -70,8 +75,11 @@ public static class DrawingCommands
 
     internal static bool IsTool(DrawingCommand command) =>
         command is DrawingCommand.Select or DrawingCommand.Line or DrawingCommand.Polyline or DrawingCommand.Circle
-            or DrawingCommand.Arc or DrawingCommand.Rectangle or DrawingCommand.Text or DrawingCommand.Dimension
-            || IsModify(command);
+            or DrawingCommand.Arc or DrawingCommand.Rectangle or DrawingCommand.Text
+            || IsDimension(command) || IsModify(command);
+
+    public static bool IsDimension(DrawingCommand command) =>
+        command is DrawingCommand.Dimension or DrawingCommand.DimHorizontal or DrawingCommand.DimVertical;
 
     internal static bool IsModify(DrawingCommand command) =>
         command is DrawingCommand.Split or DrawingCommand.Trim or DrawingCommand.Extend || TransformKind(command) is not null;

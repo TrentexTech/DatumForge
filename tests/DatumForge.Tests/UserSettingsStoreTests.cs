@@ -78,6 +78,8 @@ public sealed class UserSettingsStoreTests : IDisposable
         Assert.True(settings.KeyBindings.ContainsKey(KeyBindingDefaults.Split));
         Assert.True(settings.KeyBindings.ContainsKey(KeyBindingDefaults.Trim));
         Assert.True(settings.KeyBindings.ContainsKey(KeyBindingDefaults.Extend));
+        Assert.True(settings.KeyBindings.ContainsKey(KeyBindingDefaults.DimHorizontal));
+        Assert.True(settings.KeyBindings.ContainsKey(KeyBindingDefaults.DimVertical));
     }
 
     [Fact]

@@ -20,7 +20,7 @@ public sealed class DrawingCommandEngineTests
             Assert.False(DrawingCommands.TryResolve(input, out _));
 
         Assert.Equal(Enum.GetNames<EntityTransformKind>().Append("Split").Append("Trim").Append("Extend"), DrawingCommands.ModifyTools);
-        Assert.Equal(Enum.GetNames<EntityKind>(), DrawingCommands.DrawingTools.Skip(1));
+        Assert.Equal(Enum.GetNames<EntityKind>().Append("DimHorizontal").Append("DimVertical"), DrawingCommands.DrawingTools.Skip(1));
     }
 
     [Theory]
@@ -40,12 +40,18 @@ public sealed class DrawingCommandEngineTests
         Assert.False(engine.SubmitPoint(new(1, 2)).Completed);
         Assert.False(engine.CanUndo);
         var result = engine.Execute(input);
+        if (kind == EntityKind.Dimension)
+        {
+            Assert.False(result.Completed);
+            Assert.False(engine.CanUndo);
+            result = engine.Execute("");
+        }
         Assert.True(result.Completed);
         Assert.Equal(CommandEffect.Drawing, result.Effect);
         var entity = Assert.Single(drawing.Entities);
         Assert.Same(entity, result.CreatedEntity);
         Assert.Equal(kind, entity.Kind);
-        Assert.Equal(3, results.Count);
+        Assert.Equal(kind == EntityKind.Dimension ? 4 : 3, results.Count);
         Assert.Null(engine.Anchor);
         Assert.True(engine.Execute("u").Success);
         Assert.Empty(drawing.Entities);

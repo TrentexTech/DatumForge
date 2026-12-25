@@ -132,6 +132,8 @@ public sealed partial class DrawingEditJournal
                     center.Value.X + x * cosine - y * sine,
                     center.Value.Y + x * sine + y * cosine);
             }).ToList();
+            if (entity.DimensionAxisDegrees is { } axis)
+                DimensionGeometry.SetAxis(entity, axis + angle * 180 / Math.PI);
             if (entity.Kind == EntityKind.Text)
                 entity.TextRotationDegrees = TextGeometry.NormalizeDegrees(
                     entity.TextRotationDegrees + angle * 180 / Math.PI);
@@ -151,6 +153,7 @@ public sealed partial class DrawingEditJournal
                 center.Value.X + (point.X - center.Value.X) * factor,
                 center.Value.Y + (point.Y - center.Value.Y) * factor)).ToList();
             entity.Radius *= factor;
+            entity.DimensionOffset *= factor;
             if (entity.Kind == EntityKind.Text)
                 entity.TextHeight = TextGeometry.Height(entity) * factor;
         });
@@ -164,6 +167,12 @@ public sealed partial class DrawingEditJournal
 
         return Transform(drawing, entityIds, "Mirror", entity =>
         {
+            if (entity.Kind == EntityKind.Dimension)
+            {
+                entity.DimensionOffset = -entity.DimensionOffset;
+                if (entity.DimensionAxisDegrees is { } axis)
+                    DimensionGeometry.SetAxis(entity, TextGeometry.MirroredRotation(axis, axisStart, axisEnd));
+            }
             if (entity.Kind == EntityKind.Text)
                 entity.TextRotationDegrees = TextGeometry.MirroredRotation(
                     entity.TextRotationDegrees, axisStart, axisEnd);
@@ -255,11 +264,13 @@ public sealed partial class DrawingEditJournal
     internal static bool SameEntity(DrawingEntity a, DrawingEntity b) =>
         a.Id == b.Id && a.Kind == b.Kind && a.LayerId == b.LayerId && a.Radius == b.Radius &&
         a.Text == b.Text && a.TextHeight == b.TextHeight && a.TextRotationDegrees == b.TextRotationDegrees &&
+        a.DimensionAxisDegrees == b.DimensionAxisDegrees && a.DimensionOffset == b.DimensionOffset &&
         a.Points.SequenceEqual(b.Points);
 
     private static bool HasFiniteGeometry(DrawingEntity entity) =>
         double.IsFinite(entity.Radius) && double.IsFinite(entity.TextHeight) && double.IsFinite(entity.TextRotationDegrees)
-        && entity.Points.All(point => double.IsFinite(point.X) && double.IsFinite(point.Y));
+        && entity.Points.All(point => double.IsFinite(point.X) && double.IsFinite(point.Y))
+        && (entity.Kind != EntityKind.Dimension || DimensionGeometry.TryCreate(entity, out _));
 
     private static void ApplySnapshot(DrawingEntity entity, DrawingEntity snapshot)
     {
@@ -267,6 +278,8 @@ public sealed partial class DrawingEditJournal
         entity.LayerId = snapshot.LayerId;
         entity.Points = [.. snapshot.Points];
         entity.Radius = snapshot.Radius;
+        entity.DimensionAxisDegrees = snapshot.DimensionAxisDegrees;
+        entity.DimensionOffset = snapshot.DimensionOffset;
         entity.Text = snapshot.Text;
         entity.TextHeight = snapshot.TextHeight;
         entity.TextRotationDegrees = snapshot.TextRotationDegrees;

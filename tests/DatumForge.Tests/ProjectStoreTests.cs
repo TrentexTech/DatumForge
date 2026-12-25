@@ -289,6 +289,32 @@ public sealed class ProjectStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task LegacyDimensionsLoadAlignedAndUpgradeOnSave()
+    {
+        Directory.CreateDirectory(_directory);
+        var path = Path.Combine(_directory, "LegacyDimension.dfdraw");
+        await File.WriteAllTextAsync(path, """
+            {
+              "formatVersion": 4,
+              "entities": [
+                { "kind": "dimension", "points": [{ "x": 1, "y": 2 }, { "x": 4, "y": 6 }] }
+              ]
+            }
+            """);
+        var drawing = await _store.LoadDrawingAsync(path);
+        var entity = Assert.Single(drawing.Entities);
+        Assert.Null(entity.DimensionAxisDegrees);
+        Assert.True(DimensionGeometry.TryCreate(entity, out var line));
+        Assert.Equal(5, line.Length);
+        Assert.Equal(0, line.Offset);
+        await _store.SaveDrawingAsync(path, drawing);
+        var saved = await _store.LoadDrawingAsync(path);
+        Assert.Equal(DrawingDocument.CurrentFormatVersion, saved.FormatVersion);
+        Assert.True(DimensionGeometry.TryCreate(Assert.Single(saved.Entities), out var restored));
+        Assert.Equal(line, restored);
+    }
+
+    [Fact]
     public async Task SavingLegacyTextAddsDefaultHeightAndNormalizesRotation()
     {
         var path = Path.Combine(_directory, "LegacyText.dfdraw");

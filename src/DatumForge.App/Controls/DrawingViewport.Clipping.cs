@@ -24,7 +24,7 @@ public sealed partial class DrawingViewport
         // the same size on screen, so their margin must follow zoom at query time.
         if (entity.Kind == EntityKind.Text)
             return (TextEnvelope(TextContent(entity), TextGeometry.Height(entity)), 0);
-        if (entity.Kind == EntityKind.Dimension && DimensionGeometry.TryCreate(entity.Points, out var dimension))
+        if (DimensionGeometry.TryCreate(entity, out var dimension))
             return (0, LabelOffset + TextEnvelope(DimensionLabel(dimension, entity.Text), LabelFontSize));
         return default;
     }

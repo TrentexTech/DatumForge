@@ -277,6 +277,12 @@ public sealed partial class DrawingViewport : Control
             e.Handled = true;
             return;
         }
+        if (e.Key == Key.Enter && Engine.DimensionEnd is not null)
+        {
+            SubmitCoordinate("");
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.Enter && ActiveTool == "Polyline" && Engine.Vertices.Count > 0)
         {
             FinishPolyline();
@@ -458,7 +464,7 @@ public sealed partial class DrawingViewport : Control
                 Math.Round(point.Y / spacing) * spacing);
         }
 
-        if (track && _anchor is { } anchor)
+        if (track && Engine.DimensionEnd is null && _anchor is { } anchor)
         {
             if (layout.OrthographicTracking)
                 return new(TrackingConstraints.ApplyOrthographic(anchor, point), spacing > 0 ? "Grid + Ortho" : "Ortho");

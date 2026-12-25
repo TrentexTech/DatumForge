@@ -78,6 +78,8 @@ public sealed partial class DrawingViewport
                 };
 
             string Length(double value) => DimensionGeometry.FormatLength(value, Drawing!.Units);
+            if (Engine.DimensionEnd is not null && Engine.TryPendingDimension(point, out var placed))
+                return $"Place  {Length(placed.Length)}    Offset  {Length(placed.Offset)}";
             static string Degrees(double radians) => FormattableString.Invariant($"{radians * 180 / Math.PI:0.##;-0.##;0}°");
             var dx = point.X - anchor.X;
             var dy = point.Y - anchor.Y;
@@ -134,6 +136,10 @@ public sealed partial class DrawingViewport
                     return $"ΔX  {Length(dx)}    ΔY  {Length(dy)}";
                 case "Dimension":
                     return $"Distance  {Length(distance)}";
+                case "DimHorizontal":
+                    return dx == 0 ? "Choose a different X" : $"Width  {Length(Math.Abs(dx))}";
+                case "DimVertical":
+                    return dy == 0 ? "Choose a different Y" : $"Height  {Length(Math.Abs(dy))}";
                 case "Polyline" when distance == 0 && Engine.Vertices.Count > 1:
                     return "Next vertex or Enter to finish";
                 default:
@@ -153,6 +159,7 @@ public sealed partial class DrawingViewport
             DrawAnchor(context, center);
         }
         if (_arcStart is { } start) DrawAnchor(context, ToScreen(start));
+        if (Engine.DimensionEnd is { } end) DrawAnchor(context, ToScreen(end));
         if (_anchor is { } anchor) DrawAnchor(context, ToScreen(anchor));
         if (_lastPanPosition is not null) return;
 

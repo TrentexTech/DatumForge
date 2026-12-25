@@ -36,6 +36,7 @@ public static class EntityHitTester
                 ArcGeometry.DistanceTo(arc, point) <= tolerance,
             EntityKind.Rectangle when entity.Points.Count > 1 => RectangleDistance(entity.Points, point) <= tolerance,
             EntityKind.Polyline => PolylineDistance(entity.Points, point) <= tolerance,
+            EntityKind.Dimension => PolylineDistance(DimensionGeometry.Path(entity), point) <= tolerance,
             EntityKind.Text => TextGeometry.Contains(entity, point, tolerance),
             _ when entity.Points.Count > 1 => SegmentDistance(entity.Points[0], entity.Points[1], point) <= tolerance,
             _ => Distance(entity.Points[0], point) <= tolerance

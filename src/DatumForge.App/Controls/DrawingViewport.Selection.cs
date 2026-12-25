@@ -35,9 +35,21 @@ public sealed partial class DrawingViewport
         InvalidateVisual();
     }
 
-    private Guid? HitEntity(CadPoint point) => Drawing is { } drawing
-        ? EntityHitTester.HitTest(drawing, point, 8 / EffectiveZoom, SpatialIndex)?.Id
-        : null;
+    // Labels use screen-space fonts. Reuse the painted boxes at the current zoom.
+    private readonly List<(Rect Bounds, DrawingEntity Entity)> _dimensionLabels = [];
+
+    private Guid? HitEntity(CadPoint point)
+    {
+        if (Drawing is not { } drawing) return null;
+        var screen = ToScreen(point);
+        for (var i = _dimensionLabels.Count - 1; i >= 0; i--)
+        {
+            var (box, entity) = _dimensionLabels[i];
+            if (box.Contains(screen) && drawing.Layers.Any(l => l.Id == entity.LayerId && l.IsVisible) &&
+                drawing.Entities.Contains(entity)) return entity.Id;
+        }
+        return EntityHitTester.HitTest(drawing, point, 8 / EffectiveZoom, SpatialIndex)?.Id;
+    }
 
     private void UpdateSelectionPreview(CadPoint point)
     {

@@ -20,13 +20,15 @@ public sealed partial class DrawingViewport
     {
         "Circle" => "Radius",
         "Rectangle" => EditingSecondField ? "Height" : "Width",
+        _ when Engine.DimensionEnd is not null => "Offset",
         "Line" or "Polyline" or "Mirror" => "Length",
-        "Dimension" or "Move" or "Copy" => "Distance",
+        "Dimension" or "DimHorizontal" or "DimVertical" or "Move" or "Copy" => "Distance",
         "Rotate" => "Rotation",
         _ => null
     };
 
-    private bool CanEnterDirection => _anchor is not null && ActiveTool is "Line" or "Polyline" or "Dimension" or "Move" or "Copy" or "Mirror";
+    private bool CanEnterDirection => _anchor is not null && Engine.DimensionEnd is null &&
+        ActiveTool is "Line" or "Polyline" or "Dimension" or "DimHorizontal" or "DimVertical" or "Move" or "Copy" or "Mirror";
 
     // Keep incomplete entries (e.g. "50<-" or "1e") editable without
     // intercepting commands, Cartesian coordinates or @relative coordinates.
@@ -102,7 +104,7 @@ public sealed partial class DrawingViewport
         var context = MeasurementInput(pointer, out var aim);
         var target = Engine.ResolveMeasurement(input, context, out error, preview: true);
         if (target is not { } value) return null;
-        DirectionSnap? direction = value.Distance is not null && value.AngleText is null &&
+        DirectionSnap? direction = Engine.DimensionEnd is null && value.Distance is not null && value.AngleText is null &&
             aim is { Mode: not "Free" } source && source.Point != _anchor
             ? new DirectionSnap(source.Point, source.Mode, source.ObjectKind)
             : null;

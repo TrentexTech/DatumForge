@@ -79,6 +79,65 @@ public sealed class DrawingAidsBarTests
     }
 
     [Fact]
+    public Task AnnotateRibbonPlacesDimensionsWithoutChangingTheReferencePoints() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        try
+        {
+            owner.RunScript("LINE -200,-150 200,150");
+            owner.SelectedLayout!.SnappingAidsEnabled = false;
+            window.UpdateLayout();
+            var viewport = window.GetVisualDescendants().OfType<DrawingViewport>().Single(p => p.IsEffectivelyVisible);
+            Button ButtonFor(string name) => window.GetVisualDescendants().OfType<Button>()
+                .Single(b => b.CommandParameter as string == name);
+            Click(window, ButtonFor("Annotate"));
+            Assert.True(owner.IsAnnotateRibbonTab);
+            var center = viewport.TranslatePoint(new Rect(viewport.Bounds.Size).Center, window)!.Value;
+            void Pick(int x, int y)
+            {
+                var location = center + new Vector(x, -y);
+                window.MouseMove(location);
+                window.MouseDown(location, MouseButton.Left);
+                window.MouseUp(location, MouseButton.Left);
+            }
+            void Place(string tool, int x, int y, int length)
+            {
+                var entities = owner.ActiveDrawing!.Entities;
+                var count = entities.Count;
+                Click(window, ButtonFor(tool));
+                Pick(-200, -150);
+                Pick(200, 150);
+                window.MouseMove(center + new Vector(x, -y));
+                Assert.Equal(count, entities.Count);
+                Assert.Contains($"{length} mm", viewport.ToolHint);
+                Pick(x, y);
+                Assert.Equal(count + 1, entities.Count);
+                Assert.Equal(entities[0].Points, entities[^1].Points);
+                Assert.True(DimensionGeometry.TryCreate(entities[^1], out var line));
+                Assert.Equal(length, line.Length, 8);
+            }
+            Place("Dimension", -48, 64, 500);
+            Place("DimHorizontal", 0, -210, 400);
+            Place("DimVertical", 275, 0, 300);
+            Press(window, PhysicalKey.Escape);
+            window.MouseMove(new Point(455, 85));
+            window.UpdateLayout();
+            using var frame = window.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            using var stream = new MemoryStream();
+            frame.Save(stream, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+            using var image = SkiaSharp.SKBitmap.Decode(stream.ToArray());
+            Assert.True(image.GetPixel((int)center.X + 100, (int)center.Y + 210).Red > 70);
+            Assert.True(image.GetPixel((int)center.X + 275, (int)center.Y - 100).Red > 70);
+            Pick(302, 0);
+            Assert.Equal("Vertical dimension", owner.PropertyEditor!.Title);
+            owner.UndoCommand.Execute(null);
+            Assert.Equal(3, owner.ActiveDrawing!.Entities.Count);
+        }
+        finally { owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true); }
+    });
+
+    [Fact]
     public Task ExtendRibbonProjectsThePickAndPreviewsOnlyTheAddedSegment() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();
@@ -848,7 +907,7 @@ public sealed class DrawingAidsBarTests
     [Fact]
     public Task RibbonIconsAlignWithTheirCommands() => InWorkspace((window, owner, _) =>
     {
-        foreach (var tab in new[] { "File", "Insert", "Modify", "View" })
+        foreach (var tab in new[] { "File", "Insert", "Modify", "Annotate", "View" })
         {
             owner.SelectedRibbonTab = tab;
             window.UpdateLayout();

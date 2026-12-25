@@ -25,7 +25,7 @@ internal static class EntityInspection
                     double.IsFinite(entity.TextHeight) && entity.TextHeight >= 0 && double.IsFinite(entity.TextRotationDegrees)
                     ? null : "Invalid text or placement";
             case EntityKind.Dimension:
-                if (p.Count != 2 || !DimensionGeometry.TryCreate(p, out var dim) || !double.IsFinite(dim.Length))
+                if (!DimensionGeometry.TryCreate(entity, out _))
                     return "Invalid dimension";
                 break;
             case EntityKind.Line:
@@ -75,6 +75,7 @@ internal static class EntityInspection
     public static double? Length(DrawingEntity entity)
     {
         if (entity.Kind == EntityKind.Text) return null;
+        if (entity.Kind == EntityKind.Dimension) return DimensionGeometry.TryCreate(entity, out var dim) ? dim.Length : null;
         if (ObjectSnapper.TryGetCurve(entity, out var arc)) return arc.Radius * Math.Abs(arc.SweepAngle);
         return Lengths(Path(entity)).Sum();
     }

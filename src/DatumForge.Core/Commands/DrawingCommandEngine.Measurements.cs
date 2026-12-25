@@ -16,6 +16,7 @@ public sealed partial class DrawingCommandEngine
 
     public bool CanMeasure => Anchor is not null && Tool is DrawingCommand.Circle or DrawingCommand.Rectangle
         or DrawingCommand.Line or DrawingCommand.Polyline or DrawingCommand.Mirror or DrawingCommand.Dimension
+        or DrawingCommand.DimHorizontal or DrawingCommand.DimVertical
         or DrawingCommand.Move or DrawingCommand.Copy or DrawingCommand.Rotate;
 
     public static bool IsMeasurementText(string? text, bool rectangle)
@@ -36,6 +37,14 @@ public sealed partial class DrawingCommandEngine
             return null;
         }
         if (Tool == DrawingCommand.Rectangle) return ResolveRectangle(input, context, out error, preview);
+        if (DimensionEnd is { } end)
+        {
+            error = "Enter a signed offset";
+            if (!TryNumber(input, out var offset) ||
+                !DimensionGeometry.TryPlace(Anchor!.Value, end, DimensionAxis, null, offset, out var line)) return null;
+            error = null;
+            return new(line.Midpoint, offset);
+        }
         var pointer = context.Pointer;
 
         var anchor = Anchor!.Value;

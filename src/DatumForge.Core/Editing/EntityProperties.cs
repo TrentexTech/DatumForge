@@ -90,7 +90,8 @@ public static class EntityProperties
         if (entity.Kind == EntityKind.Circle && (!double.IsFinite(entity.Points[0].X + entity.Radius) ||
             !double.IsFinite(entity.Points[0].X - entity.Radius) || !double.IsFinite(entity.Points[0].Y + entity.Radius) ||
             !double.IsFinite(entity.Points[0].Y - entity.Radius))) return "Circle bounds out of range.";
-        if (entity.Kind is EntityKind.Line or EntityKind.Dimension or EntityKind.Rectangle)
+        if (DimensionGeometry.TryCreate(entity, out var dimension)) entity.Radius = dimension.Length;
+        if (entity.Kind is EntityKind.Line or EntityKind.Rectangle)
             entity.Radius = EntityInspection.Distance(entity.Points[0], entity.Points[entity.Kind == EntityKind.Rectangle ? 2 : 1]);
         return double.IsFinite(entity.Radius) ? null : "Size out of range.";
     }
@@ -106,6 +107,21 @@ public static class EntityProperties
             case EntityKind.Dimension:
                 foreach (var field in Position("Start", p[0], point => p[0] = point)) yield return field;
                 foreach (var field in Position("End", p[1], point => p[1] = point)) yield return field;
+                if (entity.Kind == EntityKind.Dimension)
+                {
+                    yield return new("OFFSET", "Offset", entity.DimensionOffset, n => entity.DimensionOffset = n);
+                    if (entity.DimensionAxisDegrees is { } axis && DimensionGeometry.TryCreate(entity, out var line))
+                    {
+                        var (sin, cos) = double.SinCosPi(axis / 180);
+                        var sign = Math.Sign((p[1].X - p[0].X) * cos + (p[1].Y - p[0].Y) * sin);
+                        yield return new("LENGTH", "Length", line.Length, n =>
+                        {
+                            var delta = sign * (n - line.Length);
+                            p[1] = new(p[1].X + delta * cos, p[1].Y + delta * sin);
+                        }, true);
+                        break;
+                    }
+                }
                 var length = EntityInspection.Distance(p[0], p[1]);
                 var angle = Angle(p[0], p[1]);
                 yield return new("LENGTH", "Length", length, n => p[1] = Polar(p[0], n, angle), true);

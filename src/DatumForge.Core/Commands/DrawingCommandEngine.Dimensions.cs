@@ -1,0 +1,59 @@
+using DatumForge.Core.Editing;
+using DatumForge.Core.Models;
+
+namespace DatumForge.Core.Commands;
+
+public sealed partial class DrawingCommandEngine
+{
+    public CadPoint? DimensionEnd { get; private set; }
+
+    private double? DimensionAxis => Tool switch
+    {
+        DrawingCommand.DimHorizontal => 0,
+        DrawingCommand.DimVertical => -90,
+        _ => null
+    };
+
+    private string DimensionError => Tool switch
+    {
+        DrawingCommand.DimHorizontal => "Choose points with different X coordinates.",
+        DrawingCommand.DimVertical => "Choose points with different Y coordinates.",
+        _ => "A dimension needs two distinct points."
+    };
+
+    public bool TryPendingDimension(CadPoint candidate, out CadDimension line)
+    {
+        line = default;
+        return DrawingCommands.IsDimension(Tool) && Anchor is { } start &&
+            DimensionGeometry.TryPlace(start, DimensionEnd ?? candidate, DimensionAxis,
+                DimensionEnd is null ? null : candidate, 0, out line);
+    }
+
+    private CommandResult ProcessDimensionPoint(CadPoint point)
+    {
+        if (DimensionEnd is not null) return FinishDimension(point);
+        if (!TryPendingDimension(point, out var line)) return CommandResult.Failure(DimensionError);
+        DimensionEnd = point;
+        return CommandResult.Pending($"{DimensionGeometry.Label(line, Drawing!.Units)} · Place the dimension line, type an offset or press Enter for zero offset.");
+    }
+
+    private CommandResult FinishDimension(CadPoint? pick, double offset = 0)
+    {
+        if (Anchor is not { } start || DimensionEnd is not { } end ||
+            !DimensionGeometry.TryPlace(start, end, DimensionAxis, pick, offset, out var line))
+            return CommandResult.Failure("Dimension placement out of range.");
+        return AddEntity(EntityKind.Dimension, [start, end], line.Length, dimensionOffset: line.Offset);
+    }
+
+    private CommandResult DimensionArguments(string[] args)
+    {
+        if (args.Length is not (2 or 3))
+            return CommandResult.Failure("Use DIM, DIMALIGNED, DIMHORIZONTAL or DIMVERTICAL with two points and an optional placement point or offset.");
+        foreach (var input in args)
+        {
+            var result = SubmitInput(input, default);
+            if (!result.Success || result.Completed) return result;
+        }
+        return FinishDimension(null);
+    }
+}

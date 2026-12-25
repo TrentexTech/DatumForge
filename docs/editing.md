@@ -83,7 +83,8 @@ Use `SET property value` on the selection in the command bar, a script or MCP. H
 | Selection | Property keys | Effect |
 | --- | --- | --- |
 | All types | `LAYER` | Move to a layer by name. Quote names containing spaces. |
-| Line, aligned dimension | `STARTX`, `STARTY`, `ENDX`, `ENDY`, `LENGTH`, `ANGLE` | Length and angle move the end while keeping the start fixed. |
+| Line, aligned dimension | `STARTX`, `STARTY`, `ENDX`, `ENDY`, `LENGTH`, `ANGLE` | Length and angle move the end while keeping the start fixed. Dimensions also support `OFFSET`. |
+| Horizontal, vertical or rotated dimension | `STARTX`, `STARTY`, `ENDX`, `ENDY`, `LENGTH`, `OFFSET` | Length moves the second point along the measurement axis. Offset moves the dimension line while keeping both reference points fixed. |
 | Circle | `CENTERX`, `CENTERY`, `RADIUS`, `DIAMETER` | Keep the radius grip on the rim. |
 | Arc | `CENTERX`, `CENTERY`, `RADIUS`, `STARTANGLE`, `SWEEP` | Positive sweeps go counterclockwise. Use a nonzero sweep of less than 360° in magnitude. |
 | Rectangle | `ORIGINX`, `ORIGINY`, `WIDTH`, `HEIGHT`, `ANGLE` | Resize or rotate about the first stored corner, preserving mirrored orientation. |
@@ -135,9 +136,30 @@ On the **Insert** ribbon, use the arrow beside **Arc** to choose a point order a
 
 The **Polyline** tool keeps accepting vertices and previews both its committed segments and the pending segment. Press **Enter**, double-click the final vertex, or right-click to finish the polyline. Press **Escape** to discard the unfinished polyline. A polyline requires at least two distinct vertices.
 
-The **Dimension** tool measures the aligned distance between two distinct points. The live preview and finished object show the dimension line, endpoint witness marks, inward arrowheads, and a measurement label using the drawing's current units. Dimension labels are recalculated from their geometry, so move, rotate, mirror, and scale operations keep the displayed value accurate.
+### Linear dimensions
 
-The **Text** tool first accepts an insertion point, then focuses the command bar for literal text content. Press **Enter** to create the text or **Escape** to cancel. Content that matches a command name, such as `line`, remains text while an insertion point is active. Text has model-space height and rotation, participates in click/window/crossing selection across its visible bounds, and follows move, copy, rotate, scale, mirror, undo, and redo operations.
+On **Annotate**, choose a dimension tool and pick two reference points. Move the pointer to preview the dimension line, extension lines, arrows and label. Click to place it, type a signed offset and press **Enter**, or press **Enter** with an empty input to put the line through the first point. **Esc** cancels an unfinished dimension. Each finished dimension takes one Undo step.
+
+| Tool | Command | Measurement | Positive offset from the first point |
+|---|---|---|---|
+| Aligned | `DIMALIGNED` (`DAL`, `DIM`) | Distance between the two points | Left when looking from the first point toward the second |
+| Horizontal | `DIMHORIZONTAL` (`DHO`) | Absolute difference in X | Up |
+| Vertical | `DIMVERTICAL` (`DVE`) | Absolute difference in Y | Right |
+
+Use a negative offset for the opposite side. A placement point controls the perpendicular offset only. The measured span must be nonzero. If the second point gives a zero span, choose another point. Grid and object snaps apply during placement. Ortho and Polar tracking apply when choosing the second point.
+
+This script measures the same diagonal three ways. The labels show 500, 400 and 300 in the drawing's units.
+
+```text
+LINE -200,-150 200,150
+DAL -200,-150 200,150 80
+DHO -200,-150 200,150 0,-210
+DVE -200,-150 200,150 275,0
+```
+
+Click a dimension label, dimension line or extension line to select it. Edit **Offset** in Properties or use `SET OFFSET -15` to reposition it. A dimension stores its own reference points. Moving the original shape separately leaves those points in place. Rotate and Mirror transform the measurement axis along with the points. Scale changes the measurement and offset together.
+
+The **Annotate → Text** tool first accepts an insertion point, then focuses the command bar for literal text content. Press **Enter** to create the text or **Escape** to cancel. Content that matches a command name, such as `line`, remains text while an insertion point is active. Text has model-space height and rotation, participates in click/window/crossing selection across its visible bounds, and follows move, copy, rotate, scale, mirror, undo, and redo operations.
 
 ### Split
 
@@ -198,7 +220,7 @@ EXTEND END TO Rim
 After you pick the first point, type a positive number directly on the canvas. The preview updates as you type. Press **Enter** or click to accept it.
 
 - **Circle** — Click the center, type `12.5`, and press **Enter** for a radius of 12.5 drawing units. You can leave the pointer at the center.
-- **Line** and **Dimension** — Click the start, point in the desired direction, type `80`, and press **Enter**. You can still change direction while the length is fixed.
+- **Line** and the three linear dimension tools — Click the start, point in the desired direction, type `80`, and press **Enter**. You can still change direction while the length is fixed.
 - **Polyline** — Enter a length for each segment. Press **Enter** again with no number pending to finish.
 - **Move** and **Copy** — Select geometry, choose a base point, then aim and type the displacement distance.
 
@@ -227,7 +249,7 @@ Press **Tab** or **Shift+Tab** to switch between length and angle as often as yo
 - **Set only the angle.** Press **Tab** first and type `-30`, or type `<-30` or `-30°`. The endpoint stays on that ray. Its distance from the start follows the distance to the mouse. Click or press **Enter** to accept.
 - **Rotate a selection.** After choosing the reference point, type `-22.5` and press **Enter** to turn the selection clockwise by 22.5° from its current orientation.
 
-Direction entry works with **Line**, **Polyline**, **Dimension**, **Move**, **Copy**, and the **Mirror** axis. Each new polyline segment starts at the last vertex and uses the same horizontal zero direction. A typed angle overrides snapping and tracking for this point only. **Escape** clears both values while keeping the reference point.
+Direction entry works with **Line**, **Polyline**, the three linear dimension tools, **Move**, **Copy**, and the **Mirror** axis. Each new polyline segment starts at the last vertex and uses the same horizontal zero direction. A typed angle overrides snapping and tracking for this point only. **Escape** clears both values while keeping the reference point.
 
 ## Command and coordinate entry
 
@@ -243,7 +265,7 @@ While the Text tool is waiting for content, the command bar accepts the entry li
 
 For a polyline, submit each vertex as a coordinate and then submit an empty command line to finish it.
 
-Commands include `select` (`sel`), `line` (`l`), `polyline` (`pl`), `circle` (`c`), `arc` (`a`), `rectangle` (`rect`), `text` (`t`), `dimension` (`dim`), `move` (`m`), `copy` (`co`), `rotate` (`ro`), `scale` (`sc`), `mirror` (`mi`), `split` (`spl`), `trim` (`tr`), `extend` (`ex`), `erase` (`e`), `undo` (`u`), `redo`, `grid`, `ortho`, `polar`, `snap`, and `osnap`.
+Commands include `select` (`sel`), `line` (`l`), `polyline` (`pl`), `circle` (`c`), `arc` (`a`), `rectangle` (`rect`), `text` (`t`), `dimension` (`dim`, `dimaligned`, `dal`), `dimhorizontal` (`dho`), `dimvertical` (`dve`), `move` (`m`), `copy` (`co`), `rotate` (`ro`), `scale` (`sc`), `mirror` (`mi`), `split` (`spl`), `trim` (`tr`), `extend` (`ex`), `erase` (`e`), `undo` (`u`), `redo`, `grid`, `ortho`, `polar`, `snap`, and `osnap`.
 
 ## Complete single-line commands
 
@@ -264,6 +286,9 @@ Enter one command per line. Use a decimal point for fractions, a comma between c
 | `ARC START -5,0 MID 0,5 END 5,0` | Specify the order for this arc only. `START … END … MID …` also works. |
 | `ARC CENTER 32.5,0 START 0,65 END -40.17220926874,0` | Draw the shorter arc about the given center. Append `CW` or `CCW` to choose a direction. Both endpoints must have the same radius. |
 | `DIM 0,0 3,4` | Create an aligned dimension measuring five units. |
+| `DAL 0,0 40,30 10` | Measure 50 units and offset the aligned line by 10. |
+| `DHO 0,0 40,30 5,-10` | Measure 40 units on a horizontal line at Y = −10. |
+| `DVE 0,0 40,30 55,0` | Measure 30 units on a vertical line at X = 55. |
 | `TEXT 0,75 "Step 1" HEIGHT 10 ROTATION 0 ALIGN CENTER` | Place a label. All three options are optional and can appear in any order. |
 
 Use double quotes around text or layer names containing spaces. Inside a quoted value, type two double quotes for one literal quote. For example, `TEXT 0,0 "Point ""A"""` displays **Point "A"**. When the interactive Text tool is already waiting for content, the next entry remains literal.
@@ -358,7 +383,7 @@ CALC S
 
 `POINT` remembers a location without adding a mark or an undo step. Use a named point wherever a command accepts coordinates, including when a tool is waiting for a point. `CALC P` displays the coordinates. `LENGTH` is an alias for `LET`. Use `VARS` to see numbers, points and named objects in the current scope.
 
-To name an editable object, put `name =` before the usual arguments of `LINE`, `CIRCLE`, `ARC`, `RECT`, `PL`, `TEXT` or `DIM`. For example, `CIRCLE Rim = O 65` draws a circle. Use `SELECT Rim` before a move or copy. Hidden objects cannot be selected and locked layers keep their usual protection.
+To name an editable object, put `name =` before the usual arguments of `LINE`, `CIRCLE`, `ARC`, `RECT`, `PL`, `TEXT`, `DIM`, `DIMALIGNED`, `DIMHORIZONTAL` or `DIMVERTICAL`. For example, `CIRCLE Rim = O 65` draws a circle. Use `SELECT Rim` before a move or copy. Hidden objects cannot be selected and locked layers keep their usual protection.
 
 Numbers and points can each be reassigned within their own type. Choose a fresh name for each drawn object. The name follows that object through edits and undo. Erasing it makes the reference unavailable until the object is restored. A previously calculated point keeps its coordinates even if the source moves. Drawing files save the resulting objects. Save the script to keep the names and construction steps.
 

@@ -85,6 +85,11 @@ public static class EntityGeometry
             yield break;
         }
 
+        if (DimensionGeometry.TryCreate(entity, out var dimension))
+        {
+            yield return dimension.Start;
+            yield return dimension.End;
+        }
         foreach (var point in entity.Points) yield return point;
     }
 

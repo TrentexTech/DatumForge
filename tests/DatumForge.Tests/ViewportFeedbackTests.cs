@@ -243,6 +243,8 @@ public sealed partial class ViewportFeedbackTests
         window.KeyTextInput("75");
         Assert.Equal("Distance  12.75 in    Angle  90°", viewport.ToolHint);
         Click(window, new Point(173, 275));
+        Assert.Empty(viewport.Drawing!.Entities);
+        Press(window, PhysicalKey.Enter);
         Assert.Equal(new CadPoint(0, 12.75), Assert.Single(viewport.Drawing!.Entities).Points[1]);
     });
 
@@ -322,7 +324,10 @@ public sealed partial class ViewportFeedbackTests
         Assert.NotNull(viewport.ReferenceText);
         window.KeyTextInput("<-90");
         Click(window, new Point(330, 160));
+        Assert.Empty(viewport.Drawing!.Entities);
+        Click(window, new Point(350, 240));
         var dimension = Assert.Single(viewport.Drawing!.Entities);
+        Assert.Equal(50, dimension.DimensionOffset, 8);
         Assert.Equal(new CadPoint(0, -50), dimension.Points[1]);
     });
 
@@ -387,8 +392,12 @@ public sealed partial class ViewportFeedbackTests
         Assert.Equal("Aim  ·  Ortho  (-70,0)", viewport.DirectionText);
         AssertDirectionMarkers(window, new(230, 200), new(267, 200), new(230, 170));
         Click(window, mouse);
+        Assert.Empty(viewport.Drawing!.Entities);
+        window.KeyTextInput("-15");
+        Press(window, PhysicalKey.Enter);
         Assert.Null(viewport.DirectionText);
         var dimension = Assert.Single(viewport.Drawing.Entities);
+        Assert.Equal(-15, dimension.DimensionOffset);
         Assert.Equal(new CadPoint(-33.5, 0), dimension.Points[1]);
     });
 

@@ -147,6 +147,8 @@
                                 Content="INSERT" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Insert" />
                         <Button Classes.active="{Binding IsModifyRibbonTab}" Classes="ribbon-tab"
                                 Content="MODIFY" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Modify" />
+                        <Button Classes.active="{Binding IsAnnotateRibbonTab}" Classes="ribbon-tab"
+                                Content="ANNOTATE" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Annotate" />
                         <Button Classes.active="{Binding IsViewRibbonTab}" Classes="ribbon-tab"
                                 Content="VIEW" Command="{Binding SelectRibbonTabCommand}" CommandParameter="View" />
                     </StackPanel>
@@ -256,20 +258,49 @@
                                             <TextBlock Classes="ribbon-command-label" Text="Rectangle" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="ribbon-command" Width="48" Command="{Binding SelectToolCommand}" CommandParameter="Text" ToolTip.Tip="Place model-space text" AutomationProperties.Name="Text">
+                                </StackPanel>
+                                <TextBlock Grid.Row="1" Classes="ribbon-group-label" Text="DRAW" />
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <ScrollViewer Grid.Row="1" IsVisible="{Binding IsAnnotateRibbonTab}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+                    <StackPanel Orientation="Horizontal">
+                        <Border BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,1,0" Padding="7,3,7,0">
+                            <Grid RowDefinitions="*,18">
+                                <StackPanel Orientation="Horizontal" Spacing="1">
+                                    <Button Classes="ribbon-command" Width="60" Command="{Binding SelectToolCommand}" CommandParameter="Dimension" ToolTip.Tip="Measure along two points, then place the dimension line (DAL)" AutomationProperties.Name="Aligned dimension">
                                         <StackPanel Spacing="5">
-                                            <Path Classes="ribbon-icon" Data="M4,7 V3 H20 V7 M12,3 V21 M8,21 H16" />
-                                            <TextBlock Classes="ribbon-command-label" Text="Text" />
+                                            <Path Classes="ribbon-icon" Data="M2,12 L12,22 M12,2 L22,12 M7,17 L17,7 M7,12 V17 H12 M12,7 H17 V12" />
+                                            <TextBlock Classes="ribbon-command-label" Text="Aligned" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="ribbon-command" Width="68" Command="{Binding SelectToolCommand}" CommandParameter="Dimension" ToolTip.Tip="Measure the aligned distance between two points" AutomationProperties.Name="Dimension">
+                                    <Button Classes="ribbon-command" Width="74" Command="{Binding SelectToolCommand}" CommandParameter="DimHorizontal" ToolTip.Tip="Measure the difference in X, then place the dimension line (DHO)" AutomationProperties.Name="Horizontal dimension">
                                         <StackPanel Spacing="5">
                                             <Path Classes="ribbon-icon" Data="M2,4 V20 M22,4 V20 M2,12 H22 M6,8 L2,12 L6,16 M18,8 L22,12 L18,16" />
-                                            <TextBlock Classes="ribbon-command-label" Text="Dimension" />
+                                            <TextBlock Classes="ribbon-command-label" Text="Horizontal" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Classes="ribbon-command" Width="60" Command="{Binding SelectToolCommand}" CommandParameter="DimVertical" ToolTip.Tip="Measure the difference in Y, then place the dimension line (DVE)" AutomationProperties.Name="Vertical dimension">
+                                        <StackPanel Spacing="5">
+                                            <Path Classes="ribbon-icon" Data="M4,2 H20 M4,22 H20 M12,2 V22 M8,6 L12,2 L16,6 M8,18 L12,22 L16,18" />
+                                            <TextBlock Classes="ribbon-command-label" Text="Vertical" />
                                         </StackPanel>
                                     </Button>
                                 </StackPanel>
-                                <TextBlock Grid.Row="1" Classes="ribbon-group-label" Text="DRAW" />
+                                <TextBlock Grid.Row="1" Classes="ribbon-group-label" Text="DIMENSIONS" />
+                            </Grid>
+                        </Border>
+                        <Border BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,1,0" Padding="7,3,7,0">
+                            <Grid RowDefinitions="*,18">
+                                <Button Classes="ribbon-command" Width="48" Command="{Binding SelectToolCommand}" CommandParameter="Text" ToolTip.Tip="Place model-space text" AutomationProperties.Name="Text">
+                                    <StackPanel Spacing="5">
+                                        <Path Classes="ribbon-icon" Data="M4,7 V3 H20 V7 M12,3 V21 M8,21 H16" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Text" />
+                                    </StackPanel>
+                                </Button>
+                                <TextBlock Grid.Row="1" Classes="ribbon-group-label" Text="NOTES" />
                             </Grid>
                         </Border>
                     </StackPanel>

@@ -25,6 +25,7 @@ public sealed partial class DrawingViewport
         var background = ParseBrush(Layout?.BackgroundColor, "#101419");
         context.FillRectangle(background, viewport);
         DrawGrid(context);
+        _dimensionLabels.Clear();
 
         if (Drawing is not { } drawing) return;
         DrawEntities(context, drawing);
@@ -114,7 +115,10 @@ public sealed partial class DrawingViewport
                 DrawSegment(context, pen, first, second);
                 break;
             case "Dimension":
-                DrawDimension(context, pen, anchor, target, null);
+            case "DimHorizontal":
+            case "DimVertical":
+                if (Engine.TryPendingDimension(target, out var line))
+                    DrawDimension(context, pen, anchor, Engine.DimensionEnd ?? target, line, null);
                 break;
         }
     }
@@ -220,8 +224,9 @@ public sealed partial class DrawingViewport
             case EntityKind.Text:
                 DrawTextEntity(context, pen.Brush ?? Brushes.White, entity);
                 break;
-            case EntityKind.Dimension when points.Count > 1:
-                DrawDimension(context, pen, points[0], points[1], entity.Text);
+            case EntityKind.Dimension:
+                if (DimensionGeometry.TryCreate(entity, out var dimension))
+                    DrawDimension(context, pen, points[0], points[1], dimension, entity);
                 break;
             default:
                 var first = ToScreen(points[0]);
@@ -291,12 +296,11 @@ public sealed partial class DrawingViewport
         IPen pen,
         CadPoint start,
         CadPoint end,
-        string? textOverride)
+        CadDimension dimension,
+        DrawingEntity? entity)
     {
-        if (!DimensionGeometry.TryCreate(start, end, out var dimension)) return;
-
-        var first = ToScreen(start);
-        var second = ToScreen(end);
+        var first = ToScreen(dimension.Start);
+        var second = ToScreen(dimension.End);
         var dx = second.X - first.X;
         var dy = second.Y - first.Y;
         var screenLength = double.Hypot(dx, dy);
@@ -306,28 +310,33 @@ public sealed partial class DrawingViewport
         var normal = new Point(-direction.Y, direction.X);
         var arrowLength = Math.Min(9, screenLength / 3);
         var arrowWidth = Math.Min(4, screenLength / 6);
-        const double witnessLength = 5;
-
         DrawSegment(context, pen, first, second);
-        DrawWitnessLine(context, pen, first, normal, witnessLength);
-        DrawWitnessLine(context, pen, second, normal, witnessLength);
+        var startReference = ToScreen(start);
+        var endReference = ToScreen(end);
+        DrawWitnessLine(context, pen, startReference, first, normal);
+        DrawWitnessLine(context, pen, endReference, second, normal);
         DrawArrowhead(context, pen, first, direction, normal, arrowLength, arrowWidth);
         DrawArrowhead(context, pen, second, new Point(-direction.X, -direction.Y), normal, arrowLength, arrowWidth);
 
-        var label = DimensionLabel(dimension, textOverride);
-        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, first, second, normal);
+        var label = DimensionLabel(dimension, entity?.Text);
+        var outward = (first.X - startReference.X + second.X - endReference.X) * normal.X +
+            (first.Y - startReference.Y + second.Y - endReference.Y) * normal.Y;
+        if (outward < 0 || outward == 0 && (normal.Y > 0 || Math.Abs(normal.Y) < 1e-9 && normal.X > 0))
+            normal = new Point(-normal.X, -normal.Y);
+        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, first, second, normal, entity);
     }
 
     private void DrawWitnessLine(
         DrawingContext context,
         IPen pen,
+        Point reference,
         Point point,
-        Point normal,
-        double length)
+        Point normal)
     {
-        DrawSegment(context, pen,
-            new Point(point.X - normal.X * length, point.Y - normal.Y * length),
-            new Point(point.X + normal.X * length, point.Y + normal.Y * length));
+        var distance = (point.X - reference.X) * normal.X + (point.Y - reference.Y) * normal.Y;
+        var direction = distance < 0 ? -1 : 1;
+        var from = Math.Abs(distance) > 8 ? reference + normal * (direction * 3) : point - normal * (direction * 5);
+        DrawSegment(context, pen, from, point + normal * (direction * 5));
     }
 
     private void DrawArrowhead(
@@ -350,14 +359,11 @@ public sealed partial class DrawingViewport
         string label,
         Point first,
         Point second,
-        Point normal)
+        Point normal,
+        DrawingEntity? entity)
     {
-        if (normal.Y > 0 || Math.Abs(normal.Y) < 1e-9 && normal.X > 0)
-            normal = new Point(-normal.X, -normal.Y);
-
         var midpoint = new Point(first.X / 2 + second.X / 2, first.Y / 2 + second.Y / 2);
-        var center = new Point(midpoint.X + normal.X * LabelOffset, midpoint.Y + normal.Y * LabelOffset);
-        if (!MayShowText(center, label, LabelFontSize)) return;
+        if (!MayShowText(midpoint, label, LabelFontSize)) return;
         var text = new FormattedText(
             label,
             CultureInfo.InvariantCulture,
@@ -365,6 +371,9 @@ public sealed partial class DrawingViewport
             new Typeface("Inter", FontStyle.Normal, FontWeight.SemiBold, FontStretch.Normal),
             LabelFontSize,
             brush);
+        // Keep horizontal lettering clear of the stroke, even on a steep dimension.
+        var clearance = Math.Abs(normal.X) * (text.Width / 2 + 3) + Math.Abs(normal.Y) * (text.Height / 2 + 1);
+        var center = midpoint + normal * Math.Max(LabelOffset, clearance + 3);
         var origin = new Point(center.X - text.Width / 2, center.Y - text.Height / 2);
         var box = new Rect(origin.X - 3, origin.Y - 1, text.Width + 6, text.Height + 2);
         if (!new Rect(Bounds.Size).Intersects(box.Inflate(2))) return;
@@ -372,6 +381,7 @@ public sealed partial class DrawingViewport
         background.Opacity = 0.92;
         context.FillRectangle(background, box);
         context.DrawText(text, origin);
+        if (entity is not null) _dimensionLabels.Add((box, entity));
     }
 
     private static SolidColorBrush ParseBrush(string? value, string fallback)

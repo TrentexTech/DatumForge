@@ -238,6 +238,11 @@ public static class ObjectSnapper
             foreach (var corner in RectangleGeometry.Corners(entity.Points)) yield return corner;
             yield break;
         }
+        if (DimensionGeometry.TryCreate(entity, out var dimension))
+        {
+            yield return dimension.Start;
+            yield return dimension.End;
+        }
         foreach (var point in entity.Points) yield return point;
     }
 
@@ -252,6 +257,13 @@ public static class ObjectSnapper
         }
 
         if (entity.Kind is EntityKind.Circle or EntityKind.Arc or EntityKind.Text || entity.Points.Count < 2) yield break;
+        if (entity.Kind == EntityKind.Dimension)
+        {
+            var path = DimensionGeometry.Path(entity);
+            for (var i = 1; i < path.Length; i++)
+                if (path[i - 1] != path[i]) yield return new Segment(entity.Id, path[i - 1], path[i]);
+            yield break;
+        }
         for (var index = 1; index < entity.Points.Count; index++)
             yield return new Segment(entity.Id, entity.Points[index - 1], entity.Points[index]);
     }
