@@ -1,5 +1,5 @@
+using System.ComponentModel;
 using System.IO.Pipes;
-using System.Security.AccessControl;
 using System.Security.Cryptography;
 using System.Security.Principal;
 using System.Text;
@@ -13,7 +13,9 @@ internal static class LocalMcpHost
 {
     // Match the same installation and user without putting profile paths into pipe names.
     private static readonly string PipeName = CreatePipeName();
-    private const PipeOptions Options = PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly;
+    private static readonly PipeOptions Options = OperatingSystem.IsWindows()
+        ? PipeOptions.Asynchronous
+        : PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly;
 
     private static string CreatePipeName()
     {
@@ -36,17 +38,8 @@ internal static class LocalMcpHost
         if (!OperatingSystem.IsWindows())
             return new NamedPipeServerStream(PipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, Options);
 
-        // Windows named pipes can also be reached over SMB. Explicitly deny network logons.
-        // CurrentUserOnly would replace this ACL, so specify both rules here.
-        using var identity = WindowsIdentity.GetCurrent();
-        var user = identity.User ?? throw new UnauthorizedAccessException();
-        var security = new PipeSecurity();
-        security.SetOwner(user);
-        security.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.NetworkSid, null),
-            PipeAccessRights.FullControl, AccessControlType.Deny));
-        security.AddAccessRule(new PipeAccessRule(user, PipeAccessRights.FullControl, AccessControlType.Allow));
         return NamedPipeServerStreamAcl.Create(PipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte,
-            PipeOptions.Asynchronous, 0, 0, security);
+            Options, 0, 0, WindowsPipeSecurity.CreateAcl());
     }
 
     public static async Task ListenAsync(McpWorkspace workspace, Action<bool> connected, CancellationToken stop)
@@ -70,11 +63,18 @@ internal static class LocalMcpHost
 
     public static async Task<int> RelayAsync()
     {
+        var stage = "connecting to the local pipe";
         try
         {
             await using var pipe = new NamedPipeClientStream(".", PipeName, PipeDirection.InOut, Options,
                 TokenImpersonationLevel.Identification);
             await pipe.ConnectAsync(3000);
+            if (OperatingSystem.IsWindows())
+            {
+                stage = "verifying the Windows pipe owner and elevation";
+                WindowsPipeSecurity.VerifyServer(pipe);
+            }
+            stage = "relaying MCP messages";
             using var input = Console.OpenStandardInput();
             using var output = Console.OpenStandardOutput();
             // The console input handle may block synchronously even on CopyToAsync.
@@ -83,10 +83,25 @@ internal static class LocalMcpHost
             await await Task.WhenAny(requests, responses);
             return 0;
         }
-        catch (Exception error) when (error is IOException or TimeoutException or UnauthorizedAccessException)
+        catch (Exception error) when (error is IOException or TimeoutException or UnauthorizedAccessException
+            or Win32Exception or System.Security.SecurityException)
         {
-            await Console.Error.WriteLineAsync("Cannot connect to DatumForge. Enable MCP in the same installation and disconnect other clients.");
+            await Console.Error.WriteLineAsync(DescribeFailure(stage, error));
             return 1;
         }
+    }
+
+    internal static string DescribeFailure(string stage, Exception error)
+    {
+        // Keep stdout clean for JSON-RPC. Raw exception messages may contain paths or identities.
+        var code = error is Win32Exception native ? $"Win32 {native.NativeErrorCode}" : $"0x{error.HResult:X8}";
+        var hint = error switch
+        {
+            TimeoutException => "Enable MCP in the same installation and disconnect other clients.",
+            UnauthorizedAccessException or System.Security.SecurityException or Win32Exception =>
+                "Check that both processes use the same account and elevation and that local pipe access is allowed.",
+            _ => "Check the desktop session and reconnect the client."
+        };
+        return $"DatumForge MCP failed while {stage} ({error.GetType().Name}, {code}). {hint}";
     }
 }

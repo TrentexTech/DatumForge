@@ -31,7 +31,7 @@ The grant applies to local processes under your account. One client at a time ca
 
 Edit access allows creation, selection changes, transformations, erasure, scripts and changes to existing history. Undo can reverse work done manually before a client connected. Saving is an independent permission. Saving a project drawing writes the **entire project**, including other drawings. For a first standalone save, choose the path in the desktop dialog or cancel. There is no client tool to supply a filesystem path, open arbitrary files or run shell commands.
 
-The desktop and client communicate through a local pipe. On Windows the pipe grants the current user access and explicitly denies network logons as recommended in [Microsoft's named pipe documentation](https://learn.microsoft.com/en-us/windows/win32/ipc/named-pipes). Other platforms use the [current-user-only pipe option](https://learn.microsoft.com/en-us/dotnet/api/system.io.pipes.pipeoptions?view=net-10.0).
+The desktop and client communicate through a local pipe. On Windows the pipe grants the current user access and explicitly denies network logons as recommended in [Microsoft's named pipe documentation](https://learn.microsoft.com/en-us/windows/win32/ipc/named-pipes). Before forwarding data, the relay verifies that the individual user owns the pipe and that both processes have the same elevation. A group owner such as Administrators is rejected. Other platforms use the [current-user-only pipe option](https://learn.microsoft.com/en-us/dotnet/api/system.io.pipes.pipeoptions?view=net-10.0).
 
 ## Tools
 
@@ -84,6 +84,7 @@ Each script has its own names. Keep related construction commands in one script 
 
 ## Connection troubleshooting
 
+- Check the client's standard error log for the failed step, exception type and error code. A timeout means the relay could not connect within three seconds. If Windows identity verification fails, the relay exits before forwarding any data.
 - Start the desktop and enable access before launching the client. The stdio process waits up to three seconds for a listener. It exits when the client or desktop disconnects.
 - Use the same user account, Windows elevation level and installation directory on both sides. Refresh the configuration after moving or renaming the application.
 - Close an existing client before connecting another. Enable access in only one window per installation.

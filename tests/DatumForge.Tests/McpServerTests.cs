@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input.Platform;
 using Avalonia.Interactivity;
+using Avalonia.Threading;
 using DatumForge.App.ViewModels;
 using DatumForge.App.Views;
 using DatumForge.Core.Models;
@@ -45,8 +46,11 @@ public sealed class McpServerTests
             {
                 Click(window, "SettingsButton");
                 var dialog = Assert.Single(window.OwnedWindows.OfType<SettingsWindow>());
+                // Finish opening the dialog before changing the initial section selection.
+                Dispatcher.UIThread.RunJobs();
                 dialog.FindControl<ListBoxItem>("McpPage")!.IsSelected = true;
                 dialog.UpdateLayout();
+                Dispatcher.UIThread.RunJobs();
                 Assert.True(dialog.FindControl<Button>("CloseMcpSettings")!.IsEffectivelyVisible);
                 Assert.False(dialog.FindControl<Button>("SaveSettings")!.IsVisible);
                 return dialog;
@@ -72,7 +76,7 @@ public sealed class McpServerTests
             try
             {
                 await using var client = await Connect(timeout.Token);
-                await Avalonia.Threading.Dispatcher.UIThread.InvokeAsync(() => { }, Avalonia.Threading.DispatcherPriority.Background);
+                await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
                 settings = OpenMcp();
                 Assert.Equal("Local client connected", settings.FindControl<TextBlock>("McpStatus")!.Text);
                 Assert.Equal(edit, settings.FindControl<CheckBox>("McpEdit")!.IsChecked);
