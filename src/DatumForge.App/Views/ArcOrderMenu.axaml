@@ -22,6 +22,10 @@
         <Setter Property="Tag" Value="ROTATION PIVOT" />
     </ControlTheme>
 
+    <ControlTheme x:Key="ScaleMenu" TargetType="MenuFlyoutPresenter" BasedOn="{StaticResource RibbonOptionMenu}">
+        <Setter Property="Tag" Value="SCALE PIVOT" />
+    </ControlTheme>
+
     <ControlTheme x:Key="ArcDiagram" TargetType="ContentControl">
         <Setter Property="Template">
             <ControlTemplate>

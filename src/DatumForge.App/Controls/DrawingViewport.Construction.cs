@@ -33,7 +33,7 @@ public sealed partial class DrawingViewport
         if (result.Transform is { } transform)
             TransformRequested?.Invoke(this, new EntityTransformRequestedEventArgs(
                 transform.Kind, transform.EntityIds, transform.Reference, transform.Target)
-            { RotationPivot = transform.RotationPivot });
+            { Pivot = transform.Pivot });
         RefreshPointerFeedback();
         InvalidateVisual();
         return result;

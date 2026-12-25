@@ -49,6 +49,9 @@ public static class EntityGeometry
         return Distance(center, target) / referenceDistance;
     }
 
+    internal static CadPoint ScalePoint(CadPoint pivot, CadPoint point, double factor) =>
+        new(pivot.X + (point.X - pivot.X) * factor, pivot.Y + (point.Y - pivot.Y) * factor);
+
     public static CadPoint ReflectAcrossLine(CadPoint point, CadPoint axisStart, CadPoint axisEnd)
     {
         var axisX = axisEnd.X - axisStart.X;

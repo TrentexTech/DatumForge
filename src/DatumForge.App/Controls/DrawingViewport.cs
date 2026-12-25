@@ -56,7 +56,7 @@ public sealed partial class DrawingViewport : Control
     private readonly DrawingCommandEngine _localEngine = new();
     private DrawingCommandEngine Engine => CommandEngine ?? _localEngine;
     // The pivot counts as pending input, but is not the reference for an angle yet.
-    private CadPoint? _anchor => Engine.PickingRotationReference ? null : Engine.Anchor;
+    private CadPoint? _anchor => Engine.PickingPivotReference ? null : Engine.Anchor;
     private CadPoint? TrackingOrigin => Engine.UsesPickedPivot ? _pivot : _anchor;
     private CadPoint? _arcStart => Engine.ArcStart;
     private PointerTarget? _target;
@@ -530,5 +530,10 @@ public sealed class EntityTransformRequestedEventArgs(
     public IReadOnlyCollection<Guid> EntityIds { get; } = entityIds;
     public CadPoint Reference { get; } = reference;
     public CadPoint Target { get; } = target;
-    public CadPoint? RotationPivot { get; init; }
+    public CadPoint? Pivot { get; init; }
+    public CadPoint? RotationPivot
+    {
+        get => Kind == EntityTransformKind.Rotate ? Pivot : null;
+        init => Pivot = value;
+    }
 }

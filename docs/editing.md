@@ -109,7 +109,7 @@ The crosshair marks the point the next click will use. A small white dot shows t
 
 With **Circle**, pick a center or type its coordinates. The center stays marked while you move the pointer. The dashed radius and the displayed value both end at the crosshair. Clicking the center again keeps the operation open so you can choose a nonzero radius.
 
-Lines and polyline segments show length and direction, rectangles show width and height, and three-point arcs show radius and signed sweep once the points define an arc. Move and Copy show the displacement along each axis. Rotate marks the pivot and shows the rotation angle. Scale marks the center of the editable selection and shows the scale factor. Lengths use the drawing's units. Press **Escape** to abandon the current operation.
+Lines and polyline segments show length and direction, rectangles show width and height, and three-point arcs show radius and signed sweep once the points define an arc. Move and Copy show the displacement along each axis. Rotate and Scale mark the pivot and show the rotation angle or scale factor. Lengths use the drawing's units. Press **Escape** to abandon the current operation.
 
 ## Modify tools
 
@@ -118,7 +118,7 @@ Select entities before choosing a modify tool. Object snapping is evaluated befo
 - **Move**: choose a base point and then its target point.
 - **Copy**: choose a base point and then the target for the copied entities. Copies retain geometry and layer ownership but receive new entity IDs.
 - **Rotate** uses the center of the editable selection. Click the arrow beside it for [Rotate around point](#rotate-around-point).
-- **Scale** marks the center of the editable selection with a gold bullseye. Click a reference point away from it, then move the pointer to preview the new size in green over the dimmed blue original. The gold arrow shows where the reference point moves. Only distance from the center matters. Move twice as far from the center for **2×** or half as far for **0.5×**. Click to apply or press **Esc** to cancel.
+- **Scale** uses the center of the editable selection. Click a reference point away from the center, then move the pointer to preview the new size. Click to apply or press **Esc** to cancel. To hold a different point fixed, click the arrow beside **Scale** and choose [Scale around point](#scale-around-point).
 - **Mirror**: choose two distinct points to define the reflection axis. The selected entities are reflected across that axis while circles retain their radius.
 - **Split** divides [one selected object](#split) into two pieces.
 - **Trim** removes [the picked portion](#trim) up to the nearest intersections.
@@ -138,6 +138,16 @@ Before the first click, the viewport marks the resolved insertion or reference p
 5. Click to apply, or type a signed angle in degrees and press **Enter**. Negative angles turn clockwise.
 
 Press **Esc** to pick a new pivot. If you have typed an angle, the first **Esc** clears it. One **Undo** reverses the whole rotation. The main **Rotate** button always uses the selection center and starts at step 3.
+
+### Scale around point
+
+1. Select one or more objects. On **Modify**, click the arrow beside **Scale** and choose **Scale around point**.
+2. Click the point that should stay fixed. You can snap to a corner or another object's endpoint, or click in empty space. A gold bullseye marks this pivot.
+3. Click a different point to set the reference distance. For example, to keep a rectangle's bottom-left corner fixed, pick it as the pivot and use the bottom-right corner as the reference.
+4. Move the pointer to preview the result in green over the dimmed blue original. The gold arrow shows where the reference point moves. Only distance from the pivot matters. Move halfway back to the pivot for **0.5×** or twice as far away for **2×**.
+5. Click to apply, or type a positive factor such as `0.5` or `2` and press **Enter**.
+
+Press **Esc** to pick a new pivot. If you have typed a factor, the first **Esc** clears it. One **Undo** restores the whole selection. The main **Scale** button always uses the selection center.
 
 ### Arcs and polylines
 

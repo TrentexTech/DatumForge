@@ -1040,8 +1040,11 @@ public sealed class DrawingAidsBarTests
         }
     });
 
-    [Fact]
-    public Task RotateMenuPicksASnappedCornerThenReturnsToCenterRotation() => InWorkspace((window, owner, _) =>
+    [Theory]
+    [InlineData("Rotate", "RotationPivotButton", "Pick the rotation pivot", "-45", "Rotation  -45°")]
+    [InlineData("Scale", "ScalePivotButton", "Pick the scaling pivot", "0.5", "Scale  0.5×")]
+    public Task RotateAndScaleMenusPickASnappedCornerThenReturnToTheSelectionCenter(
+        string tool, string menuButton, string prompt, string measurement, string hint) => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();
         try
@@ -1060,7 +1063,7 @@ public sealed class DrawingAidsBarTests
             }
             void Choose(string label)
             {
-                var button = window.FindControl<Button>("RotationPivotButton")!;
+                var button = window.FindControl<Button>(menuButton)!;
                 Click(window, button);
                 Dispatcher.UIThread.RunJobs();
                 var menu = Assert.IsType<MenuFlyout>(button.Flyout);
@@ -1076,7 +1079,7 @@ public sealed class DrawingAidsBarTests
             Pick(-50, 25);
             var rectangle = Assert.Single(owner.ActiveDrawing!.Entities);
             var original = rectangle.Points.ToArray();
-            Choose("Rotate around point");
+            Choose($"{tool} around point");
             Assert.Null(owner.Commands.Pivot);
             Pick(-123, -98);
             Assert.Equal(original[0], owner.Commands.Pivot);
@@ -1084,42 +1087,53 @@ public sealed class DrawingAidsBarTests
             Assert.False(owner.Commands.CanMeasure);
             Press(window, PhysicalKey.Escape);
             Assert.Null(owner.Commands.Pivot);
-            Assert.Equal("Pick the rotation pivot", viewport.ToolHint);
+            Assert.Equal(prompt, viewport.ToolHint);
 
             Pick(-123, -98);
             Pick(124, -101);
             Assert.Equal(original[1], owner.Commands.Anchor);
             Assert.True(owner.Commands.CanMeasure);
-            window.KeyTextInput("-45");
-            Assert.Equal("Rotation  -45°", viewport.ToolHint);
-            Choose("Rotate around center");
+            window.KeyTextInput(measurement);
+            Assert.Equal(hint, viewport.ToolHint);
+            Choose($"{tool} around center");
             Assert.Equal(new CadPoint(0, -37.5), owner.Commands.Pivot);
             Assert.Null(owner.Commands.Anchor);
             Assert.True(string.IsNullOrEmpty(viewport.CommandText));
             Assert.Equal(original, rectangle.Points);
 
-            Choose("Rotate around point");
+            Choose($"{tool} around point");
             Pick(-123, -98);
             Pick(124, -101);
             EntityTransformRequestedEventArgs? edit = null;
             viewport.TransformRequested += (_, args) => edit = args;
-            Pick(-125, 150);
-            Assert.Equal(original[0], edit!.RotationPivot);
+            if (tool == "Rotate")
+            {
+                Pick(-125, 150);
+                Assert.Equal(original[0], edit!.RotationPivot);
+                Assert.Equal(-125, rectangle.Points[1].X, 8);
+                Assert.Equal(150, rectangle.Points[1].Y, 8);
+            }
+            else
+            {
+                Pick(250, -100);
+                Assert.Equal(original[0], edit!.Pivot);
+                Assert.Null(edit.RotationPivot);
+                Assert.Equal(new CadPoint(250, 87.5), rectangle.Points[2]);
+            }
             Assert.Equal(original[0], rectangle.Points[0]);
-            Assert.Equal(-125, rectangle.Points[1].X, 8);
-            Assert.Equal(150, rectangle.Points[1].Y, 8);
             Assert.Equal("Select", viewport.ActiveTool);
             Assert.False(owner.Commands.UsesPickedPivot);
-            var rotated = rectangle.Points.ToArray();
+            var transformed = rectangle.Points.ToArray();
             Button History(string name) => window.GetVisualDescendants().OfType<Button>()
                 .Single(b => AutomationProperties.GetName(b) == name);
             Click(window, History("Undo"));
             Assert.Equal(original, rectangle.Points);
             Click(window, History("Redo"));
-            Assert.Equal(rotated, rectangle.Points);
-            Pick(-125, 50);
-            Click(window, ButtonFor("Rotate"));
-            Assert.Equal(new CadPoint(-187.5, 25), owner.Commands.Pivot);
+            Assert.Equal(transformed, rectangle.Points);
+            if (tool == "Rotate") Pick(-125, 50);
+            else Pick(0, -100);
+            Click(window, ButtonFor(tool));
+            Assert.Equal(tool == "Rotate" ? new CadPoint(-187.5, 25) : new CadPoint(62.5, -6.25), owner.Commands.Pivot);
         }
         finally { owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true); }
     });

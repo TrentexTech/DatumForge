@@ -146,10 +146,11 @@ public sealed partial class DrawingEditJournal
         });
     }
 
-    public int Scale(DrawingDocument drawing, IEnumerable<Guid> entityIds, CadPoint reference, CadPoint target)
+    public int Scale(DrawingDocument drawing, IEnumerable<Guid> entityIds, CadPoint reference, CadPoint target,
+        CadPoint? pivot = null)
     {
         var entities = EditableEntities(drawing, entityIds).ToArray();
-        if (EntityGeometry.SelectionCenter(entities) is not { } center) return 0;
+        if ((pivot ?? EntityGeometry.SelectionCenter(entities)) is not { } center) return 0;
         var after = ScaledCopies(entities, center, reference, target);
         return CommitTransform(drawing, entities, "Scale", after);
     }
@@ -161,12 +162,7 @@ public sealed partial class DrawingEditJournal
         return TransformedCopies(entities, entity =>
         {
             for (var i = 0; i < entity.Points.Count; i++)
-            {
-                var point = entity.Points[i];
-                entity.Points[i] = new CadPoint(
-                    center.X + (point.X - center.X) * factor,
-                    center.Y + (point.Y - center.Y) * factor);
-            }
+                entity.Points[i] = EntityGeometry.ScalePoint(center, entity.Points[i], factor);
             entity.Radius *= factor;
             entity.DimensionOffset *= factor;
             if (entity.Kind == EntityKind.Text)

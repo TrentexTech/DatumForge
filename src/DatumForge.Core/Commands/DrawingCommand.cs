@@ -118,7 +118,12 @@ public enum CommandEffect { None, Tool, Drawing, Layout, Selection, Layers, Scri
 public sealed record TransformOperation(EntityTransformKind Kind, IReadOnlyCollection<Guid> EntityIds,
     CadPoint Reference, CadPoint Target)
 {
-    public CadPoint? RotationPivot { get; init; }
+    public CadPoint? Pivot { get; init; }
+    public CadPoint? RotationPivot
+    {
+        get => Kind == EntityTransformKind.Rotate ? Pivot : null;
+        init => Pivot = value;
+    }
 }
 
 public sealed record CommandResult(bool Success, bool Completed, string Message,

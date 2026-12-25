@@ -104,13 +104,15 @@ public sealed partial class DrawingCommandEngine
                     return CommandResult.Pending($"Pivot set to {FormatPoint(point)} · Pick a reference away from the pivot");
                 }
                 if (EntityGeometry.Distance(pivot, point) < 1e-9)
-                    return CommandResult.Failure(PickingRotationReference
+                    return CommandResult.Failure(PickingPivotReference
                         ? "Choose a reference away from the pivot."
                         : "Choose a target away from the pivot.");
-                if (PickingRotationReference)
+                if (PickingPivotReference)
                 {
                     Anchor = point;
-                    return CommandResult.Pending("Pick a target or type a signed angle and press Enter.");
+                    return CommandResult.Pending(Tool == DrawingCommand.Scale
+                        ? "Pick a target or type a positive scale factor and press Enter."
+                        : "Pick a target or type a signed angle and press Enter.");
                 }
             }
             if (Anchor is not { } reference)

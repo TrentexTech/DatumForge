@@ -17,7 +17,7 @@ public partial class MainViewModel
     public IReadOnlyList<string> DrawingTools => DrawingCommands.DrawingTools;
     public IReadOnlyList<string> ModifyTools => DrawingCommands.ModifyTools;
 
-    public string ToolStatus => Commands.UsesPickedPivot ? "TOOL: ROTATE AROUND POINT" : $"TOOL: {ActiveTool.ToUpperInvariant()}";
+    public string ToolStatus => $"TOOL: {ActiveTool.ToUpperInvariant()}" + (Commands.UsesPickedPivot ? " AROUND POINT" : "");
 
     public string UndoToolTip => BuildShortcutToolTip("Undo", KeyBindingDefaults.Undo);
     public string RedoToolTip => BuildShortcutToolTip("Redo", KeyBindingDefaults.Redo);
@@ -49,8 +49,9 @@ public partial class MainViewModel
 
     private void OnCommandExecuted(CommandResult result)
     {
-        // Switching pivot modes keeps the same Rotate tool binding.
-        if (result.Effect == CommandEffect.Tool && Commands.Tool == DrawingCommand.Rotate && Commands.Anchor is null)
+        // Switching pivot modes keeps the same tool binding.
+        if (result.Effect == CommandEffect.Tool && Commands.Tool is DrawingCommand.Rotate or DrawingCommand.Scale &&
+            Commands.Anchor is null)
         {
             if (DrawingCommandEngine.IsMeasurementText(CoordinateInputText, false)) CoordinateInputText = string.Empty;
             LayoutRevision++;
@@ -135,6 +136,9 @@ public partial class MainViewModel
 
     [RelayCommand]
     private void RotateAroundPoint() => Commands.BeginRotationAroundPoint();
+
+    [RelayCommand]
+    private void ScaleAroundPoint() => Commands.BeginScaleAroundPoint();
 
     [RelayCommand]
     private void SelectTool(string? tool)

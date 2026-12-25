@@ -25,6 +25,7 @@ public sealed partial class DrawingViewport
         "Line" or "Polyline" or "Mirror" => "Length",
         "Dimension" or "DimHorizontal" or "DimVertical" or "Move" or "Copy" => "Distance",
         "Rotate" => "Rotation",
+        "Scale" when Engine.UsesPickedPivot => "Factor",
         _ => null
     };
 

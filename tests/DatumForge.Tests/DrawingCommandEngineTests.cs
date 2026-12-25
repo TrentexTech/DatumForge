@@ -55,6 +55,56 @@ public sealed class DrawingCommandEngineTests
     }
 
     [Fact]
+    public void ScaleAroundAnExternalPivotUsesOneFactorForAllEditableObjects()
+    {
+        var drawing = NewDrawing();
+        var locked = new DrawingLayer { IsLocked = true };
+        drawing.Layers.Add(locked);
+        var edge = new DrawingEntity { LayerId = drawing.Layers[0].Id, Points = [new(10, 0), new(20, 0)] };
+        var circle = new DrawingEntity { LayerId = edge.LayerId, Kind = EntityKind.Circle, Points = [new(30, 0)], Radius = 2 };
+        var fixedEdge = new DrawingEntity { LayerId = locked.Id, Points = [new(40, 0), new(50, 0)] };
+        drawing.Entities.AddRange([edge, circle, fixedEdge]);
+        var engine = new DrawingCommandEngine(drawing);
+        Assert.False(engine.BeginScaleAroundPoint().Success);
+        engine.SetSelection([fixedEdge.Id]);
+        Assert.False(engine.BeginScaleAroundPoint().Success);
+        engine.SetSelection([edge.Id, circle.Id, fixedEdge.Id]);
+        Assert.True(engine.BeginScaleAroundPoint().Success);
+        var pivot = new CadPoint(5, 5);
+        Assert.False(engine.SubmitPoint(pivot).Completed);
+        Assert.False(engine.SubmitPoint(pivot).Success);
+        Assert.True(engine.PickingPivotReference);
+        Assert.Empty(engine.PreviewScale(new(15, 5)));
+        Assert.True(engine.Execute("@10,0").Success);
+        Assert.Equal(new CadPoint(15, 5), engine.Anchor);
+        Assert.False(engine.SubmitPoint(pivot).Success);
+        Assert.Empty(engine.PreviewScale(pivot));
+        foreach (var factor in new[] { "0", "-2", "1" })
+            Assert.False(engine.Execute(factor).Success);
+
+        var preview = engine.PreviewScale(new(5, 25));
+        Assert.Equal(2, preview.Count);
+        Assert.False(engine.CanUndo);
+        Assert.Equal(new CadPoint(10, 0), edge.Points[0]);
+        var result = engine.Execute("2");
+        Assert.True(result.Success);
+        Assert.Equal(pivot, result.Transform!.Pivot);
+        Assert.Null(result.Transform.RotationPivot);
+        Assert.Equal(preview[0].Points, edge.Points);
+        Assert.Equal(preview[1].Points, circle.Points);
+        Assert.Equal(new CadPoint(15, -5), edge.Points[0]);
+        Assert.Equal(new CadPoint(55, -5), circle.Points[0]);
+        Assert.Equal(4, circle.Radius);
+        Assert.Equal(new CadPoint(40, 0), fixedEdge.Points[0]);
+        Assert.Null(engine.Pivot);
+        Assert.True(engine.Execute(DrawingCommand.Undo).Success);
+        Assert.False(engine.CanUndo);
+        Assert.Equal(new CadPoint(10, 0), edge.Points[0]);
+        Assert.Equal(new CadPoint(30, 0), circle.Points[0]);
+        Assert.Equal(2, circle.Radius);
+    }
+
+    [Fact]
     public void NamesAndAliasesResolveWithoutAcceptingEnumNumbers()
     {
         foreach (var command in Enum.GetValues<DrawingCommand>())
