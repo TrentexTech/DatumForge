@@ -103,7 +103,7 @@ Both public file types are versioned, indented JSON. History is local project da
 - `DatumForge.App` — Avalonia shell, view models, and the 2D viewport
 - `DatumForge.Tests` — headless domain and persistence tests
 
-See [docs/architecture.md](docs/architecture.md), [docs/roadmap.md](docs/roadmap.md), and [CONTRIBUTING.md](CONTRIBUTING.md).
+See the [architecture](docs/architecture.md), [UI design guide](docs/ui-design.md), [roadmap](docs/roadmap.md) and [contributing guide](CONTRIBUTING.md).
 
 ## License
 

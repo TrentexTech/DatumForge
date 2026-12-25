@@ -2,6 +2,8 @@
 
 Contributions are welcome. Please keep changes focused and preserve the separation between CAD/domain logic, persistence, and Avalonia UI code.
 
+For Avalonia changes, follow the [DatumForge UI design guide](docs/ui-design.md). Reuse shared control styles and theme brushes. Include the [UI review checks](docs/ui-design.md#review-a-ui-change) you performed in the pull request.
+
 ## Development workflow
 
 1. Create a topic branch from `main`.

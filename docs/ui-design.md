@@ -1,0 +1,129 @@
+# DatumForge UI design
+
+Keep the drawing visible, make the current tool and selection easy to find, and give the next action a predictable place. Use compact controls around the canvas and more space for decisions in forms.
+
+Use this guide when adding or revising Avalonia UI. The illustration shows the intended design. The [implementation notes](#implementation-notes) identify where existing controls differ.
+
+![Dark and Light examples of a compact layer list and a form. Walls is current, Add layer is an ordinary action, and Apply is the primary action.](ui-design.svg)
+
+**Walls** stays highlighted until the current layer changes. **Add layer** fires once and returns to neutral. **Apply** commits an edit. Use these three treatments consistently for persistent state, ordinary actions and the primary action.
+
+## Choose the surface
+
+| What the user needs | Where it belongs | Layout |
+| --- | --- | --- |
+| Start a command | Ribbon | Group related verbs. Center each icon over a short label. Keep the active topic underlined. |
+| See or change a persistent drawing mode | Status bar, also available on the ribbon | Show the current state in both places. A split button toggles on the main face and opens options on the arrow. |
+| Inspect or edit while drawing | Docked module | One header with module actions, a scrolling body and a stable footer for pending edits. Keep labels and values aligned across rows. |
+| Adjust one nearby setting | Anchored flyout | Short heading, related choices, then custom input if needed. Return focus to the previous task on dismissal. |
+| Type exact input or run a script | Command bar or Script panel | Keep the editor near the drawing. Show the target and feedback without hiding the command. |
+| Finish a task that needs a decision | Dialog | Heading, fields or consequences, feedback, then a right-aligned action row. |
+| Change preferences or start work | Settings or Welcome | Use form spacing. Group related options under headings. On Welcome, prioritize opening, creating and returning to drawings. |
+
+Use the **same control roles at two densities**. A Properties field and a dialog field have the same colors, focus cue and validation. Their height and surrounding space differ. Keep whole panels flat. Use a bordered group for a distinct choice, preview or summary. Separate ordinary rows with space or a single divider.
+
+## Measurements
+
+Use Avalonia device-independent units. These are starting sizes for single-line content. Let controls grow for wrapped text, larger fonts and longer labels.
+
+| Measure | Compact workspace | Forms and Settings |
+| --- | --- | --- |
+| Text button or input, minimum height | 30 | 36 |
+| Horizontal button padding | 12 | 14 |
+| Related rows | 6 | 8 |
+| Between sections | 12 | 16 |
+| Content inset | 12 inside a module or flyout | 24 around a page or dialog, 16 inside a group |
+
+- Keep 4 between an icon and its label, 6 between a form label and its field, and 8 between footer buttons.
+- Use a 1-unit border, radius 5 on standalone controls and 7 on floating surfaces or form groups. Docked edges are square. Joined controls share one seam and round only the outside corners.
+- Preserve the specialized sizes in the shared styles. Ribbon commands are 62 high with a 24-unit icon, ribbon tabs are 31 high and module headers are 32 high. Avoid shrinking click targets to fit more commands.
+
+### Typography
+
+Use Inter for interface text. Use the [Script editor's monospace fallback list](../src/DatumForge.App/Controls/ScriptPanel.axaml) for source text and aligned coordinate readouts.
+
+| Role | Size and weight |
+| --- | --- |
+| Page or dialog title | 20 semibold |
+| Object or flyout title | 16 semibold |
+| Body, input and button | 13 regular, semibold for form labels |
+| Properties label, metadata and feedback | 12 regular |
+| Ribbon command label | 11 regular |
+| Short section caption | 10 semibold, uppercase with 0.8 letter spacing |
+
+Use sentence case for actions and field labels. Name the result, such as **Create drawing** or **Move to layer**. Keep the same name across menus, shortcuts and tooltips. Put units beside the quantity, as in **Line weight (mm)**. Show full names and paths on demand when trimmed. Wrap errors and consequences.
+
+### Icons
+
+**Prefer vector icons over character icons.** Reuse Avalonia `Path` geometry for actions and indicators so their shape, alignment and weight stay consistent across fonts and platforms. For example, use paired vector chevrons for **Previous vertex** and **Next vertex** in [Properties](../src/DatumForge.App/Controls/EntityPropertiesPanel.axaml) in place of the `‹` and `›` characters. Keep symbols that belong to the text, such as the degree sign in `45°`, as text.
+
+Draw simple outlines with round caps and joins. Use a 16-unit icon with a 1.5-unit stroke for compact actions and the shared 1.6-unit stroke for ribbon icons. Center within the button independently of label width. Bind strokes to the control foreground so state changes reach the icon. Give icon-only actions a [tooltip](#tooltips) and an independent accessible name via `AutomationProperties.Name`.
+
+## Color and state
+
+Use [ThemeBrushes.axaml](../src/DatumForge.App/ThemeBrushes.axaml) through `DynamicResource`. Dark uses charcoal surfaces and Light uses warm paper tones. The meaning of green stays the same in both. Choose a brush by **what the control means**.
+
+| Role | Brush and behavior |
+| --- | --- |
+| Window, surrounding bars, panel body, header | `DfWindow`, `DfChrome`, `DfPanel`, `DfHeader` respectively. Use `DfDivider` between regions. |
+| Main text, labels, supporting text | `DfText`, `DfLabel`, `DfSecondary`. Reserve `DfMuted` and `DfCaption` for context. |
+| Ordinary action or input | `DfControl` with `DfBorder` for buttons. `DfInput` with `DfStrongBorder` for editable fields. Inline icon actions can rest on transparent backgrounds. |
+| Current, selected or on | `DfSelected`, `DfSelectedBorder` and `DfAccentText`. Add a check, underline, changed glyph or explicit state label. Use `DfAccent` for the ribbon underline. |
+| Hover and press | `DfHover` for ordinary hover, `DfSelectedHover` for selected hover. Give press immediate feedback and restore the underlying state on release. |
+| Keyboard focus | Keep a visible focus outline, using `DfFocus` for custom outlines. It must remain distinct on selected and invalid controls. |
+| Primary action | Solid `DfPrimary` through `Button.primary`. Choose at most one per task. |
+| Warning or error | `DfWarning` for caution, `DfError` for a problem requiring correction. Pair with text. Use the matching surface and border for a grouped message. |
+| Disabled or read-only | Disabled controls retain a legible label and lose hover and press feedback. Keep read-only values legible and selectable when useful. |
+
+The theme owns UI around the drawing, including coordinate overlays. Layouts and layers own the drawing background, geometry and swatches. Keep CAD feedback such as grips, snap symbols and trim previews recognizable against the drawing. A Light theme preview must leave the drawing intact. See [theme behavior](user-data.md).
+
+## Tooltips
+
+Use a tooltip to identify an icon, reveal a clipped value or explain what an action does. Skip it when it would only repeat a visible label. Keep essential instructions, errors and consequences visible without hovering. Use a flyout for interactive content.
+
+| Situation | Content | Example |
+| --- | --- | --- |
+| Simple action | One line with the action name and assigned shortcut, if any | **Save (Ctrl+S)** |
+| Extended help | Action name on the first line, then one short sentence explaining the effect or next step | **Grid snap**<br>Snap to grid points even when the grid is hidden. |
+| Split button | Give each target its own tip describing what a click will do | **Pause snapping aids** on the active toggle and **Configure snapping aids** on the arrow |
+| Disabled action | Explain what would enable it. Make the explanation available to keyboard users even if the control cannot receive focus. | **Delete layer**<br>Unlock this layer before deleting it. |
+| Truncated text | Show the full value, preserving punctuation and case. Wrap long paths. | **Casing assembly — section A** |
+
+Use the current key binding and omit the parentheses when unassigned. Follow [`BuildShortcutToolTip`](../src/DatumForge.App/ViewModels/MainViewModel.cs) for the format. Update state-dependent wording when the action changes. Use the same command name and shortcut in the ribbon, panels and status bar.
+
+### Appearance and behavior
+
+- **Shared style** — Use one application-level `ToolTip` style for both themes. Use `DfHeader` with a 1-unit `DfBorder`, radius 7, horizontal padding 12 and vertical padding 8. Wrap at 320 units. Use 13 regular in `DfText` for simple tips. For extended tips use a 13 semibold title, a 4-unit gap and 12 regular in `DfSecondary` for the explanation.
+- **Placement** — Anchor below ribbon controls, above the status bar and beside panel controls where space allows. Flip at window edges. Keep the target, nearby input and drawing crosshair clear.
+- **Timing** — Use a shared 500 ms hover delay. Also expose tips on keyboard focus. Keep them visible while the trigger or tip is hovered or the trigger has focus. Dismiss on activation, Esc or leaving both. Never move focus to the tip.
+- **Drawing input** — Esc dismisses a visible tip first and leaves the pending drawing command intact. Suppress tips during drags and while the control's menu or flyout is open.
+
+## Interaction
+
+- **Forms** — Put Cancel before the primary verb. For unsaved work, separate **Discard** from the **Cancel · Save** pair and make Save the default. For deletion, name the affected object and consequence, keep Cancel easy to reach and avoid destructive Enter defaults.
+- **Edits** — Keep the entered value on error. Say what to change beside the field. For a live Properties edit, Enter applies a valid value and Esc cancels the preview. Keep the footer reachable while the body scrolls.
+- **Focus** — Tab follows reading order. Esc closes the innermost open surface first. Dismissing a floating ribbon must consume the outside click so it cannot place a point. Preserve editor-specific shortcuts and pending drawing input.
+- **Repeated commands** — Bind both entry points to the same state and command. Opening options must leave the mode unchanged. Reuse the same option content where practical, as the ribbon and status bar do for snapping.
+
+## Implementation notes
+
+1. Start with [App.axaml](../src/DatumForge.App/App.axaml). It owns shared classes such as `primary`, `panel`, `ribbon-command`, `module-action` and `aid-row`. Use a view for layout, bindings and genuinely local behavior.
+2. When a role recurs, move its common sizing, typography and states into one shared style. Keep density separate from meaning. For a repeated composite control, share a template or control as in [ArcOrderMenu.axaml](../src/DatumForge.App/Views/ArcOrderMenu.axaml).
+3. Add a new color role only when the existing roles cannot express it. Define it for both themes. Avoid local hex colors for app controls. Keep document colors and geometry out of the app palette.
+4. If a new pattern is necessary, describe when to use it here and link its shared implementation in the same change. For a one-off exception, explain the constraint beside the control.
+
+### Where to start aligning existing screens
+
+| Current difference | Shared decision |
+| --- | --- |
+| [Grid options](../src/DatumForge.App/Controls/DrawingValueEditor.axaml) sets Apply colors directly. [Properties](../src/DatumForge.App/Controls/EntityPropertiesPanel.axaml) overrides primary padding. | Give both the same compact primary style. Share form action sizing with [Settings](../src/DatumForge.App/Views/SettingsWindow.axaml), where `action` is currently local. |
+| [Layers](../src/DatumForge.App/Controls/LayersPanel.axaml) and [Drawings](../src/DatumForge.App/Views/MainWindow.axaml) use selected fills for add buttons. | Use neutral add buttons and reserve persistent highlights for the current item or mode. |
+| [Unsaved changes](../src/DatumForge.App/Views/UnsavedChangesDialog.axaml) puts Save first. [Delete layer](../src/DatumForge.App/Views/DeleteLayerDialog.axaml) sets a fixed red background. | Share footer spacing and ordering. Give destructive confirmation its own themed style with readable foreground and interaction states. |
+
+## Review a UI change
+
+- Compare the changed control with another instance of its role. Check both themes, including a live preview and Cancel.
+- Check that action icons use shared vector geometry. Verify tooltip placement at window edges, keyboard access, disabled explanations and remapped shortcuts.
+- Check the minimum window size (currently 1024 × 680 for the workspace and 760 × 540 for Settings), a narrow module, long names and increased display scaling. Verify that focus, labels, errors and actions stay visible or reachable by scrolling.
+- Exercise keyboard and pointer input, including selected hover, disabled states, invalid input and dismissal during a drawing command.
+- For behavior changes, add headless coverage. [SettingsWindowTests](../tests/DatumForge.Tests/SettingsWindowTests.cs) covers live themes and [DrawingAidsBarTests](../tests/DatumForge.Tests/DrawingAidsBarTests.cs) covers shared state, ribbon alignment and dismissal. Record visual checks separately.
