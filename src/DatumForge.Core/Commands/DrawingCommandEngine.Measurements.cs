@@ -72,17 +72,25 @@ public sealed partial class DrawingCommandEngine
             error = null;
             return new(line.Midpoint, offset);
         }
-        var pointer = context.Pointer;
+        return ResolveDirection(Anchor!.Value, Tool == DrawingCommand.Circle, input, context, out error, preview);
+    }
 
-        var anchor = Anchor!.Value;
+    public MeasurementTarget? ResolveGripMeasurement(GripEdit edit, string input, MeasurementContext context,
+        out string? error, bool preview = false) =>
+        ResolveDirection(edit.Reference, edit.IsRadius, input, context, out error, preview);
+
+    private MeasurementTarget? ResolveDirection(CadPoint anchor, bool radiusOnly, string input,
+        MeasurementContext context, out string? error, bool preview)
+    {
+        var pointer = context.Pointer;
         input = input.Trim();
         var separator = input.IndexOf('<');
         if (separator < 0 && !input.EndsWith('°') && Tool != DrawingCommand.Rotate)
-            return ResolveDistance(anchor, input, context.Aim ?? pointer, out error, allowDefaultDirection: Tool == DrawingCommand.Circle);
+            return ResolveDistance(anchor, input, context.Aim ?? pointer, out error, allowDefaultDirection: radiusOnly);
 
-        if (Tool == DrawingCommand.Circle || Tool == DrawingCommand.Rotate && separator > 0)
+        if (radiusOnly || Tool == DrawingCommand.Rotate && separator > 0)
         {
-            error = Tool == DrawingCommand.Circle ? "Enter a radius" : "Enter only the rotation angle";
+            error = radiusOnly ? "Enter a radius" : "Enter only the rotation angle";
             return null;
         }
 
@@ -122,12 +130,12 @@ public sealed partial class DrawingCommandEngine
             }
         }
         var endpoint = new CadPoint(anchor.X + distance * cos, anchor.Y + distance * sin);
-        var target = TypedEndpoint(endpoint, distance, out error, angle: angle);
+        var target = TypedEndpoint(anchor, endpoint, distance, out error, angle: angle);
         if (invalidLength) error = "Enter a positive distance";
         return target;
     }
 
-    private MeasurementTarget? ResolveDistance(CadPoint anchor, string input, CadPoint? pointer, out string? error,
+    private static MeasurementTarget? ResolveDistance(CadPoint anchor, string input, CadPoint? pointer, out string? error,
         bool allowDefaultDirection)
     {
         if (!TryNumber(input, out var value) || value <= 0)
@@ -155,13 +163,13 @@ public sealed partial class DrawingCommandEngine
         }
 
         var point = new CadPoint(anchor.X + dx / length * value, anchor.Y + dy / length * value);
-        return TypedEndpoint(point, value, out error);
+        return TypedEndpoint(anchor, point, value, out error);
     }
 
-    private MeasurementTarget? TypedEndpoint(CadPoint point, double value, out string? error,
+    private static MeasurementTarget? TypedEndpoint(CadPoint anchor, CadPoint point, double value, out string? error,
         string? angle = null)
     {
-        if (!double.IsFinite(point.X) || !double.IsFinite(point.Y) || point == Anchor ||
+        if (!double.IsFinite(point.X) || !double.IsFinite(point.Y) || point == anchor ||
             !double.IsFinite(value * value))
         {
             error = "Distance out of range";

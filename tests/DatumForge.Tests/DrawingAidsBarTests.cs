@@ -370,6 +370,45 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task GripPlacementUpdatesPropertiesAndDirtyStateOnlyAfterCommit() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        try
+        {
+            var drawing = owner.ActiveDrawing!;
+            var circle = new DrawingEntity
+            {
+                Kind = EntityKind.Circle, LayerId = drawing.Layers[0].Id, Radius = 50, Points = [new(0, 0)]
+            };
+            drawing.Entities.Add(circle);
+            owner.UpdateSelection([circle.Id]);
+            window.UpdateLayout();
+            var viewport = window.GetVisualDescendants().OfType<DrawingViewport>().Single(p => p.IsEffectivelyVisible);
+            var center = viewport.TranslatePoint(new Rect(viewport.Bounds.Size).Center, window)!.Value;
+            var grip = center + new Point(50, 0);
+            window.MouseMove(grip);
+            window.MouseDown(grip, MouseButton.Left);
+            window.MouseUp(grip, MouseButton.Left);
+            window.KeyTextInput("72");
+            Assert.Equal("72", owner.CoordinateInputText);
+            Assert.False(owner.HasUnsavedWork);
+            Assert.Equal(50, circle.Radius);
+            Press(window, PhysicalKey.Enter);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(owner.HasUnsavedWork);
+            Assert.Equal("", owner.CoordinateInputText);
+            Assert.False(viewport.HasPointTarget);
+            Assert.Equal(72, circle.Radius);
+            Assert.Equal("144", owner.PropertyEditor!.Fields.Single(f => f.Property.Key == "DIAMETER").Property.Value);
+            owner.UndoCommand.Execute(null);
+            Assert.Equal(50, circle.Radius);
+            Assert.True(owner.HasSelection);
+            Assert.False(owner.Commands.CanUndo);
+        }
+        finally { owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true); }
+    });
+
+    [Fact]
     public Task PropertyPanelPreviewsExpressionsAndCommitsOnlyOnApply() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();

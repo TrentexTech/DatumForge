@@ -84,6 +84,11 @@ public static class EntityProperties
             field.Write(number);
         }
 
+        return ValidateEdit(entity);
+    }
+
+    internal static string? ValidateEdit(DrawingEntity entity)
+    {
         if (EntityInspection.Problem(entity) is { } error) return error;
         if (entity.Kind == EntityKind.Text && TextGeometry.Corners(entity).Any(p => !Finite(p)))
             return "Text bounds out of range.";

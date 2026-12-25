@@ -153,6 +153,29 @@ public sealed partial class DrawingCommandEngine
 
     public CommandResult SubmitPoint(CadPoint point) => Publish(ProcessPoint(point));
 
+    private DrawingEntity? EditableGripSource(Guid id)
+    {
+        if (Drawing is null || Tool != DrawingCommand.Select || !_selection.Contains(id)) return null;
+        var entity = Drawing.Entities.Find(e => e.Id == id);
+        return entity is not null && Drawing.Layers.Any(l => l.Id == entity.LayerId && l.IsVisible && !l.IsLocked)
+            ? entity : null;
+    }
+
+    public GripEdit? BeginGrip(EntityGrip grip) =>
+        EditableGripSource(grip.EntityId) is { } source && EntityInspection.Problem(source) is null &&
+        EntityGrip.Handles(source).Contains(grip) ? new(source, grip) : null;
+
+    public CommandResult ApplyGrip(GripEdit edit, CadPoint target, double? radius = null)
+    {
+        if (EditableGripSource(edit.Grip.EntityId) is not { } source || !edit.Matches(source))
+            return Publish(CommandResult.Failure("The selected object changed or is no longer editable."));
+        var change = edit.Preview(target, out var error, radius);
+        if (error is not null) return Publish(CommandResult.Failure(error));
+        if (change is null) return Publish(new(true, true, "Grip unchanged."));
+        Journal.ApplyProperties(Drawing!, [source], [change]);
+        return Publish(new(true, true, $"Edited {source.Kind} grip", CommandEffect.Properties));
+    }
+
     public CommandResult ApplyTransform(EntityTransformKind kind, IEnumerable<Guid> ids, CadPoint reference, CadPoint target) =>
         Publish(Transform(kind, ids, reference, target));
 

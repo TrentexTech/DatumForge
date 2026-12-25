@@ -66,9 +66,27 @@ Click the **trash icon** on a layer and review the object count. Unlock a locked
 - While dragging, matching entities use the window's blue or green highlight to preview the pending selection.
 - Hovering in **Select** previews the topmost entity that the next click would select with a green highlight.
 - Hold **Ctrl** or **Shift** while clicking to toggle entities in the selection set.
-- Selected entities use a cyan highlight with white endpoint grips.
+- Selected entities use a cyan highlight. Editable objects show white [grips](#interactive-grips) in Select.
 - Hidden-layer entities are not selectable. Locked-layer entities may be selected for inspection but are excluded from editing operations.
 - **Escape** clears a pending distance first, then cancels the point operation and keeps its tool. With no operation active, **Escape** returns to Select. In Select it clears the current selection.
+
+## Interactive grips
+
+Select an object, then hover over a white square. The grip turns gold. Drag it and release to apply the green preview, or click once and pick the destination with a second click. **Esc** or right-click cancels the grip without clearing the selection. If the proposed shape is invalid, choose another point or cancel.
+
+| Grip | What changes | Numeric input |
+|---|---|---|
+| Line endpoint | The opposite endpoint stays fixed | New line length from the fixed endpoint |
+| Circle center | The entire circle moves | Distance to move |
+| Any of four circle quadrants | The center stays fixed | New radius |
+| Rectangle corner | The opposite corner and edge directions stay fixed, including on rotated rectangles | Distance to move the corner |
+| Polyline vertex | The adjoining segments follow the vertex. A closed polyline stays closed | Distance to move the vertex |
+| Arc point | The arc passes through its three updated points | Distance to move the point |
+| Text insertion point or dimension definition point | The chosen point moves | Distance to move the point |
+
+Aim with the pointer, type a value and press **Enter**. For a length or distance, use **Tab** to enter an angle in degrees. For example, click the right grip of a circle and enter `35` to set its radius to 35 drawing units. To move a point by an exact offset, enter `@10,-5` in the command bar. Relative coordinates start at the grip's original position. Absolute coordinates such as `100,50` also work.
+
+Grid, tracking and object snaps apply during placement. The object being edited is excluded from object snapping. Only the chosen object changes, even with multiple objects selected. **Undo** reverses the whole grip edit in one step. Hold **Ctrl** or **Shift** when clicking to toggle selection instead of starting a grip edit.
 
 ## Entity properties
 

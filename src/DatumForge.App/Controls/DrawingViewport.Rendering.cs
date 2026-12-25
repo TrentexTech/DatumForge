@@ -59,7 +59,15 @@ public sealed partial class DrawingViewport
 
         if (Engine.PickingAngleLine && Engine.FirstAngleLine is { } selectedLine)
             DrawEntity(context, selectedLine, RetainedPen, false);
-        if (_target?.DimensionSource is { } source)
+        if (_grip is { } grip && _target is { } gripTarget)
+        {
+            var point = ToScreen(gripTarget.Point);
+            DrawAlignmentGuides(context, point, false, 0.65);
+            DrawSegment(context, TransformPen, ToScreen(grip.Reference), point);
+            if (_gripPreview is { } change && MayBeVisible(change, TransformPreviewPen.Thickness))
+                DrawEntity(context, change, TransformPreviewPen, false);
+        }
+        else if (_target?.DimensionSource is { } source)
             DrawEntity(context, source, RetainedPen, false);
         else if (ActiveTool == "Polyline" && Engine.Vertices.Count > 0)
             DrawPolylinePreview(context);
@@ -206,6 +214,12 @@ public sealed partial class DrawingViewport
             if (!MayBeVisible(entity, pen.Thickness)) continue;
 
             var selected = Engine.Selection.Contains(entity.Id);
+            if (entity.Id == _gripPreview?.Id)
+            {
+                using (context.PushOpacity(0.35))
+                    DrawEntity(context, entity, TransformOriginalPen, false);
+                continue;
+            }
             if (selected && previewLayers?.Contains(entity.LayerId) == true)
             {
                 // Copy keeps the blue source in place. Other transforms leave a ghost.
@@ -223,7 +237,8 @@ public sealed partial class DrawingViewport
             else if (_hoveredEntityId == entity.Id)
                 pen = new Pen(0xFF67D6AD, pen.Thickness + 2);
 
-            DrawEntity(context, entity, pen, selected);
+            DrawEntity(context, entity, pen, selected && ActiveTool == "Select" && PropertyPreview is not { Count: > 0 } &&
+                drawing.Layers.Any(l => l.Id == entity.LayerId && !l.IsLocked));
         }
 
         if (previewLayers is null) return;
@@ -291,11 +306,14 @@ public sealed partial class DrawingViewport
         }
 
         if (!selected) return;
-        foreach (var grip in points)
+        foreach (var grip in EntityGrip.Handles(entity))
         {
-            var point = ToScreen(grip);
-            if (MarkerVisible(point, 4))
-                context.DrawRectangle(Brushes.White, GripPen, new Rect(point.X - 3, point.Y - 3, 6, 6));
+            var point = ToScreen(grip.Position);
+            if (!MarkerVisible(point, 5)) continue;
+            var hot = _hotGrip == grip || _grip?.Grip == grip;
+            var size = hot ? 5 : 3;
+            context.DrawRectangle(hot ? SnapColor : Brushes.White, GripPen,
+                new Rect(point.X - size, point.Y - size, size * 2, size * 2));
         }
     }
 

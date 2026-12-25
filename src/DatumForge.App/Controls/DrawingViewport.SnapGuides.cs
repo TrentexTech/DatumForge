@@ -14,14 +14,14 @@ public sealed partial class DrawingViewport
 
     private void AcquireSnapGuide(CadPoint pointer)
     {
-        if (ActiveTool is "Select" or "Split" or "Trim" or "Extend" ||
+        if (ActiveTool == "Select" && _grip is null || ActiveTool is "Split" or "Trim" or "Extend" ||
             Engine.PickingAngleLine || ActiveTool is "DimRadius" or "DimDiameter" && _anchor is null || Drawing is null ||
             Layout is not { SnappingAidsEnabled: true, SnapToObjects: true } layout) return;
         var modes = layout.ObjectSnaps & ObjectSnapper.GuideModes;
         if (TrackingOrigin is null) modes &= ~ObjectSnapMode.Parallel;
         if (modes == ObjectSnapMode.None) return;
         // Keep the last edge while the pointer moves out along its guide.
-        _snapGuide = ObjectSnapper.AcquireGuide(Drawing, pointer, 6 / EffectiveZoom, modes, SpatialIndex, _snapGuide)
+        _snapGuide = ObjectSnapper.AcquireGuide(Drawing, pointer, 6 / EffectiveZoom, modes, SpatialIndex, _snapGuide, _grip?.Grip.EntityId)
             ?? _snapGuide;
     }
 

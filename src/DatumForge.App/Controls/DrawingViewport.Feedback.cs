@@ -31,6 +31,8 @@ public sealed partial class DrawingViewport
             if (_anchor is not { } anchor) return null;
             var label = ActiveTool switch
             {
+                _ when _grip is { IsRadius: true } => "Center",
+                _ when _grip is not null => "Reference",
                 "Circle" or "DimRadius" or "DimDiameter" => "Center",
                 "DimAngular" when Engine.PickingAngleLine => "First line",
                 "DimAngular" or "DimAngular3P" when Engine.FirstAnglePoint != anchor => "Vertex",
@@ -52,6 +54,7 @@ public sealed partial class DrawingViewport
     {
         get
         {
+            if (_gripError is not null) return _gripError;
             if (NeedsEditableLayer) return NoLayerMessage;
             if (ActiveTool is "Move" or "Copy" && Engine.TranslationSourceBounds is null)
                 return "Select editable geometry first";
@@ -121,10 +124,18 @@ public sealed partial class DrawingViewport
                         : $"Enter angle  {input[(separator + 1)..]}…";
                     return $"{MeasurementLabel}  {length}    {angleHint}";
                 }
-                var direction = ActiveTool == "Circle" ? "" : $"    {Degrees(Math.Atan2(dy, dx))}";
+                var direction = ActiveTool == "Circle" || _grip?.IsRadius == true ? "" : $"    {Degrees(Math.Atan2(dy, dx))}";
                 return $"{MeasurementLabel}  {input} {DimensionGeometry.UnitSymbol(Drawing!.Units)}{direction}";
             }
             var distance = EntityGeometry.Distance(anchor, point);
+            if (_grip is { } grip)
+            {
+                if (point == grip.Grip.Position) return "Drag or click to place · Esc to cancel";
+                if (_gripPreview is { Kind: EntityKind.Rectangle, Points: var corners })
+                    return $"W  {Length(EntityGeometry.Distance(corners[0], corners[1]))}    H  {Length(EntityGeometry.Distance(corners[0], corners[3]))}";
+                return grip.IsRadius ? $"Radius  {Length(distance)}" :
+                    $"{grip.Measurement}  {Length(distance)}    {Degrees(Math.Atan2(dy, dx))}";
+            }
             switch (ActiveTool)
             {
                 case "Circle":
@@ -192,7 +203,7 @@ public sealed partial class DrawingViewport
         if (_target is not { } resolved)
         {
             if (_anchor is { } origin)
-                DrawReadout(context, ToScreen(origin), SnapColor, ActiveTool, ToolHint);
+                DrawReadout(context, ToScreen(origin), SnapColor, _grip is null ? ActiveTool : "Grip", ToolHint);
             return;
         }
 
@@ -229,6 +240,7 @@ public sealed partial class DrawingViewport
         }
         var onScreen = new Rect(Bounds.Size).Contains(point);
         var mode = onScreen ? resolved.Mode : $"{resolved.Mode} (off screen)";
+        if (_grip is not null && mode != "Grip") mode = $"Grip · {mode}";
         DrawReadout(context, onScreen ? point : mouse, accent, mode, ToolHint, CursorPositionText,
             resolved.Direction is null ? null : aim);
         if (resolved.Direction is { } snap && MarkerVisible(aim, 10))
@@ -266,7 +278,7 @@ public sealed partial class DrawingViewport
 
     private string MeasurementPrompt()
     {
-        var (first, second) = CanEnterDirection ? ("length", "angle") : ("width", "height");
+        var (first, second) = CanEnterDirection ? (_grip?.Measurement.ToLowerInvariant() ?? "length", "angle") : ("width", "height");
         var (current, next) = EditingSecondField ? (second, first) : (first, second);
         var fields = MeasurementFields(EditingMeasurement ? CommandText : null);
         if (_measurementError is not null)
@@ -302,6 +314,7 @@ public sealed partial class DrawingViewport
         {
             _ when ActiveTool == "Arc" && _arcStart is not null => $"    ·    {Engine.ArcPointPrompt}",
             null => "",
+            _ when _grip is not null && _measurementError is not null => "    ·    Esc to cancel",
             _ when HasMeasurementPair => $"    ·    {MeasurementPrompt()}",
             _ when _measurementError is not null => "    ·    Esc to clear",
             _ when EditingMeasurement => "    ·    Enter to set",
@@ -324,7 +337,7 @@ public sealed partial class DrawingViewport
             ReadoutOffset(point.X, origin.X, width, Bounds.Width),
             ReadoutOffset(point.Y, origin.Y, height, Bounds.Height), width, height);
         bool CoversMarker(Rect rect) =>
-            ((_pivot is not null || ActiveTool is "Move" or "Copy" or "Mirror") && (rect.Inflate(12).Contains(origin) ||
+            ((_grip is not null || _pivot is not null || ActiveTool is "Move" or "Copy" or "Mirror") && (rect.Inflate(12).Contains(origin) ||
                 (_anchor is { } referencePoint && rect.Inflate(10).Contains(ToScreen(referencePoint))))) ||
             (_lastPointerPosition is { } mouse && rect.Inflate(8).Contains(mouse)) ||
             (aim is { } marker && rect.Inflate(10).Contains(marker));

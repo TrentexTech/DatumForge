@@ -12,7 +12,7 @@ public static class ObjectSnapper
 
     // Acquire on the actual edge. Its continuation can be far outside the indexed bounds.
     public static SnapGuide? AcquireGuide(DrawingDocument drawing, CadPoint pointer, double tolerance,
-        ObjectSnapMode modes, DrawingSpatialIndex? index = null, SnapGuide? previous = null)
+        ObjectSnapMode modes, DrawingSpatialIndex? index = null, SnapGuide? previous = null, Guid? exclude = null)
     {
         if (tolerance < 0) throw new ArgumentOutOfRangeException(nameof(tolerance));
         if ((modes & GuideModes) == 0) return null;
@@ -22,7 +22,7 @@ public static class ObjectSnapper
         var closest = tolerance;
         foreach (var entity in nearby)
         {
-            if (!visible.Contains(entity.LayerId)) continue;
+            if (entity.Id == exclude || !visible.Contains(entity.LayerId)) continue;
             if (modes.HasFlag(ObjectSnapMode.Extension) && TryGetArc(entity, out var arc))
                 Consider(new SnapGuide(entity.Id, entity.LayerId, arc.Start, arc.End, arc), ArcGeometry.DistanceTo(arc, pointer));
             else if (entity.Kind is EntityKind.Line or EntityKind.Polyline or EntityKind.Rectangle)
@@ -54,7 +54,8 @@ public static class ObjectSnapper
         ObjectSnapMode modes,
         DrawingSpatialIndex? index = null,
         CadPoint? reference = null,
-        SnapGuide? guide = null)
+        SnapGuide? guide = null,
+        Guid? exclude = null)
     {
         if (tolerance < 0) throw new ArgumentOutOfRangeException(nameof(tolerance));
         if (modes == ObjectSnapMode.None) return null;
@@ -63,14 +64,14 @@ public static class ObjectSnapper
             .Where(layer => layer.IsVisible)
             .Select(layer => layer.Id)
             .ToHashSet();
-        var guided = guide is not null && visibleLayerIds.Contains(guide.LayerId)
+        var guided = guide is not null && guide.EntityId != exclude && visibleLayerIds.Contains(guide.LayerId)
             ? guide.Project(pointer, tolerance, modes, reference)
             : null;
         modes &= ~GuideModes;
         if (modes == ObjectSnapMode.None) return guided;
         var nearby = index?.Query(drawing, CadSelectionBounds.Around(pointer, tolerance),
             includeArcCenters: modes.HasFlag(ObjectSnapMode.Center)) ?? drawing.Entities;
-        var entities = nearby.Where(entity => visibleLayerIds.Contains(entity.LayerId)).ToArray();
+        var entities = nearby.Where(entity => entity.Id != exclude && visibleLayerIds.Contains(entity.LayerId)).ToArray();
         var candidates = entities.SelectMany(entity => EntityCandidates(entity, modes, pointer, reference));
 
         if (modes.HasFlag(ObjectSnapMode.Intersection))

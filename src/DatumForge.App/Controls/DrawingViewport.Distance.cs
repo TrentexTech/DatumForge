@@ -16,7 +16,7 @@ public sealed partial class DrawingViewport
     private string? _measurementError;
     private CadPoint? _rectanglePointer;
 
-    private string? MeasurementLabel => _anchor is null ? null : ActiveTool switch
+    private string? MeasurementLabel => _grip?.Measurement ?? (_anchor is null ? null : ActiveTool switch
     {
         "Circle" => "Radius",
         _ when Engine.PlacingAngle => "Radius",
@@ -27,9 +27,9 @@ public sealed partial class DrawingViewport
         "Rotate" => "Rotation",
         "Scale" when Engine.UsesPickedPivot => "Factor",
         _ => null
-    };
+    });
 
-    private bool CanEnterDirection => _anchor is not null && Engine.DimensionEnd is null &&
+    private bool CanEnterDirection => _grip is { IsRadius: false } || _anchor is not null && Engine.DimensionEnd is null &&
         ActiveTool is "Line" or "Polyline" or "Dimension" or "DimHorizontal" or "DimVertical" or "Move" or "Copy" or "Mirror";
 
     // Keep incomplete entries (e.g. "50<-" or "1e") editable without
@@ -104,7 +104,9 @@ public sealed partial class DrawingViewport
     private PointerTarget? PreviewMeasurement(string input, CadPoint? pointer, out string? error)
     {
         var context = MeasurementInput(pointer, out var aim);
-        var target = Engine.ResolveMeasurement(input, context, out error, preview: true);
+        var target = _grip is { } grip
+            ? Engine.ResolveGripMeasurement(grip, input, context, out error, preview: true)
+            : Engine.ResolveMeasurement(input, context, out error, preview: true);
         if (target is not { } value) return null;
         DirectionSnap? direction = !Engine.PlacingAngle && Engine.DimensionEnd is null && value.Distance is not null && value.AngleText is null &&
             aim is { Mode: not "Free" } source && source.Point != _anchor

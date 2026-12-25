@@ -56,7 +56,7 @@ public sealed partial class DrawingViewport : Control
     private readonly DrawingCommandEngine _localEngine = new();
     private DrawingCommandEngine Engine => CommandEngine ?? _localEngine;
     // The pivot counts as pending input, but is not the reference for an angle yet.
-    private CadPoint? _anchor => Engine.PickingPivotReference ? null : Engine.Anchor;
+    private CadPoint? _anchor => _grip?.Reference ?? (Engine.PickingPivotReference ? null : Engine.Anchor);
     private CadPoint? TrackingOrigin => Engine.UsesPickedPivot ? _pivot : _anchor;
     private CadPoint? _arcStart => Engine.ArcStart;
     private PointerTarget? _target;
@@ -80,10 +80,18 @@ public sealed partial class DrawingViewport : Control
         AffectsRender<DrawingViewport>(DrawingProperty, LayoutProperty, ActiveToolProperty, ArcOrderProperty,
             RevisionTokenProperty, LayerStyleRevisionProperty, LayoutRevisionProperty, PropertyPreviewProperty);
         DrawingProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshDrawing());
-        LayoutProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshLayout());
+        LayoutProperty.Changed.AddClassHandler<DrawingViewport>((control, _) =>
+        {
+            control.EndGrip();
+            control.RefreshLayout();
+        });
         LayoutRevisionProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshLayout());
         BoundsProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshPointerFeedback());
         RevisionTokenProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshFromModel());
+        PropertyPreviewProperty.Changed.AddClassHandler<DrawingViewport>((control, _) =>
+        {
+            if (control.PropertyPreview is { Count: > 0 }) control.EndGrip();
+        });
         ActiveToolProperty.Changed.AddClassHandler<DrawingViewport>((control, change) => control.ChangeActiveTool(change.OldValue as string));
         ArcOrderProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control._localEngine.ArcOrder = control.ArcOrder);
         CommandTextProperty.Changed.AddClassHandler<DrawingViewport>((control, _) =>
@@ -116,6 +124,13 @@ public sealed partial class DrawingViewport : Control
         var pointer = e.GetCurrentPoint(this);
         _lastPointerPosition = pointer.Position;
         var properties = pointer.Properties;
+        if (_grip is not null && properties.IsRightButtonPressed)
+        {
+            EndGrip();
+            e.Handled = true;
+            return;
+        }
+        if (_gripPointer is not null) return;
         if (Layout is not null && properties.IsMiddleButtonPressed)
         {
             _lastPanPosition = _lastPointerPosition;
@@ -132,7 +147,9 @@ public sealed partial class DrawingViewport : Control
         if (ActiveTool == "Select")
         {
             if (!properties.IsLeftButtonPressed) return;
-            BeginSelectionDrag(pointer.Position, e.KeyModifiers, e.Pointer);
+            if (_grip is not null) PlaceGrip(pointer.Position);
+            else if (e.KeyModifiers != KeyModifiers.None || !BeginGrip(pointer.Position, e.Pointer))
+                BeginSelectionDrag(pointer.Position, e.KeyModifiers, e.Pointer);
             e.Handled = true;
             return;
         }
@@ -206,7 +223,7 @@ public sealed partial class DrawingViewport : Control
 
         AcquireSnapGuide(ToWorld(_lastPointerPosition.Value));
         RefreshPointerFeedback();
-        if (_selectionDrag is not null) e.Handled = true;
+        if (_selectionDrag is not null || _grip is not null) e.Handled = true;
     }
 
     protected override void OnPointerExited(PointerEventArgs e)
@@ -219,6 +236,17 @@ public sealed partial class DrawingViewport : Control
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
+        if (_gripPointer == e.Pointer && e.InitialPressMouseButton == MouseButton.Left)
+        {
+            var position = e.GetPosition(this);
+            ReleaseGripPointer();
+            // A click arms the handle for a second pick or keyboard input.
+            if (!new Rect(Bounds.Size).Contains(position)) EndGrip();
+            else if (!AtGripPress(position)) PlaceGrip(position);
+            else _gripPress = null;
+            e.Handled = true;
+            return;
+        }
         if (_selectionDrag is { } drag && e.InitialPressMouseButton == MouseButton.Left)
         {
             CompleteSelectionDrag(drag, e.GetPosition(this));
@@ -235,6 +263,7 @@ public sealed partial class DrawingViewport : Control
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
     {
         base.OnPointerCaptureLost(e);
+        if (_gripPointer is not null) EndGrip();
         if (_selectionDrag is { } drag) EndSelectionDrag(drag);
         if (_lastPanPosition is null) return;
         if (EndPanning()) ViewChanged?.Invoke(this, EventArgs.Empty);
@@ -299,6 +328,11 @@ public sealed partial class DrawingViewport : Control
 
     public bool HandleEscape()
     {
+        if (_grip is not null)
+        {
+            EndGrip();
+            return true;
+        }
         if (EditingMeasurement)
         {
             ClearMeasurement();
@@ -336,6 +370,8 @@ public sealed partial class DrawingViewport : Control
 
     private void ResetInteraction(string? previousTool = null)
     {
+        EndGrip();
+        _hotGrip = null;
         _snapGuide = null;
         ClearMeasurement(previousTool);
         _hoveredEntityId = null;
@@ -364,6 +400,7 @@ public sealed partial class DrawingViewport : Control
 
     private void RefreshFromModel()
     {
+        EndGrip();
         _snapGuide = null;
         _spatialIndex?.OnDrawingChanged(Drawing);
         if (CommandEngine is null) ClearSelection();
@@ -383,6 +420,10 @@ public sealed partial class DrawingViewport : Control
         var previous = _target;
         _target = null;
         _measurementError = null;
+        _gripError = null;
+        _gripPreview = null;
+        var previousGrip = _hotGrip;
+        _hotGrip = null;
         if (ActiveTool == "Rectangle" && _lastPanPosition is null)
             _rectanglePointer = _anchor is null ? null : raw ?? _rectanglePointer;
         if (EditingMeasurement && Drawing is not null && _lastPanPosition is null)
@@ -391,7 +432,14 @@ public sealed partial class DrawingViewport : Control
         {
             if (_selectionDrag is { } drag && _lastPointerPosition is { } current)
                 UpdateSelectionWindowPreview(drag, current);
-            else if (ActiveTool == "Select") UpdateSelectionPreview(point);
+            else if (_grip is { } edit)
+                _target = _lastPointerPosition is { } mouse && AtGripPress(mouse)
+                    ? new(edit.Grip.Position, "Grip") : ResolvePointerPoint(point);
+            else if (ActiveTool == "Select")
+            {
+                _hotGrip = HitGrip(point);
+                UpdateSelectionPreview(point);
+            }
             else _target = ResolvePointerPoint(point);
         }
         else if (_hoveredEntityId is not null)
@@ -400,6 +448,8 @@ public sealed partial class DrawingViewport : Control
             InvalidateVisual();
         }
 
+        if (_grip is { } grip && _target is { } destination && _measurementError is null)
+            _gripPreview = grip.Preview(destination.Point, out _gripError, grip.IsRadius ? destination.Distance : null);
         _pathError = null;
         _trimPreview = ActiveTool == "Trim" && _target is { } trim
             ? Engine.PreviewTrim(trim.Point, out _pathError) : null;
@@ -408,12 +458,13 @@ public sealed partial class DrawingViewport : Control
         CursorPositionText = ViewportCoordinateDisplay.Format(_target?.Point ?? raw);
         if (_lastPanPosition is null)
         {
-            var cursor = HasPointTarget && raw is not null ? _pointCursor ??= new Cursor(StandardCursorType.None) : null;
+            var cursor = HasPointTarget && raw is not null ? _pointCursor ??= new Cursor(StandardCursorType.None) :
+                _hotGrip is not null ? _gripCursor ??= new Cursor(StandardCursorType.Hand) : null;
             if (Cursor != cursor) Cursor = cursor;
         }
         if (previous.HasValue != HasPointTarget)
             RaisePropertyChanged(HasPointTargetProperty, previous.HasValue, HasPointTarget);
-        if (previous is not null || _target is not null) InvalidateVisual();
+        if (previousGrip != _hotGrip || previous is not null || _target is not null) InvalidateVisual();
     }
 
     private readonly record struct DirectionSnap(CadPoint Point, string Mode, ObjectSnapKind? ObjectKind);
@@ -471,7 +522,7 @@ public sealed partial class DrawingViewport : Control
                 layout.ObjectSnaps,
                 SpatialIndex,
                 TrackingOrigin,
-                _snapGuide)
+                _snapGuide, _grip?.Grip.EntityId)
             : null;
         if (snap is not null && (!forDistance || snap.Point != _anchor))
             return new(snap.Point, snap.Kind.ToString(), snap.Kind);

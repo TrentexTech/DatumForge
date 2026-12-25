@@ -24,6 +24,8 @@ The geometry editor now includes click, window, crossing, and additive selection
 
 Select an entity by clicking it with the Select tool. Hold Ctrl or Shift to toggle entities in the selection set. Drag with the middle mouse button to pan and use the mouse wheel to zoom around the pointer. Delete or Backspace erases the selection; Ctrl+Z undoes and Ctrl+Y or Ctrl+Shift+Z redoes while the viewport has focus.
 
+Drag a white [grip](docs/editing.md#interactive-grips) on selected geometry to reshape it. You can also click a line endpoint, type `100`, press **Tab**, type `30` and press **Enter** to set a length of 100 at 30° from the opposite endpoint. **Esc** cancels the preview.
+
 Enter `CIRCLE 0,0 R65` in the command bar to draw a circle in one step. See [complete single-line commands](docs/editing.md#complete-single-line-commands) for examples covering geometry, selection, transforms, layers and drawing aids.
 
 Select the circle to edit its [entity properties](docs/editing.md#entity-properties). Type `25 * 3` in **Radius** to preview the new circle, diameter, circumference and area. Press **Enter** to apply or **Esc** to cancel. The equivalent command is `SET RADIUS 25 * 3`.
