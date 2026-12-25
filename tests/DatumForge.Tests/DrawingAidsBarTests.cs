@@ -426,7 +426,10 @@ public sealed class DrawingAidsBarTests
             var drawing = owner.ActiveDrawing!;
             var circle = new DrawingEntity
             {
-                Kind = EntityKind.Circle, LayerId = drawing.Layers[0].Id, Radius = 50, Points = [new(0, 0)]
+                Kind = EntityKind.Circle,
+                LayerId = drawing.Layers[0].Id,
+                Radius = 50,
+                Points = [new(0, 0)]
             };
             drawing.Entities.Add(circle);
             owner.UpdateSelection([circle.Id]);

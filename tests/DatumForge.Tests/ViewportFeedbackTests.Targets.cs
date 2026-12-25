@@ -15,7 +15,8 @@ public sealed partial class ViewportFeedbackTests
         drawing.Layers.Add(locked);
         DrawingEntity Line(int y, DrawingLayer layer) => new()
         {
-            LayerId = layer.Id, Points = [new(-100, y), new(0, y)]
+            LayerId = layer.Id,
+            Points = [new(-100, y), new(0, y)]
         };
         var first = Line(0, drawing.Layers[0]);
         var second = Line(50, drawing.Layers[0]);
@@ -79,7 +80,8 @@ public sealed partial class ViewportFeedbackTests
         var boundaryX = tool == "Extend" ? 50 : -50;
         viewport.Drawing!.Entities.Add(new DrawingEntity
         {
-            LayerId = line.LayerId, Points = [new(boundaryX, -50), new(boundaryX, 50)]
+            LayerId = line.LayerId,
+            Points = [new(boundaryX, -50), new(boundaryX, 50)]
         });
         viewport.ActiveTool = tool;
         Click(window, new(225, 200));

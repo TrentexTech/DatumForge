@@ -15,7 +15,9 @@ public sealed partial class ViewportFeedbackTests
         var drawing = viewport.Drawing!;
         var line = new DrawingEntity
         {
-            Kind = EntityKind.Line, LayerId = drawing.Layers[0].Id, Points = [new(-100, 0), new(0, 0)]
+            Kind = EntityKind.Line,
+            LayerId = drawing.Layers[0].Id,
+            Points = [new(-100, 0), new(0, 0)]
         };
         drawing.Entities.Add(line);
         return line;
@@ -99,7 +101,8 @@ public sealed partial class ViewportFeedbackTests
         var drawing = viewport.Drawing!;
         var rectangle = new DrawingEntity
         {
-            Kind = EntityKind.Rectangle, LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Rectangle,
+            LayerId = drawing.Layers[0].Id,
             Points = [new(-100, -50), new(0, -50), new(0, 0), new(-100, 0)]
         };
         drawing.Entities.Add(rectangle);
@@ -123,7 +126,10 @@ public sealed partial class ViewportFeedbackTests
         var drawing = viewport.Drawing!;
         var circle = new DrawingEntity
         {
-            Kind = EntityKind.Circle, LayerId = drawing.Layers[0].Id, Radius = 50, Points = [new(0, 0), new(30, 40)]
+            Kind = EntityKind.Circle,
+            LayerId = drawing.Layers[0].Id,
+            Radius = 50,
+            Points = [new(0, 0), new(30, 40)]
         };
         drawing.Entities.Add(circle);
         Click(window, new(350, 200));

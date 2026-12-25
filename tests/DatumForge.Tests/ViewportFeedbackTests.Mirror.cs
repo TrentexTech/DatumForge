@@ -18,7 +18,12 @@ public sealed partial class ViewportFeedbackTests
             image.GetPixel(x, y) is { Red: < 150, Green: > 190, Blue: > 150 };
 
         var drawing = viewport.Drawing!;
-        viewport.Layout!.ShowGrid = false;
+        // Leave room on the right for the readout even with wider font metrics.
+        // Keep the drawing origin at (300, 200) and all pointer and pixel coordinates fixed.
+        window.Width = 1000;
+        window.UpdateLayout();
+        viewport.Layout!.Pan = new(-200, 0);
+        viewport.Layout.ShowGrid = false;
         var rectangle = new DrawingEntity
         {
             LayerId = drawing.Layers[0].Id,
@@ -39,8 +44,11 @@ public sealed partial class ViewportFeedbackTests
         Assert.Equal("Axis  100 in    90°", viewport.ToolHint);
         using var vertical = CapturePixels(window);
         Assert.True(Gold(vertical, 300, 175));
-        Assert.True(Gold(vertical, 300, 120));
+        // The entire interior of the picked segment must be solid, unlike the dashed extension.
+        for (var y = 95; y <= 155; y++)
+            Assert.True(Gold(vertical, 300, y), $"Missing gold mirror axis at (300, {y}): {vertical.GetPixel(300, y)}");
         Assert.InRange(vertical.GetPixel(75, 230).Blue, 60, 140);
+        Assert.True(Green(vertical, 425, 230));
         Assert.True(Green(vertical, 525, 230));
         Assert.True(Gold(vertical, 400, 250));
 
@@ -49,7 +57,10 @@ public sealed partial class ViewportFeedbackTests
         Press(window, PhysicalKey.Tab);
         window.KeyTextInput("0");
         using var horizontal = CapturePixels(window);
+        Assert.True(Gold(horizontal, 360, 175));
+        Assert.False(Gold(horizontal, 300, 120));
         Assert.True(Green(horizontal, 75, 100));
+        Assert.False(Green(horizontal, 425, 230));
         Assert.False(Green(horizontal, 525, 230));
         Press(window, PhysicalKey.Escape);
         Press(window, PhysicalKey.Escape);
@@ -57,6 +68,7 @@ public sealed partial class ViewportFeedbackTests
         Assert.False(Green(cancelled, 75, 100));
         Assert.False(Green(cancelled, 525, 230));
         Assert.False(Gold(cancelled, 300, 175));
+        Assert.False(Gold(cancelled, 360, 175));
         Assert.True(cancelled.GetPixel(75, 230).Blue > 200);
         Assert.Equal([new CadPoint(-225, -100), new(-125, 0)], rectangle.Points);
     });
