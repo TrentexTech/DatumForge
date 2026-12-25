@@ -22,10 +22,12 @@ public static class EntityGeometry
     public static CadPoint? SelectionCenter(DrawingDocument drawing, IEnumerable<Guid> entityIds)
     {
         var ids = entityIds.ToHashSet();
-        var bounds = drawing.Entities
-            .Where(entity => ids.Contains(entity.Id))
-            .SelectMany(BoundsPoints)
-            .ToArray();
+        return SelectionCenter(drawing.Entities.Where(entity => ids.Contains(entity.Id)));
+    }
+
+    internal static CadPoint? SelectionCenter(IEnumerable<DrawingEntity> entities)
+    {
+        var bounds = entities.SelectMany(BoundsPoints).ToArray();
 
         if (bounds.Length == 0) return null;
         return new CadPoint(

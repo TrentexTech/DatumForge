@@ -115,23 +115,28 @@ public sealed partial class DrawingEditJournal
 
     public int Rotate(DrawingDocument drawing, IEnumerable<Guid> entityIds, CadPoint reference, CadPoint target)
     {
-        var ids = EditableEntities(drawing, entityIds).Select(entity => entity.Id).ToArray();
-        var center = EntityGeometry.SelectionCenter(drawing, ids);
-        if (center is null) return 0;
-        var angle = EntityGeometry.AngleBetween(center.Value, reference, target);
-        if (!double.IsFinite(angle) || Math.Abs(angle) < 1e-9) return 0;
-        var cosine = Math.Cos(angle);
-        var sine = Math.Sin(angle);
-        return Transform(drawing, ids, "Rotate", entity =>
+        var entities = EditableEntities(drawing, entityIds).ToArray();
+        if (EntityGeometry.SelectionCenter(entities) is not { } center) return 0;
+        var after = RotatedCopies(entities, center, reference, target);
+        return CommitTransform(drawing, entities, "Rotate", after);
+    }
+
+    internal static DrawingEntity[] RotatedCopies(DrawingEntity[] entities, CadPoint center, CadPoint reference, CadPoint target)
+    {
+        var angle = EntityGeometry.AngleBetween(center, reference, target);
+        if (!double.IsFinite(angle) || Math.Abs(angle) < 1e-9) return [];
+        var (sine, cosine) = Math.SinCos(angle);
+        return TransformedCopies(entities, entity =>
         {
-            entity.Points = entity.Points.Select(point =>
+            for (var i = 0; i < entity.Points.Count; i++)
             {
-                var x = point.X - center.Value.X;
-                var y = point.Y - center.Value.Y;
-                return new CadPoint(
-                    center.Value.X + x * cosine - y * sine,
-                    center.Value.Y + x * sine + y * cosine);
-            }).ToList();
+                var point = entity.Points[i];
+                var x = point.X - center.X;
+                var y = point.Y - center.Y;
+                entity.Points[i] = new CadPoint(
+                    center.X + x * cosine - y * sine,
+                    center.Y + x * sine + y * cosine);
+            }
             if (entity.DimensionAxisDegrees is { } axis)
                 DimensionGeometry.SetAxis(entity, axis + angle * 180 / Math.PI);
             if (entity.Kind == EntityKind.Text)
@@ -241,15 +246,25 @@ public sealed partial class DrawingEditJournal
     private int Transform(DrawingDocument drawing, IEnumerable<Guid> entityIds, string description, Action<DrawingEntity> transform)
     {
         var entities = EditableEntities(drawing, entityIds).ToArray();
-        if (entities.Length == 0) return 0;
+        return CommitTransform(drawing, entities, description, TransformedCopies(entities, transform));
+    }
+
+    private static DrawingEntity[] TransformedCopies(DrawingEntity[] entities, Action<DrawingEntity> transform)
+    {
         // Validate the entire selection before changing any live geometry or undo state.
         var after = entities.Select(Clone).ToArray();
         foreach (var entity in after)
         {
             RectangleGeometry.Normalize(entity);
             transform(entity);
-            if (!HasFiniteGeometry(entity)) return 0;
+            if (!HasFiniteGeometry(entity)) return [];
         }
+        return after;
+    }
+
+    private int CommitTransform(DrawingDocument drawing, DrawingEntity[] entities, string description, DrawingEntity[] after)
+    {
+        if (after.Length == 0) return 0;
         var before = entities.Select(Clone).ToArray();
         for (var i = 0; i < entities.Length; i++) ApplySnapshot(entities[i], after[i]);
         Push(drawing, new TransformEntitiesEdit(description, before, after));
@@ -289,9 +304,9 @@ public sealed partial class DrawingEditJournal
     }
 
     public static CadPoint? EditableSelectionCenter(DrawingDocument drawing, IEnumerable<Guid> entityIds) =>
-        EntityGeometry.SelectionCenter(drawing, EditableEntities(drawing, entityIds).Select(entity => entity.Id));
+        EntityGeometry.SelectionCenter(EditableEntities(drawing, entityIds));
 
-    private static IEnumerable<DrawingEntity> EditableEntities(DrawingDocument drawing, IEnumerable<Guid> entityIds)
+    internal static IEnumerable<DrawingEntity> EditableEntities(DrawingDocument drawing, IEnumerable<Guid> entityIds)
     {
         var requestedIds = entityIds.ToHashSet();
         var lockedLayerIds = drawing.Layers.Where(layer => layer.IsLocked).Select(layer => layer.Id).ToHashSet();

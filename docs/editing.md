@@ -117,7 +117,7 @@ Select entities before choosing a modify tool. Object snapping is evaluated befo
 
 - **Move**: choose a base point and then its target point.
 - **Copy**: choose a base point and then the target for the copied entities. Copies retain geometry and layer ownership but receive new entity IDs.
-- **Rotate** uses the center of the editable selection as its pivot. Choose a reference point away from the pivot, then type a signed rotation in degrees or pick a target point.
+- **Rotate** marks the center of the editable selection with a gold bullseye. Click a reference point away from it, such as the midpoint of a rectangle's right edge. Move the pointer directly above the pivot to preview a 90° counterclockwise turn. The dashed gold line shows the starting direction, the green line follows the target, and the curved arrow shows the turn. The original stays dimmed in blue while the green outline previews the result. Click to apply, or type a signed angle in degrees and press **Enter**.
 - **Scale**: the selection bounds center is the origin. Choose a reference point and then a target point to define the distance ratio.
 - **Mirror**: choose two distinct points to define the reflection axis. The selected entities are reflected across that axis while circles retain their radius.
 - **Split** divides [one selected object](#split) into two pieces.
@@ -127,7 +127,7 @@ Select entities before choosing a modify tool. Object snapping is evaluated befo
 
 Degenerate operations, such as a zero-distance move or a rotation reference at the pivot, do not create journal entries.
 
-Before the first click, the viewport marks the resolved insertion or reference point beneath the pointer and extends horizontal and vertical alignment guides across the viewport. After that point is set, a dimmer guide pair stays anchored to the first point while a brighter pair follows the moving preview point. Line-like tools and transforms show a reference-to-target guide, rectangles show their pending bounds, and circles show their pending radius. Both preview stages use the same object-snap, grid-snap, and orthographic result that the next click will commit.
+Before the first click, the viewport marks the resolved insertion or reference point beneath the pointer and extends horizontal and vertical alignment guides across the viewport. After that point is set, a dimmer guide pair stays anchored to the first point while a brighter pair follows the moving preview point. Line-like tools and most transforms show a reference-to-target guide. Rotate shows two directions from the pivot, rectangles show their pending bounds, and circles show their pending radius. Both preview stages use the same object-snap, grid-snap, and orthographic result that the next click will commit.
 
 On the **Insert** ribbon, use the arrow beside **Arc** to choose a point order and start drawing. DatumForge remembers your choice for the **Arc** button, keyboard shortcut, and `arc` command.
 

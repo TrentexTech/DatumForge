@@ -53,16 +53,33 @@ public sealed partial class DrawingCommandEngine
         UpdatePivot();
     }
 
-    private void UpdatePivot() =>
-        Pivot = Tool is DrawingCommand.Rotate or DrawingCommand.Scale && Drawing is not null
-            ? DrawingEditJournal.EditableSelectionCenter(Drawing, _selection)
-            : null;
+    // Keep the editable sources with the pivot. Pointer movement must not rescan the drawing.
+    private DrawingEntity[] _rotationSources = [];
+
+    private void UpdatePivot()
+    {
+        _rotationSources = Tool == DrawingCommand.Rotate && Drawing is not null
+            ? DrawingEditJournal.EditableEntities(Drawing, _selection).ToArray()
+            : [];
+        Pivot = Tool switch
+        {
+            DrawingCommand.Rotate => EntityGeometry.SelectionCenter(_rotationSources),
+            DrawingCommand.Scale when Drawing is not null => DrawingEditJournal.EditableSelectionCenter(Drawing, _selection),
+            _ => null
+        };
+    }
+
+    public IReadOnlyList<DrawingEntity> PreviewRotation(CadPoint target) =>
+        Tool == DrawingCommand.Rotate && Pivot is { } pivot && Anchor is { } reference
+            ? DrawingEditJournal.RotatedCopies(_rotationSources, pivot, reference, target)
+            : [];
 
     private void ReturnToSelect()
     {
         Cancel();
         Tool = DrawingCommand.Select;
         Pivot = null;
+        _rotationSources = [];
     }
 
     /// <summary>Literal text takes precedence over command names after an insertion point.</summary>

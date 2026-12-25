@@ -87,7 +87,9 @@ public sealed partial class DrawingViewport
                     "Rectangle" => "Pick first corner",
                     "Text" => "Pick insertion point",
                     "Move" or "Copy" => "Pick base point",
-                    "Rotate" or "Scale" => "Pick reference point",
+                    "Rotate" when _pivot is null => "Select editable geometry first",
+                    "Rotate" => "Pick a reference away from the pivot",
+                    "Scale" => "Pick reference point",
                     "Mirror" => "Pick first axis point",
                     _ => "Pick start point"
                 };
@@ -138,6 +140,7 @@ public sealed partial class DrawingViewport
                         ? $"Radius  {Length(arc.Radius)}    {Degrees(arc.SweepAngle)}"
                         : "Move off the line between the points";
                 case "Rotate" when _pivot is { } pivot:
+                    if (EntityGeometry.Distance(pivot, anchor) < 1e-9) return "Press Esc and pick a reference away from the pivot";
                     var angle = EntityGeometry.AngleBetween(pivot, anchor, point);
                     return double.IsFinite(angle) ? $"Rotation  {Degrees(angle)}" : "Choose points away from pivot";
                 case "Scale" when _pivot is { } pivot:
@@ -166,7 +169,9 @@ public sealed partial class DrawingViewport
 
     private void DrawPointerFeedback(DrawingContext context)
     {
-        if (_pivot is { } pivot)
+        if (ActiveTool == "Rotate" && _pivot is { } rotationCenter)
+            DrawRotationGuides(context, rotationCenter);
+        else if (_pivot is { } pivot)
         {
             var center = ToScreen(pivot);
             if (_anchor is { } reference) DrawSegment(context, Guide, center, ToScreen(reference));
@@ -308,11 +313,14 @@ public sealed partial class DrawingViewport
             height += direction.Height + 4;
         }
 
-        var origin = _anchor is { } anchor ? ToScreen(anchor) : point;
+        var origin = ActiveTool == "Rotate" && _pivot is { } pivot ? ToScreen(pivot)
+            : _anchor is { } anchor ? ToScreen(anchor) : point;
         var box = new Rect(
             ReadoutOffset(point.X, origin.X, width, Bounds.Width),
             ReadoutOffset(point.Y, origin.Y, height, Bounds.Height), width, height);
         bool CoversMarker(Rect rect) =>
+            (ActiveTool == "Rotate" && (rect.Inflate(12).Contains(origin) ||
+                (_anchor is { } referencePoint && rect.Inflate(10).Contains(ToScreen(referencePoint))))) ||
             (_lastPointerPosition is { } mouse && rect.Inflate(8).Contains(mouse)) ||
             (aim is { } marker && rect.Inflate(10).Contains(marker));
 

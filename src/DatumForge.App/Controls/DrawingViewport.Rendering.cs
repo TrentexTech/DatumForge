@@ -124,7 +124,6 @@ public sealed partial class DrawingViewport
             case "Line":
             case "Move":
             case "Copy":
-            case "Rotate":
             case "Scale":
             case "Mirror":
                 DrawSegment(context, pen, first, second);
@@ -185,12 +184,23 @@ public sealed partial class DrawingViewport
             if (layer.IsVisible) pens.TryAdd(layer.Id, CreateLayerPen(layer));
 
         var candidates = VisibleCandidates(drawing, pens);
+        var rotation = ActiveTool == "Rotate" && _measurementError is null && _target is { } target
+            ? Engine.PreviewRotation(target.Point) : [];
+        var rotatingLayers = rotation.Count > 0
+            ? drawing.Layers.Where(layer => layer.IsVisible && !layer.IsLocked).Select(layer => layer.Id).ToHashSet()
+            : null;
         foreach (var entity in candidates)
         {
             if (entity.Points.Count == 0 || !pens.TryGetValue(entity.LayerId, out var pen)) continue;
             if (!MayBeVisible(entity, pen.Thickness)) continue;
 
             var selected = Engine.Selection.Contains(entity.Id);
+            if (selected && rotatingLayers?.Contains(entity.LayerId) == true)
+            {
+                using (context.PushOpacity(0.35))
+                    DrawEntity(context, entity, RotationOriginalPen, false);
+                continue;
+            }
             // Text and dimension labels would be illegible with both versions superimposed.
             if (selected && PropertyPreview is { Count: > 0 } && entity.Kind is EntityKind.Text or EntityKind.Dimension)
                 continue;
@@ -203,6 +213,15 @@ public sealed partial class DrawingViewport
 
             DrawEntity(context, entity, pen, selected);
         }
+
+        if (rotatingLayers is null) return;
+        // A selected object outside the spatial query can rotate into view.
+        var labelCount = _dimensionLabels.Count;
+        foreach (var copy in rotation)
+            if (rotatingLayers.Contains(copy.LayerId) && copy.Points.Count > 0 && MayBeVisible(copy, RotationPreviewPen.Thickness))
+                DrawEntity(context, copy, RotationPreviewPen, false);
+        // Only labels belonging to live entities can be picked.
+        _dimensionLabels.RemoveRange(labelCount, _dimensionLabels.Count - labelCount);
     }
 
     private IReadOnlyList<DrawingEntity> VisibleCandidates(DrawingDocument drawing, Dictionary<Guid, Pen> pens)
