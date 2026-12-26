@@ -3,7 +3,9 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using DatumForge.App.Controls;
 using DatumForge.Core.Commands;
+using DatumForge.Core.Editing;
 using DatumForge.Core.Models;
+using SelectionCursor = DatumForge.App.Controls.DrawingViewport.SelectionCursorKind;
 
 namespace DatumForge.Tests;
 
@@ -22,6 +24,122 @@ public sealed partial class ViewportFeedbackTests
         drawing.Entities.Add(line);
         return line;
     }
+
+    [Theory]
+    [InlineData(EntityKind.Line)]
+    [InlineData(EntityKind.Polyline)]
+    [InlineData(EntityKind.Arc)]
+    [InlineData(EntityKind.Dimension)]
+    [InlineData(EntityKind.Text)]
+    [InlineData(EntityKind.Rectangle)]
+    [InlineData(EntityKind.Circle)]
+    public Task GripCursorFollowsEachHandleAndItsSnappedPlacement(EntityKind kind) => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Select";
+        var drawing = viewport.Drawing!;
+        var entity = new DrawingEntity
+        {
+            Kind = kind,
+            LayerId = drawing.Layers[0].Id,
+            Points = kind switch
+            {
+                EntityKind.Circle or EntityKind.Text => [new(0, 0)],
+                EntityKind.Rectangle => [new(-100, -50), new(0, 0)],
+                EntityKind.Arc or EntityKind.Polyline => [new(-100, 0), new(-50, 50), new(0, 0)],
+                _ => [new(-100, 0), new(0, 0)]
+            },
+            Radius = 50,
+            Text = "Label",
+            TextHeight = 12
+        };
+        drawing.Entities.Add(entity);
+        var engine = new DrawingCommandEngine(drawing) { Layout = viewport.Layout };
+        viewport.CommandEngine = engine;
+        engine.SetSelection([entity.Id]);
+
+        foreach (var handle in EntityGrip.Handles(entity))
+        {
+            var point = new Point(300 + handle.Position.X, 200 - handle.Position.Y);
+            window.MouseMove(point);
+            var expected = kind switch
+            {
+                EntityKind.Text => SelectionCursor.GripMove,
+                EntityKind.Rectangle => SelectionCursor.GripCorner,
+                EntityKind.Circle => handle.Index == 0 ? SelectionCursor.GripMove : SelectionCursor.GripRadius,
+                _ => SelectionCursor.GripPoint
+            };
+            Assert.Equal(expected, viewport.ResolveSelectionCursor());
+            var hover = viewport.Cursor;
+            Click(window, point);
+            window.MouseMove(new(372, 123));
+            Assert.Equal("None", viewport.Cursor?.ToString());
+            Assert.Equal("Grid", viewport.SnapModeText);
+            using var frame = CapturePixels(window);
+            Assert.True(frame.GetPixel(375, 125).Green > 180);
+            // The same gold symbol follows the grid target, independent of the raw pointer.
+            using var native = DrawingViewport.CreateSelectionCrosshair(1, out var center, expected);
+            using var stream = new MemoryStream();
+            native.Save(stream, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+            using var cursor = SkiaSharp.SKBitmap.Decode(stream.ToArray());
+            var gold = new SkiaSharp.SKColor(0xFF, 0xCA, 0x72);
+            var count = 0;
+            for (var y = 3; y <= 16; y++)
+                for (var x = 3; x <= 16; x++)
+                {
+                    if (cursor.GetPixel(center.X + x, center.Y + y) != gold) continue;
+                    Assert.Equal(gold, frame.GetPixel(375 + 6 + x, 125 + 6 + y));
+                    count++;
+                }
+            Assert.True(count > 5);
+            Assert.True(viewport.HandleEscape());
+            window.MouseMove(point);
+            Assert.Same(hover, viewport.Cursor);
+        }
+    });
+
+    [Fact]
+    public Task GripBadgeStaysVisibleWhenDraggingToTheBottomRightEdge() => InViewport((window, viewport) =>
+    {
+        var line = AddGripLine(viewport);
+        viewport.Layout = new LayoutDefinition { SnappingAidsEnabled = false };
+        Click(window, new(250, 200));
+        window.MouseDown(new(300, 200), MouseButton.Left);
+        window.MouseMove(new(596, 396), RawInputModifiers.LeftMouseButton);
+        using var frame = CapturePixels(window);
+        Assert.Equal(new SkiaSharp.SKColor(0xFF, 0xCA, 0x72), frame.GetPixel(582, 376));
+        window.MouseUp(new(596, 396), MouseButton.Left);
+        Assert.Equal(new CadPoint(296, -196), line.Points[1]);
+        Assert.Equal(SelectionCursor.GripPoint, viewport.ResolveSelectionCursor());
+    });
+
+    [Theory]
+    [InlineData(PhysicalKey.ControlLeft, RawInputModifiers.Control)]
+    [InlineData(PhysicalKey.ShiftLeft, RawInputModifiers.Shift)]
+    public Task StationaryGripYieldsToSelectionAndUnavailableEdits(PhysicalKey key, RawInputModifiers modifier)
+        => InViewport((window, viewport) =>
+    {
+        var line = AddGripLine(viewport);
+        Click(window, new(250, 200));
+        window.MouseMove(new(300, 200));
+        var grip = viewport.Cursor;
+        Assert.Equal(SelectionCursor.GripPoint, viewport.ResolveSelectionCursor());
+        window.KeyPressQwerty(key, modifier);
+        Assert.Equal(SelectionCursor.Remove, viewport.ResolveSelectionCursor());
+        Assert.NotSame(grip, viewport.Cursor);
+        window.KeyReleaseQwerty(key, RawInputModifiers.None);
+        Assert.Same(grip, viewport.Cursor);
+        viewport.CommandText = "move";
+        Assert.Equal(SelectionCursor.Hover, viewport.ResolveSelectionCursor());
+        viewport.CommandText = "";
+        Assert.Same(grip, viewport.Cursor);
+        viewport.PropertyPreview = [line.Clone()];
+        Assert.Equal(SelectionCursor.Hover, viewport.ResolveSelectionCursor());
+        viewport.PropertyPreview = null;
+        Assert.Same(grip, viewport.Cursor);
+        viewport.Drawing!.Layers[0].IsLocked = true;
+        viewport.LayerStyleRevision++;
+        Assert.Equal(SelectionCursor.Locked, viewport.ResolveSelectionCursor());
+    });
 
     [Fact]
     public Task GripDragPreviewsSnapsAndKeepsSelectionThroughUndo() => InViewport((window, viewport) =>

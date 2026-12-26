@@ -8,20 +8,22 @@ namespace DatumForge.App.Controls;
 
 public sealed partial class DrawingViewport
 {
-    private EntityGrip? _hotGrip;
+    private readonly record struct GripHit(EntityGrip Handle, SelectionCursorKind Cursor);
+    private GripHit? _hotGrip;
     private GripEdit? _grip;
+    private SelectionCursorKind _activeGripCursor;
     private DrawingEntity? _gripPreview;
     private IPointer? _gripPointer;
     private Point? _gripPress;
     private string? _gripError;
 
-    private EntityGrip? HitGrip(CadPoint point)
+    private GripHit? HitGrip(CadPoint point)
     {
         if (Drawing is not { } drawing || Engine.Selection.Count == 0 || PropertyPreview is { Count: > 0 })
             return null;
         var best = 6 / EffectiveZoom;
         var nearby = SpatialIndex?.Query(drawing, CadSelectionBounds.Around(point, best)) ?? drawing.Entities;
-        EntityGrip? hit = null;
+        GripHit? hit = null;
         foreach (var entity in nearby)
         {
             if (!Engine.Selection.Contains(entity.Id) ||
@@ -31,7 +33,7 @@ public sealed partial class DrawingViewport
                 var distance = EntityGeometry.Distance(point, grip.Position);
                 if (distance > best) continue;
                 best = distance;
-                hit = grip;
+                hit = new(grip, GripCursor(entity.Kind, grip.Index));
             }
         }
         return hit;
@@ -39,9 +41,10 @@ public sealed partial class DrawingViewport
 
     private bool BeginGrip(Point position, IPointer pointer)
     {
-        if (!string.IsNullOrWhiteSpace(CommandText) || HitGrip(ToWorld(position)) is not { } handle ||
-            Engine.BeginGrip(handle) is not { } edit) return false;
+        if (!string.IsNullOrWhiteSpace(CommandText) || HitGrip(ToWorld(position)) is not { } hit ||
+            Engine.BeginGrip(hit.Handle) is not { } edit) return false;
         _grip = edit;
+        _activeGripCursor = hit.Cursor;
         _gripPress = position;
         _gripPointer = pointer;
         _hoveredEntity = null;

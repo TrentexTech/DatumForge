@@ -13,6 +13,7 @@ public sealed partial class DrawingViewport
     private static readonly ImmutablePen PreviewPen = new(0xCC67D6AD, 1.5, new ImmutableDashStyle([6, 4], 0));
     private static readonly ImmutablePen TransformPen = new(0xCCF4B95E, 1.5, new ImmutableDashStyle([6, 4], 0));
     private static readonly ImmutablePen GripPen = new(0xFF167FA4);
+    private static readonly ImmutableSolidColorBrush SelectionColor = new(0xFF65D6FF);
     private static readonly ImmutablePen RetainedPen = new(0xFF67D6AD, 3);
     private static readonly ImmutablePen TrimRemovedPen = new(0xFFFF6464, 4);
     private static readonly ImmutablePen SplitSecondPen = new(0xFFF4B95E, 3);
@@ -239,7 +240,7 @@ public sealed partial class DrawingViewport
             if (_selectionDrag is { } drag && drag.PreviewIds.Contains(entity.Id))
                 pen = new Pen(new SolidColorBrush(drag.Color), pen.Thickness + 3);
             else if (selected)
-                pen = new Pen(0xFF65D6FF, pen.Thickness + 2);
+                pen = new Pen(SelectionColor, pen.Thickness + 2);
             else if (_hoveredEntity == entity)
                 pen = new Pen(0xFF67D6AD, pen.Thickness + 2);
 
@@ -314,11 +315,12 @@ public sealed partial class DrawingViewport
         }
 
         if (!selected) return;
+        var hotGrip = HoveredGrip?.Handle ?? _grip?.Grip;
         foreach (var grip in EntityGrip.Handles(entity))
         {
             var point = ToScreen(grip.Position);
             if (!MarkerVisible(point, 5)) continue;
-            var hot = _hotGrip == grip || _grip?.Grip == grip;
+            var hot = hotGrip == grip;
             var size = hot ? 5 : 3;
             context.DrawRectangle(hot ? SnapColor : Brushes.White, GripPen,
                 new Rect(point.X - size, point.Y - size, size * 2, size * 2));

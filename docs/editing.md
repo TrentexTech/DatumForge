@@ -95,6 +95,8 @@ Click the **trash icon** on a layer and review the object count. Unlock a locked
 
 Select an object, then hover over a white square. The grip turns gold. Drag it and release to apply the green preview, or click once and pick the destination with a second click. **Esc** or right-click cancels the grip without clearing the selection. If the proposed shape is invalid, choose another point or cancel.
 
+The cyan crosshair shows a gold badge for the grip's action. A line ending in a square marks a point you can reshape, four arrows move the entire object, a square on a corner resizes a rectangle, and a circle with a spoke changes the radius. During placement the badge follows the target, including when it snaps.
+
 | Grip | What changes | Numeric input |
 |---|---|---|
 | Line endpoint | The opposite endpoint stays fixed | New line length from the fixed endpoint |
@@ -149,7 +151,8 @@ When selecting objects, aim with the white dot at the center of the crosshair. T
 | Selection cursor | Meaning |
 |---|---|
 | White | No selectable object under the pointer |
-| Mint | The pointer is over an eligible object or grip |
+| Mint | The pointer is over an eligible object |
+| Cyan with a gold badge | The pointer is over an [editable grip](#interactive-grips) |
 | Amber padlock | You can select the object for inspection. Its layer is locked. |
 | Mint plus or red minus | With **Ctrl** or **Shift** held, a click adds the object to the selection or removes it |
 | Solid blue rectangle | Dragging right selects only objects fully inside the window |

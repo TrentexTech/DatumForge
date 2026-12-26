@@ -107,6 +107,8 @@ Native cursors and on-canvas markers share `ResolveCursorMode`. Zoom Window take
 
 `ResolveSelectionCursor` uses the hover result from the viewport hit test, the active command, and the current modifier keys. A press keeps its cursor until the drag reaches the window threshold. Window and crossing symbols follow the drag direction. Each viewport caches the native variants at its current display scale and releases them on a scale change or detachment.
 
+Grip hit testing pairs the handle with its edit action using the entity kind and handle index. This works even for handles away from the entity stroke, such as a circle center. The native hover cursor and the on-canvas placement cursor share the badge renderer. Placement keeps the action from the pressed handle while the destination changes.
+
 During point placement the viewport hides the native pointer and draws a crosshair at the resolved target. A white dot marks the mouse when it moves away from the target or the snap supplying a typed direction. At greater distances a ring and dotted guide help locate the mouse. A typed target can remain visible when the pointer leaves the viewport, while the native cursor returns to the default.
 
 Rendering uses screen coordinates for clipping. Preview and finished geometry share the same stroke helpers. The viewport creates pens from the current layers once per frame so edits to a layer appear on the next redraw.

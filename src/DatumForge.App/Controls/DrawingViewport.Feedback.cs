@@ -324,9 +324,9 @@ public sealed partial class DrawingViewport
         if (reference is not null) context.DrawText(reference, line);
     }
 
-    private static double ReadoutOffset(double target, double origin, double size, double available)
+    private double ReadoutOffset(double target, double origin, double size, double available)
     {
-        const double gap = 18;
+        var gap = _grip is null ? 18 : GripBadgeClearance;
         const double margin = 5;
         var before = target - gap - size;
         var after = target + gap;

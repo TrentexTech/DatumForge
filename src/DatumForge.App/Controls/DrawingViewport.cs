@@ -90,12 +90,13 @@ public sealed partial class DrawingViewport : Control
         PropertyPreviewProperty.Changed.AddClassHandler<DrawingViewport>((control, _) =>
         {
             if (control.PropertyPreview is { Count: > 0 }) control.EndGrip();
+            if (control.IsSelectingObjects) control.RefreshPointerFeedback();
         });
         ActiveToolProperty.Changed.AddClassHandler<DrawingViewport>((control, change) => control.ChangeActiveTool(change.OldValue as string));
         ArcOrderProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control._localEngine.ArcOrder = control.ArcOrder);
         CommandTextProperty.Changed.AddClassHandler<DrawingViewport>((control, _) =>
         {
-            if (control.MeasurementLabel is null) return;
+            if (control.MeasurementLabel is null && control._hotGrip is null) return;
             control.RefreshPointerFeedback();
             control.InvalidateVisual();
         });

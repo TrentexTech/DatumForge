@@ -6,16 +6,23 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Media.Immutable;
 using DatumForge.Core.Editing;
+using DatumForge.Core.Models;
 
 namespace DatumForge.App.Controls;
 
 public sealed partial class DrawingViewport
 {
     private enum CursorMode { Default, ZoomWindow, Pan, Point, Selection }
-    internal enum SelectionCursorKind { Idle, Hover, Locked, Add, Remove, Window, Crossing }
+    internal enum SelectionCursorKind
+    {
+        Idle, Hover, Locked, Add, Remove, Window, Crossing,
+        GripPoint, GripMove, GripCorner, GripRadius
+    }
 
     private static readonly ImmutableSolidColorBrush SnapColor = new(0xFFFFCA72);
     private static readonly ImmutableSolidColorBrush TargetColor = new(0xFF73E7BF);
+    private static readonly ImmutablePen GripStroke = new(SnapColor, 2);
+    private const double GripBadgeClearance = 24;
     private static readonly ImmutablePen Outline = new(Brushes.Black, 3.5);
     private static readonly ImmutablePen Guide = new(0xFFA7B9C4, 1, new ImmutableDashStyle([2, 4], 0));
 
@@ -72,6 +79,7 @@ public sealed partial class DrawingViewport
         if (_lastPointerPosition is null || _pointerModifiers == e.KeyModifiers) return;
         _pointerModifiers = e.KeyModifiers;
         UpdateCursor();
+        if (_hotGrip is not null) InvalidateVisual();
     }
 
     private void OnCursorScalingChanged(object? sender, EventArgs e)
@@ -102,6 +110,17 @@ public sealed partial class DrawingViewport
         base.OnDetachedFromVisualTree(e);
     }
 
+    private GripHit? HoveredGrip =>
+        _pointerModifiers == KeyModifiers.None && string.IsNullOrWhiteSpace(CommandText) ? _hotGrip : null;
+
+    private static SelectionCursorKind GripCursor(EntityKind kind, int index) => kind switch
+    {
+        EntityKind.Circle when index != 0 => SelectionCursorKind.GripRadius,
+        EntityKind.Circle or EntityKind.Text => SelectionCursorKind.GripMove,
+        EntityKind.Rectangle => SelectionCursorKind.GripCorner,
+        _ => SelectionCursorKind.GripPoint
+    };
+
     internal SelectionCursorKind ResolveSelectionCursor()
     {
         if (_selectionDrag is { } drag)
@@ -109,8 +128,7 @@ public sealed partial class DrawingViewport
             if (!drag.IsWindow) return drag.PressedCursor;
             return drag.IsCrossing ? SelectionCursorKind.Crossing : SelectionCursorKind.Window;
         }
-        if (_hotGrip is not null && _pointerModifiers == KeyModifiers.None && string.IsNullOrWhiteSpace(CommandText))
-            return SelectionCursorKind.Hover;
+        if (HoveredGrip is { } hit) return hit.Cursor;
         if (_hoveredEntity is not { } entity) return SelectionCursorKind.Idle;
         if ((_pointerModifiers & ToggleModifiers) != 0 && !Engine.IsSelectingSingleTarget)
             return Engine.Selection.Contains(entity.Id) ? SelectionCursorKind.Remove : SelectionCursorKind.Add;
@@ -147,6 +165,8 @@ public sealed partial class DrawingViewport
             SelectionCursorKind.Remove => new ImmutableSolidColorBrush(0xFFFF8585),
             SelectionCursorKind.Window => new ImmutableSolidColorBrush(WindowColor),
             SelectionCursorKind.Crossing => new ImmutableSolidColorBrush(CrossingColor),
+            SelectionCursorKind.GripPoint or SelectionCursorKind.GripMove or
+                SelectionCursorKind.GripCorner or SelectionCursorKind.GripRadius => SelectionColor,
             _ => Brushes.White
         };
         void Mark(Rect rect, IBrush color)
@@ -200,7 +220,64 @@ public sealed partial class DrawingViewport
                     context.FillRectangle(Brushes.Black, new Rect(12, 9, 4, 2));
                 }
                 break;
+            default:
+                DrawGripBadge(context, kind);
+                break;
         }
+    }
+
+    private static void DrawGripBadge(DrawingContext context, SelectionCursorKind kind)
+    {
+        // The small gold square represents the handle being edited.
+        void Handle(Rect bounds)
+        {
+            context.FillRectangle(Brushes.Black, bounds.Inflate(1));
+            context.FillRectangle(SnapColor, bounds);
+        }
+
+        switch (kind)
+        {
+            case SelectionCursorKind.GripPoint:
+                context.DrawLine(Outline, new Point(5, 15), new Point(13, 7));
+                context.DrawLine(GripStroke, new Point(5, 15), new Point(13, 7));
+                Handle(new Rect(10, 4, 5, 5));
+                break;
+            case SelectionCursorKind.GripCorner:
+                var box = new Rect(5, 6, 8, 8);
+                context.DrawRectangle(null, Outline, box);
+                context.DrawRectangle(null, GripStroke, box);
+                Handle(new Rect(10, 4, 5, 5));
+                break;
+            case SelectionCursorKind.GripRadius:
+                var center = new Point(10, 10);
+                context.DrawEllipse(null, Outline, center, 5, 5);
+                context.DrawLine(Outline, center, new Point(14, 6));
+                context.DrawEllipse(null, GripStroke, center, 5, 5);
+                context.DrawLine(GripStroke, center, new Point(14, 6));
+                context.FillRectangle(SnapColor, new Rect(9, 9, 2, 2));
+                break;
+            case SelectionCursorKind.GripMove:
+                DrawMoveArrows(context, Outline);
+                DrawMoveArrows(context, GripStroke);
+                break;
+        }
+    }
+
+    private static void DrawMoveArrows(DrawingContext context, IPen pen)
+    {
+        var center = new Point(10, 10);
+        void Arrow(Vector direction)
+        {
+            var tip = center + direction * 6.5;
+            var wing = new Vector(-direction.Y, direction.X) * 2.75;
+            context.DrawLine(pen, center, tip);
+            context.DrawLine(pen, tip, tip - direction * 2.75 + wing);
+            context.DrawLine(pen, tip, tip - direction * 2.75 - wing);
+        }
+        Arrow(new Vector(1, 0));
+        Arrow(new Vector(-1, 0));
+        Arrow(new Vector(0, 1));
+        Arrow(new Vector(0, -1));
     }
 
     private void DrawCursorFeedback(DrawingContext context, CursorMode mode)
@@ -236,7 +313,17 @@ public sealed partial class DrawingViewport
 
         var sharedTarget = resolved.Direction is not null && double.Hypot(aim.X - point.X, aim.Y - point.Y) < 3;
         if (MarkerVisible(point, 16))
+        {
             DrawCrosshair(context, point, accent, resolved.ObjectKind, sharedTarget);
+            if (_grip is not null)
+            {
+                // Center the badge 16 DIPs away from the snap glyph. Flip at the viewport edges.
+                var x = point.X + (point.X + GripBadgeClearance > Bounds.Width ? -16 : 16);
+                var y = point.Y + (point.Y + GripBadgeClearance > Bounds.Height ? -16 : 16);
+                using var offset = context.PushTransform(Matrix.CreateTranslation(x - 10, y - 10));
+                DrawGripBadge(context, _activeGripCursor);
+            }
+        }
         DrawTargetReadout(context, point, mouse, accent, resolved.Mode, resolved.Direction is null ? null : aim);
 
         // Keep the direction snap and actual mouse position above the readout.

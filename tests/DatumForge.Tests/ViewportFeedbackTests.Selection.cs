@@ -123,12 +123,15 @@ public sealed partial class ViewportFeedbackTests
         Assert.Equal(SelectionCursor.Hover, viewport.ResolveSelectionCursor());
         Click(window, new(250, 200));
         window.MouseMove(new(200, 200));
-        Assert.Same(hover, viewport.Cursor);
+        var grip = viewport.Cursor;
+        Assert.Equal(SelectionCursor.GripPoint, viewport.ResolveSelectionCursor());
+        Assert.NotSame(hover, grip);
         window.MouseDown(new(200, 200), MouseButton.Middle);
-        Assert.NotSame(hover, viewport.Cursor);
+        Assert.NotSame(grip, viewport.Cursor);
         window.MouseUp(new(200, 200), MouseButton.Middle);
-        Assert.Same(hover, viewport.Cursor);
+        Assert.Same(grip, viewport.Cursor);
         viewport.ClearSelection();
+        Assert.Same(hover, viewport.Cursor);
         viewport.ActiveTool = "Move";
         Assert.Same(hover, viewport.Cursor);
         Click(window, new(250, 200));
