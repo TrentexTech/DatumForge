@@ -31,7 +31,7 @@ public sealed partial class DrawingViewport
         if (Drawing is not { } drawing) return;
         DrawEntities(context, drawing);
         var cursorMode = ResolveCursorMode();
-        if (cursorMode == CursorMode.ZoomWindow)
+        if (cursorMode is CursorMode.ZoomWindow or CursorMode.ZoomDrag)
         {
             DrawZoomWindow(context);
             return;

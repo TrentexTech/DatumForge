@@ -4,6 +4,7 @@ using DatumForge.App.Controls;
 using DatumForge.Core.Commands;
 using DatumForge.Core.Models;
 using SkiaSharp;
+using CursorMode = DatumForge.App.Controls.DrawingViewport.CursorMode;
 using SelectionCursor = DatumForge.App.Controls.DrawingViewport.SelectionCursorKind;
 
 namespace DatumForge.Tests;
@@ -204,6 +205,120 @@ public sealed partial class ViewportFeedbackTests
         Assert.InRange(dashes, 2, 10);
     });
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1.25)]
+    [InlineData(1.5)]
+    [InlineData(2)]
+    public Task NavigationCursorsKeepTheirHotspotsAndDistinctSymbols(double scale) => InViewport((_, _) =>
+    {
+        SKBitmap Render(CursorMode mode)
+        {
+            using var bitmap = DrawingViewport.CreateNavigationCursor(scale, out var hotspot, mode);
+            Assert.Equal(bitmap.PixelSize.Width / 2, hotspot.X);
+            Assert.Equal(bitmap.PixelSize.Height / 2, hotspot.Y);
+            using var stream = new MemoryStream();
+            bitmap.Save(stream, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+            return SKBitmap.Decode(stream.ToArray());
+        }
+
+        using var pan = Render(CursorMode.Pan);
+        using var zoom = Render(CursorMode.ZoomWindow);
+        using var drag = Render(CursorMode.ZoomDrag);
+        var mint = new SKColor(0x73, 0xE7, 0xBF);
+        Assert.Equal(0, pan.GetPixel(0, 0).Alpha);
+        var origin = pan.Width / 2;
+        Assert.Equal(SKColors.White, pan.GetPixel(origin, origin));
+        foreach (var direction in new[] { -1, 1 })
+        {
+            var gap = origin + direction * (int)Math.Round(3 * scale);
+            var shaft = origin + direction * (int)(7 * scale);
+            var head = origin + direction * (int)Math.Round(10 * scale);
+            Assert.Equal(0, pan.GetPixel(gap, origin).Alpha);
+            Assert.Equal(0, pan.GetPixel(origin, gap).Alpha);
+            Assert.Equal(mint, pan.GetPixel(shaft, origin));
+            Assert.Equal(mint, pan.GetPixel(origin, shaft));
+            foreach (var side in new[] { -1, 1 })
+            {
+                var wing = origin + side * (int)Math.Round(2 * scale);
+                Assert.True(pan.GetPixel(head, wing).Green > 150);
+                Assert.True(pan.GetPixel(wing, head).Green > 150);
+            }
+        }
+
+        Assert.Equal(zoom.Width, drag.Width);
+        var center = zoom.Width / 2;
+        var arm = center + (int)(8 * scale);
+        var lens = center + (int)(11 * scale);
+        foreach (var cursor in new[] { zoom, drag })
+        {
+            Assert.Equal(SKColors.White, cursor.GetPixel(center, center));
+            Assert.Equal(0, cursor.GetPixel(center + 3, center).Alpha);
+            Assert.True(cursor.GetPixel(lens + (int)(6 * scale), lens).Blue > 160);
+        }
+        Assert.Equal(SKColors.White, zoom.GetPixel(arm, center));
+        Assert.Equal(mint, drag.GetPixel(arm, center));
+        Assert.Equal(0, zoom.GetPixel(lens, lens).Alpha);
+        Assert.True(drag.GetPixel(lens, lens).Blue > 160);
+    });
+
+    [Fact]
+    public Task ZoomDragChangesOnPressAndRestoresSelectionOnReleaseOrCancel() => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Select";
+        window.MouseMove(new(100, 100));
+        var selection = viewport.Cursor;
+        Assert.Null(viewport.Navigate("ZoomWindow"));
+        var ready = viewport.Cursor;
+        Assert.NotSame(selection, ready);
+        window.MouseDown(new(100, 100), MouseButton.Left);
+        var dragging = viewport.Cursor;
+        Assert.Equal("BitmapCursor", dragging?.ToString());
+        Assert.NotSame(ready, dragging);
+        window.MouseMove(new(350, 260), RawInputModifiers.LeftMouseButton);
+        Assert.Same(dragging, viewport.Cursor);
+        Assert.True(viewport.HandleEscape());
+        Assert.Same(selection, viewport.Cursor);
+        window.MouseUp(new(350, 260), MouseButton.Left);
+        Assert.Equal(1, viewport.Layout!.Zoom);
+
+        Assert.Null(viewport.Navigate("ZoomWindow"));
+        Assert.Same(ready, viewport.Cursor);
+        window.MouseDown(new(350, 260), MouseButton.Left);
+        Assert.Same(dragging, viewport.Cursor);
+        window.MouseMove(new(100, 100), RawInputModifiers.LeftMouseButton);
+        window.MouseUp(new(100, 100), MouseButton.Left);
+        Assert.Same(selection, viewport.Cursor);
+        Assert.True(viewport.Layout.Zoom > 1);
+        window.MouseWheel(new(100, 100), new(0, -1));
+        Assert.Same(selection, viewport.Cursor);
+    });
+
+    [Fact]
+    public Task ScalingRefreshesPanAndBothZoomCursorsDuringNavigation() => InViewport((window, viewport) =>
+    {
+        window.MouseMove(new(150, 100));
+        var original = viewport.Cursor;
+        window.MouseDown(new(150, 100), MouseButton.Middle);
+        var pan = viewport.Cursor;
+        window.SetRenderScaling(1.25);
+        Assert.NotSame(pan, viewport.Cursor);
+        Assert.Equal("BitmapCursor", viewport.Cursor?.ToString());
+        window.MouseUp(new(150, 100), MouseButton.Middle);
+        Assert.Same(original, viewport.Cursor);
+        Assert.Null(viewport.Navigate("ZoomWindow"));
+        var zoom = viewport.Cursor;
+        window.SetRenderScaling(1.5);
+        Assert.NotSame(zoom, viewport.Cursor);
+        window.MouseDown(new(150, 100), MouseButton.Left);
+        var drag = viewport.Cursor;
+        window.SetRenderScaling(2);
+        Assert.NotSame(drag, viewport.Cursor);
+        Assert.Equal("BitmapCursor", viewport.Cursor?.ToString());
+        window.MouseUp(new(150, 100), MouseButton.Left);
+        Assert.Same(original, viewport.Cursor);
+    });
+
     [Fact]
     public Task NavigationAndSelectionReplaceBothPointCursorMarkers() => InViewport((window, viewport) =>
     {
@@ -212,9 +327,9 @@ public sealed partial class ViewportFeedbackTests
         using var original = CapturePixels(window);
         var badge = original.GetPixel(216, 116);
         Assert.Equal(new SKColor(0xD6, 0xEC, 0xFF), badge);
-        void CheckNativeCursor(string name)
+        void CheckNativeCursor()
         {
-            Assert.Equal(name, viewport.Cursor?.ToString());
+            Assert.Equal("BitmapCursor", viewport.Cursor?.ToString());
             using var frame = CapturePixels(window);
             Assert.NotEqual(original.GetPixel(200, 100), frame.GetPixel(200, 100));
             Assert.NotEqual(badge, frame.GetPixel(216, 116));
@@ -222,15 +337,20 @@ public sealed partial class ViewportFeedbackTests
         }
 
         window.MouseDown(new(219, 138), MouseButton.Middle);
-        CheckNativeCursor("Hand");
+        var pan = viewport.Cursor;
+        CheckNativeCursor();
         window.MouseUp(new(219, 138), MouseButton.Middle);
         Assert.Null(viewport.Navigate("ZoomWindow"));
-        CheckNativeCursor("Cross");
+        var zoom = viewport.Cursor;
+        Assert.NotSame(pan, zoom);
+        CheckNativeCursor();
         Assert.True(viewport.HandleEscape());
         using var restored = CapturePixels(window);
         Assert.True(original.GetPixelSpan().SequenceEqual(restored.GetPixelSpan()));
         viewport.ActiveTool = "Select";
-        CheckNativeCursor("BitmapCursor");
+        CheckNativeCursor();
+        Assert.NotSame(pan, viewport.Cursor);
+        Assert.NotSame(zoom, viewport.Cursor);
     });
 
     [Fact]
@@ -266,7 +386,7 @@ public sealed partial class ViewportFeedbackTests
         Assert.Equal("None", point?.ToString());
         Assert.Null(viewport.Navigate("ZoomWindow"));
         var zoom = viewport.Cursor;
-        Assert.Equal("Cross", zoom?.ToString());
+        Assert.Equal("BitmapCursor", zoom?.ToString());
         window.MouseMove(new(-10, -10));
         Assert.Null(viewport.Cursor);
         window.MouseMove(new(400, 200));
@@ -292,9 +412,10 @@ public sealed partial class ViewportFeedbackTests
         var point = viewport.Cursor;
         Assert.Equal("None", point?.ToString());
         window.MouseDown(new(340, 220), MouseButton.Middle);
-        Assert.Equal("Hand", viewport.Cursor?.ToString());
+        var pan = viewport.Cursor;
+        Assert.Equal("BitmapCursor", pan?.ToString());
         window.MouseMove(new(360, 240), RawInputModifiers.MiddleMouseButton);
-        Assert.Equal("Hand", viewport.Cursor?.ToString());
+        Assert.Same(pan, viewport.Cursor);
         window.MouseUp(new(360, 240), MouseButton.Middle);
         Assert.Same(point, viewport.Cursor);
         Assert.True(viewport.HandleEscape());
@@ -309,10 +430,10 @@ public sealed partial class ViewportFeedbackTests
         viewport.ActiveTool = "Select";
         window.MouseMove(new(100, 100));
         window.MouseDown(new(100, 100), MouseButton.Middle);
-        var hand = viewport.Cursor;
-        Assert.Equal("Hand", hand?.ToString());
+        var pan = viewport.Cursor;
+        Assert.Equal("BitmapCursor", pan?.ToString());
         viewport.ActiveTool = "Line";
-        Assert.Same(hand, viewport.Cursor);
+        Assert.Same(pan, viewport.Cursor);
         window.MouseUp(new(100, 100), MouseButton.Middle);
         Assert.True(viewport.HasPointTarget);
         Assert.Equal("None", viewport.Cursor?.ToString());

@@ -133,6 +133,7 @@ public sealed partial class DrawingViewport : Control
                 _zoomStart = pointer.Position;
                 _zoomPointer = e.Pointer;
                 e.Pointer.Capture(this);
+                UpdateCursor();
                 InvalidateVisual();
             }
             e.Handled = true;

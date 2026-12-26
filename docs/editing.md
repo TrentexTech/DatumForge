@@ -51,6 +51,8 @@ Use **View → Navigation** or click the **zoom percentage** at the bottom right
 | Origin | **Home** | Center on (0,0) at the current zoom |
 | Full screen | **F11** | Hide the ribbon, tabs and side panels. Press **F11** again or click **Exit full screen** to restore them |
 
+During a pan, four mint arrows surround a white center dot. **Zoom window** uses a white crosshair with a magnifying glass. Aim with the center dot to start the box. While you drag, the crosshair turns mint and a plus appears in the lens. Releasing the button or cancelling the box restores the current tool's cursor. Wheel zoom keeps the active cursor.
+
 Navigation preserves pending points and typed measurements. For example, start a line, press **Z**, drag around a distant detail, then snap the line's endpoint to it. Panning and zooming leave the drawing and its undo history unchanged.
 
 Each layout keeps up to 64 steps of view history while open. A pan counts as one step, as does a burst of wheel movements. Navigating somewhere new after **Previous** replaces the forward history. The last project view is remembered per layout in local settings. View history stays in memory.

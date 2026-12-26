@@ -105,7 +105,9 @@ The view model observes the engine's results to update command availability, dir
 
 Native cursors and on-canvas markers share `ResolveCursorMode`. Zoom Window takes priority, followed by pan, point placement (including grip edits), then object selection. Selection uses the same precision crosshair for Select and for commands waiting for objects.
 
-`ResolveSelectionCursor` uses the hover result from the viewport hit test, the active command, and the current modifier keys. A press keeps its cursor until the drag reaches the window threshold. Window and crossing symbols follow the drag direction. Each viewport caches the native variants at its current display scale and releases them on a scale change or detachment.
+Zoom Window uses the precision crosshair for both corners and switches to its drag variant on pointer capture. Pan uses four arrows around a white dot centered on the hotspot pixel. Each viewport caches native navigation and selection cursors at its current display scale and releases them on a scale change or detachment.
+
+`ResolveSelectionCursor` uses the hover result from the viewport hit test, the active command, and the current modifier keys. A press keeps its cursor until the drag reaches the window threshold. Window and crossing symbols follow the drag direction.
 
 Grip hit testing pairs the handle with its edit action using the entity kind and handle index. This works even for handles away from the entity stroke, such as a circle center. The native hover cursor and the on-canvas placement cursor share the badge renderer. Placement keeps the action from the pressed handle while the destination changes.
 

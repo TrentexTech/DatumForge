@@ -12,7 +12,7 @@ namespace DatumForge.App.Controls;
 
 public sealed partial class DrawingViewport
 {
-    private enum CursorMode { Default, ZoomWindow, Pan, Point, Selection }
+    internal enum CursorMode { Default, ZoomWindow, ZoomDrag, Pan, Point, Selection }
     internal enum SelectionCursorKind
     {
         Idle, Hover, Locked, Add, Remove, Window, Crossing,
@@ -30,20 +30,18 @@ public sealed partial class DrawingViewport
     private static readonly ImmutablePen Guide = new(0xFFA7B9C4, 1, new ImmutableDashStyle([2, 4], 0));
 
     private TopLevel? _cursorHost;
-    private Cursor? _zoomCursor;
-    private Cursor? _panningCursor;
     private Cursor? _pointCursor;
     private PathGeometry? _toolBadge;
     private bool HasPointBadge => _grip is not null || _toolBadge is not null;
     private KeyModifiers _pointerModifiers;
-    private Dictionary<(SelectionCursorKind Kind, string? Tool), Cursor> _selectionCursors = [];
+    private Dictionary<(CursorMode Mode, SelectionCursorKind Kind, string? Tool), Cursor> _bitmapCursors = [];
 
     // Resolve from the current interaction every time. Finishing a temporary
     // mode restores the current tool even if it changed during navigation.
     private CursorMode ResolveCursorMode()
     {
         if (Drawing is null) return CursorMode.Default;
-        if (_zoomWindow) return CursorMode.ZoomWindow;
+        if (_zoomWindow) return _zoomPointer is null ? CursorMode.ZoomWindow : CursorMode.ZoomDrag;
         if (_lastPanPosition is not null) return CursorMode.Pan;
         // A grip can place points while Select is active.
         if (HasPointTarget) return CursorMode.Point;
@@ -54,13 +52,12 @@ public sealed partial class DrawingViewport
     {
         // A typed target can remain visible after the mouse leaves the viewport.
         // Only override the native pointer while it belongs to this control.
-        var next = _cursorHost is null || _lastPointerPosition is null ? null : ResolveCursorMode() switch
+        var mode = ResolveCursorMode();
+        var next = _cursorHost is null || _lastPointerPosition is null ? null : mode switch
         {
-            CursorMode.ZoomWindow => _zoomCursor ??= new Cursor(StandardCursorType.Cross),
-            CursorMode.Pan => _panningCursor ??= new Cursor(StandardCursorType.Hand),
+            CursorMode.Default => null,
             CursorMode.Point => _pointCursor ??= new Cursor(StandardCursorType.None),
-            CursorMode.Selection => SelectionCursor(ResolveSelectionCursor(), _cursorHost.RenderScaling),
-            _ => null
+            _ => BitmapCursor(mode, _cursorHost.RenderScaling)
         };
         if (Cursor != next) Cursor = next;
     }
@@ -89,8 +86,8 @@ public sealed partial class DrawingViewport
 
     private void OnCursorScalingChanged(object? sender, EventArgs e)
     {
-        var previous = _selectionCursors;
-        _selectionCursors = [];
+        var previous = _bitmapCursors;
+        _bitmapCursors = [];
         UpdateCursor();
         foreach (var cursor in previous.Values) cursor.Dispose();
     }
@@ -106,12 +103,10 @@ public sealed partial class DrawingViewport
         _cursorHost = null;
         _lastPointerPosition = null;
         RefreshPointerFeedback();
-        _zoomCursor?.Dispose();
-        _panningCursor?.Dispose();
         _pointCursor?.Dispose();
-        foreach (var cursor in _selectionCursors.Values) cursor.Dispose();
-        _selectionCursors.Clear();
-        _zoomCursor = _panningCursor = _pointCursor = null;
+        foreach (var cursor in _bitmapCursors.Values) cursor.Dispose();
+        _bitmapCursors.Clear();
+        _pointCursor = null;
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -142,16 +137,50 @@ public sealed partial class DrawingViewport
         return SelectionCursorKind.Hover;
     }
 
-    private Cursor SelectionCursor(SelectionCursorKind kind, double scale)
+    private Cursor BitmapCursor(CursorMode mode, double scale)
     {
+        var kind = mode == CursorMode.Selection ? ResolveSelectionCursor() : SelectionCursorKind.Idle;
         // A toggle or selection window describes the next action more precisely than the tool.
-        var tool = Engine.IsSelectingTargets && kind is SelectionCursorKind.Idle or SelectionCursorKind.Hover
+        var tool = mode == CursorMode.Selection && Engine.IsSelectingTargets &&
+            kind is SelectionCursorKind.Idle or SelectionCursorKind.Hover
             ? ActiveTool : null;
-        if (_selectionCursors.TryGetValue((kind, tool), out var cached)) return cached;
-        using var bitmap = CreateSelectionCrosshair(scale, out var hotspot, kind, tool is null ? null : _toolBadge);
+        var key = (mode, kind, tool);
+        if (_bitmapCursors.TryGetValue(key, out var cached)) return cached;
+        using var bitmap = mode == CursorMode.Selection
+            ? CreateSelectionCrosshair(scale, out var hotspot, kind, tool is null ? null : _toolBadge)
+            : CreateNavigationCursor(scale, out hotspot, mode);
         var cursor = new Cursor(bitmap, hotspot);
-        _selectionCursors.Add((kind, tool), cursor);
+        _bitmapCursors.Add(key, cursor);
         return cursor;
+    }
+
+    internal static RenderTargetBitmap CreateNavigationCursor(double scale, out PixelPoint hotspot, CursorMode mode)
+    {
+        if (mode == CursorMode.Pan) return CreatePanArrows(scale, out hotspot);
+
+        const string lens = "M3,9 A6,6 0 1 1 15,9 A6,6 0 1 1 3,9 Z M13,13 L16.5,16.5";
+        const string plus = " M6,9 H12 M9,6 V12";
+        var dragging = mode == CursorMode.ZoomDrag;
+        return CreateSelectionCrosshair(scale, out hotspot,
+            dragging ? SelectionCursorKind.Hover : SelectionCursorKind.Idle,
+            PathGeometry.Parse(dragging ? lens + plus : lens));
+    }
+
+    private static RenderTargetBitmap CreatePanArrows(double scale, out PixelPoint hotspot)
+    {
+        var center = (int)Math.Ceiling(16 * scale);
+        hotspot = new PixelPoint(center, center);
+        var bitmap = new RenderTargetBitmap(new PixelSize(2 * center + 1, 2 * center + 1));
+        using var context = bitmap.CreateDrawingContext();
+        // Center the arrows and dot on the middle of the hotspot pixel at every scale.
+        using var transform = context.PushTransform(Matrix.CreateScale(scale, scale) *
+            Matrix.CreateTranslation(center + 0.5, center + 0.5));
+        var arrows = PathGeometry.Parse("M-12,0 H-4 M4,0 H12 M0,-12 V-4 M0,4 V12 " +
+            "M-8,-4 L-12,0 L-8,4 M8,-4 L12,0 L8,4 M-4,-8 L0,-12 L4,-8 M-4,8 L0,12 L4,8");
+        context.DrawGeometry(null, new Pen(Brushes.Black, 4, lineJoin: PenLineJoin.Round), arrows);
+        context.DrawGeometry(null, new Pen(TargetColor, 2, lineJoin: PenLineJoin.Round), arrows);
+        context.DrawEllipse(Brushes.White, new Pen(Brushes.Black, 1), new Point(0, 0), 1.7, 1.7);
+        return bitmap;
     }
 
     internal static RenderTargetBitmap CreateSelectionCrosshair(double scale, out PixelPoint hotspot,
