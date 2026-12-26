@@ -94,8 +94,8 @@ Use `ExecuteScript(source, mode: ScriptExecutionMode.LineByLine)` for the increm
 | Pointer and keyboard events, navigation, snapping | `Controls/DrawingViewport.cs` |
 | Forwarding point input and updating interactive previews | `DrawingViewport.Construction.cs` |
 | Click, window and crossing selection | `DrawingViewport.Selection.cs` |
-| Native cursor priorities, display scaling and lifetime | `DrawingViewport.Cursors.cs` |
-| Measurement editing, pointer direction and cursor feedback | `DrawingViewport.Distance.cs`, `DrawingViewport.Fields.cs`, `DrawingViewport.Feedback.cs` |
+| Cursor priorities, native cursor lifetime, crosshairs, snap symbols and mouse indicators | `DrawingViewport.Cursors.cs` |
+| Measurement editing, command anchors and floating readouts | `DrawingViewport.Distance.cs`, `DrawingViewport.Fields.cs`, `DrawingViewport.Feedback.cs` |
 | Preview and entity rendering | `DrawingViewport.Rendering.cs`, `DrawingViewport.Clipping.cs`, `ViewportClip.cs` |
 | Project tabs, recent files and saving | `ViewModels/MainViewModel.cs`, `WorkspaceTabs.cs` |
 | Tool commands, selection and edit history | `MainViewModel.Editing.cs` |
@@ -103,7 +103,9 @@ Use `ExecuteScript(source, mode: ScriptExecutionMode.LineByLine)` for the increm
 
 The view model observes the engine's results to update command availability, dirty flags, counts and viewport revisions. File dialogs, persistence, keyboard focus and rendering stay in the host. The command bar can also submit exact inputs with the Viewer module closed.
 
-The viewport resolves the cursor after updating the pointer target. Outside an attached drawing it uses the default cursor. Within the drawing, Zoom Window takes priority, followed by pan, point placement (including grip edits), then object selection. Point placement hides the native pointer while the viewport draws the target. Selection uses the same precision crosshair for Select and for commands waiting for objects.
+Native cursors and on-canvas markers share `ResolveCursorMode`. Zoom Window takes priority, followed by pan, point placement (including grip edits), then object selection. Selection uses the same precision crosshair for Select and for commands waiting for objects.
+
+During point placement the viewport hides the native pointer and draws a crosshair at the resolved target. A white dot marks the mouse when it moves away from the target or the snap supplying a typed direction. At greater distances a ring and dotted guide help locate the mouse. A typed target can remain visible when the pointer leaves the viewport, while the native cursor returns to the default.
 
 Rendering uses screen coordinates for clipping. Preview and finished geometry share the same stroke helpers. The viewport creates pens from the current layers once per frame so edits to a layer appear on the next redraw.
 

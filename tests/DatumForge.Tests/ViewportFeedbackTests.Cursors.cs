@@ -1,10 +1,86 @@
 using Avalonia.Headless;
 using Avalonia.Input;
+using DatumForge.Core.Models;
+using SkiaSharp;
 
 namespace DatumForge.Tests;
 
 public sealed partial class ViewportFeedbackTests
 {
+    [Fact]
+    public Task GridCursorSeparatesTheTargetAndMouseOnlyAsTheyMoveApart() => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, GridSpacing = 100 };
+        window.MouseMove(new(200, 100));
+        using var aligned = CapturePixels(window);
+        Assert.Equal(new SKColor(0x73, 0xE7, 0xBF), aligned.GetPixel(200, 100));
+        Assert.True(aligned.GetPixel(210, 100).Green > 150);
+
+        // All four positions snap to the same point. Only the mouse indicator changes.
+        window.MouseMove(new(203, 104));
+        using var near = CapturePixels(window);
+        Assert.True(aligned.GetPixelSpan().SequenceEqual(near.GetPixelSpan()));
+        window.MouseMove(new(209, 112));
+        using var medium = CapturePixels(window);
+        Assert.Equal(SKColors.White, medium.GetPixel(209, 112));
+        Assert.Equal(aligned.GetPixel(215, 112), medium.GetPixel(215, 112));
+
+        window.MouseMove(new(219, 138));
+        using var far = CapturePixels(window);
+        Assert.Equal(aligned.GetPixel(200, 100), far.GetPixel(200, 100));
+        Assert.Equal(SKColors.White, far.GetPixel(219, 138));
+        Assert.True(far.GetPixel(225, 138).Red > 70, "Missing pointer ring");
+        var dashes = Enumerable.Range(4, 12).Count(i => far.GetPixel(200 + i, 100 + 2 * i).Blue > 70);
+        Assert.InRange(dashes, 2, 10);
+    });
+
+    [Fact]
+    public Task NavigationAndSelectionReplaceBothPointCursorMarkers() => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, GridSpacing = 100 };
+        window.MouseMove(new(219, 138));
+        using var original = CapturePixels(window);
+        void CheckNativeCursor(string name)
+        {
+            Assert.Equal(name, viewport.Cursor?.ToString());
+            using var frame = CapturePixels(window);
+            Assert.NotEqual(original.GetPixel(200, 100), frame.GetPixel(200, 100));
+            Assert.NotEqual(SKColors.White, frame.GetPixel(219, 138));
+        }
+
+        window.MouseDown(new(219, 138), MouseButton.Middle);
+        CheckNativeCursor("Hand");
+        window.MouseUp(new(219, 138), MouseButton.Middle);
+        Assert.Null(viewport.Navigate("ZoomWindow"));
+        CheckNativeCursor("Cross");
+        Assert.True(viewport.HandleEscape());
+        using var restored = CapturePixels(window);
+        Assert.True(original.GetPixelSpan().SequenceEqual(restored.GetPixelSpan()));
+        viewport.ActiveTool = "Select";
+        CheckNativeCursor("BitmapCursor");
+    });
+
+    [Fact]
+    public Task TypedTargetRemainsVisibleWithoutTheMouseIndicatorAfterExit() => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, SnapToGrid = false };
+        viewport.ActiveTool = "Line";
+        Assert.True(viewport.SubmitCoordinate("0,50").Success);
+        window.MouseMove(new(210, 330));
+        viewport.CommandText = "100<0";
+        using var inside = CapturePixels(window);
+        Assert.Equal("None", viewport.Cursor?.ToString());
+        Assert.Equal(new SKColor(0x73, 0xE7, 0xBF), inside.GetPixel(400, 150));
+        Assert.Equal(SKColors.White, inside.GetPixel(210, 330));
+
+        window.MouseMove(new(-10, -10));
+        using var outside = CapturePixels(window);
+        Assert.Null(viewport.Cursor);
+        Assert.Equal("Typed", viewport.SnapModeText);
+        Assert.Equal(inside.GetPixel(400, 150), outside.GetPixel(400, 150));
+        Assert.Equal(outside.GetPixel(20, 20), outside.GetPixel(210, 330));
+    });
+
     [Fact]
     public Task ZoomCursorFollowsPointerPresenceAndRestoresPendingPlacement() => InViewport((window, viewport) =>
     {

@@ -29,7 +29,8 @@ public sealed partial class DrawingViewport
 
         if (Drawing is not { } drawing) return;
         DrawEntities(context, drawing);
-        if (_zoomWindow)
+        var cursorMode = ResolveCursorMode();
+        if (cursorMode == CursorMode.ZoomWindow)
         {
             DrawZoomWindow(context);
             return;
@@ -87,7 +88,7 @@ public sealed partial class DrawingViewport
             DrawSegment(context, new Pen(Brushes.IndianRed, 1), origin, new Point(origin.X + 36, origin.Y));
             DrawSegment(context, new Pen(Brushes.MediumSeaGreen, 1), origin, new Point(origin.X, origin.Y - 36));
         }
-        DrawPointerFeedback(context);
+        DrawCursorFeedback(context, cursorMode);
     }
 
     private void DrawInteractionPreview(DrawingContext context, CadPoint anchor, CadPoint target)

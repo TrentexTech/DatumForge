@@ -10,13 +10,9 @@ namespace DatumForge.App.Controls;
 
 public sealed partial class DrawingViewport
 {
-    private static readonly ImmutableSolidColorBrush SnapColor = new(0xFFFFCA72);
-    private static readonly ImmutableSolidColorBrush TargetColor = new(0xFF73E7BF);
     private static readonly ImmutableSolidColorBrush ReadoutBackground = new(0xF2151D23);
     private static readonly ImmutableSolidColorBrush ReferenceColor = new(0xFFB5C6D0);
     private static readonly ImmutablePen BorderPen = new(0xFF475B67);
-    private static readonly ImmutablePen Outline = new(Brushes.Black, 3.5);
-    private static readonly ImmutablePen Guide = new(0xFFA7B9C4, 1, new ImmutableDashStyle([2, 4], 0));
 
     public string? SnapModeText => _target?.Mode;
     public string? DirectionText => _target?.Direction is { } aim
@@ -188,14 +184,8 @@ public sealed partial class DrawingViewport
         }
     }
 
-    private void DrawPointerFeedback(DrawingContext context)
+    private void DrawCommandAnchors(DrawingContext context)
     {
-        if (Engine.IsSelectingTargets)
-        {
-            if (_lastPointerPosition is { } cursor && _lastPanPosition is null && _selectionDrag is null)
-                DrawReadout(context, cursor, TargetColor, ActiveTool, ToolHint);
-            return;
-        }
         if (_pivot is { } pivot) DrawPivotGuides(context, pivot);
         if (_arcStart is { } start) DrawAnchor(context, ToScreen(start));
         if (Engine.DimensionEnd is { } end) DrawAnchor(context, ToScreen(end));
@@ -205,72 +195,14 @@ public sealed partial class DrawingViewport
             if (ActiveTool is "Move" or "Copy" or "Mirror") DrawFixedPoint(context, ToScreen(anchor));
             else DrawAnchor(context, ToScreen(anchor));
         }
-        if (_lastPanPosition is not null) return;
-
-        if (_target is not { } resolved)
-        {
-            if (_anchor is { } origin)
-                DrawReadout(context, ToScreen(origin), SnapColor, _grip is null ? ActiveTool : "Grip", ToolHint);
-            return;
-        }
-
-        var point = ToScreen(resolved.Point);
-        var mouse = _lastPointerPosition ?? point;
-        var accent = resolved.ObjectKind is null ? TargetColor : SnapColor;
-        var aim = resolved.Direction is { } direction ? ToScreen(direction.Point) : point;
-        var separation = double.Hypot(mouse.X - aim.X, mouse.Y - aim.Y);
-        if (separation > 18)
-            DrawSegment(context, Guide, mouse, aim);
-        // Continue the construction line out to the point supplying the angle.
-        // When that point is inside the typed length the preview already reaches it.
-        if (resolved.Direction is { } source && _anchor is { } startPoint &&
-            EntityGeometry.Distance(startPoint, source.Point) > resolved.Distance)
-            DrawSegment(context, Guide, point, aim);
-
-        // A dark outline keeps the cursor legible over light backgrounds and grips.
-        var sharedTarget = resolved.Direction is not null && double.Hypot(aim.X - point.X, aim.Y - point.Y) < 3;
-        void Marker(IPen pen)
-        {
-            const double arm = 14;
-            var gap = resolved.ObjectKind is null && !sharedTarget ? 4 : 10;
-            context.DrawLine(pen, point.WithX(point.X - arm), point.WithX(point.X - gap));
-            context.DrawLine(pen, point.WithX(point.X + gap), point.WithX(point.X + arm));
-            context.DrawLine(pen, point.WithY(point.Y - arm), point.WithY(point.Y - gap));
-            context.DrawLine(pen, point.WithY(point.Y + gap), point.WithY(point.Y + arm));
-            if (resolved.ObjectKind is { } kind) ObjectSnapIcon.Draw(context, point, kind, pen);
-        }
-        if (MarkerVisible(point, 16))
-        {
-            Marker(Outline);
-            Marker(new Pen(accent, 1.75));
-            context.DrawEllipse(accent, new Pen(Brushes.Black), point, 2.5, 2.5);
-        }
-        var onScreen = new Rect(Bounds.Size).Contains(point);
-        var mode = onScreen ? resolved.Mode : $"{resolved.Mode} (off screen)";
-        if (_grip is not null && mode != "Grip") mode = $"Grip · {mode}";
-        DrawReadout(context, onScreen ? point : mouse, accent, mode, ToolHint, CursorPositionText,
-            resolved.Direction is null ? null : aim);
-        if (resolved.Direction is { } snap && MarkerVisible(aim, 10))
-            DrawDirectionSnap(context, aim, snap.ObjectKind, sharedTarget);
-        var aimVisible = new Rect(Bounds.Size).Contains(aim);
-        if (_lastPointerPosition is not null && (separation > 5 || !aimVisible))
-        {
-            if (separation > 18 || !aimVisible)
-                context.DrawEllipse(null, new Pen(Brushes.White), mouse, 6, 6);
-            context.DrawEllipse(Brushes.White, new Pen(Brushes.Black, 1.5), mouse, 2.5, 2.5);
-        }
     }
 
-    private static void DrawDirectionSnap(DrawingContext context, Point aim, ObjectSnapKind? kind, bool sharedTarget)
+    private void DrawTargetReadout(DrawingContext context, Point point, Point mouse, IBrush accent, string targetMode, Point? aim)
     {
-        void Symbol(IPen pen)
-        {
-            if (kind is { } objectKind) ObjectSnapIcon.Draw(context, aim, objectKind, pen);
-            else context.DrawEllipse(null, pen, aim, 7, 7);
-        }
-        Symbol(Outline);
-        Symbol(new Pen(SnapColor, 2));
-        context.DrawEllipse(sharedTarget ? TargetColor : SnapColor, new Pen(Brushes.Black), aim, 2.5, 2.5);
+        var onScreen = new Rect(Bounds.Size).Contains(point);
+        var mode = onScreen ? targetMode : $"{targetMode} (off screen)";
+        if (_grip is not null && mode != "Grip") mode = $"Grip · {mode}";
+        DrawReadout(context, onScreen ? point : mouse, accent, mode, ToolHint, CursorPositionText, aim);
     }
 
     private void DrawAnchor(DrawingContext context, Point point)
