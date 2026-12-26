@@ -74,22 +74,35 @@ public sealed partial class DrawingViewport
         ViewChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    private static readonly Dictionary<string, KeyGesture> ViewGestures = new()
+    {
+        ["ZoomSelection"] = new(Key.F),
+        ["ZoomWindow"] = new(Key.Z),
+        ["Origin"] = new(Key.Home),
+        ["PreviousView"] = new(Key.Left, KeyModifiers.Alt),
+        ["NextView"] = new(Key.Right, KeyModifiers.Alt)
+    };
+
+    // Both the viewport and the menu yield to shortcuts assigned in Settings.
+    internal static KeyGesture? ViewGesture(Control source, string action)
+    {
+        // Full screen is handled by the window, including when focus is outside the viewport.
+        if (action == "FullScreen") return new KeyGesture(Key.F11);
+        if (!ViewGestures.TryGetValue(action, out var gesture)) return null;
+        return TopLevel.GetTopLevel(source)?.KeyBindings.Any(binding => gesture.Equals(binding.Gesture)) == true
+            ? null : gesture;
+    }
+
     private bool HandleViewKey(KeyEventArgs e)
     {
-        var action = (e.KeyModifiers, e.Key) switch
+        foreach (var (action, gesture) in ViewGestures)
         {
-            (KeyModifiers.None, Key.F) => "ZoomSelection",
-            (KeyModifiers.None, Key.Z) => "ZoomWindow",
-            (KeyModifiers.None, Key.Home) => "Origin",
-            (KeyModifiers.Alt, Key.Left) => "PreviousView",
-            (KeyModifiers.Alt, Key.Right) => "NextView",
-            _ => null
-        };
-        if (action is null || TopLevel.GetTopLevel(this)?.KeyBindings.Any(binding =>
-            binding.Gesture is { } gesture && gesture.Key == e.Key && gesture.KeyModifiers == e.KeyModifiers) == true)
-            return false;
-        RequestNavigation(action);
-        return true;
+            if (gesture.Key != e.Key || gesture.KeyModifiers != e.KeyModifiers) continue;
+            if (ViewGesture(this, action) is null) return false;
+            RequestNavigation(action);
+            return true;
+        }
+        return false;
     }
 
     private void CancelZoomWindow()

@@ -15,7 +15,7 @@
         <ToggleButton x:Name="ShowGrid" Classes="aid-row option-row" Content="Show grid"
                       IsChecked="{Binding GridVisible, Mode=OneWay}" Command="{Binding ToggleGridCommand}" ToolTip.Tip="{Binding GridToolTip}" />
         <Grid ColumnDefinitions="*,Auto">
-            <TextBlock x:Name="EditorTitle" FontSize="14" FontWeight="SemiBold" />
+            <TextBlock x:Name="EditorTitle" Classes="flyout-title" />
             <TextBlock x:Name="EditorUnit" Grid.Column="1" FontSize="12" Foreground="{DynamicResource DfMuted}" VerticalAlignment="Center" />
         </Grid>
         <UniformGrid x:Name="Presets" Columns="3" Margin="-2,0" />

@@ -1,7 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Styles.Resources>
-        <StreamGeometry x:Key="DfCheck">M1,8 L6,13 L15,3</StreamGeometry>
         <!-- Own the presenter so Fluent state setters cannot mask our theme or dim icons twice. -->
         <ControlTheme x:Key="DfButton" TargetType="Button">
             <Setter Property="FontFamily" Value="Inter" />

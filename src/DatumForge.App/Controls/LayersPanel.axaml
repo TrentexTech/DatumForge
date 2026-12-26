@@ -111,10 +111,9 @@
                 AutomationProperties.Name="Move selection to layer" Margin="0,6,0,4"
                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
             <Button.Flyout>
-                <Flyout FlyoutPresenterClasses="aids" Placement="TopEdgeAlignedLeft" VerticalOffset="-5">
+                <Flyout Placement="TopEdgeAlignedLeft" VerticalOffset="-5">
                     <StackPanel Width="188" Spacing="6">
-                        <TextBlock Text="MOVE SELECTION TO" FontSize="10" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource DfMuted}" LetterSpacing="0.7" Margin="6,0" />
+                        <TextBlock Text="MOVE SELECTION TO" Classes="menu-caption" Margin="12,0" />
                         <ScrollViewer MaxHeight="300" HorizontalScrollBarVisibility="Disabled">
                             <ItemsControl ItemsSource="{Binding Layers}">
                                 <ItemsControl.ItemTemplate>

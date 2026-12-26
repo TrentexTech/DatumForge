@@ -1,0 +1,122 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- TextBox supplies its own MenuFlyout for editing commands. Keep its native template and commands. -->
+    <Style Selector="MenuFlyoutPresenter, ContextMenu, FlyoutPresenter">
+        <Setter Property="Background" Value="{DynamicResource DfHeader}" />
+        <Setter Property="Foreground" Value="{DynamicResource DfText}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="FontFamily" Value="Inter" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="Padding" Value="12" />
+    </Style>
+    <!-- Fluent puts its own inset on the items presenter and ignores the menu's padding. -->
+    <Style Selector="MenuFlyoutPresenter:not(:disabled) /template/ Border#LayoutRoot">
+        <Setter Property="Padding" Value="{Binding $parent[MenuFlyoutPresenter].Padding}" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter:not(:disabled) /template/ ItemsPresenter#PART_ItemsPresenter,
+                     ContextMenu:not(:disabled) /template/ ItemsPresenter#PART_ItemsPresenter">
+        <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="TextBlock.flyout-title">
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource DfText}" />
+    </Style>
+    <Style Selector="TextBlock.menu-caption">
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="LetterSpacing" Value="0.8" />
+        <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
+    </Style>
+    <Style Selector="MenuFlyoutPresenter Separator, ContextMenu Separator">
+        <Setter Property="Background" Value="{DynamicResource DfDivider}" />
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Margin" Value="12,6" />
+    </Style>
+
+    <!-- :selected follows menu navigation. Only :checked represents a persistent choice. -->
+    <Style Selector="MenuItem, ListBox.navigation ListBoxItem">
+        <Setter Property="FontFamily" Value="Inter" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="Normal" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource DfText}" />
+    </Style>
+    <Style Selector="ListBox.navigation ListBoxItem">
+        <Setter Property="MinHeight" Value="42" />
+        <Setter Property="Margin" Value="0,2" />
+        <Setter Property="Padding" Value="12,4" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid>
+                    <ContentPresenter Content="{TemplateBinding Content}" VerticalContentAlignment="Center"
+                                      Background="{TemplateBinding Background}" Foreground="{TemplateBinding Foreground}"
+                                      BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                      Padding="{TemplateBinding Padding}" CornerRadius="{TemplateBinding CornerRadius}" />
+                    <Border Background="{DynamicResource DfAccent}" Width="3" Height="16" CornerRadius="1"
+                            HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0"
+                            IsVisible="{TemplateBinding IsSelected}" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="MenuItem:selected, ListBox.navigation ListBoxItem:pointerover">
+        <Setter Property="Background" Value="{DynamicResource DfHover}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfStrongBorder}" />
+    </Style>
+    <Style Selector="MenuItem:checked, ListBox.navigation ListBoxItem:selected">
+        <Setter Property="Background" Value="{DynamicResource DfSelected}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfSelectedBorder}" />
+        <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
+    </Style>
+    <Style Selector="MenuItem:checked:selected, ListBox.navigation ListBoxItem:selected:pointerover">
+        <Setter Property="Background" Value="{DynamicResource DfSelectedHover}" />
+    </Style>
+    <Style Selector="MenuItem:pressed, ListBox.navigation ListBoxItem:pressed">
+        <Setter Property="Background" Value="{DynamicResource DfPressed}" />
+    </Style>
+    <Style Selector="MenuItem:focus-visible, MenuItem:selected:not(:pointerover), ListBox.navigation ListBoxItem:focus-visible">
+        <Setter Property="BorderBrush" Value="{DynamicResource DfFocus}" />
+    </Style>
+    <Style Selector="MenuItem:disabled, ListBox.navigation ListBoxItem:disabled">
+        <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="MenuItem:not(:disabled) /template/ Border#PART_LayoutRoot,
+                     MenuItem:disabled /template/ Border#PART_LayoutRoot">
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Padding" Value="12,4" />
+        <Setter Property="Background" Value="{Binding $parent[MenuItem].Background}" />
+        <Setter Property="BorderBrush" Value="{Binding $parent[MenuItem].BorderBrush}" />
+    </Style>
+    <Style Selector="MenuItem:disabled /template/ ContentPresenter#PART_HeaderPresenter,
+                     MenuItem:selected /template/ ContentPresenter#PART_HeaderPresenter">
+        <Setter Property="Foreground" Value="{Binding $parent[MenuItem].Foreground}" />
+    </Style>
+    <Style Selector="MenuItem /template/ TextBlock#PART_InputGestureText">
+        <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="MenuItem:not(:disabled) /template/ TextBlock#PART_InputGestureText">
+        <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
+    </Style>
+    <Style Selector="MenuItem:disabled /template/ TextBlock#PART_InputGestureText">
+        <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
+    </Style>
+    <Style Selector="MenuItem:checked /template/ ContentControl#PART_ToggleIconPresenter">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Path Data="{StaticResource DfCheck}" Stroke="{DynamicResource DfAccentText}"
+                      StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round" />
+            </ControlTemplate>
+        </Setter>
+    </Style>
+</Styles>

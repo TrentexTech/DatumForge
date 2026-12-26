@@ -1,3 +1,4 @@
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
@@ -103,6 +104,14 @@ public partial class MainWindow : Window
             var binding = new KeyBinding { Gesture = gesture, Command = command };
             if (definition.CommandParameter is not null) binding.CommandParameter = definition.CommandParameter;
             KeyBindings.Add(binding);
+        }
+
+        foreach (var button in ViewActions.Children.OfType<Button>())
+        {
+            if (button.Tag is not string action || action == "ZoomAll") continue;
+            var title = AutomationProperties.GetName(button);
+            var gesture = DrawingViewport.ViewGesture(this, action);
+            ToolTip.SetTip(button, gesture is null ? title : $"{title} ({gesture})");
         }
     }
 

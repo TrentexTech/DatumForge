@@ -13,6 +13,7 @@ Use this guide when adding or revising Avalonia UI. The illustration shows the i
 | What the user needs | Where it belongs | Layout |
 | --- | --- | --- |
 | Start a command | Ribbon | Group related verbs. Center each icon over a short label. Keep the active topic underlined. |
+| Pick an action or variant | Menu or context menu | Group related actions. Align shortcuts on the right and mark the current choice with a check. |
 | See or change a persistent drawing mode | Status bar, also available on the ribbon | Show the current state in both places. A split button toggles on the main face and opens options on the arrow. |
 | Inspect or edit while drawing | Docked module | One header with module actions, a scrolling body and a stable footer for pending edits. Keep labels and values aligned across rows. |
 | Adjust one nearby setting | Anchored flyout | Short heading, related choices, then custom input if needed. Return focus to the previous task on dismissal. |
@@ -115,6 +116,16 @@ Use the shared roles in [ButtonStyles.axaml](../src/DatumForge.App/ButtonStyles.
 - Bind `controls:Field.Error` and a nearby `TextBlock.field-error` to the same correction. [Field](../src/DatumForge.App/Controls/Field.cs) exposes it as accessible help and marks only the affected control. Keep the error surface visible under the focus outline. Clear the message when corrected or cancelled.
 - Preserve the entered value on failure. Select the failing line in a script. Keep long feedback readable without pushing the editor or its actions offscreen.
 
+## Menus and context menus
+
+[MenuStyles.axaml](../src/DatumForge.App/MenuStyles.axaml) covers command menus, editor context menus and anchored flyouts. Use `MenuFlyout` for a button's list of commands. Keep the editor's built-in context menu so selection, clipboard access and read-only restrictions work as expected. Use a `Flyout` for settings or other content that stays open while the user interacts with it.
+
+- Use the shared floating surface with a 12-unit inset. Keep command rows at least 30 high with 12 horizontal padding. Separate groups with a single `DfDivider` line. Use `TextBlock.menu-caption` for a short group name and `TextBlock.flyout-title` for a settings title.
+- Name the action in sentence case. Use `InputGesture` for the available shortcut, aligned separately from the label. Keep disabled actions legible and skip them during keyboard navigation.
+- Use `IsChecked` and the shared vector check for a persistent choice. Hover and arrow keys highlight the row under consideration. Keep the existing check visible until a choice is made. Esc dismisses the menu without applying a choice or cancelling pending input.
+- For a choice that benefits from a diagram, reuse the [ribbon option templates](../src/DatumForge.App/Views/ArcOrderMenu.axaml). Keep the label and explanation together and provide an accessible name for a visual header.
+- For a permanent section menu such as Settings, use `ListBox.navigation`. A leading bar marks the open page while the user moves the pointer over other sections.
+
 ## Tooltips
 
 Use a tooltip to identify an icon, reveal a clipped value or explain what an action does. Skip it when it would only repeat a visible label. Keep essential instructions, errors and consequences visible without hovering. Use a flyout for interactive content.
@@ -147,7 +158,7 @@ Set `ToolTip.Tip` to a string for simple help or bind it to a [`CommandTip`](../
 
 ## Implementation notes
 
-1. Start with [App.axaml](../src/DatumForge.App/App.axaml). It loads the [button styles](../src/DatumForge.App/ButtonStyles.axaml) and defines shared panels, icons and tooltips. Use a view for layout, bindings and genuinely local behavior.
+1. Start with [App.axaml](../src/DatumForge.App/App.axaml). It loads shared button, input and menu styles and defines shared panels, icons and tooltips. Use a view for layout, bindings and genuinely local behavior.
 2. When a role recurs, move its common sizing, typography and states into one shared style. Keep density separate from meaning. For a repeated composite control, share a template or control as in [ArcOrderMenu.axaml](../src/DatumForge.App/Views/ArcOrderMenu.axaml).
 3. Add a new color role only when the existing roles cannot express it. Define it for both themes. Avoid local hex colors for app controls. Keep document colors and geometry out of the app palette.
 4. If a new pattern is necessary, describe when to use it here and link its shared implementation in the same change. For a one-off exception, explain the constraint beside the control.

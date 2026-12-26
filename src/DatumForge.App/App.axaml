@@ -18,6 +18,7 @@
             <StreamGeometry x:Key="DfChevronDown">M3,5.5 L8,10.5 L13,5.5</StreamGeometry>
             <StreamGeometry x:Key="DfArrowLeft">M14,8 H2 M7,3 L2,8 L7,13</StreamGeometry>
             <StreamGeometry x:Key="DfArrowRight">M2,8 H14 M9,3 L14,8 L9,13</StreamGeometry>
+            <StreamGeometry x:Key="DfCheck">M1,8 L6,13 L15,3</StreamGeometry>
             <StreamGeometry x:Key="DfAdd">M2,8 H14 M8,2 V14</StreamGeometry>
             <StreamGeometry x:Key="DfClose">M4,4 L12,12 M12,4 L4,12</StreamGeometry>
             <StreamGeometry x:Key="DfReset">M2,6 A6,6 0 1 1 2.5,11 M2,2 V6 H6</StreamGeometry>
@@ -90,12 +91,7 @@
         </Style>
         <StyleInclude Source="InputStyles.axaml" />
         <StyleInclude Source="ButtonStyles.axaml" />
-        <Style Selector="FlyoutPresenter.aids">
-            <Setter Property="Padding" Value="12" />
-            <Setter Property="Background" Value="{DynamicResource DfHeader}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
-            <Setter Property="CornerRadius" Value="7" />
-        </Style>
+        <StyleInclude Source="MenuStyles.axaml" />
         <Style Selector="Path.compact-icon, Path.ribbon-icon">
             <Setter Property="Stroke" Value="{Binding $parent[ContentControl].Foreground}" />
             <Setter Property="StrokeLineCap" Value="Round" />

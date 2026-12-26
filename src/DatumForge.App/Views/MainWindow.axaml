@@ -27,6 +27,7 @@
 
     <Window.Styles>
         <Style Selector="Border#RibbonContents">
+            <Setter Property="Background" Value="{DynamicResource DfChrome}" />
             <Setter Property="Margin" Value="0,31,0,0" />
             <Setter Property="Height" Value="87" />
             <Setter Property="BorderBrush" Value="{DynamicResource DfDivider}" />
@@ -40,8 +41,8 @@
             <Setter Property="Height" Value="90" />
             <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
             <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="6" />
-            <Setter Property="BoxShadow" Value="0 4 14 0 #60000000" />
+            <Setter Property="CornerRadius" Value="7" />
+            <Setter Property="Background" Value="{DynamicResource DfHeader}" />
         </Style>
         <Style Selector="ToggleButton#CollapseRibbon">
             <Setter Property="Foreground" Value="{DynamicResource DfLabel}" />
@@ -195,7 +196,7 @@
         <!-- Absorb the dismissing click before it can place geometry in the drawing. -->
         <Border x:Name="RibbonDismissLayer" Grid.Row="1" Grid.RowSpan="5" ZIndex="1"
                 Background="Transparent" IsVisible="False" PointerPressed="DismissRibbon_OnPointerPressed" />
-        <Border x:Name="RibbonContents" ZIndex="2" VerticalAlignment="Top" Background="{DynamicResource DfChrome}">
+        <Border x:Name="RibbonContents" ZIndex="2" VerticalAlignment="Top">
             <Grid>
                 <ScrollViewer IsVisible="{Binding IsFileRibbonTab}" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                     <StackPanel Orientation="Horizontal">
@@ -521,44 +522,44 @@
                     <StackPanel Orientation="Horizontal">
                         <Border BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,1,0" Padding="7,3,7,0" IsEnabled="{Binding HasLayout}">
                             <Grid RowDefinitions="*,18">
-                                <StackPanel Orientation="Horizontal" Spacing="1">
+                                <StackPanel x:Name="ViewActions" Orientation="Horizontal" Spacing="1">
                                     <Button Classes="ribbon-command" Width="66" Tag="ZoomAll" Click="Navigate_OnClick" ToolTip.Tip="Fit visible objects · Double-click the middle mouse button" AutomationProperties.Name="Fit visible objects">
                                         <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M2,9 V3 H8 M16,3 H22 V9 M22,15 V21 H16 M8,21 H2 V15 M6,8 H18 V16 H6 Z" />
                                             <TextBlock Classes="ribbon-command-label" Text="Zoom all" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="ribbon-command" Width="72" IsEnabled="{Binding HasSelection}" Tag="ZoomSelection" Click="Navigate_OnClick" ToolTip.Tip="Zoom to selection (F)" AutomationProperties.Name="Zoom to selection">
+                                    <Button Classes="ribbon-command" Width="72" IsEnabled="{Binding HasSelection}" Tag="ZoomSelection" Click="Navigate_OnClick" AutomationProperties.Name="Zoom to selection">
                                         <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M3,8 V3 H8 M15,3 H20 V8 M3,15 V20 H8 M15,20 H20 V15 M15,11 A4,4 0 1 1 7,11 A4,4 0 1 1 15,11 M14,14 L18,18" />
                                             <TextBlock Classes="ribbon-command-label" Text="Selection" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="ribbon-command" Width="64" Tag="ZoomWindow" Click="Navigate_OnClick" ToolTip.Tip="Zoom to a box (Z)" AutomationProperties.Name="Zoom to a box">
+                                    <Button Classes="ribbon-command" Width="64" Tag="ZoomWindow" Click="Navigate_OnClick" AutomationProperties.Name="Zoom to a box">
                                         <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M3,2 H21 V16 H3 Z M9,8 L19,12 L15,14 L18,20 L15,22 L12,16 L9,19 Z" />
                                             <TextBlock Classes="ribbon-command-label" Text="Window" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="ribbon-command" Width="66" IsEnabled="{Binding CanGoBack}" Tag="PreviousView" Click="Navigate_OnClick" ToolTip.Tip="Previous view (Alt+Left)" AutomationProperties.Name="Previous view">
+                                    <Button Classes="ribbon-command" Width="66" IsEnabled="{Binding CanGoBack}" Tag="PreviousView" Click="Navigate_OnClick" AutomationProperties.Name="Previous view">
                                         <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M10,5 L3,12 L10,19 M3,12 H21" />
                                             <TextBlock Classes="ribbon-command-label" Text="Previous" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="ribbon-command" Width="52" IsEnabled="{Binding CanGoForward}" Tag="NextView" Click="Navigate_OnClick" ToolTip.Tip="Next view (Alt+Right)" AutomationProperties.Name="Next view">
+                                    <Button Classes="ribbon-command" Width="52" IsEnabled="{Binding CanGoForward}" Tag="NextView" Click="Navigate_OnClick" AutomationProperties.Name="Next view">
                                         <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M14,5 L21,12 L14,19 M3,12 H21" />
                                             <TextBlock Classes="ribbon-command-label" Text="Next" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="ribbon-command" Width="54" Tag="Origin" Click="Navigate_OnClick" ToolTip.Tip="Center on the origin (Home)" AutomationProperties.Name="Center on the origin">
+                                    <Button Classes="ribbon-command" Width="54" Tag="Origin" Click="Navigate_OnClick" AutomationProperties.Name="Center on the origin">
                                         <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M20,12 A8,8 0 1 1 4,12 A8,8 0 1 1 20,12 M1,12 H8 M16,12 H23 M12,1 V8 M12,16 V23" />
                                             <TextBlock Classes="ribbon-command-label" Text="Origin" />
                                         </StackPanel>
                                     </Button>
-                                    <Button Classes="ribbon-command" Width="74" Tag="FullScreen" Click="Navigate_OnClick" ToolTip.Tip="Toggle full-screen drawing (F11)" AutomationProperties.Name="Toggle full-screen drawing">
+                                    <Button Classes="ribbon-command" Width="74" Tag="FullScreen" Click="Navigate_OnClick" AutomationProperties.Name="Toggle full-screen drawing">
                                         <StackPanel>
                                             <Path Classes="ribbon-icon" Data="M3,9 V3 H9 M15,3 H21 V9 M3,15 V21 H9 M15,21 H21 V15" />
                                             <TextBlock Classes="ribbon-command-label" Text="Full screen" />
@@ -606,7 +607,7 @@
                                             </StackPanel>
                                         </StackPanel>
                                         <Button.Flyout>
-                                            <controls:DrawingValueFlyout FlyoutPresenterClasses="aids" Placement="Bottom" VerticalOffset="5" />
+                                            <controls:DrawingValueFlyout Placement="Bottom" VerticalOffset="5" />
                                         </Button.Flyout>
                                     </Button>
                                     <StackPanel Orientation="Horizontal" IsEnabled="{Binding HasLayout}">
@@ -623,7 +624,7 @@
                                                 ToolTip.Tip="Configure snapping aids" AutomationProperties.Name="Snapping aids settings">
                                             <Path Classes="compact-icon" Data="{StaticResource DfChevronDown}" />
                                             <Button.Flyout>
-                                                <Flyout FlyoutPresenterClasses="aids" Placement="Bottom" VerticalOffset="5">
+                                                <Flyout Placement="Bottom" VerticalOffset="5">
                                                     <controls:SnappingAidsPanel />
                                                 </Flyout>
                                             </Button.Flyout>
@@ -828,7 +829,7 @@
                         <Button.Flyout>
                             <Flyout Placement="TopEdgeAlignedRight">
                                 <StackPanel Width="460" Spacing="8">
-                                    <TextBlock Text="Inspection report" FontWeight="SemiBold" />
+                                    <TextBlock Text="Inspection report" Classes="flyout-title" />
                                     <TextBox Text="{Binding InspectionReport, Mode=OneWay}" IsReadOnly="True"
                                              Classes="multiline" TextWrapping="Wrap" MaxHeight="300"
                                              AutomationProperties.Name="Inspection report" />

@@ -114,6 +114,110 @@ public sealed class DrawingAidsBarTests
         }
     });
 
+    private static MenuFlyoutPresenter OpenEditorMenu(Window window, TextBox input)
+    {
+        var point = input.TranslatePoint(new Point(18, 12), window)!.Value;
+        window.MouseDown(point, MouseButton.Right);
+        window.MouseUp(point, MouseButton.Right);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        return Assert.Single(window.GetVisualDescendants().OfType<MenuFlyoutPresenter>());
+    }
+
+    [Fact]
+    public Task EditorContextMenuFollowsThemeAndPreservesClipboardCommands() => InWorkspace((window, _, _) =>
+    {
+        var input = window.FindControl<TextBox>("CoordinateInput")!;
+        input.Text = "LINE 0,0";
+        Click(window, input);
+        var menu = OpenEditorMenu(window, input);
+        var items = menu.GetVisualDescendants().OfType<MenuItem>().ToArray();
+        var copy = items.Single(i => i.InputGesture?.Key == Key.C);
+        Assert.False(copy.IsEffectivelyEnabled);
+        var surface = menu.GetVisualDescendants().OfType<Border>().First();
+        var hint = copy.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "PART_InputGestureText");
+        foreach (var theme in new[] { ThemeVariant.Dark, ThemeVariant.Light })
+        {
+            Application.Current!.RequestedThemeVariant = theme;
+            window.UpdateLayout();
+            Assert.Same(window.FindResource(theme, "DfHeader"), surface.Background);
+            Assert.Same(window.FindResource(theme, "DfBorder"), surface.BorderBrush);
+            Assert.Equal(new CornerRadius(7), surface.CornerRadius);
+            Assert.Equal(new Thickness(12), surface.Padding);
+            Assert.Same(window.FindResource(theme, "DfMuted"), hint.Foreground);
+            Assert.Equal(12, hint.FontSize);
+            Assert.All(items, item =>
+            {
+                Assert.Equal(13, item.FontSize);
+                Assert.True(item.Bounds.Height >= 30);
+            });
+        }
+        Press(window, PhysicalKey.Escape);
+        Assert.False(input.ContextFlyout!.IsOpen);
+        Assert.Equal("LINE 0,0", input.Text);
+        input.SelectAll();
+        var cut = OpenEditorMenu(window, input).GetVisualDescendants().OfType<MenuItem>().Single(i => i.InputGesture?.Key == Key.X);
+        Assert.True(cut.IsEffectivelyEnabled);
+        Assert.True(cut.IsFocused);
+        Press(window, PhysicalKey.Enter);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(string.IsNullOrEmpty(input.Text));
+        var paste = OpenEditorMenu(window, input).GetVisualDescendants().OfType<MenuItem>().Single(i => i.InputGesture?.Key == Key.V);
+        Click(window, paste);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("LINE 0,0", input.Text);
+    });
+
+    [Fact]
+    public Task ZoomMenuKeepsCurrentPresetSeparateFromKeyboardFocusAndPendingInput() => InWorkspace((window, owner, bar) =>
+    {
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        owner.Commands.Execute("LINE");
+        Click(window, window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible));
+        var anchor = owner.Commands.Anchor;
+        Assert.NotNull(anchor);
+        var button = bar.FindControl<Button>("ZoomMenu")!;
+        var menu = Assert.IsType<MenuFlyout>(button.Flyout);
+        MenuItem Row(string action) => menu.Items.OfType<MenuItem>().Single(i => i.Tag as string == action);
+        static Border Face(MenuItem item) => item.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PART_LayoutRoot");
+        Click(window, button);
+        Dispatcher.UIThread.RunJobs();
+        Press(window, PhysicalKey.ArrowDown);
+        var zoom = Row("ZoomWindow");
+        var preset = Row("100");
+        Assert.True(zoom.IsFocused);
+        Assert.Equal(Key.Z, zoom.InputGesture?.Key);
+        Assert.True(preset.IsChecked);
+        Assert.Contains(preset.GetVisualDescendants().OfType<IconPath>(), p => p.IsEffectivelyVisible);
+        var separator = menu.Items.OfType<Separator>().First();
+        foreach (var theme in new[] { ThemeVariant.Dark, ThemeVariant.Light })
+        {
+            Application.Current!.RequestedThemeVariant = theme;
+            window.UpdateLayout();
+            Assert.Same(window.FindResource(theme, "DfFocus"), Face(zoom).BorderBrush);
+            Assert.Same(window.FindResource(theme, "DfSelected"), Face(preset).Background);
+            Assert.Same(window.FindResource(theme, "DfDivider"), separator.Background);
+            Assert.Same(window.FindResource(theme, "DfSecondary"),
+                zoom.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Name == "PART_InputGestureText").Foreground);
+        }
+        var point = preset.TranslatePoint(new Point(30, 12), window)!.Value;
+        window.MouseMove(point);
+        Assert.Same(window.FindResource(ThemeVariant.Light, "DfSelectedHover"), Face(preset).Background);
+        Press(window, PhysicalKey.Escape);
+        Assert.False(menu.IsOpen);
+        Assert.Equal(anchor, owner.Commands.Anchor);
+
+        owner.SelectedLayout!.Zoom = 1.001;
+        window.KeyBindings.Add(new KeyBinding { Gesture = new KeyGesture(Key.Z), Command = owner.ToggleGridCommand });
+        Click(window, button);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Null(zoom.InputGesture);
+        Assert.DoesNotContain(menu.Items.OfType<MenuItem>(), item => item.IsChecked);
+        Press(window, PhysicalKey.Escape);
+        Assert.Equal(anchor, owner.Commands.Anchor);
+    });
+
     [Fact]
     public Task WorkspaceButtonsFollowThemeAndRestoreStateAfterPress() => InWorkspace((window, owner, bar) =>
     {
@@ -329,6 +433,7 @@ public sealed class DrawingAidsBarTests
         Assert.False(Action("PreviousView").IsEffectivelyEnabled);
         Assert.False(Action("NextView").IsEffectivelyEnabled);
         Assert.False(Action("ZoomSelection").IsEffectivelyEnabled);
+        Assert.Equal("Zoom to a box (Z)", ToolTip.GetTip(Action("ZoomWindow")));
         Click(window, Action("ZoomAll"));
         Assert.Equal(new CadPoint(-300, -400), layout.Pan);
         Assert.True(layout.Zoom > 1);
@@ -795,6 +900,10 @@ public sealed class DrawingAidsBarTests
             Assert.Equal(50, circle.Radius);
             Assert.False(owner.HasUnsavedWork);
             Assert.False(owner.Commands.CanUndo);
+            OpenEditorMenu(window, radius);
+            Press(window, PhysicalKey.Escape);
+            Assert.False(radius.ContextFlyout!.IsOpen);
+            Assert.Equal(90, Assert.Single(viewport.PropertyPreview!).Radius);
             Press(window, PhysicalKey.Escape);
             Assert.Empty(viewport.PropertyPreview!);
             Assert.Equal("50", radius.Text);
@@ -909,6 +1018,13 @@ public sealed class DrawingAidsBarTests
         Assert.True(report.IsReadOnly);
         Assert.Contains("Line 1 · 5", report.Text);
         Assert.Contains("Line 2 · 0 entities", report.Text);
+        report.Focus();
+        report.SelectAll();
+        var commands = OpenEditorMenu(window, report).GetVisualDescendants().OfType<MenuItem>().ToArray();
+        Assert.True(commands.Single(i => i.InputGesture?.Key == Key.C).IsEffectivelyEnabled);
+        Assert.DoesNotContain(commands, i => i.InputGesture?.Key is Key.X or Key.V && i.IsEffectivelyEnabled);
+        Press(window, PhysicalKey.Escape);
+        Assert.True(flyout.IsOpen);
         flyout.Hide();
         Assert.True(owner.TryExecuteTextCommand("LINE 0,0 2,2"));
         Assert.False(button.IsVisible);
@@ -1951,6 +2067,8 @@ public sealed class DrawingAidsBarTests
         Assert.Equal("3", NumberAt(items[1], "End"));
         Assert.True(items[0].IsChecked);
         Assert.False(items[1].IsChecked);
+        Assert.Same(window.FindResource(window.ActualThemeVariant, "DfSelectedHover"), items[0].Background);
+        Assert.Same(window.FindResource(window.ActualThemeVariant, "DfFocus"), items[0].BorderBrush);
         Click(window, items[1]);
         Assert.Equal("Arc", viewer.ActiveTool);
         Assert.Equal(ArcPointOrder.StartMidEnd, viewer.ArcOrder);

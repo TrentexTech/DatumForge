@@ -49,26 +49,6 @@
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="LetterSpacing" Value="1" />
         </Style>
-        <Style Selector="ListBox.navigation ListBoxItem">
-            <Setter Property="Padding" Value="12,0" />
-            <Setter Property="Height" Value="42" />
-            <Setter Property="Margin" Value="0,2" />
-            <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
-            <Setter Property="Template">
-                <ControlTemplate>
-                    <ContentPresenter Content="{TemplateBinding Content}"
-                                      Background="{TemplateBinding Background}" Foreground="{TemplateBinding Foreground}"
-                                      Padding="{TemplateBinding Padding}" VerticalContentAlignment="Center" CornerRadius="6" />
-                </ControlTemplate>
-            </Setter>
-        </Style>
-        <Style Selector="ListBox.navigation ListBoxItem:pointerover">
-            <Setter Property="Background" Value="{DynamicResource DfHover}" />
-        </Style>
-        <Style Selector="ListBox.navigation ListBoxItem:selected">
-            <Setter Property="Background" Value="{DynamicResource DfSelected}" />
-            <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
-        </Style>
         <Style Selector="ListBox.navigation Path">
             <Setter Property="Width" Value="20" />
             <Setter Property="Height" Value="20" />
@@ -94,25 +74,25 @@
                 <ListBox Classes="navigation" Background="Transparent" BorderThickness="0" Padding="0"
                          SelectedIndex="0" SelectionMode="AlwaysSelected" AutomationProperties.Name="Settings sections">
                     <ListBoxItem x:Name="ShortcutsPage" AutomationProperties.Name="Shortcuts">
-                        <StackPanel Orientation="Horizontal" Spacing="11">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
                             <Path Data="M1,4 H19 V16 H1 Z M4,8 H4.2 M8,8 H8.2 M12,8 H12.2 M16,8 H16.2 M6,12 H14" />
                             <TextBlock Text="Shortcuts" VerticalAlignment="Center" />
                         </StackPanel>
                     </ListBoxItem>
                     <ListBoxItem x:Name="WorkspacePage" AutomationProperties.Name="Workspace">
-                        <StackPanel Orientation="Horizontal" Spacing="11">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
                             <Path Data="M2,3 H18 V17 H2 Z M2,7 H18 M8,7 V17" />
                             <TextBlock Text="Workspace" VerticalAlignment="Center" />
                         </StackPanel>
                     </ListBoxItem>
                     <ListBoxItem x:Name="McpPage" AutomationProperties.Name="MCP">
-                        <StackPanel Orientation="Horizontal" Spacing="11">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
                             <Path Data="M6,2 V7 M14,2 V7 M3,7 H17 M5,7 V10 A5,5 0 0 0 15,10 V7 M10,15 V19" />
                             <TextBlock Text="MCP" VerticalAlignment="Center" />
                         </StackPanel>
                     </ListBoxItem>
                     <ListBoxItem x:Name="AboutPage" AutomationProperties.Name="About">
-                        <StackPanel Orientation="Horizontal" Spacing="11">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
                             <Path Data="M2,10 A8,8 0 1 1 18,10 A8,8 0 1 1 2,10 Z M10,6 V6.2 M9,9 H10 V14 M8.5,14 H11.5" />
                             <TextBlock Text="About" VerticalAlignment="Center" />
                         </StackPanel>

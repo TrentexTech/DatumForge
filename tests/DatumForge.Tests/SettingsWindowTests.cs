@@ -75,7 +75,9 @@ public sealed class SettingsWindowTests
                 Assert.Equal(ThemeVariant.Dark, main.ActualThemeVariant);
                 var dialog = new SettingsWindow(owner);
                 var result = dialog.ShowDialog<bool>(main);
-                Click(dialog, dialog.FindControl<ListBoxItem>("WorkspacePage")!);
+                var workspace = dialog.FindControl<ListBoxItem>("WorkspacePage")!;
+                Click(dialog, workspace);
+                Assert.Same(dialog.FindResource(ThemeVariant.Dark, "DfSelectedHover"), workspace.Background);
                 var light = dialog.FindControl<RadioButton>("LightTheme")!;
                 var dark = dialog.FindControl<RadioButton>("DarkTheme")!;
                 Assert.True(dark.IsChecked);
@@ -83,6 +85,7 @@ public sealed class SettingsWindowTests
                 Assert.Equal(ThemeVariant.Light, dialog.ActualThemeVariant);
                 Assert.Equal(ThemeVariant.Light, main.ActualThemeVariant);
                 Assert.Same(dialog.FindResource(ThemeVariant.Light, "DfSelectedHover"), light.Background);
+                Assert.Same(dialog.FindResource(ThemeVariant.Light, "DfSelected"), workspace.Background);
                 Assert.Same(dialog.FindResource(ThemeVariant.Light, "DfPanel"), dark.Background);
                 Assert.NotEqual(darkText, Assert.IsAssignableFrom<ISolidColorBrush>(command.Foreground).Color);
                 var cream = Assert.IsAssignableFrom<ISolidColorBrush>(main.Background).Color;

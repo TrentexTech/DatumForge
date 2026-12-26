@@ -34,7 +34,7 @@
             <Button x:Name="GridSettings" Classes="aid expand" Classes.active="{Binding GridVisible}"
                     ToolTip.Tip="{Binding GridSpacingText, StringFormat='Set grid spacing (currently {0})'}" AutomationProperties.Name="Grid spacing">
                 <Button.Flyout>
-                    <controls:DrawingValueFlyout FlyoutPresenterClasses="aids" Placement="Top" VerticalOffset="-6" />
+                    <controls:DrawingValueFlyout Placement="Top" VerticalOffset="-6" />
                 </Button.Flyout>
                 <StackPanel Orientation="Horizontal" Spacing="4">
                     <TextBlock Classes="value" Text="{Binding GridSpacingText}" />
@@ -56,7 +56,7 @@
                     ToolTip.Tip="Configure snapping aids" AutomationProperties.Name="Snapping aids settings">
                 <Path Classes="compact-icon" Data="{StaticResource DfChevronUp}" />
                 <Button.Flyout>
-                    <Flyout FlyoutPresenterClasses="aids" Placement="TopEdgeAlignedRight" VerticalOffset="-6">
+                    <Flyout Placement="TopEdgeAlignedRight" VerticalOffset="-6">
                         <controls:SnappingAidsPanel />
                     </Flyout>
                 </Button.Flyout>
@@ -73,21 +73,21 @@
                 <Path Classes="compact-icon" Data="{StaticResource DfChevronUp}" />
             </StackPanel>
             <Button.Flyout>
-                <MenuFlyout Placement="TopEdgeAlignedRight" VerticalOffset="-6">
+                <MenuFlyout Opening="ZoomMenu_OnOpening" Placement="TopEdgeAlignedRight" VerticalOffset="-6">
                     <MenuItem Header="Fit visible objects" Tag="ZoomAll" Click="Navigate_OnClick" />
-                    <MenuItem Header="Zoom to selection" InputGesture="F" IsEnabled="{Binding HasSelection}" Tag="ZoomSelection" Click="Navigate_OnClick" />
-                    <MenuItem Header="Zoom to a box" InputGesture="Z" Tag="ZoomWindow" Click="Navigate_OnClick" />
+                    <MenuItem Header="Zoom to selection" IsEnabled="{Binding HasSelection}" Tag="ZoomSelection" Click="Navigate_OnClick" />
+                    <MenuItem Header="Zoom to a box" Tag="ZoomWindow" Click="Navigate_OnClick" />
                     <Separator />
-                    <MenuItem Header="25%" Tag="25" Click="Navigate_OnClick" />
-                    <MenuItem Header="50%" Tag="50" Click="Navigate_OnClick" />
-                    <MenuItem Header="100%" Tag="100" Click="Navigate_OnClick" />
-                    <MenuItem Header="200%" Tag="200" Click="Navigate_OnClick" />
-                    <MenuItem Header="400%" Tag="400" Click="Navigate_OnClick" />
+                    <MenuItem Header="25%" ToggleType="Radio" GroupName="Zoom" Tag="25" Click="Navigate_OnClick" />
+                    <MenuItem Header="50%" ToggleType="Radio" GroupName="Zoom" Tag="50" Click="Navigate_OnClick" />
+                    <MenuItem Header="100%" ToggleType="Radio" GroupName="Zoom" Tag="100" Click="Navigate_OnClick" />
+                    <MenuItem Header="200%" ToggleType="Radio" GroupName="Zoom" Tag="200" Click="Navigate_OnClick" />
+                    <MenuItem Header="400%" ToggleType="Radio" GroupName="Zoom" Tag="400" Click="Navigate_OnClick" />
                     <Separator />
-                    <MenuItem Header="Previous view" InputGesture="Alt+Left" IsEnabled="{Binding CanGoBack}" Tag="PreviousView" Click="Navigate_OnClick" />
-                    <MenuItem Header="Next view" InputGesture="Alt+Right" IsEnabled="{Binding CanGoForward}" Tag="NextView" Click="Navigate_OnClick" />
-                    <MenuItem Header="Center on the origin" InputGesture="Home" Tag="Origin" Click="Navigate_OnClick" />
-                    <MenuItem Header="Toggle full screen" InputGesture="F11" Tag="FullScreen" Click="Navigate_OnClick" />
+                    <MenuItem Header="Previous view" IsEnabled="{Binding CanGoBack}" Tag="PreviousView" Click="Navigate_OnClick" />
+                    <MenuItem Header="Next view" IsEnabled="{Binding CanGoForward}" Tag="NextView" Click="Navigate_OnClick" />
+                    <MenuItem Header="Center on the origin" Tag="Origin" Click="Navigate_OnClick" />
+                    <MenuItem Header="Toggle full-screen drawing" Tag="FullScreen" Click="Navigate_OnClick" />
                 </MenuFlyout>
             </Button.Flyout>
         </Button>

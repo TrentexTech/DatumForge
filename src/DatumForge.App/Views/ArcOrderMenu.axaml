@@ -3,10 +3,11 @@
     <ControlTheme x:Key="RibbonOptionMenu" TargetType="MenuFlyoutPresenter">
         <Setter Property="Template">
             <ControlTemplate>
-                <Border Background="{DynamicResource DfHeader}" BorderBrush="{DynamicResource DfBorder}" BorderThickness="1" CornerRadius="8" Padding="6">
+                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
                     <StackPanel>
-                        <TextBlock Text="{TemplateBinding Tag}" Foreground="{DynamicResource DfMuted}" FontSize="10" FontWeight="SemiBold"
-                                   LetterSpacing="1" Margin="10,5,0,7" />
+                        <TextBlock Classes="menu-caption" Text="{TemplateBinding Tag}" Margin="12,4,0,6" />
                         <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
                     </StackPanel>
                 </Border>
@@ -95,39 +96,26 @@
     </ControlTheme>
 
     <ControlTheme x:Key="RibbonOption" TargetType="MenuItem">
-        <Setter Property="Foreground" Value="{DynamicResource DfLabel}" />
-        <Setter Property="Background" Value="Transparent" />
-        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Padding" Value="12,10" />
         <Setter Property="Template">
             <ControlTemplate>
                 <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                        BorderThickness="1" CornerRadius="5" Margin="0,1" Padding="11,10">
+                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
                     <Grid ColumnDefinitions="68,*,16" ColumnSpacing="14">
                         <ContentControl Name="Diagram" Foreground="{TemplateBinding Foreground}" Content="{TemplateBinding Icon}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
                             <ContentPresenter Name="PART_HeaderPresenter" Content="{TemplateBinding Header}"
-                                              FontSize="14" FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}" />
+                                              FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}" />
                             <ContentPresenter Content="{TemplateBinding Tag}" Foreground="{DynamicResource DfSecondary}" FontSize="12" />
                         </StackPanel>
-                        <Path Grid.Column="2" Data="M1,8 L6,13 L15,3" Stroke="{DynamicResource DfAccentText}" StrokeThickness="2"
+                        <Path Grid.Column="2" Data="{StaticResource DfCheck}" Stroke="{DynamicResource DfAccentText}" StrokeThickness="2"
                               StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center"
                               IsVisible="{TemplateBinding IsChecked}" />
                     </Grid>
                 </Border>
             </ControlTemplate>
         </Setter>
-        <Style Selector="^:selected">
-            <Setter Property="Background" Value="{DynamicResource DfHover}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DfStrongBorder}" />
-        </Style>
-        <Style Selector="^:checked">
-            <Setter Property="Background" Value="{DynamicResource DfSelected}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DfSelectedBorder}" />
-            <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
-        </Style>
-        <Style Selector="^:checked:selected">
-            <Setter Property="BorderBrush" Value="{DynamicResource DfFocus}" />
-        </Style>
     </ControlTheme>
 
     <ControlTheme x:Key="ArcOrderOption" TargetType="MenuItem" BasedOn="{StaticResource RibbonOption}">

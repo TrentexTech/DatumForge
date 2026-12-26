@@ -8,13 +8,6 @@
         <Style Selector="controls|ObjectSnapIcon">
             <Setter Property="Stroke" Value="{DynamicResource DfWarning}" />
         </Style>
-        <Style Selector="TextBlock.section">
-            <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
-            <Setter Property="FontSize" Value="10" />
-            <Setter Property="LetterSpacing" Value="1" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="2,2,0,0" />
-        </Style>
         <Style Selector="ToggleButton.mode">
             <Setter Property="MinHeight" Value="30" />
         </Style>
@@ -33,8 +26,8 @@
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <StackPanel Width="252" Spacing="6">
             <Grid ColumnDefinitions="*,Auto" Margin="2,0,0,2">
-                <TextBlock Text="Snapping aids" FontSize="15" FontWeight="SemiBold" />
-                <TextBlock Grid.Column="1" Classes="section" Text="PAUSED" Foreground="{DynamicResource DfWarning}" VerticalAlignment="Center"
+                <TextBlock Text="Snapping aids" Classes="flyout-title" />
+                <TextBlock Grid.Column="1" Classes="menu-caption" Text="PAUSED" Foreground="{DynamicResource DfWarning}" VerticalAlignment="Center"
                            IsVisible="{Binding !SnappingAidsEnabled}" ToolTip.Tip="Click Snapping aids to resume snapping and tracking." />
             </Grid>
             <Grid ColumnDefinitions="*,*" ColumnSpacing="5">
@@ -53,10 +46,10 @@
                     </StackPanel>
                 </ToggleButton>
             </Grid>
-            <Border Height="1" Background="{DynamicResource DfBorder}" Margin="0,3" />
+            <Border Height="1" Background="{DynamicResource DfDivider}" Margin="0,3" />
             <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Classes="section" Text="OBJECT SNAP MODES" />
-                <TextBlock Grid.Column="1" Classes="section" Text="OFF" Foreground="{DynamicResource DfWarning}"
+                <TextBlock Classes="menu-caption" Text="OBJECT SNAP MODES" />
+                <TextBlock Grid.Column="1" Classes="menu-caption" Text="OFF" Foreground="{DynamicResource DfWarning}"
                            IsVisible="{Binding !ObjectSnapEnabled}" ToolTip.Tip="Turn on Object snap to use the selected modes." />
             </Grid>
             <StackPanel Spacing="2">
@@ -123,8 +116,8 @@
                     </StackPanel>
                 </ToggleButton>
             </StackPanel>
-            <Border Height="1" Background="{DynamicResource DfBorder}" Margin="0,3" />
-            <TextBlock Classes="section" Text="TRACKING" />
+            <Border Height="1" Background="{DynamicResource DfDivider}" Margin="0,3" />
+            <TextBlock Classes="menu-caption" Text="TRACKING" />
             <Grid ColumnDefinitions="*,*,90" ColumnSpacing="5">
                 <ToggleButton x:Name="OrthoToggle" Classes="aid-row" Content="Ortho" HorizontalContentAlignment="Center"
                               IsChecked="{Binding OrthoEnabled, Mode=OneWay}" Command="{Binding ToggleOrthoCommand}" ToolTip.Tip="{Binding OrthoToolTip}" />
@@ -138,7 +131,7 @@
                         <Path Grid.Column="1" Classes="compact-icon" Data="{StaticResource DfChevronDown}" />
                     </Grid>
                     <Button.Flyout>
-                        <controls:DrawingValueFlyout IsAngle="True" FlyoutPresenterClasses="aids" Placement="RightEdgeAlignedBottom" HorizontalOffset="6" />
+                        <controls:DrawingValueFlyout IsAngle="True" Placement="RightEdgeAlignedBottom" HorizontalOffset="6" />
                     </Button.Flyout>
                 </Button>
             </Grid>
