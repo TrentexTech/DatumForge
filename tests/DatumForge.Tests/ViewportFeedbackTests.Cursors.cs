@@ -1,13 +1,26 @@
 using Avalonia.Headless;
 using Avalonia.Input;
+using DatumForge.App.Controls;
 using DatumForge.Core.Commands;
 using DatumForge.Core.Models;
 using SkiaSharp;
+using SelectionCursor = DatumForge.App.Controls.DrawingViewport.SelectionCursorKind;
 
 namespace DatumForge.Tests;
 
 public sealed partial class ViewportFeedbackTests
 {
+    // Compare just the illuminated strokes, excluding guides, crosshair and readout.
+    private static bool[] BadgePixels(SKBitmap frame, int centerX, int centerY, double scale = 1)
+    {
+        var size = (int)(16 * scale);
+        var symbol = new bool[size * size];
+        for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+                symbol[y * size + x] = frame.GetPixel(centerX - size / 2 + x, centerY - size / 2 + y).Blue > 160;
+        return symbol;
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(1.25)]
@@ -25,16 +38,109 @@ public sealed partial class ViewportFeedbackTests
             using var frame = CapturePixels(window);
             Assert.Equal("None", viewport.Cursor?.ToString());
             Assert.Equal(new SKColor(0x73, 0xE7, 0xBF), frame.GetPixel((int)(200 * scale), (int)(100 * scale)));
-            // Compare just the illuminated strokes, excluding guides, crosshair and readout.
-            var size = (int)(16 * scale);
-            var symbol = new bool[size * size];
-            for (var y = 0; y < size; y++)
-                for (var x = 0; x < size; x++)
-                    symbol[y * size + x] = frame.GetPixel((int)(208 * scale) + x, (int)(108 * scale) + y).Blue > 160;
+            var symbol = BadgePixels(frame, (int)(216 * scale), (int)(116 * scale), scale);
             Assert.True(symbol.Count(lit => lit) > 10, $"Missing {tool} badge at {scale}x");
             Assert.DoesNotContain(symbols, other => other.AsSpan().SequenceEqual(symbol));
             symbols.Add(symbol);
         }
+    });
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1.25)]
+    [InlineData(1.5)]
+    [InlineData(2)]
+    public Task ModifyBadgesMatchAcrossSelectionAndPlacement(double scale) => InViewport((window, viewport) =>
+    {
+        var line = AddGripLine(viewport);
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, SnappingAidsEnabled = false };
+        window.SetRenderScaling(scale);
+        var symbols = new List<bool[]>();
+        var cursors = new HashSet<Cursor>();
+        foreach (var tool in DrawingCommands.ModifyTools.Append("Erase"))
+        {
+            viewport.ActiveTool = tool;
+            window.MouseMove(new(224, 200));
+            Assert.Equal(SelectionCursor.Hover, viewport.ResolveSelectionCursor());
+            Assert.NotNull(viewport.Cursor);
+            Assert.True(cursors.Add(viewport.Cursor), $"Reused a different tool's cursor for {tool}");
+            var badge = DrawingViewport.CreateToolBadge(tool);
+            Assert.NotNull(badge);
+            using var bitmap = DrawingViewport.CreateSelectionCrosshair(scale, out var center, SelectionCursor.Hover, badge);
+            using var stream = new MemoryStream();
+            bitmap.Save(stream, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+            using var pixels = SKBitmap.Decode(stream.ToArray());
+            Assert.Equal(pixels.Width / 2, center.X);
+            Assert.Equal(pixels.Height / 2, center.Y);
+            Assert.Equal(SKColors.White, pixels.GetPixel(center.X, center.Y));
+            Assert.Equal(0, pixels.GetPixel(center.X + 3, center.Y + 3).Alpha);
+            var offset = (int)(12 * scale);
+            var symbol = BadgePixels(pixels, center.X + offset, center.Y + offset, scale);
+            Assert.True(symbol.Count(lit => lit) > 10, $"Missing {tool} badge at {scale}x");
+            Assert.DoesNotContain(symbols, other => other.AsSpan().SequenceEqual(symbol));
+            symbols.Add(symbol);
+
+            Click(window, new(224, 200));
+            if (tool == "Erase")
+            {
+                Assert.False(viewport.HasPointTarget);
+                Assert.True(viewport.HandleEscape());
+                Assert.Same(line, Assert.Single(viewport.Drawing!.Entities));
+                continue;
+            }
+            if (!viewport.HasPointTarget) Press(window, PhysicalKey.Enter);
+            Assert.Equal("None", viewport.Cursor?.ToString());
+            using var placed = CapturePixels(window);
+            Assert.Equal(symbol, BadgePixels(placed, (int)(240 * scale), (int)(216 * scale), scale));
+            viewport.ActiveTool = "Select";
+            viewport.ClearSelection();
+        }
+    });
+
+    [Fact]
+    public Task ModifyCursorsYieldToTogglesAndWindowSelectionAndReturnOnCancel() => InViewport((window, viewport) =>
+    {
+        AddGripLine(viewport);
+        viewport.Focus();
+        window.MouseMove(new(250, 200));
+        var plain = viewport.Cursor;
+        viewport.ActiveTool = "Copy";
+        var copy = viewport.Cursor;
+        Assert.NotSame(plain, copy);
+        window.KeyPressQwerty(PhysicalKey.ControlLeft, RawInputModifiers.Control);
+        var add = viewport.Cursor;
+        Assert.Equal(SelectionCursor.Add, viewport.ResolveSelectionCursor());
+        Assert.NotSame(copy, add);
+        window.KeyReleaseQwerty(PhysicalKey.ControlLeft, RawInputModifiers.None);
+        Assert.Same(copy, viewport.Cursor);
+        Click(window, new(250, 200));
+        window.KeyPressQwerty(PhysicalKey.ShiftLeft, RawInputModifiers.Shift);
+        Assert.Equal(SelectionCursor.Remove, viewport.ResolveSelectionCursor());
+        Assert.NotSame(copy, viewport.Cursor);
+        window.KeyReleaseQwerty(PhysicalKey.ShiftLeft, RawInputModifiers.None);
+        Assert.Same(copy, viewport.Cursor);
+        Assert.True(viewport.HandleEscape());
+        Assert.Same(plain, viewport.Cursor);
+
+        viewport.ActiveTool = "Move";
+        var move = viewport.Cursor;
+        Assert.NotSame(copy, move);
+        window.KeyPressQwerty(PhysicalKey.ControlLeft, RawInputModifiers.Control);
+        Assert.Same(add, viewport.Cursor);
+        window.KeyReleaseQwerty(PhysicalKey.ControlLeft, RawInputModifiers.None);
+        window.MouseDown(new(230, 170), MouseButton.Left);
+        window.MouseMove(new(260, 210), RawInputModifiers.LeftMouseButton);
+        var enclosure = viewport.Cursor;
+        Assert.Equal(SelectionCursor.Window, viewport.ResolveSelectionCursor());
+        Assert.NotSame(move, enclosure);
+        window.MouseMove(new(210, 200), RawInputModifiers.LeftMouseButton);
+        Assert.Equal(SelectionCursor.Crossing, viewport.ResolveSelectionCursor());
+        Assert.NotSame(enclosure, viewport.Cursor);
+        Assert.True(viewport.HandleEscape());
+        Assert.Same(move, viewport.Cursor);
+        window.MouseUp(new(210, 200), MouseButton.Left);
+        Assert.True(viewport.HandleEscape());
+        Assert.Same(plain, viewport.Cursor);
     });
 
     [Fact]

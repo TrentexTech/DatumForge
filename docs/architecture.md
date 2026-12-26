@@ -111,7 +111,7 @@ Grip hit testing pairs the handle with its edit action using the entity kind and
 
 During point placement the viewport hides the native pointer and draws a crosshair at the resolved target. A white dot marks the mouse when it moves away from the target or the snap supplying a typed direction. At greater distances a ring and dotted guide help locate the mouse. A typed target can remain visible when the pointer leaves the viewport, while the native cursor returns to the default.
 
-The viewport parses the active drawing tool's badge once on each tool change. Drawing and grip badges share positioning and readout clearance. Both stay in screen coordinates as the drawing zooms. The snap symbol and color remain independent of the tool.
+The viewport parses the active tool's badge once on each tool change. Modify commands and Erase use it on the native idle and hover cursors during target selection. The cache key includes the tool for these two states. Toggles and drag boxes use their shared selection cursors. During placement, Modify reuses the same geometry beside the resolved target. Drawing, Modify and grip badges share positioning and readout clearance in screen coordinates. The snap symbol and color remain independent of the tool.
 
 Rendering uses screen coordinates for clipping. Preview and finished geometry share the same stroke helpers. The viewport creates pens from the current layers once per frame so edits to a layer appear on the next redraw.
 

@@ -33,10 +33,10 @@ public sealed partial class DrawingViewport
     private Cursor? _zoomCursor;
     private Cursor? _panningCursor;
     private Cursor? _pointCursor;
-    private PathGeometry? _drawingBadge;
-    private bool HasPointBadge => _grip is not null || _drawingBadge is not null;
+    private PathGeometry? _toolBadge;
+    private bool HasPointBadge => _grip is not null || _toolBadge is not null;
     private KeyModifiers _pointerModifiers;
-    private Dictionary<SelectionCursorKind, Cursor> _selectionCursors = [];
+    private Dictionary<(SelectionCursorKind Kind, string? Tool), Cursor> _selectionCursors = [];
 
     // Resolve from the current interaction every time. Finishing a temporary
     // mode restores the current tool even if it changed during navigation.
@@ -144,21 +144,25 @@ public sealed partial class DrawingViewport
 
     private Cursor SelectionCursor(SelectionCursorKind kind, double scale)
     {
-        if (_selectionCursors.TryGetValue(kind, out var cached)) return cached;
-        using var bitmap = CreateSelectionCrosshair(scale, out var hotspot, kind);
+        // A toggle or selection window describes the next action more precisely than the tool.
+        var tool = Engine.IsSelectingTargets && kind is SelectionCursorKind.Idle or SelectionCursorKind.Hover
+            ? ActiveTool : null;
+        if (_selectionCursors.TryGetValue((kind, tool), out var cached)) return cached;
+        using var bitmap = CreateSelectionCrosshair(scale, out var hotspot, kind, tool is null ? null : _toolBadge);
         var cursor = new Cursor(bitmap, hotspot);
-        _selectionCursors.Add(kind, cursor);
+        _selectionCursors.Add((kind, tool), cursor);
         return cursor;
     }
 
     internal static RenderTargetBitmap CreateSelectionCrosshair(double scale, out PixelPoint hotspot,
-        SelectionCursorKind kind = SelectionCursorKind.Idle)
+        SelectionCursorKind kind = SelectionCursorKind.Idle, PathGeometry? toolBadge = null)
     {
         // Native cursors use physical pixels. Scale the arms, but keep the exact
         // pick point on a single pixel with clear space around it.
         var radius = (int)Math.Round(12 * scale);
         var gap = (int)Math.Round(5 * scale);
-        var center = (int)Math.Ceiling(16 * scale);
+        // The larger tool symbols need extra padding around the same centered hotspot.
+        var center = (int)Math.Ceiling((toolBadge is null ? 16 : 20) * scale);
         hotspot = new PixelPoint(center, center);
         var size = 2 * center + 1;
         var bitmap = new RenderTargetBitmap(new PixelSize(size, size));
@@ -186,15 +190,18 @@ public sealed partial class DrawingViewport
         Mark(new Rect(center, center - radius, 1, length), accent);
         Mark(new Rect(center, center + gap, 1, length), accent);
         Mark(new Rect(center, center, 1, 1), Brushes.White);
-        DrawSelectionBadge(context, kind, accent, center, scale);
+        using var transform = context.PushTransform(Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(center, center));
+        if (toolBadge is not null)
+        {
+            using var inset = context.PushTransform(Matrix.CreateTranslation(2, 2));
+            DrawToolBadge(context, toolBadge);
+        }
+        else DrawSelectionBadge(context, kind, accent);
         return bitmap;
     }
 
-    private static void DrawSelectionBadge(DrawingContext context, SelectionCursorKind kind, IBrush accent,
-        int center, double scale)
+    private static void DrawSelectionBadge(DrawingContext context, SelectionCursorKind kind, IBrush accent)
     {
-        // Keep the entire symbol below and to the right of the precision crosshair.
-        using var transform = context.PushTransform(Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(center, center));
         switch (kind)
         {
             case SelectionCursorKind.Add:
@@ -287,7 +294,7 @@ public sealed partial class DrawingViewport
 
     // Simplified ribbon symbols, centered at (10, 10) like the grip badges.
     // PathGeometry lets a standalone viewport change tools before a renderer exists.
-    private static PathGeometry? CreateDrawingBadge(string tool)
+    internal static PathGeometry? CreateToolBadge(string tool)
     {
         var path = tool switch
         {
@@ -304,9 +311,24 @@ public sealed partial class DrawingViewport
             "DimDiameter" => "M5,10 A5,5 0 1 1 15,10 A5,5 0 1 1 5,10 Z M4,16 L16,4",
             "DimAngular" => "M12,4 L4,15 H16 M8,9 A7,7 0 0 1 11,15",
             "DimAngular3P" => "M10,5 L5,15 H15 M9,4 H11 V6 H9 Z M4,14 H6 V16 H4 Z M14,14 H16 V16 H14 Z",
+            "Move" => "M4,10 H16 M10,4 V16 M6,7.5 L4,10 L6,12.5 M14,7.5 L16,10 L14,12.5 M7.5,6 L10,4 L12.5,6 M7.5,14 L10,16 L12.5,14",
+            "Copy" => "M8,8 H16 V16 H8 Z M4,12 V4 H12",
+            "Rotate" => "M15,9 A5,5 0 1 0 14,13 M15,4 V9 H10",
+            "Scale" => "M5,10 V5 H10 M10,15 H15 V10 M5,5 L15,15",
+            "Mirror" => "M10,4 V8 M10,9 V11 M10,12 V16 M7,6 L4,14 H7 Z M13,6 L16,14 H13 Z",
+            "Split" => "M4,15 L8,12 M12,8 L16,5 M10,4 V8 M10,12 V16",
+            "Trim" => "M4,4 V16 M16,4 V16 M7,7 L13,13 M13,7 L7,13",
+            "Extend" => "M16,4 V16 M4,10 H13 M9,6 L13,10 L9,14",
+            "Erase" => "M4,11 L11,4 L16,9 L10,15 H8 Z M7,8 L12,13 M10,15 H16",
             _ => null
         };
         return path is null ? null : PathGeometry.Parse(path);
+    }
+
+    private static void DrawToolBadge(DrawingContext context, PathGeometry badge)
+    {
+        context.DrawGeometry(null, ToolOutline, badge);
+        context.DrawGeometry(null, ToolStroke, badge);
     }
 
     private void DrawPointBadge(DrawingContext context, Point point, Point mouse, Point aim)
@@ -329,11 +351,8 @@ public sealed partial class DrawingViewport
         using var offset = context.PushTransform(Matrix.CreateTranslation(x - 10, y - 10));
         if (_grip is not null)
             DrawGripBadge(context, _activeGripCursor);
-        else if (_drawingBadge is { } badge)
-        {
-            context.DrawGeometry(null, ToolOutline, badge);
-            context.DrawGeometry(null, ToolStroke, badge);
-        }
+        else if (_toolBadge is { } badge)
+            DrawToolBadge(context, badge);
     }
 
     private void DrawCursorFeedback(DrawingContext context, CursorMode mode)

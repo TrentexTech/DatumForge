@@ -172,6 +172,8 @@ Lines and polyline segments show length and direction, rectangles show width and
 
 Choose a modify tool before or after selecting the objects. If you have already selected the required objects, the tool starts immediately.
 
+The cursor shows the tool's ribbon symbol while you pick objects. The crosshair turns mint over an eligible object. Selection modifiers and window or crossing drags temporarily replace the symbol with the selection action. Once selection is complete, the tool symbol follows the placement or cut point. **Erase** ends when you confirm the selection.
+
 With nothing selected, choose a tool on **Modify**, use its shortcut or type its name or alias in the command bar.
 
 - **Move, Copy, Rotate, Scale, Mirror and Erase** let you build a selection. Click objects to add them, or drag a window or crossing box. Hold **Ctrl** or **Shift** to toggle objects. Press **Enter**, **Space** or right-click on the canvas to confirm. Erase removes the objects at confirmation. Other tools then ask for the first point, including a custom pivot if you chose one.
