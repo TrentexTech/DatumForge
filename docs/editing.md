@@ -144,6 +144,8 @@ INSPECT Rim
 
 ## Cursor and live measurements
 
+When selecting objects, aim with the white dot at the center of the crosshair. The gaps around it keep nearby geometry visible. The cursor stays the same size as you zoom.
+
 The crosshair marks the point the next click will use. A small white dot shows the mouse position when it moves away from that point. A dotted line connects them over larger distances. Green indicates free positioning, grid snapping or tracking. Gold identifies an object snap, with its name and symbol at the target. The floating readout shows the target coordinates and moves away from the starting point when space allows. Select and pan use the bottom-right mouse coordinates.
 
 With **Circle**, pick a center or type its coordinates. The center stays marked while you move the pointer. The dashed radius and the displayed value both end at the crosshair. Clicking the center again keeps the operation open so you can choose a nonzero radius.

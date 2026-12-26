@@ -1,12 +1,77 @@
 using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Input;
+using DatumForge.App.Controls;
 using DatumForge.Core.Models;
 
 namespace DatumForge.Tests;
 
 public sealed partial class ViewportFeedbackTests
 {
+    [Theory]
+    [InlineData(1, 12)]
+    [InlineData(1.25, 15)]
+    [InlineData(1.5, 18)]
+    [InlineData(2, 24)]
+    public Task SelectionCrosshairMarksTheExactHotspotAndLeavesAGap(double scale, int radius) => InViewport((_, _) =>
+    {
+        using var bitmap = DrawingViewport.CreateSelectionCrosshair(scale, out var hotspot);
+        using var stream = new MemoryStream();
+        bitmap.Save(stream, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+        using var pixels = SkiaSharp.SKBitmap.Decode(stream.ToArray());
+        var center = pixels.Width / 2;
+        Assert.Equal(new PixelPoint(center, center), hotspot);
+        Assert.Equal(SkiaSharp.SKColors.White, pixels.GetPixel(center, center));
+        Assert.Equal(0, pixels.GetPixel(0, 0).Alpha);
+        foreach (var direction in new[] { -1, 1 })
+        {
+            Assert.Equal(SkiaSharp.SKColors.Black, pixels.GetPixel(center + direction, center));
+            Assert.Equal(0, pixels.GetPixel(center + direction * 3, center).Alpha);
+            Assert.Equal(0, pixels.GetPixel(center, center + direction * 3).Alpha);
+            var edge = center + direction * radius;
+            Assert.Equal(SkiaSharp.SKColors.White, pixels.GetPixel(center, edge));
+            Assert.Equal(SkiaSharp.SKColors.White, pixels.GetPixel(edge, center));
+            Assert.Equal(SkiaSharp.SKColors.Black, pixels.GetPixel(edge, center + 1));
+            Assert.Equal(SkiaSharp.SKColors.Black, pixels.GetPixel(center - 1, edge));
+        }
+    });
+
+    [Fact]
+    public Task SelectionUsesOneCrosshairUntilTheInteractionChanges() => InViewport((window, viewport) =>
+    {
+        AddGripLine(viewport);
+        window.MouseMove(new(40, 40));
+        var crosshair = viewport.Cursor;
+        Assert.NotNull(crosshair);
+        window.MouseDown(new(40, 40), MouseButton.Left);
+        window.MouseMove(new(120, 120));
+        Assert.Same(crosshair, viewport.Cursor);
+        window.MouseUp(new(120, 120), MouseButton.Left);
+        Assert.Null(viewport.Navigate("200"));
+        Assert.Same(crosshair, viewport.Cursor);
+        Assert.Null(viewport.Navigate("100"));
+        window.MouseMove(new(250, 200));
+        Assert.Same(crosshair, viewport.Cursor);
+        Click(window, new(250, 200));
+        window.MouseMove(new(200, 200));
+        Assert.Same(crosshair, viewport.Cursor);
+        window.MouseDown(new(200, 200), MouseButton.Middle);
+        Assert.NotSame(crosshair, viewport.Cursor);
+        window.MouseUp(new(200, 200), MouseButton.Middle);
+        Assert.Same(crosshair, viewport.Cursor);
+        viewport.ClearSelection();
+        viewport.ActiveTool = "Move";
+        Assert.Same(crosshair, viewport.Cursor);
+        Click(window, new(250, 200));
+        Press(window, PhysicalKey.Enter);
+        Assert.True(viewport.HasPointTarget);
+        Assert.NotSame(crosshair, viewport.Cursor);
+        viewport.ActiveTool = "Select";
+        Assert.Same(crosshair, viewport.Cursor);
+        window.MouseMove(new(-10, -10));
+        Assert.Null(viewport.Cursor);
+    });
+
     [Theory]
     [InlineData(EntityKind.Line)]
     [InlineData(EntityKind.Polyline)]

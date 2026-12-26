@@ -14,7 +14,6 @@ public sealed partial class DrawingViewport
     private IPointer? _gripPointer;
     private Point? _gripPress;
     private string? _gripError;
-    private Cursor? _gripCursor;
 
     private EntityGrip? HitGrip(CadPoint point)
     {

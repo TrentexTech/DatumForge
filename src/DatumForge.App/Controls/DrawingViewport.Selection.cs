@@ -1,6 +1,8 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using DatumForge.Core.Editing;
 using DatumForge.Core.Models;
 
@@ -8,8 +10,56 @@ namespace DatumForge.App.Controls;
 
 public sealed partial class DrawingViewport
 {
+    private Cursor? _selectionCursor;
+    private double _selectionCursorScale;
     private Guid? _hoveredEntityId;
     private SelectionDrag? _selectionDrag;
+
+    private Cursor SelectionCursor()
+    {
+        var scale = TopLevel.GetTopLevel(this)?.RenderScaling ?? 1;
+        if (_selectionCursor is not null && _selectionCursorScale == scale) return _selectionCursor;
+
+        using var bitmap = CreateSelectionCrosshair(scale, out var hotspot);
+        _selectionCursor?.Dispose();
+        _selectionCursor = new Cursor(bitmap, hotspot);
+        _selectionCursorScale = scale;
+        return _selectionCursor;
+    }
+
+    internal static RenderTargetBitmap CreateSelectionCrosshair(double scale, out PixelPoint hotspot)
+    {
+        // Native cursors use physical pixels. Scale the arms, but keep the exact
+        // pick point on a single pixel with clear space around it.
+        var radius = (int)Math.Round(12 * scale);
+        var gap = (int)Math.Round(5 * scale);
+        var center = radius + 2;
+        hotspot = new PixelPoint(center, center);
+        var size = 2 * center + 1;
+        var bitmap = new RenderTargetBitmap(new PixelSize(size, size));
+        using var context = bitmap.CreateDrawingContext();
+        void Mark(Rect rect)
+        {
+            context.FillRectangle(Brushes.Black, rect.Inflate(1));
+            context.FillRectangle(Brushes.White, rect);
+        }
+
+        var length = radius - gap + 1;
+        Mark(new Rect(center - radius, center, length, 1));
+        Mark(new Rect(center + gap, center, length, 1));
+        Mark(new Rect(center, center - radius, 1, length));
+        Mark(new Rect(center, center + gap, 1, length));
+        Mark(new Rect(center, center, 1, 1));
+        return bitmap;
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (_selectionCursor is not null && Cursor == _selectionCursor) Cursor = null;
+        _selectionCursor?.Dispose();
+        _selectionCursor = null;
+        base.OnDetachedFromVisualTree(e);
+    }
 
     private sealed class SelectionDrag(Point start, KeyModifiers modifiers, IPointer pointer)
     {

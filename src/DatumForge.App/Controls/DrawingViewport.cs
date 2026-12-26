@@ -544,8 +544,9 @@ public sealed partial class DrawingViewport : Control
         CursorPositionText = ViewportCoordinateDisplay.Format(_target?.Point ?? raw);
         if (_lastPanPosition is null)
         {
-            var cursor = HasPointTarget && raw is not null ? _pointCursor ??= new Cursor(StandardCursorType.None) :
-                _hotGrip is not null ? _gripCursor ??= new Cursor(StandardCursorType.Hand) : null;
+            var cursor = raw is null || Drawing is null ? null :
+                HasPointTarget ? _pointCursor ??= new Cursor(StandardCursorType.None) :
+                ActiveTool == "Select" || Engine.IsSelectingTargets ? SelectionCursor() : null;
             if (Cursor != cursor) Cursor = cursor;
         }
         if (previous.HasValue != HasPointTarget)
