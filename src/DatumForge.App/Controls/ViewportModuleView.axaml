@@ -63,7 +63,7 @@
                     <TextBlock Text="{Binding CursorPositionText, ElementName=DrawingSurface}"
                                Foreground="{DynamicResource DfText}"
                                TextWrapping="Wrap" Classes="code"
-                               FontSize="12" />
+                               FontSize="{StaticResource DfDetailSize}" />
                 </Border>
             </Grid>
         </Border>

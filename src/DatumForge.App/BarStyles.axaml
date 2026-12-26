@@ -20,7 +20,7 @@
         <Setter Property="Margin" Value="4,0" />
     </Style>
     <Style Selector="TextBlock.window-title">
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="{StaticResource DfBodySize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource DfLabel}" />
         <Setter Property="VerticalAlignment" Value="Center" />

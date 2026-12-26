@@ -8,7 +8,7 @@
             <Grid ColumnDefinitions="Auto,*" RowDefinitions="*,Auto" ColumnSpacing="8" RowSpacing="8">
                 <Path Classes="project-warning" Width="16" Height="16" VerticalAlignment="Top" />
                 <ScrollViewer Grid.Column="1" Classes="dialog-body" AutomationProperties.Name="Unsaved changes" Margin="0,0,-12,0">
-                    <TextBlock x:Name="SummaryText" Classes="warning-text" FontSize="13" Margin="0,0,12,0" />
+                    <TextBlock x:Name="SummaryText" Classes="warning-text" FontSize="{StaticResource DfBodySize}" Margin="0,0,12,0" />
                 </ScrollViewer>
                 <TextBlock Grid.Row="1" Grid.Column="1" Text="If you discard, you’ll lose these changes." Classes="warning-text" />
             </Grid>

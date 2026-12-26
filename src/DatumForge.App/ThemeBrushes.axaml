@@ -16,21 +16,21 @@
             <SolidColorBrush x:Key="DfHover" Color="#25313B" />
             <SolidColorBrush x:Key="DfDivider" Color="#2B353D" />
             <SolidColorBrush x:Key="DfBorder" Color="#354650" />
-            <SolidColorBrush x:Key="DfStrongBorder" Color="#526673" />
+            <SolidColorBrush x:Key="DfStrongBorder" Color="#667D8B" />
             <SolidColorBrush x:Key="DfSwatchBorder" Color="#55FFFFFF" />
             <SolidColorBrush x:Key="DfText" Color="#E6EDF1" />
             <SolidColorBrush x:Key="DfLabel" Color="#D8E3E8" />
             <SolidColorBrush x:Key="DfSecondary" Color="#B4C3CC" />
             <SolidColorBrush x:Key="DfMuted" Color="#9FB1BC" />
-            <SolidColorBrush x:Key="DfCaption" Color="#8499A6" />
+            <SolidColorBrush x:Key="DfCaption" Color="#889DAA" />
             <SolidColorBrush x:Key="DfAccent" Color="#27A879" />
             <SolidColorBrush x:Key="DfAccentText" Color="#86EBC5" />
             <SolidColorBrush x:Key="DfSelected" Color="#143C34" />
-            <SolidColorBrush x:Key="DfSelectedHover" Color="#205646" />
-            <SolidColorBrush x:Key="DfSelectedBorder" Color="#28755E" />
+            <SolidColorBrush x:Key="DfSelectedHover" Color="#194A3D" />
+            <SolidColorBrush x:Key="DfSelectedBorder" Color="#39A581" />
             <SolidColorBrush x:Key="DfFocus" Color="#46B48E" />
             <SolidColorBrush x:Key="DfPrimary" Color="#1B805F" />
-            <SolidColorBrush x:Key="DfPressed" Color="#344652" />
+            <SolidColorBrush x:Key="DfPressed" Color="#30404B" />
             <SolidColorBrush x:Key="DfPrimaryHover" Color="#197354" />
             <SolidColorBrush x:Key="DfPrimaryPressed" Color="#10543F" />
             <SolidColorBrush x:Key="DfDanger" Color="#B53838" />
@@ -59,18 +59,18 @@
             <SolidColorBrush x:Key="DfHover" Color="#EAE0CA" />
             <SolidColorBrush x:Key="DfDivider" Color="#DAD0B9" />
             <SolidColorBrush x:Key="DfBorder" Color="#CABEA4" />
-            <SolidColorBrush x:Key="DfStrongBorder" Color="#94896F" />
+            <SolidColorBrush x:Key="DfStrongBorder" Color="#897E67" />
             <SolidColorBrush x:Key="DfSwatchBorder" Color="#60403221" />
             <SolidColorBrush x:Key="DfText" Color="#272C27" />
             <SolidColorBrush x:Key="DfLabel" Color="#343B34" />
             <SolidColorBrush x:Key="DfSecondary" Color="#4D5146" />
-            <SolidColorBrush x:Key="DfMuted" Color="#5F6052" />
+            <SolidColorBrush x:Key="DfMuted" Color="#57594C" />
             <SolidColorBrush x:Key="DfCaption" Color="#676453" />
             <SolidColorBrush x:Key="DfAccent" Color="#196D52" />
             <SolidColorBrush x:Key="DfAccentText" Color="#12543F" />
             <SolidColorBrush x:Key="DfSelected" Color="#DAEBDD" />
             <SolidColorBrush x:Key="DfSelectedHover" Color="#C2E0CD" />
-            <SolidColorBrush x:Key="DfSelectedBorder" Color="#80AC92" />
+            <SolidColorBrush x:Key="DfSelectedBorder" Color="#428262" />
             <SolidColorBrush x:Key="DfFocus" Color="#28845F" />
             <SolidColorBrush x:Key="DfPrimary" Color="#16694F" />
             <SolidColorBrush x:Key="DfPressed" Color="#DBCEB5" />

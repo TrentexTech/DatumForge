@@ -695,7 +695,7 @@
                     <StackPanel Spacing="16">
                         <TextBlock Text="Welcome to DatumForge" Classes="dialog-title" />
                         <TextBlock Text="Create a project to keep drawings and layouts together, or work on a standalone drawing."
-                                   FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource DfSecondary}" />
+                                   FontSize="{StaticResource DfBodySize}" TextWrapping="Wrap" Foreground="{DynamicResource DfSecondary}" />
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button Classes="action primary" Content="New project" Click="NewProject_OnClick" />
                             <Button Classes="action" Content="New drawing" Click="NewDrawing_OnClick" />

@@ -41,16 +41,16 @@ Use Avalonia device-independent units. These are starting sizes for single-line 
 
 ### Typography
 
-Use Inter for interface text. Use the [shared monospace fallback list](../src/DatumForge.App/App.axaml) for source text and aligned coordinate readouts.
+Use the [shared type resources](../src/DatumForge.App/App.axaml). Use `DfUiFont` (Inter) for interface text and `DfCodeFont` for source text and aligned coordinate readouts. Inherit the body defaults where possible.
 
-| Role | Size and weight |
-| --- | --- |
-| Page or dialog title | 20 semibold |
-| Object or flyout title | 16 semibold |
-| Body, input and button | 13 regular, semibold for form labels |
-| Properties label, metadata and feedback | 12 regular |
-| Ribbon command label | 11 regular |
-| Short section caption | 10 semibold, uppercase with 0.8 letter spacing |
+| Role | Resource | Size and weight |
+| --- | --- | --- |
+| Page or dialog title | `DfTitleSize` | 20 semibold |
+| Object or flyout title | `DfHeadingSize` | 16 semibold |
+| Body, input and button | `DfBodySize` | 13 regular, semibold for form labels |
+| Properties label, metadata and feedback | `DfDetailSize` | 12 regular |
+| Ribbon command label | `DfCompactSize` | 11 regular |
+| Short section caption | `DfCaptionSize` | 10 semibold, uppercase with `DfCaptionSpacing` (0.8) |
 
 Use sentence case for actions and field labels. Name the result, such as **Create drawing** or **Move to layer**. Keep the same name across menus, shortcuts and tooltips. Put units beside the quantity, as in **Line weight (mm)**. Show full names and paths on demand when trimmed. Wrap errors and consequences.
 
@@ -63,6 +63,8 @@ Keep status indicators separate from labels that can be trimmed. The [drawing ta
 Draw simple outlines with round caps and joins. Use a 16-unit icon with a 1.5-unit stroke for compact actions and the shared 1.6-unit stroke for ribbon icons. Center within the button independently of label width. Bind strokes to the control foreground so state changes reach the icon. Give icon-only actions a [tooltip](#tooltips) and an independent accessible name via `AutomationProperties.Name`.
 
 ## Color and state
+
+Check normal text at 4.5:1 or higher against its background in both themes. Aim for at least 3:1 for focus, selection outlines and edges needed to identify controls. Test combined states such as selected hover and check the least prominent label on each surface.
 
 Use [ThemeBrushes.axaml](../src/DatumForge.App/ThemeBrushes.axaml) through `DynamicResource`. Dark uses charcoal surfaces and Light uses warm paper tones. The meaning of green stays the same in both. Choose a brush by **what the control means**.
 

@@ -117,7 +117,7 @@
                                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                                                 <Border Width="11" Height="11" CornerRadius="2" Background="{Binding Color}"
                                                         BorderThickness="1" BorderBrush="{DynamicResource DfSwatchBorder}" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="{StaticResource DfBodySize}" TextTrimming="CharacterEllipsis" />
                                                 <TextBlock Grid.Column="2" Text="{Binding EditRestriction}" VerticalAlignment="Center"
                                                            Classes="panel-detail" />
                                             </Grid>
@@ -131,7 +131,7 @@
             </Button.Flyout>
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
                 <Border Classes="selection-count" Background="{DynamicResource DfHeader}" CornerRadius="5" Padding="6,2">
-                    <TextBlock Text="{Binding SelectedEntityCount}" FontWeight="SemiBold" FontSize="12" />
+                    <TextBlock Text="{Binding SelectedEntityCount}" FontWeight="SemiBold" FontSize="{StaticResource DfDetailSize}" />
                 </Border>
                 <TextBlock Grid.Column="1" Text="Move to layer" VerticalAlignment="Center" />
                 <Path Grid.Column="2" Classes="compact-icon" Data="{StaticResource DfChevronUp}" />

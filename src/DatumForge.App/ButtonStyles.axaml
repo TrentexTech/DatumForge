@@ -3,8 +3,8 @@
     <Styles.Resources>
         <!-- Own the presenter so Fluent state setters cannot mask our theme or dim icons twice. -->
         <ControlTheme x:Key="DfButton" TargetType="Button">
-            <Setter Property="FontFamily" Value="Inter" />
-            <Setter Property="FontSize" Value="13" />
+            <Setter Property="FontFamily" Value="{StaticResource DfUiFont}" />
+            <Setter Property="FontSize" Value="{StaticResource DfBodySize}" />
             <Setter Property="FontWeight" Value="Normal" />
             <Setter Property="VerticalAlignment" Value="Center" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />

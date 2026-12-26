@@ -7,8 +7,8 @@
         <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
         <Setter Property="BorderThickness" Value="1" />
         <Setter Property="CornerRadius" Value="7" />
-        <Setter Property="FontFamily" Value="Inter" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontFamily" Value="{StaticResource DfUiFont}" />
+        <Setter Property="FontSize" Value="{StaticResource DfBodySize}" />
         <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Padding" Value="12" />
     </Style>
@@ -21,14 +21,14 @@
         <Setter Property="Margin" Value="0" />
     </Style>
     <Style Selector="TextBlock.flyout-title">
-        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontSize" Value="{StaticResource DfHeadingSize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource DfText}" />
     </Style>
     <Style Selector="TextBlock.menu-caption">
-        <Setter Property="FontSize" Value="10" />
+        <Setter Property="FontSize" Value="{StaticResource DfCaptionSize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="LetterSpacing" Value="0.8" />
+        <Setter Property="LetterSpacing" Value="{StaticResource DfCaptionSpacing}" />
         <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
     </Style>
     <Style Selector="MenuFlyoutPresenter Separator, ContextMenu Separator">
@@ -39,8 +39,8 @@
 
     <!-- :selected follows menu navigation. Only :checked represents a persistent choice. -->
     <Style Selector="MenuItem, ListBox.navigation ListBoxItem">
-        <Setter Property="FontFamily" Value="Inter" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontFamily" Value="{StaticResource DfUiFont}" />
+        <Setter Property="FontSize" Value="{StaticResource DfBodySize}" />
         <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="MinHeight" Value="30" />
         <Setter Property="CornerRadius" Value="5" />
@@ -103,7 +103,7 @@
         <Setter Property="Foreground" Value="{Binding $parent[MenuItem].Foreground}" />
     </Style>
     <Style Selector="MenuItem /template/ TextBlock#PART_InputGestureText">
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="{StaticResource DfDetailSize}" />
     </Style>
     <Style Selector="MenuItem:not(:disabled) /template/ TextBlock#PART_InputGestureText">
         <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />

@@ -798,6 +798,44 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task ThemeRolesKeepTextAndControlEdgesLegible() => InWorkspace((window, _, _) =>
+    {
+        Assert.Equal(13, window.FontSize);
+        foreach (var theme in new[] { ThemeVariant.Dark, ThemeVariant.Light })
+        {
+            double Luminance(string role)
+            {
+                static double Linear(double channel) =>
+                    channel <= 0.04045 ? channel / 12.92 : Math.Pow((channel + 0.055) / 1.055, 2.4);
+                var color = Assert.IsAssignableFrom<ISolidColorBrush>(window.FindResource(theme, "Df" + role)).Color;
+                Assert.Equal(255, color.A);
+                return 0.2126 * Linear(color.R / 255d) + 0.7152 * Linear(color.G / 255d) + 0.0722 * Linear(color.B / 255d);
+            }
+
+            void Check(string foreground, double minimum, params string[] surfaces)
+            {
+                var a = Luminance(foreground);
+                foreach (var surface in surfaces)
+                {
+                    var b = Luminance(surface);
+                    var contrast = (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
+                    Assert.True(contrast >= minimum, $"{theme} {foreground} on {surface} has contrast {contrast:F2}");
+                }
+            }
+
+            foreach (var role in new[] { "Text", "Label", "Secondary", "Muted", "AccentText" })
+                Check(role, 4.5, "Chrome", "Header", "Panel", "Control", "Input", "Hover", "Pressed", "Selected", "SelectedHover");
+            Check("Caption", 4.5, "Header", "Panel", "Chrome", "Hover");
+            Check("OnSolid", 4.5, "Primary", "PrimaryHover", "PrimaryPressed", "Danger", "DangerHover", "DangerPressed");
+            Check("WarningText", 4.5, "WarningSurface");
+            Check("Error", 4.5, "Panel", "ErrorSurface");
+            Check("StrongBorder", 3, "Control", "Input", "Chrome", "Panel");
+            Check("SelectedBorder", 3, "Selected", "SelectedHover");
+            Check("Focus", 3, "Input", "Chrome", "Control", "Hover", "Selected", "SelectedHover");
+        }
+    });
+
+    [Fact]
     public Task UnsavedButtonsSeparateDiscardAndKeepSaveAsDefault() => InWorkspace((window, _, _) =>
     {
         var dialog = new DatumForge.App.Views.UnsavedChangesDialog("Drawing 1");

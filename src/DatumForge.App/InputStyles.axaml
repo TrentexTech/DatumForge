@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- Compact workspace fields are the default. Forms use the same states at a larger density. -->
     <Style Selector="TextBox, ComboBox">
-        <Setter Property="FontFamily" Value="Inter" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontFamily" Value="{StaticResource DfUiFont}" />
+        <Setter Property="FontSize" Value="{StaticResource DfBodySize}" />
         <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="MinHeight" Value="30" />
@@ -123,7 +123,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource DfFocus}" />
     </Style>
     <Style Selector="TextBlock.field-label">
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontSize" Value="{StaticResource DfBodySize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource DfLabel}" />
     </Style>

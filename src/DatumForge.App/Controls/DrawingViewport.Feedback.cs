@@ -16,7 +16,7 @@ public sealed partial class DrawingViewport
         ActualThemeVariantChanged += (_, _) => InvalidateVisual();
     }
 
-    private T ReadoutResource<T>(string key, T fallback) where T : class =>
+    private T ReadoutResource<T>(string key, T fallback) =>
         this.TryFindResource(key, ActualThemeVariant, out var value) && value is T resource ? resource : fallback;
 
     public string? SnapModeText => _target?.Mode;
@@ -241,13 +241,14 @@ public sealed partial class DrawingViewport
         string? coordinates = null, Point? aim = null)
     {
         var maxWidth = Math.Max(1, Bounds.Width - 30); // Two 5 px margins and 10 px padding per side.
+        var fontSize = ReadoutResource("DfDetailSize", 12d);
         var uiFont = TextElement.GetFontFamily(this);
         var normal = ReadoutResource<IBrush>("DfText", Brushes.White);
         var targetText = ReadoutResource<IBrush>("DfAccentText", TargetColor);
         var snap = ReadoutResource<IBrush>("DfWarning", SnapColor);
         FormattedText Text(string text, IBrush brush, FontWeight weight = FontWeight.Normal, FontFamily? font = null) =>
             new(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-                new Typeface(font ?? uiFont, FontStyle.Normal, weight), 12, brush) { MaxTextWidth = maxWidth };
+                new Typeface(font ?? uiFont, FontStyle.Normal, weight), fontSize, brush) { MaxTextWidth = maxWidth };
 
         var title = Text(mode, snapped ? snap : targetText, FontWeight.SemiBold);
         var position = coordinates is null ? null : Text(coordinates, normal, font: ReadoutResource("DfCodeFont", uiFont));

@@ -72,7 +72,7 @@
             <Setter Property="Background" Value="{Binding $parent[ContentControl].Foreground}" />
         </Style>
         <Style Selector="^ /template/ Border.point > TextBlock">
-            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontSize" Value="{StaticResource DfCompactSize}" />
             <Setter Property="FontWeight" Value="Bold" />
             <Setter Property="Foreground" Value="{DynamicResource DfNumber}" />
             <Setter Property="HorizontalAlignment" Value="Center" />
@@ -107,7 +107,7 @@
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
                             <ContentPresenter Name="PART_HeaderPresenter" Content="{TemplateBinding Header}"
                                               FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}" />
-                            <ContentPresenter Content="{TemplateBinding Tag}" Foreground="{DynamicResource DfSecondary}" FontSize="12" />
+                            <ContentPresenter Content="{TemplateBinding Tag}" Foreground="{DynamicResource DfSecondary}" FontSize="{StaticResource DfDetailSize}" />
                         </StackPanel>
                         <Path Grid.Column="2" Data="{StaticResource DfCheck}" Stroke="{DynamicResource DfAccentText}" StrokeThickness="2"
                               StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center"

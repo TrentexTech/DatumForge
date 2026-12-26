@@ -127,7 +127,7 @@
                         AutomationProperties.Name="Polar angle increment"
                         ToolTip.Tip="{Binding PolarAngleText, StringFormat='Set polar angle increment (currently {0})'}">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4">
-                        <TextBlock Text="{Binding PolarAngleText}" TextTrimming="CharacterEllipsis" FontSize="13" MaxWidth="43" />
+                        <TextBlock Text="{Binding PolarAngleText}" TextTrimming="CharacterEllipsis" FontSize="{StaticResource DfBodySize}" MaxWidth="43" />
                         <Path Grid.Column="1" Classes="compact-icon" Data="{StaticResource DfChevronDown}" />
                     </Grid>
                     <Button.Flyout>

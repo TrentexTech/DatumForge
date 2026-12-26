@@ -3,8 +3,8 @@
     <Style Selector=":is(Window).dialog">
         <Setter Property="Background" Value="{DynamicResource DfWindow}" />
         <Setter Property="Foreground" Value="{DynamicResource DfText}" />
-        <Setter Property="FontFamily" Value="Inter" />
-        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontFamily" Value="{StaticResource DfUiFont}" />
+        <Setter Property="FontSize" Value="{StaticResource DfBodySize}" />
         <Setter Property="ShowInTaskbar" Value="False" />
     </Style>
     <!-- Small dialogs grow to fit until their body needs to scroll. Settings is resizable. -->
@@ -39,19 +39,19 @@
         <Setter Property="Spacing" Value="6" />
     </Style>
     <Style Selector="TextBlock.dialog-title">
-        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontSize" Value="{StaticResource DfTitleSize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style Selector="TextBlock.dialog-caption">
-        <Setter Property="FontSize" Value="10" />
+        <Setter Property="FontSize" Value="{StaticResource DfCaptionSize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
-        <Setter Property="LetterSpacing" Value="0.8" />
+        <Setter Property="LetterSpacing" Value="{StaticResource DfCaptionSpacing}" />
         <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
     </Style>
     <Style Selector="TextBlock.dialog-detail">
-        <Setter Property="FontSize" Value="12" />
+        <Setter Property="FontSize" Value="{StaticResource DfDetailSize}" />
         <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
