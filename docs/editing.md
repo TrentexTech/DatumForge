@@ -85,7 +85,7 @@ Click the **trash icon** on a layer and review the object count. Unlock a locked
 - Drag from left to right to select only entities fully enclosed by the blue selection window.
 - Drag from right to left to select every entity touched by the green crossing window.
 - While dragging, matching entities use the window's blue or green highlight to preview the pending selection.
-- Hovering in **Select** previews the topmost entity that the next click would select with a green highlight.
+- In **Select**, the green highlight previews what a click will select. A stroke under the center dot takes priority. If the dot is over empty space, the nearest stroke wins among objects whose paths are within 3 screen pixels. The topmost object wins ties.
 - Hold **Ctrl** or **Shift** while clicking to toggle entities in the selection set.
 - Selected entities use a cyan highlight. Editable objects show white [grips](#interactive-grips) in Select.
 - Hidden-layer entities are not selectable. Locked-layer entities may be selected for inspection but are excluded from editing operations.

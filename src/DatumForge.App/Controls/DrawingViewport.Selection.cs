@@ -10,6 +10,7 @@ namespace DatumForge.App.Controls;
 
 public sealed partial class DrawingViewport
 {
+    private const double PickRadius = 3;
     private Cursor? _selectionCursor;
     private double _selectionCursorScale;
     private Guid? _hoveredEntityId;
@@ -93,15 +94,24 @@ public sealed partial class DrawingViewport
     {
         if (Drawing is not { } drawing) return null;
         var screen = ToScreen(point);
+        var labelIndex = -1;
         for (var i = _dimensionLabels.Count - 1; i >= 0; i--)
         {
             var (box, entity) = _dimensionLabels[i];
-            if (box.Contains(screen) && drawing.Layers.Any(l => l.Id == entity.LayerId && l.IsVisible) &&
-                drawing.Entities.Contains(entity) && (!Engine.IsSelectingTargets || Engine.CanPickTarget(entity))) return entity.Id;
+            if (!box.Contains(screen) || !drawing.Layers.Any(l => l.Id == entity.LayerId && l.IsVisible) ||
+                Engine.IsSelectingTargets && !Engine.CanPickTarget(entity)) continue;
+            labelIndex = drawing.Entities.IndexOf(entity);
+            if (labelIndex >= 0) break;
         }
+
+        // A label covers the pointer. Only geometry painted over it can win.
         var zoom = EffectiveZoom;
-        return EntityHitTester.HitTest(drawing, point, 8 / zoom, SpatialIndex, TargetFilter,
-            strokeRadius: layer => LayerStrokeWidth(layer) / (2 * zoom))?.Id;
+        var tolerance = labelIndex >= 0 ? 0 : PickRadius / zoom;
+        var hit = EntityHitTester.HitTest(drawing, point, tolerance, SpatialIndex, TargetFilter,
+            strokeRadius: layer => LayerStrokeWidth(layer) / (2 * zoom));
+        if (labelIndex >= 0 && (hit is null || drawing.Entities.IndexOf(hit) < labelIndex))
+            return drawing.Entities[labelIndex].Id;
+        return hit?.Id;
     }
 
     private void UpdateSelectionPreview(CadPoint point)

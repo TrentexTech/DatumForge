@@ -10,47 +10,61 @@ public static class EntityHitTester
     {
         if (tolerance < 0) throw new ArgumentOutOfRangeException(nameof(tolerance));
 
-        // All distances are in drawing units. Rotated text can use the tolerance
-        // on both local axes, while strokes need room for the widest visible pen.
-        var queryRadius = tolerance * Math.Sqrt(2);
-        var layerTolerances = new Dictionary<Guid, double>(drawing.Layers.Count);
+        // The index stores geometry bounds without the visible stroke width.
+        var queryRadius = tolerance;
+        var strokeRadii = new Dictionary<Guid, double>(drawing.Layers.Count);
         foreach (var layer in drawing.Layers)
         {
             if (!layer.IsVisible) continue;
-            var radius = Math.Max(tolerance, strokeRadius?.Invoke(layer) ?? 0);
-            layerTolerances.TryAdd(layer.Id, radius);
+            var radius = strokeRadius?.Invoke(layer) ?? 0;
+            strokeRadii.TryAdd(layer.Id, radius);
             queryRadius = Math.Max(queryRadius, radius);
         }
 
         var candidates = index?.Query(drawing, CadSelectionBounds.Around(point, queryRadius)) ?? drawing.Entities;
+        DrawingEntity? nearest = null;
+        var bestGap = double.PositiveInfinity;
+        // Reverse paint order breaks ties. A direct hit cannot be beaten.
         for (var i = candidates.Count - 1; i >= 0; i--)
         {
             var entity = candidates[i];
-            if (!layerTolerances.TryGetValue(entity.LayerId, out var radius)) continue;
-            if (IsHit(entity, point, entity.Kind == EntityKind.Text ? tolerance : radius) &&
-                (filter is null || filter(entity))) return entity;
+            if (entity.Points.Count == 0 || !strokeRadii.TryGetValue(entity.LayerId, out var radius)) continue;
+            if (entity.Kind == EntityKind.Text) radius = 0;
+            var distance = DistanceToGeometry(entity, point);
+            // Tolerance is a minimum radius, not extra padding around a wide stroke.
+            if (distance > Math.Max(tolerance, radius)) continue;
+            var gap = Math.Max(0, distance - radius);
+            if (!double.IsFinite(gap) || gap >= bestGap || filter is not null && !filter(entity)) continue;
+            if (gap == 0) return entity;
+            nearest = entity;
+            bestGap = gap;
         }
-        return null;
+        return nearest;
     }
 
-    private static bool IsHit(DrawingEntity entity, CadPoint point, double tolerance)
+    private static double DistanceToGeometry(DrawingEntity entity, CadPoint point)
     {
-        if (entity.Points.Count == 0) return false;
-
         return entity.Kind switch
         {
-            EntityKind.Circle => Math.Abs(Distance(entity.Points[0], point) - entity.Radius) <= tolerance,
+            EntityKind.Circle => Math.Abs(Distance(entity.Points[0], point) - entity.Radius),
             EntityKind.Arc when entity.Points.Count > 2 &&
                                 ArcGeometry.TryCreate(entity.Points[0], entity.Points[1], entity.Points[2], out var arc) =>
-                ArcGeometry.DistanceTo(arc, point) <= tolerance,
-            EntityKind.Rectangle when entity.Points.Count > 1 => RectangleDistance(entity.Points, point) <= tolerance,
-            EntityKind.Polyline => PolylineDistance(entity.Points, point) <= tolerance,
-            EntityKind.Dimension => PolylineDistance(DimensionGeometry.Path(entity), point) <= tolerance ||
-                AngularDimension.TryGetArc(entity, out var angle) && ArcGeometry.DistanceTo(angle, point) <= tolerance,
-            EntityKind.Text => TextGeometry.Contains(entity, point, tolerance),
-            _ when entity.Points.Count > 1 => SegmentDistance(entity.Points[0], entity.Points[1], point) <= tolerance,
-            _ => Distance(entity.Points[0], point) <= tolerance
+                ArcGeometry.DistanceTo(arc, point),
+            EntityKind.Rectangle when entity.Points.Count > 1 => RectangleDistance(entity.Points, point),
+            EntityKind.Polyline => PolylineDistance(entity.Points, point),
+            EntityKind.Dimension => DimensionDistance(entity, point),
+            EntityKind.Text => TextGeometry.DistanceTo(entity, point),
+            _ when entity.Points.Count > 1 => SegmentDistance(entity.Points[0], entity.Points[1], point),
+            _ => Distance(entity.Points[0], point)
         };
+    }
+
+    private static double DimensionDistance(DrawingEntity entity, CadPoint point)
+    {
+        var distance = PolylineDistance(DimensionGeometry.Path(entity), point);
+        return AngularDimension.TryGetArc(entity, out var angle)
+            ? Math.Min(distance, ArcGeometry.DistanceTo(angle, point))
+            : distance;
     }
 
     private static double PolylineDistance(IReadOnlyList<CadPoint> points, CadPoint point)

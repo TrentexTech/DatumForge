@@ -17,6 +17,26 @@ public sealed class EntityHitTesterTests
     }
 
     [Fact]
+    public void HitTestRanksEligibleStrokesByEdgeDistanceAndSkipsFilteredTargets()
+    {
+        var drawing = DrawingWithLayer(out var wide);
+        var thin = new DrawingLayer();
+        drawing.Layers.Add(thin);
+        var bottom = Line(wide.Id, new(0, 0), new(10, 0));
+        var top = Line(thin.Id, new(0, 4), new(10, 4));
+        drawing.Entities.AddRange([bottom, top]);
+        var index = new DrawingSpatialIndex();
+        double Radius(DrawingLayer layer) => layer == wide ? 2 : 0.5;
+
+        // The thin centerline is closer, but the wider stroke's edge is nearer.
+        Assert.Same(bottom, EntityHitTester.HitTest(drawing, new(5, 2.5), 3, index, strokeRadius: Radius));
+        Assert.Same(top, EntityHitTester.HitTest(drawing, new(5, 2.75), 3, index, strokeRadius: Radius));
+        Assert.Same(bottom, EntityHitTester.HitTest(drawing, new(5, 3), 3, index, e => e != top, Radius));
+        Assert.Same(top, EntityHitTester.HitTest(drawing, new(5, 1), 3, index, e => e != bottom, Radius));
+        Assert.Null(EntityHitTester.HitTest(drawing, new(5, -3.1), 3, index, strokeRadius: Radius));
+    }
+
+    [Fact]
     public void HitTestIgnoresEntitiesOnHiddenLayers()
     {
         var drawing = DrawingWithLayer(out var layer);
@@ -117,10 +137,31 @@ public sealed class EntityHitTesterTests
         drawing.Entities.AddRange([line, text]);
         var index = new DrawingSpatialIndex();
 
-        Assert.Same(text, EntityHitTester.HitTest(drawing, new(3, -1), 1, index, strokeRadius: _ => 3));
+        Assert.Same(text, EntityHitTester.HitTest(drawing, new(3, 0), 1, index, strokeRadius: _ => 3));
+        Assert.Same(line, EntityHitTester.HitTest(drawing, new(3, -1), 1, index, strokeRadius: _ => 3));
         Assert.Same(line, EntityHitTester.HitTest(drawing, new(3, -3), 1, index, strokeRadius: _ => 3));
         Assert.Null(EntityHitTester.HitTest(drawing, new(3, -3), 1, index, e => e != line, _ => 3));
         Assert.Null(EntityHitTester.HitTest(drawing, new(3, -3), 1, index));
+    }
+
+    [Fact]
+    public void HitTestRanksRotatedTextByDistanceToItsBounds()
+    {
+        var drawing = DrawingWithLayer(out var layer);
+        var text = new DrawingEntity
+        {
+            Kind = EntityKind.Text,
+            LayerId = layer.Id,
+            Points = [new(0, 0)],
+            Text = "A",
+            TextHeight = 10,
+            TextRotationDegrees = 90
+        };
+        var line = Line(layer.Id, new(4, 0), new(4, 10));
+        drawing.Entities.AddRange([text, line]);
+        var index = new DrawingSpatialIndex();
+        Assert.Same(text, EntityHitTester.HitTest(drawing, new(1, 3), 3, index));
+        Assert.Same(line, EntityHitTester.HitTest(drawing, new(3, 3), 3, index));
     }
 
     [Fact]

@@ -47,9 +47,21 @@ public static class TextGeometry
 
     public static bool Contains(DrawingEntity entity, CadPoint point, double tolerance)
     {
-        var corners = Corners(entity);
-        if (corners.Length == 0) return false;
-        var insertion = corners[0];
+        if (entity.Points.Count == 0) return false;
+        var (x, y) = BoundsOffsets(entity, point);
+        return x <= tolerance && y <= tolerance;
+    }
+
+    internal static double DistanceTo(DrawingEntity entity, CadPoint point)
+    {
+        var (x, y) = BoundsOffsets(entity, point);
+        return double.Hypot(Math.Max(0, x), Math.Max(0, y));
+    }
+
+    // Signed distances past the nearest boundary on each rotated local axis.
+    private static (double X, double Y) BoundsOffsets(DrawingEntity entity, CadPoint point)
+    {
+        var insertion = entity.Points[0];
         var radians = DegreesToRadians(entity.TextRotationDegrees);
         var cosine = Math.Cos(radians);
         var sine = Math.Sin(radians);
@@ -57,8 +69,7 @@ public static class TextGeometry
         var dy = point.Y - insertion.Y;
         var localX = dx * cosine + dy * sine;
         var localY = -dx * sine + dy * cosine;
-        return localX >= -tolerance && localX <= Width(entity) + tolerance &&
-               localY >= -tolerance && localY <= Height(entity) + tolerance;
+        return (Math.Max(-localX, localX - Width(entity)), Math.Max(-localY, localY - Height(entity)));
     }
 
     public static double NormalizeDegrees(double degrees)

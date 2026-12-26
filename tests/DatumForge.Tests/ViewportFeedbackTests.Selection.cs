@@ -73,6 +73,91 @@ public sealed partial class ViewportFeedbackTests
     });
 
     [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public Task ZoomedOutHoverAndClickChooseTheNearestLine(bool indexed, bool reverse) => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Select";
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 0.25 };
+        var drawing = viewport.Drawing!;
+        if (indexed) AddDistantLines(drawing);
+        DrawingEntity Line(double y) => new()
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Line,
+            Points = [new(-800, y), new(800, y)]
+        };
+        var first = Line(0);
+        var second = Line(-24);
+        drawing.Entities.AddRange(reverse ? [second, first] : [first, second]);
+        IReadOnlyCollection<Guid>? selection = null;
+        viewport.SelectionChanged += (_, args) => selection = args.EntityIds;
+
+        void Check(int y, DrawingEntity? expected)
+        {
+            var point = new Point(400, y);
+            window.MouseMove(point);
+            using var frame = CapturePixels(window);
+            var highlight = new SkiaSharp.SKColor(0x67, 0xD6, 0xAD);
+            Assert.Equal(expected == first, frame.GetPixel(400, 200) == highlight);
+            var secondRow = 200 - (int)(second.Points[0].Y * viewport.Layout.Zoom);
+            Assert.Equal(expected == second, frame.GetPixel(400, secondRow) == highlight);
+            Click(window, point);
+            if (expected is null) Assert.Empty(selection!);
+            else Assert.Equal(expected.Id, Assert.Single(selection!));
+            viewport.ClearSelection();
+        }
+
+        Check(200, first);
+        Check(206, second);
+        Check(196, null);
+        Check(197, first);
+        Check(203, reverse ? first : second);
+
+        // Four pixels apart, both are eligible even one pixel from the nearer line.
+        second.Points = [new(-800, -16), new(800, -16)];
+        viewport.RevisionToken++;
+        Check(201, first);
+        Check(203, second);
+    });
+
+    [Fact]
+    public Task DirectHitsOnDimensionLabelsRespectPaintOrder() => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Select";
+        viewport.Layout = new LayoutDefinition { ShowGrid = false };
+        var drawing = viewport.Drawing!;
+        AddDistantLines(drawing);
+        var label = new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Dimension,
+            Points = [new(-140, 50), new(60, 50)]
+        };
+        var line = new DrawingEntity
+        {
+            LayerId = label.LayerId,
+            Kind = EntityKind.Line,
+            Points = [new(-140, 62), new(60, 62)]
+        };
+        drawing.Entities.AddRange([label, line]);
+        IReadOnlyCollection<Guid>? selection = null;
+        viewport.SelectionChanged += (_, args) => selection = args.EntityIds;
+        using var frame = CapturePixels(window);
+        Click(window, new Point(260, 138));
+        Assert.Equal(line.Id, Assert.Single(selection!));
+        Click(window, new Point(260, 140));
+        Assert.Equal(label.Id, Assert.Single(selection!));
+        drawing.Entities.Reverse();
+        viewport.RevisionToken++;
+        using var reversed = CapturePixels(window);
+        Click(window, new Point(260, 138));
+        Assert.Equal(label.Id, Assert.Single(selection!));
+    });
+
+    [Theory]
     [InlineData(EntityKind.Line)]
     [InlineData(EntityKind.Polyline)]
     [InlineData(EntityKind.Rectangle)]
@@ -90,7 +175,7 @@ public sealed partial class ViewportFeedbackTests
         var drawing = viewport.Drawing!;
         var thick = drawing.Layers[0];
         thick.Color = "#FF0000";
-        var thin = new DrawingLayer { LineWeightMm = 0.05 };
+        var thin = new DrawingLayer { LineWeightMm = 0.025 };
         drawing.Layers.Add(thin);
 
         // Every path runs horizontally through (2, 0), away from labels and grips.
@@ -118,8 +203,7 @@ public sealed partial class ViewportFeedbackTests
 
         void CheckPicks()
         {
-            // The default 0.25 mm stroke is 30 pixels wide. Its edge lies beyond
-            // even the old spatial query radius of 8 * sqrt(2) pixels.
+            // The 30-pixel stroke stays selectable right up to its edge.
             using var frame = CapturePixels(window);
             Assert.Equal(SkiaSharp.SKColors.Red, frame.GetPixel(380, 186));
             Click(window, new Point(380, 186));
@@ -127,6 +211,14 @@ public sealed partial class ViewportFeedbackTests
             Click(window, new Point(380, 184));
             Assert.Empty(selection!);
             Click(window, new Point(380, 192));
+            Assert.Equal(entity.Id, Assert.Single(selection!));
+            // Start fresh at each point so a circle or arc grip cannot intercept the click.
+            viewport.ClearSelection();
+            // Two pixels from the center, only the wider stroke covers the pointer.
+            Click(window, new Point(380, 198));
+            Assert.Equal(entity.Id, Assert.Single(selection!));
+            viewport.ClearSelection();
+            Click(window, new Point(380, 200));
             Assert.Equal(top.Id, Assert.Single(selection!));
             viewport.ClearSelection();
             window.MouseMove(new Point(20, 20));
