@@ -87,6 +87,7 @@ public sealed partial class DrawingViewport : Control
             control.RefreshLayout();
         });
         LayoutRevisionProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshLayout());
+        LayerStyleRevisionProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshPointerFeedback());
         BoundsProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshPointerFeedback());
         RevisionTokenProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control.RefreshFromModel());
         PropertyPreviewProperty.Changed.AddClassHandler<DrawingViewport>((control, _) =>

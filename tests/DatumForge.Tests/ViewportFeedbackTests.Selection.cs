@@ -7,6 +7,99 @@ namespace DatumForge.Tests;
 
 public sealed partial class ViewportFeedbackTests
 {
+    [Theory]
+    [InlineData(EntityKind.Line)]
+    [InlineData(EntityKind.Polyline)]
+    [InlineData(EntityKind.Rectangle)]
+    [InlineData(EntityKind.Circle)]
+    [InlineData(EntityKind.Arc)]
+    [InlineData(EntityKind.Dimension, DimensionKind.Linear)]
+    [InlineData(EntityKind.Dimension, DimensionKind.Radius)]
+    [InlineData(EntityKind.Dimension, DimensionKind.Diameter)]
+    [InlineData(EntityKind.Dimension, DimensionKind.Angular)]
+    public Task PickingCoversThePaintedStrokeOnEachLayer(EntityKind kind, DimensionKind dimension = DimensionKind.Linear)
+        => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Select";
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 40 };
+        var drawing = viewport.Drawing!;
+        var thick = drawing.Layers[0];
+        thick.Color = "#FF0000";
+        var thin = new DrawingLayer { LineWeightMm = 0.05 };
+        drawing.Layers.Add(thin);
+
+        // Every path runs horizontally through (2, 0), away from labels and grips.
+        var entity = new DrawingEntity
+        {
+            LayerId = thick.Id,
+            Kind = kind,
+            DimensionKind = dimension,
+            Radius = 3,
+            Points = kind switch
+            {
+                EntityKind.Polyline => [new(-4, -2), new(-4, 0), new(6, 0)],
+                EntityKind.Rectangle => [new(-4, -2), new(6, 0)],
+                EntityKind.Circle => [new(2, -3)],
+                EntityKind.Arc => [new(-1, -3), new(2, 0), new(5, -3)],
+                EntityKind.Dimension when dimension == DimensionKind.Angular => [new(5, -3), new(2, -3), new(2, -6)],
+                _ => [new(-4, 0), new(6, 0)]
+            }
+        };
+        drawing.Entities.Add(entity);
+        var top = new DrawingEntity { LayerId = thin.Id, Kind = EntityKind.Line, Points = [new(-4, 0), new(6, 0)] };
+        drawing.Entities.Add(top);
+        IReadOnlyCollection<Guid>? selection = null;
+        viewport.SelectionChanged += (_, args) => selection = args.EntityIds;
+
+        void CheckPicks()
+        {
+            // The default 0.25 mm stroke is 30 pixels wide. Its edge lies beyond
+            // even the old spatial query radius of 8 * sqrt(2) pixels.
+            using var frame = CapturePixels(window);
+            Assert.Equal(SkiaSharp.SKColors.Red, frame.GetPixel(380, 186));
+            Click(window, new Point(380, 186));
+            Assert.Equal(entity.Id, Assert.Single(selection!));
+            Click(window, new Point(380, 184));
+            Assert.Empty(selection!);
+            Click(window, new Point(380, 192));
+            Assert.Equal(top.Id, Assert.Single(selection!));
+            viewport.ClearSelection();
+            window.MouseMove(new Point(20, 20));
+        }
+
+        CheckPicks();
+        AddDistantLines(drawing);
+        viewport.RevisionToken++;
+        CheckPicks();
+    });
+
+    [Fact]
+    public Task HoverTracksLineWeightChangesUnderAStationaryPointer() => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Select";
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 4 };
+        var drawing = viewport.Drawing!;
+        var layer = drawing.Layers[0];
+        layer.Color = "#FF0000";
+        drawing.Entities.Add(new DrawingEntity { LayerId = layer.Id, Kind = EntityKind.Line, Points = [new(-50, 0), new(50, 0)] });
+        window.MouseMove(new Point(380, 190));
+
+        SkiaSharp.SKColor StrokeColor()
+        {
+            using var frame = CapturePixels(window);
+            return frame.GetPixel(400, 200);
+        }
+
+        Assert.Equal(SkiaSharp.SKColors.Red, StrokeColor());
+        layer.LineWeightMm = 2;
+        viewport.LayerStyleRevision++;
+        Assert.Equal(new SkiaSharp.SKColor(0x67, 0xD6, 0xAD), StrokeColor());
+        viewport.Layout.ShowLineWeights = false;
+        viewport.LayoutRevision++;
+        var unweighted = StrokeColor();
+        Assert.True(unweighted.Red > unweighted.Green);
+    });
+
     [Fact]
     public Task ClickAndWindowSelectionShareToggleAndCancellationBehavior() => InViewport((window, viewport) =>
     {

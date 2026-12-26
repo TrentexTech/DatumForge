@@ -49,7 +49,9 @@ public sealed partial class DrawingViewport
             if (box.Contains(screen) && drawing.Layers.Any(l => l.Id == entity.LayerId && l.IsVisible) &&
                 drawing.Entities.Contains(entity) && (!Engine.IsSelectingTargets || Engine.CanPickTarget(entity))) return entity.Id;
         }
-        return EntityHitTester.HitTest(drawing, point, 8 / EffectiveZoom, SpatialIndex, TargetFilter)?.Id;
+        var zoom = EffectiveZoom;
+        return EntityHitTester.HitTest(drawing, point, 8 / zoom, SpatialIndex, TargetFilter,
+            strokeRadius: layer => LayerStrokeWidth(layer) / (2 * zoom))?.Id;
     }
 
     private void UpdateSelectionPreview(CadPoint point)

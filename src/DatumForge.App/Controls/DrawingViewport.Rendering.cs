@@ -270,12 +270,14 @@ public sealed partial class DrawingViewport
         return index.Query(drawing, viewport.Inflate(margin), worldUnitsPerPixel: 1 / EffectiveZoom);
     }
 
+    private double LayerStrokeWidth(DrawingLayer layer) =>
+        Layout?.ShowLineWeights == false ? 1 : Math.Max(1, layer.LineWeightMm * 3 * (Layout?.Zoom ?? 1));
+
     private Pen CreateLayerPen(DrawingLayer layer)
     {
-        var thickness = Layout?.ShowLineWeights == false ? 1 : Math.Max(1, layer.LineWeightMm * 3 * (Layout?.Zoom ?? 1));
         var brush = ParseBrush(layer.Color, "#E8EDF2");
         brush.Opacity = Math.Clamp(layer.Opacity, 0, 1);
-        return new Pen(brush, thickness, dashStyle: LayerStroke.Dashes(layer.LineType));
+        return new Pen(brush, LayerStrokeWidth(layer), dashStyle: LayerStroke.Dashes(layer.LineType));
     }
 
     private void DrawEntity(DrawingContext context, DrawingEntity entity, IPen pen, bool selected)

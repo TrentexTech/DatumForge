@@ -20,7 +20,7 @@ public partial class MainViewModel
 
         item.UpdateProperties(name, color, lineType, weight);
         MarkActiveWorkDirty();
-        // A style change only needs a repaint. Geometry revisions also reset selection.
+        // Refresh strokes and hover without resetting selection or rebuilding geometry.
         LayerStyleRevision++;
         RefreshProperties(keepVertex: true);
         StatusText = $"Updated layer {name}";

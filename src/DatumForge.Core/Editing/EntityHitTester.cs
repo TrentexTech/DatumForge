@@ -5,21 +5,29 @@ namespace DatumForge.Core.Editing;
 public static class EntityHitTester
 {
     public static DrawingEntity? HitTest(DrawingDocument drawing, CadPoint point, double tolerance,
-        DrawingSpatialIndex? index = null, Predicate<DrawingEntity>? filter = null)
+        DrawingSpatialIndex? index = null, Predicate<DrawingEntity>? filter = null,
+        Func<DrawingLayer, double>? strokeRadius = null)
     {
         if (tolerance < 0) throw new ArgumentOutOfRangeException(nameof(tolerance));
 
-        var visibleLayerIds = drawing.Layers
-            .Where(layer => layer.IsVisible)
-            .Select(layer => layer.Id)
-            .ToHashSet();
+        // All distances are in drawing units. Rotated text can use the tolerance
+        // on both local axes, while strokes need room for the widest visible pen.
+        var queryRadius = tolerance * Math.Sqrt(2);
+        var layerTolerances = new Dictionary<Guid, double>(drawing.Layers.Count);
+        foreach (var layer in drawing.Layers)
+        {
+            if (!layer.IsVisible) continue;
+            var radius = Math.Max(tolerance, strokeRadius?.Invoke(layer) ?? 0);
+            layerTolerances.TryAdd(layer.Id, radius);
+            queryRadius = Math.Max(queryRadius, radius);
+        }
 
-        // Text hit tolerance extends along both rotated local axes.
-        var candidates = index?.Query(drawing, CadSelectionBounds.Around(point, tolerance * Math.Sqrt(2))) ?? drawing.Entities;
+        var candidates = index?.Query(drawing, CadSelectionBounds.Around(point, queryRadius)) ?? drawing.Entities;
         for (var i = candidates.Count - 1; i >= 0; i--)
         {
             var entity = candidates[i];
-            if (visibleLayerIds.Contains(entity.LayerId) && IsHit(entity, point, tolerance) &&
+            if (!layerTolerances.TryGetValue(entity.LayerId, out var radius)) continue;
+            if (IsHit(entity, point, entity.Kind == EntityKind.Text ? tolerance : radius) &&
                 (filter is null || filter(entity))) return entity;
         }
         return null;

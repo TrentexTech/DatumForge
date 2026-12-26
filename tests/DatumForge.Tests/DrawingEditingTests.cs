@@ -102,6 +102,28 @@ public sealed class EntityHitTesterTests
     }
 
     [Fact]
+    public void StrokeRadiusLeavesTextBoundsAndTargetFilteringIntact()
+    {
+        var drawing = DrawingWithLayer(out var layer);
+        var line = Line(layer.Id, new(0, 0), new(10, 0));
+        var text = new DrawingEntity
+        {
+            Kind = EntityKind.Text,
+            LayerId = layer.Id,
+            Points = [new(0, 0)],
+            Text = "A",
+            TextHeight = 10
+        };
+        drawing.Entities.AddRange([line, text]);
+        var index = new DrawingSpatialIndex();
+
+        Assert.Same(text, EntityHitTester.HitTest(drawing, new(3, -1), 1, index, strokeRadius: _ => 3));
+        Assert.Same(line, EntityHitTester.HitTest(drawing, new(3, -3), 1, index, strokeRadius: _ => 3));
+        Assert.Null(EntityHitTester.HitTest(drawing, new(3, -3), 1, index, e => e != line, _ => 3));
+        Assert.Null(EntityHitTester.HitTest(drawing, new(3, -3), 1, index));
+    }
+
+    [Fact]
     public void HitTestUsesTextBoundsInsteadOfOnlyItsInsertionPoint()
     {
         var drawing = DrawingWithLayer(out var layer);
