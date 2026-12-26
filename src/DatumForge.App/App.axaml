@@ -93,6 +93,7 @@
         <StyleInclude Source="MenuStyles.axaml" />
         <StyleInclude Source="DialogStyles.axaml" />
         <StyleInclude Source="PanelStyles.axaml" />
+        <StyleInclude Source="FeedbackStyles.axaml" />
         <StyleInclude Source="ScrollStyles.axaml" />
         <StyleInclude Source="ListStyles.axaml" />
         <StyleInclude Source="BarStyles.axaml" />
@@ -112,15 +113,6 @@
             <Setter Property="Width" Value="24" />
             <Setter Property="Height" Value="24" />
             <Setter Property="StrokeThickness" Value="1.6" />
-        </Style>
-        <Style Selector="Path.project-warning">
-            <Setter Property="Data" Value="M10,1 L19,17 H1 Z M10,7 V11 M10,14 V14.2" />
-            <Setter Property="Stroke" Value="{DynamicResource DfWarning}" />
-            <Setter Property="StrokeThickness" Value="1.5" />
-            <Setter Property="StrokeLineCap" Value="Round" />
-            <Setter Property="StrokeJoin" Value="Round" />
-            <Setter Property="Stretch" Value="Uniform" />
-            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style Selector="Path.app-mark">
             <Setter Property="Data" Value="F0 M0,0 H4 C10.6,0 10.6,10 4,10 H0 Z M2.2,2 V8 H4 C7.7,8 7.7,2 4,2 Z" />

@@ -146,9 +146,9 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                     </ScrollViewer>
-                    <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="5" IsVisible="{Binding !HasMatches}">
-                        <TextBlock Text="No matching commands" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                        <TextBlock Classes="dialog-detail" Text="Try a different search or category." />
+                    <StackPanel Grid.Row="1" Classes="empty-state" HorizontalAlignment="Center" IsVisible="{Binding !HasMatches}">
+                        <TextBlock Classes="empty-title" Text="No matching commands" TextAlignment="Center" />
+                        <TextBlock Classes="feedback" TextAlignment="Center" Text="Try a different search or category." />
                     </StackPanel>
                 </Grid>
             </Border>

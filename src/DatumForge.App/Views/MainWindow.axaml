@@ -677,12 +677,11 @@
         </Grid>
 
         <!-- Association safety warning -->
-        <Border Grid.Row="3" IsVisible="{Binding HasWarning}" Background="{DynamicResource DfWarningSurface}" BorderBrush="{DynamicResource DfWarningBorder}" BorderThickness="0,0,0,1" Padding="12,6">
+        <Border Grid.Row="3" IsVisible="{Binding HasWarning}" Classes="warning" BorderThickness="0,0,0,1" Padding="12,6">
             <Grid ColumnDefinitions="Auto,*,Auto">
                 <Path Classes="project-warning" Width="20" Height="18" Margin="0,0,10,0" />
-                <ScrollViewer Grid.Column="1" Classes="panel-scroll" MaxHeight="48" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding WarningMessage}" Foreground="{DynamicResource DfWarningText}"
-                               FontSize="12" TextWrapping="Wrap" Margin="0,0,12,0" />
+                <ScrollViewer Grid.Column="1" Classes="panel-scroll" AutomationProperties.Name="Project warning" MaxHeight="48" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding WarningMessage}" Classes="warning-text" Margin="0,0,12,0" />
                 </ScrollViewer>
                 <Button Grid.Column="2" Content="Dismiss" Command="{Binding DismissWarningCommand}" Classes="quiet" />
             </Grid>
@@ -742,7 +741,10 @@
                                 </ItemsControl>
                             </StackPanel>
                         </Grid>
-                        <TextBlock Text="No recent projects or drawings yet." Classes="panel-detail" IsVisible="{Binding HasNoRecentItems}" />
+                        <StackPanel Classes="empty-state" IsVisible="{Binding HasNoRecentItems}">
+                            <TextBlock Classes="empty-title" Text="No recent projects or drawings yet." />
+                            <TextBlock Classes="feedback" Text="Open a project or drawing to add it here." />
+                        </StackPanel>
                         <TextBlock Text="Recents and preferences are saved between sessions." Classes="panel-detail"
                                    ToolTip.Tip="{Binding UserDataDirectory}" />
                     </StackPanel>

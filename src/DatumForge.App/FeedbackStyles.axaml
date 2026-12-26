@@ -1,0 +1,42 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style Selector="TextBlock.feedback, TextBlock.field-error, TextBlock.caution, TextBlock.warning-text">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+    </Style>
+    <Style Selector="TextBlock.field-error">
+        <Setter Property="Foreground" Value="{DynamicResource DfError}" />
+        <Setter Property="IsVisible" Value="{Binding Text, RelativeSource={RelativeSource Self}, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </Style>
+    <Style Selector="TextBlock.caution">
+        <Setter Property="Foreground" Value="{DynamicResource DfWarning}" />
+    </Style>
+    <Style Selector="Border.warning">
+        <Setter Property="Background" Value="{DynamicResource DfWarningSurface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfWarningBorder}" />
+    </Style>
+    <Style Selector="TextBlock.warning-text">
+        <Setter Property="Foreground" Value="{DynamicResource DfWarningText}" />
+    </Style>
+    <Style Selector="Path.project-warning">
+        <Setter Property="Data" Value="M10,1 L19,17 H1 Z M10,7 V11 M10,14 V14.2" />
+        <Setter Property="Stroke" Value="{DynamicResource DfWarning}" />
+        <Setter Property="StrokeThickness" Value="1.5" />
+        <Setter Property="StrokeLineCap" Value="Round" />
+        <Setter Property="StrokeJoin" Value="Round" />
+        <Setter Property="Stretch" Value="Uniform" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="StackPanel.empty-state">
+        <Setter Property="Spacing" Value="5" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.empty-title">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource DfText}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+    </Style>
+</Styles>

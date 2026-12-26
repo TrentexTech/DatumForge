@@ -6,14 +6,11 @@
         <TextBlock Classes="dialog-title" Text="Save changes before closing?" />
         <Border Grid.Row="1" Classes="dialog-group warning">
             <Grid ColumnDefinitions="Auto,*" RowDefinitions="*,Auto" ColumnSpacing="8" RowSpacing="8">
-                <Path Width="16" Height="16" VerticalAlignment="Top" Stroke="{DynamicResource DfWarning}"
-                      Data="M8,1 L15,14 H1 Z M8,6 V9 M8,11.5 V11.6" StrokeThickness="1.5"
-                      StrokeLineCap="Round" StrokeJoin="Round" />
+                <Path Classes="project-warning" Width="16" Height="16" VerticalAlignment="Top" />
                 <ScrollViewer Grid.Column="1" Classes="dialog-body" AutomationProperties.Name="Unsaved changes" Margin="0,0,-12,0">
-                    <TextBlock x:Name="SummaryText" TextWrapping="Wrap" Margin="0,0,12,0" Foreground="{DynamicResource DfWarningText}" />
+                    <TextBlock x:Name="SummaryText" Classes="warning-text" FontSize="13" Margin="0,0,12,0" />
                 </ScrollViewer>
-                <TextBlock Grid.Row="1" Grid.Column="1" Text="If you discard, you’ll lose these changes." TextWrapping="Wrap"
-                           FontSize="12" Foreground="{DynamicResource DfWarningText}" />
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="If you discard, you’ll lose these changes." Classes="warning-text" />
             </Grid>
         </Border>
         <Grid Grid.Row="2" ColumnDefinitions="*,Auto">

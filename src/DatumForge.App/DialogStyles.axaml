@@ -62,8 +62,4 @@
         <Setter Property="CornerRadius" Value="7" />
         <Setter Property="Padding" Value="16" />
     </Style>
-    <Style Selector="Border.dialog-group.warning">
-        <Setter Property="Background" Value="{DynamicResource DfWarningSurface}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource DfWarningBorder}" />
-    </Style>
 </Styles>

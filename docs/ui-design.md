@@ -213,6 +213,14 @@ Keep native scrollbar sizing, auto-hide, wheel and page behavior. [ScrollStyles.
 
 Use a 6-unit splitter between docked modules. Show keyboard focus and a separate drag state. Name the two adjacent modules and allow resizing with the Left and Right arrow keys.
 
+## Notifications and feedback
+
+Use [shared feedback styles](../src/DatumForge.App/FeedbackStyles.axaml) for short messages next to the affected control. Give the user a reason and a next step. Wrap the text and use polite live announcements for changing messages. Keep continuous pointer readouts out of live regions.
+
+- Use `feedback` for information, `field-error` for an invalid value or failed action and `caution` for an inline constraint. Hide cleared errors.
+- Pair a `warning` surface with the triangle icon and `warning-text` for consequences that deserve a banner or prompt. Keep dismissal accessible when the message scrolls. A dismissed project banner leaves the affected tab marked.
+- In an `empty-state`, use an `empty-title` to explain what is missing and a short hint to help the user proceed.
+
 ## Implementation notes
 
 1. Start with [App.axaml](../src/DatumForge.App/App.axaml). It loads shared button, input, tab, ribbon, menu, panel and dialog styles and defines icons and tooltips. Use a view for layout, bindings and genuinely local behavior.

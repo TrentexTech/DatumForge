@@ -99,6 +99,8 @@ public sealed class DrawingAidsBarTests
             window.UpdateLayout();
             Assert.Equal("not-a-command", input.Text);
             Assert.True(message.IsEffectivelyVisible);
+            Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(message));
+            Assert.Same(window.FindResource(theme, "DfError"), message.Foreground);
             Assert.False(string.IsNullOrEmpty(message.Text));
             Assert.Equal(message.Text, AutomationProperties.GetHelpText(input));
             Assert.Same(window.FindResource(theme, "DfErrorSurface"), outline.Background);
@@ -2214,6 +2216,17 @@ public sealed class DrawingAidsBarTests
         IconPath[] Warnings() => window.GetVisualDescendants().OfType<IconPath>()
             .Where(icon => icon.IsEffectivelyVisible && icon.Classes.Contains("project-warning")).ToArray();
         Assert.Equal(2, Warnings().Length);
+        var banner = window.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("warning"));
+        var text = banner.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("warning-text"));
+        Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(text));
+        Assert.Equal(owner.WarningMessage, text.Text);
+        foreach (var theme in new[] { ThemeVariant.Dark, ThemeVariant.Light })
+        {
+            Application.Current!.RequestedThemeVariant = theme;
+            window.UpdateLayout();
+            Assert.Same(window.FindResource(theme, "DfWarningSurface"), banner.Background);
+            Assert.Same(window.FindResource(theme, "DfWarningText"), text.Foreground);
+        }
         Assert.Equal("Plan", tab.Title);
         owner.DismissWarningCommand.Execute(null);
         window.UpdateLayout();

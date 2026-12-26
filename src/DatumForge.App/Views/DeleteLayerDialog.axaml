@@ -35,7 +35,7 @@
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                     </StackPanel>
-                    <TextBlock IsVisible="{Binding !HasDestination}" TextWrapping="Wrap" Foreground="{DynamicResource DfWarning}" FontSize="12"
+                    <TextBlock IsVisible="{Binding !HasDestination}" Classes="caution"
                                Text="To keep the objects, cancel and add a layer or make another layer visible and unlocked." />
                     <CheckBox x:Name="RemoveObjects" Classes="option" IsChecked="{Binding DeleteObjects, Mode=TwoWay}"
                               Content="Delete the objects too" Foreground="{DynamicResource DfError}" />

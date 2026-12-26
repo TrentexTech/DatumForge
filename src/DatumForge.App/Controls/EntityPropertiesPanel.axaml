@@ -13,8 +13,7 @@
                 </TextBlock>
                 <StackPanel Classes="panel-rows">
                     <TextBlock Classes="panel-caption" Text="GENERAL" />
-                    <TextBlock Text="Selection includes a locked or hidden layer." TextWrapping="Wrap" FontSize="12"
-                               Foreground="{DynamicResource DfWarning}" IsVisible="{Binding !Editable}" />
+                    <TextBlock Text="Selection includes a locked or hidden layer." Classes="caution" IsVisible="{Binding !Editable}" />
                     <Grid Classes="property-row" ColumnDefinitions="2*,3*" RowDefinitions="Auto,Auto">
                         <TextBlock Classes="property-label" Text="Layer" />
                         <ComboBox Classes="property-value" x:Name="LayerPicker" ItemsSource="{Binding LayerNames}"
