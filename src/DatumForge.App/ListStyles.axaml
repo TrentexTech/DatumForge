@@ -1,0 +1,67 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style Selector="ComboBoxItem, ListBox.field ListBoxItem">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Padding" Value="8,4" />
+        <Setter Property="BorderThickness" Value="3,0,0,0" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Foreground" Value="{DynamicResource DfText}" />
+    </Style>
+    <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter, ListBox.field ListBoxItem:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DfHover}" />
+    </Style>
+    <Style Selector="ComboBoxItem:selected /template/ ContentPresenter, ListBox.field ListBoxItem:selected /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DfSelected}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfAccent}" />
+        <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
+    </Style>
+    <Style Selector="ComboBoxItem:selected:pointerover /template/ ContentPresenter,
+                     ListBox.field ListBoxItem:selected:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DfSelectedHover}" />
+    </Style>
+    <Style Selector="ComboBoxItem:pressed /template/ ContentPresenter,
+                     ListBox.field ListBoxItem:pressed /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource DfPressed}" />
+    </Style>
+    <Style Selector="Button.list-action">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.list-action > StackPanel">
+        <Setter Property="Spacing" Value="4" />
+    </Style>
+    <Style Selector="Border.list-row">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="Margin" Value="0,0,0,6" />
+    </Style>
+    <Style Selector="Border.table-row">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfDivider}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="16,6,12,6" />
+    </Style>
+    <Style Selector="Border.table-row:pointerover, Border.table-row:focus-within,
+                     Border.list-row:pointerover, Border.list-row:focus-within">
+        <Setter Property="Background" Value="{DynamicResource DfHover}" />
+    </Style>
+    <Style Selector="Border.list-row.current">
+        <Setter Property="Background" Value="{DynamicResource DfSelected}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfSelectedBorder}" />
+    </Style>
+    <Style Selector="Border.list-row.current:pointerover, Border.list-row.current:focus-within">
+        <Setter Property="Background" Value="{DynamicResource DfSelectedHover}" />
+    </Style>
+    <Style Selector="Grid.table-columns">
+        <Setter Property="ColumnSpacing" Value="6" />
+    </Style>
+    <Style Selector="Grid.table-columns > TextBlock">
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+</Styles>

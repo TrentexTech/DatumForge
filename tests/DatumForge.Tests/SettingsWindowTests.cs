@@ -139,6 +139,32 @@ public sealed class SettingsWindowTests
     }
 
     [Fact]
+    public Task ShortcutTableKeepsActionsAlignedAndHighlightsFocusedRows() => InSettings((window, _, settings) =>
+    {
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+        {
+            Application.Current!.RequestedThemeVariant = theme;
+            window.UpdateLayout();
+            var header = window.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("panel-header"));
+            var row = window.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("table-row"));
+            var columns = Assert.IsType<Grid>(row.Child);
+            var titles = Assert.IsType<Grid>(header.Child);
+            Assert.Equal(titles.ColumnDefinitions.Select(c => c.ActualWidth), columns.ColumnDefinitions.Select(c => c.ActualWidth));
+            Assert.Same(window.FindResource(theme, "DfDivider"), row.BorderBrush);
+            var assign = columns.Children.OfType<Button>().Single(b => b.Classes.Contains("assignment"));
+            assign.Focus(NavigationMethod.Tab);
+            Assert.Same(window.FindResource(theme, "DfHover"), row.Background);
+            Assert.InRange(assign.Bounds.Right, 0, columns.Bounds.Width);
+        }
+        settings.SearchText = "does-not-match-a-command";
+        window.UpdateLayout();
+        Assert.False(settings.HasMatches);
+        Assert.DoesNotContain(window.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("table-row") && b.IsEffectivelyVisible);
+    });
+
+    [Fact]
     public Task FormFieldsFollowTheThemeThroughFocusSelectionAndDisable() => InSettings((window, _, _) =>
     {
         window.Width = window.MinWidth;

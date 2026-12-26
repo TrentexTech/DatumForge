@@ -96,6 +96,7 @@
         <StyleInclude Source="MenuStyles.axaml" />
         <StyleInclude Source="DialogStyles.axaml" />
         <StyleInclude Source="PanelStyles.axaml" />
+        <StyleInclude Source="ListStyles.axaml" />
         <StyleInclude Source="BarStyles.axaml" />
         <Style Selector="Path.compact-icon, Path.ribbon-icon">
             <Setter Property="Stroke" Value="{Binding $parent[ContentControl].Foreground}" />

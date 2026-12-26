@@ -4,16 +4,6 @@
              x:Class="DatumForge.App.Controls.LayersPanel"
              x:DataType="vm:MainViewModel">
     <UserControl.Styles>
-        <Style Selector="Border.layer">
-            <Setter Property="BorderBrush" Value="Transparent" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="5" />
-            <Setter Property="Margin" Value="0,0,0,6" />
-        </Style>
-        <Style Selector="Border.layer.current">
-            <Setter Property="Background" Value="{DynamicResource DfSelected}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DfSelectedBorder}" />
-        </Style>
         <Style Selector="ToggleButton.layer-action">
             <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
         </Style>
@@ -52,7 +42,7 @@
             <ItemsControl Margin="0,0,12,0" ItemsSource="{Binding Layers}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:LayerItemViewModel">
-                        <Border Classes="layer" Classes.current="{Binding IsActive}">
+                        <Border Classes="list-row" Classes.current="{Binding IsActive}">
                             <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
                                 <Button Classes="layer-action layer-target" Classes.current="{Binding IsActive}" Command="{Binding ActivateCommand}"
                                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
@@ -123,13 +113,11 @@
                                     <DataTemplate x:DataType="vm:LayerItemViewModel">
                                         <Button Click="MoveSelection_OnClick" IsEnabled="{Binding IsEditable}"
                                                 AutomationProperties.Name="{Binding Name, StringFormat='Move selection to {0}'}"
-                                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                                Classes="quiet">
+                                                Classes="quiet list-action" ToolTip.Tip="{Binding Name}">
                                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                                                 <Border Width="11" Height="11" CornerRadius="2" Background="{Binding Color}"
                                                         BorderThickness="1" BorderBrush="{DynamicResource DfSwatchBorder}" VerticalAlignment="Center" />
-                                                <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis"
-                                                           ToolTip.Tip="{Binding Name}" ToolTip.Placement="Top" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis" />
                                                 <TextBlock Grid.Column="2" Text="{Binding EditRestriction}" VerticalAlignment="Center"
                                                            Classes="panel-detail" />
                                             </Grid>

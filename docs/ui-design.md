@@ -201,6 +201,12 @@ Set `ToolTip.Tip` to a string for simple help or bind it to a [`CommandTip`](../
 - **Focus** — Tab follows reading order. Esc closes the innermost open surface first. Dismissing a floating ribbon must consume the outside click so it cannot place a point. Preserve editor-specific shortcuts and pending drawing input.
 - **Repeated commands** — Bind both entry points to the same state and command. Opening options must leave the mode unchanged. Reuse the same option content where practical, as the ribbon and status bar do for snapping.
 
+## Lists and tables
+
+Use [ListStyles.axaml](../src/DatumForge.App/ListStyles.axaml) for repeated rows. Use a `list-action` button for a single action such as opening a recent drawing. Use `list-row` for several related controls and mark the current item with a selected surface and a check. Keep its selection visible when hovering over another row.
+
+Use a fixed header above scrolling `table-row` items. Give the header and rows the same column widths and gaps. Separate rows with a single divider and highlight the row under the pointer or containing keyboard focus. Let labels wrap and keep the action columns aligned.
+
 ## Implementation notes
 
 1. Start with [App.axaml](../src/DatumForge.App/App.axaml). It loads shared button, input, tab, ribbon, menu, panel and dialog styles and defines icons and tooltips. Use a view for layout, bindings and genuinely local behavior.

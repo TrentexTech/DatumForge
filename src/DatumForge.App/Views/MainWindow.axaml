@@ -712,7 +712,7 @@
                                         <DataTemplate x:DataType="persistence:RecentFileEntry">
                                             <Button Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenRecentProjectCommand}"
                                                     CommandParameter="{Binding .}"
-                                                    Classes="action quiet" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                                    Classes="action quiet list-action" AutomationProperties.Name="{Binding DisplayName}"
                                                     ToolTip.Tip="{Binding Path}" ToolTip.Placement="Right">
                                                 <StackPanel>
                                                     <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
@@ -730,7 +730,7 @@
                                         <DataTemplate x:DataType="persistence:RecentFileEntry">
                                             <Button Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenRecentDrawingCommand}"
                                                     CommandParameter="{Binding .}"
-                                                    Classes="action quiet" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                                    Classes="action quiet list-action" AutomationProperties.Name="{Binding DisplayName}"
                                                     ToolTip.Tip="{Binding Path}" ToolTip.Placement="Right">
                                                 <StackPanel>
                                                     <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />

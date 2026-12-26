@@ -41,9 +41,6 @@
             <Setter Property="StrokeLineCap" Value="Round" />
             <Setter Property="StrokeJoin" Value="Round" />
         </Style>
-        <Style Selector="Border.command-row:pointerover">
-            <Setter Property="Background" Value="{DynamicResource DfHover}" />
-        </Style>
     </Window.Styles>
 
     <Grid ColumnDefinitions="184,*" RowDefinitions="*,Auto" IsEnabled="{Binding !IsSaving}">
@@ -118,21 +115,21 @@
             <Border Grid.Row="2" Classes="panel" ClipToBounds="True">
                 <Grid RowDefinitions="Auto,*">
                     <Border Classes="panel-header" Padding="16,0,12,0">
-                        <Grid ColumnDefinitions="*,100,152,34">
+                        <Grid Classes="table-columns" ColumnDefinitions="*,96,152,30">
                             <TextBlock Classes="dialog-caption" Text="COMMAND" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="1" Classes="dialog-caption" Text="CATEGORY" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="2" Classes="dialog-caption" Text="SHORTCUT" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
                     </Border>
-                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
-                        <ItemsControl ItemsSource="{Binding Shortcuts}">
+                    <ScrollViewer Grid.Row="1" Classes="panel-scroll">
+                        <ItemsControl ItemsSource="{Binding Shortcuts}" AutomationProperties.Name="Keyboard shortcuts">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate x:DataType="vm:ShortcutItemViewModel">
-                                    <Border Classes="command-row" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1" Padding="16,6,12,6"
+                                    <Border Classes="table-row"
                                             IsVisible="{Binding MatchesFilter}">
-                                        <Grid ColumnDefinitions="*,100,152,34">
-                                            <TextBlock Text="{Binding Name}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0" />
-                                            <TextBlock Grid.Column="1" Text="{Binding Category}" Foreground="{DynamicResource DfMuted}" FontSize="12" VerticalAlignment="Center" />
+                                        <Grid Classes="table-columns" ColumnDefinitions="*,96,152,30">
+                                            <TextBlock Text="{Binding Name}" />
+                                            <TextBlock Grid.Column="1" Text="{Binding Category}" Classes="panel-detail" />
                                             <Button Grid.Column="2" Classes="action assignment" HorizontalAlignment="Stretch" Classes.empty="{Binding IsUnassigned}"
                                                     Classes.custom="{Binding IsCustom}" Classes.error="{Binding HasError}" Classes.capturing="{Binding IsCapturing}"
                                                     Click="Shortcut_OnClick" LostFocus="Shortcut_OnLostFocus" AutomationProperties.Name="{Binding Name}"

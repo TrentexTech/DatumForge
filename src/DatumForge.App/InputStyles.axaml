@@ -122,28 +122,6 @@
     <Style Selector="TextBox:focus, ComboBox:focus, ComboBox:dropdownopen, ListBox.field:focus-within">
         <Setter Property="BorderBrush" Value="{DynamicResource DfFocus}" />
     </Style>
-    <Style Selector="ComboBoxItem, ListBox.field ListBoxItem">
-        <Setter Property="FontSize" Value="13" />
-        <Setter Property="MinHeight" Value="30" />
-        <Setter Property="Padding" Value="8,4" />
-        <Setter Property="BorderThickness" Value="3,0,0,0" />
-        <Setter Property="BorderBrush" Value="Transparent" />
-        <Setter Property="CornerRadius" Value="5" />
-        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-        <Setter Property="Foreground" Value="{DynamicResource DfText}" />
-    </Style>
-    <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter, ListBox.field ListBoxItem:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource DfHover}" />
-    </Style>
-    <Style Selector="ComboBoxItem:selected /template/ ContentPresenter, ListBox.field ListBoxItem:selected /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource DfSelected}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource DfAccent}" />
-        <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
-    </Style>
-    <Style Selector="ComboBoxItem:selected:pointerover /template/ ContentPresenter,
-                     ListBox.field ListBoxItem:selected:pointerover /template/ ContentPresenter">
-        <Setter Property="Background" Value="{DynamicResource DfSelectedHover}" />
-    </Style>
     <Style Selector="TextBlock.field-label">
         <Setter Property="FontSize" Value="13" />
         <Setter Property="FontWeight" Value="SemiBold" />
