@@ -1,0 +1,149 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:DatumForge.App.ViewModels"
+        xmlns:models="clr-namespace:DatumForge.Core.Models;assembly=DatumForge.Core">
+    <Style Selector="ListBox.tabs">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="AutoScrollToSelectedItem" Value="True" />
+        <Setter Property="ItemsPanel">
+            <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="4" />
+            </ItemsPanelTemplate>
+        </Setter>
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid ColumnDefinitions="*,Auto,Auto">
+                    <ScrollViewer Name="PART_ScrollViewer" HorizontalScrollBarVisibility="Hidden"
+                                  VerticalScrollBarVisibility="Disabled" Focusable="False">
+                        <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                    </ScrollViewer>
+                    <Button Grid.Column="1" Name="EarlierTabs" Classes="module-action" Command="{Binding #PART_ScrollViewer.PageLeft}"
+                            AutomationProperties.Name="Show earlier tabs">
+                        <Path Classes="compact-icon" Data="{StaticResource DfChevronLeft}" />
+                    </Button>
+                    <Button Grid.Column="2" Name="LaterTabs" Classes="module-action" Command="{Binding #PART_ScrollViewer.PageRight}"
+                            AutomationProperties.Name="Show later tabs">
+                        <Path Classes="compact-icon" Data="{StaticResource DfChevronRight}" />
+                    </Button>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ListBox.tabs /template/ Button.module-action">
+        <Setter Property="IsVisible" Value="False" />
+        <Setter Property="ToolTip.Placement" Value="Top" />
+        <Setter Property="Height" Value="30" />
+    </Style>
+    <Style Selector="ListBox.tabs:overflow /template/ Button.module-action">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="ListBox.tabs /template/ Button#EarlierTabs">
+        <Setter Property="ToolTip.Tip" Value="Show earlier tabs" />
+    </Style>
+    <Style Selector="ListBox.tabs /template/ Button#LaterTabs">
+        <Setter Property="ToolTip.Tip" Value="Show later tabs" />
+    </Style>
+    <Style Selector="ListBox.tabs:at-start /template/ Button#EarlierTabs">
+        <Setter Property="IsEnabled" Value="False" />
+        <Setter Property="ToolTip.Tip" Value="The first tab is already visible." />
+    </Style>
+    <Style Selector="ListBox.tabs:at-end /template/ Button#LaterTabs">
+        <Setter Property="IsEnabled" Value="False" />
+        <Setter Property="ToolTip.Tip" Value="The last tab is already visible." />
+    </Style>
+    <Style Selector="ListBox.tabs ListBoxItem">
+        <Setter Property="FontFamily" Value="Inter" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="MinHeight" Value="30" />
+        <Setter Property="Padding" Value="12,4" />
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource DfLabel}" />
+        <Setter Property="ToolTip.Placement" Value="Top" />
+        <Setter Property="FocusAdorner" Value="{x:Null}" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid>
+                    <ContentPresenter Name="TabContent" Content="{TemplateBinding Content}"
+                                      ContentTemplate="{TemplateBinding ContentTemplate}" VerticalContentAlignment="Center"
+                                      Background="{TemplateBinding Background}" Foreground="{TemplateBinding Foreground}"
+                                      BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                      Padding="{TemplateBinding Padding}" CornerRadius="{TemplateBinding CornerRadius}" />
+                    <Border Name="CurrentTab" IsVisible="{TemplateBinding IsSelected}" IsHitTestVisible="False"
+                            Background="{DynamicResource DfAccent}" Height="2" Width="18" CornerRadius="1"
+                            HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+                    <Border Name="TabFocus" IsVisible="False" IsHitTestVisible="False" BorderThickness="2"
+                            BorderBrush="{DynamicResource DfFocus}" CornerRadius="{TemplateBinding CornerRadius}" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="ListBox.tabs ListBoxItem:pointerover">
+        <Setter Property="Background" Value="{DynamicResource DfHover}" />
+    </Style>
+    <Style Selector="ListBox.tabs ListBoxItem:selected">
+        <Setter Property="Background" Value="{DynamicResource DfSelected}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfSelectedBorder}" />
+        <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
+    </Style>
+    <Style Selector="ListBox.tabs ListBoxItem:selected:pointerover">
+        <Setter Property="Background" Value="{DynamicResource DfSelectedHover}" />
+    </Style>
+    <Style Selector="ListBox.tabs ListBoxItem:pressed">
+        <Setter Property="Background" Value="{DynamicResource DfPressed}" />
+    </Style>
+    <Style Selector="ListBox.tabs ListBoxItem:focus /template/ Border#TabFocus">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="ListBox.tabs ListBoxItem:disabled">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
+    </Style>
+    <Style Selector="ListBox.tabs TextBlock.tab-label">
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        <Setter Property="MaxWidth" Value="200" />
+    </Style>
+    <Style Selector="ListBox.projects ListBoxItem" x:DataType="vm:ProjectTabViewModel">
+        <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+        <Setter Property="ToolTip.Tip" Value="{Binding Title}" />
+    </Style>
+    <Style Selector="ListBox.drawings ListBoxItem" x:DataType="vm:DrawingTabViewModel">
+        <Setter Property="AutomationProperties.Name" Value="{Binding Title}" />
+        <Setter Property="ToolTip.Tip" Value="{Binding Title}" />
+    </Style>
+    <Style Selector="ListBox.layouts ListBoxItem" x:DataType="models:LayoutDefinition">
+        <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+        <Setter Property="ToolTip.Tip" Value="{Binding Name}" />
+    </Style>
+
+    <!-- Ribbon topics activate commands and keep their underline when the ribbon floats. -->
+    <Style Selector="Button.ribbon-tab">
+        <Setter Property="Height" Value="31" />
+        <Setter Property="MinWidth" Value="66" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="BorderThickness" Value="0,0,0,2" />
+        <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
+        <Setter Property="CornerRadius" Value="0" />
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="FocusAdorner">
+            <Template>
+                <Border Margin="1,1,1,4" BorderBrush="{DynamicResource DfFocus}" BorderThickness="2"
+                        CornerRadius="5" IsHitTestVisible="False" />
+            </Template>
+        </Setter>
+    </Style>
+    <Style Selector="Button.ribbon-tab.active">
+        <Setter Property="AutomationProperties.HelpText" Value="Current ribbon topic" />
+        <Setter Property="Foreground" Value="{DynamicResource DfText}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfAccent}" />
+    </Style>
+    <Style Selector="Button.ribbon-tab.active:not(:disabled):pointerover:not(:pressed)">
+        <Setter Property="Background" Value="{DynamicResource DfSelectedHover}" />
+    </Style>
+</Styles>

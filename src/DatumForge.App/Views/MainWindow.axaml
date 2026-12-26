@@ -60,13 +60,6 @@
         <Style Selector="ToggleButton#CollapseRibbon Path">
             <Setter Property="Data" Value="{StaticResource DfChevronUp}" />
         </Style>
-        <Style Selector="ListBox.tabs ListBoxItem:selected /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DfSelected}" />
-            <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
-        </Style>
-        <Style Selector="ListBox.tabs ListBoxItem:selected:pointerover /template/ ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource DfSelectedHover}" />
-        </Style>
     </Window.Styles>
 
     <Grid RowDefinitions="Auto,*">
@@ -77,15 +70,16 @@
                 BorderThickness="0,0,0,1"
                 Padding="10,0,0,0"
                 WindowDecorationProperties.ElementRole="TitleBar">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Spacing="9">
+            <Grid ColumnDefinitions="*,Auto,Auto">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="9" VerticalAlignment="Center">
                     <Border Width="22" Height="22" CornerRadius="5" Background="{DynamicResource DfBrand}">
                         <Path Classes="app-mark" Width="9" Height="10" />
                     </Border>
-                    <TextBlock Text="{Binding WindowTitle}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource DfLabel}" VerticalAlignment="Center" />
-                </StackPanel>
+                    <TextBlock Grid.Column="1" Text="{Binding WindowTitle}" TextTrimming="CharacterEllipsis"
+                               FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource DfLabel}" VerticalAlignment="Center" />
+                </Grid>
 
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="2">
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Spacing="2">
                     <Button x:Name="SettingsButton" Classes="title-action"
                             Click="Settings_OnClick"
                             ToolTip.Tip="Settings"
@@ -133,7 +127,7 @@
                     </Button>
                 </StackPanel>
 
-                <StackPanel Grid.Column="3" Orientation="Horizontal" Margin="8,0,0,0">
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="8,0,0,0">
                     <Button Classes="caption"
                             Click="Minimize_OnClick"
                             ToolTip.Tip="Minimize"
@@ -174,7 +168,7 @@
         <Border x:Name="Ribbon" Grid.Row="0" Height="31" VerticalAlignment="Top"
                 Background="{DynamicResource DfChrome}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1">
             <Grid ColumnDefinitions="*,Auto">
-                <StackPanel x:Name="RibbonTopics" Orientation="Horizontal" Margin="10,0,0,0">
+                <StackPanel x:Name="RibbonTopics" Orientation="Horizontal" Margin="12,0,0,0" KeyDown="RibbonTopics_OnKeyDown">
                     <Button Classes.active="{Binding IsFileRibbonTab}" Classes="ribbon-tab"
                             Content="FILE" Command="{Binding SelectRibbonTabCommand}" CommandParameter="File" />
                     <Button Classes.active="{Binding IsInsertRibbonTab}" Classes="ribbon-tab"
@@ -640,33 +634,30 @@
         </Border>
 
         <!-- Project/start tabs -->
-        <Border x:Name="ProjectStrip" Grid.Row="1" Background="{DynamicResource DfWindow}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1" Padding="9,5,9,0">
-            <ListBox Classes="tabs" ItemsSource="{Binding ProjectTabs}" SelectedItem="{Binding SelectedProjectTab}" Background="Transparent" BorderThickness="0">
-                <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate></ListBox.ItemsPanel>
-                <ListBox.Styles>
-                    <Style Selector="ListBoxItem"><Setter Property="Padding" Value="12,6" /><Setter Property="CornerRadius" Value="5,5,0,0" /></Style>
-                </ListBox.Styles>
+        <Border x:Name="ProjectStrip" Grid.Row="1" Background="{DynamicResource DfWindow}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1" Padding="12,4">
+            <controls:WorkspaceTabStrip x:Name="ProjectTabList" Classes="tabs projects" AutomationProperties.Name="Projects"
+                                        ItemsSource="{Binding ProjectTabs}" SelectedItem="{Binding SelectedProjectTab}">
                 <ListBox.ItemTemplate>
                     <DataTemplate x:DataType="vm:ProjectTabViewModel">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock Text="{Binding Title}" VerticalAlignment="Center" />
+                            <TextBlock Classes="tab-label" Text="{Binding Title}" />
                             <Button Classes="tab-close"
                                     IsVisible="{Binding CanClose}"
                                     Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).CloseProjectTabCommand}"
                                     CommandParameter="{Binding .}"
-                                    ToolTip.Tip="Save and close project"
-                                    AutomationProperties.Name="Close project tab">
+                                    ToolTip.Tip="{Binding Title, StringFormat='Save and close {0}'}" ToolTip.Placement="Top"
+                                    AutomationProperties.Name="{Binding Title, StringFormat='Save and close {0}'}">
                                 <Path Classes="compact-icon" Data="{StaticResource DfClose}" />
                             </Button>
                         </StackPanel>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
-            </ListBox>
+            </controls:WorkspaceTabStrip>
         </Border>
 
         <!-- Drawing tabs -->
         <Grid x:Name="DrawingStrip" Grid.Row="2">
-        <Border Background="{DynamicResource DfHeader}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1" Padding="13,4" IsVisible="{Binding IsWorkspaceVisible}">
+        <Border Background="{DynamicResource DfHeader}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1" Padding="12,4" IsVisible="{Binding IsWorkspaceVisible}">
             <Grid ColumnDefinitions="Auto,Auto,*">
                 <TextBlock Text="DRAWINGS" Classes="panel-caption" Margin="0,0,12,0" />
                 <Button Grid.Column="1" x:Name="AddDrawing" Click="NewDrawing_OnClick"
@@ -674,31 +665,27 @@
                         ToolTip.Tip="New drawing" ToolTip.Placement="Top">
                     <Path Classes="compact-icon" Data="{StaticResource DfAdd}" />
                 </Button>
-                <ListBox Grid.Column="2" Classes="tabs" x:Name="DrawingTabList" ItemsSource="{Binding DrawingTabs}" SelectedItem="{Binding SelectedDrawingTab}"
-                         Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                         ScrollViewer.VerticalScrollBarVisibility="Disabled" AutoScrollToSelectedItem="True">
-                    <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate></ListBox.ItemsPanel>
-                    <ListBox.Styles><Style Selector="ListBoxItem"><Setter Property="Padding" Value="13,6" /><Setter Property="CornerRadius" Value="4" /></Style></ListBox.Styles>
+                <controls:WorkspaceTabStrip Grid.Column="2" x:Name="DrawingTabList" Classes="tabs drawings" AutomationProperties.Name="Drawings"
+                                            ItemsSource="{Binding DrawingTabs}" SelectedItem="{Binding SelectedDrawingTab}">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="vm:DrawingTabViewModel">
                             <StackPanel Orientation="Horizontal" Spacing="8">
-                                <StackPanel Orientation="Horizontal" Spacing="4" ToolTip.Tip="{Binding Title}" ToolTip.Placement="Top">
-                                    <TextBlock x:Name="DrawingTabName" Text="{Binding Name}" MaxWidth="200" TextTrimming="CharacterEllipsis"
-                                               VerticalAlignment="Center" AutomationProperties.Name="{Binding Title}" />
+                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                    <TextBlock x:Name="DrawingTabName" Classes="tab-label" Text="{Binding Name}" />
                                     <Path Classes="compact-icon" Data="{StaticResource DfUnsaved}" IsVisible="{Binding IsDirty}"
                                           Stroke="{Binding #DrawingTabName.Foreground}" AutomationProperties.Name="Unsaved changes" />
                                 </StackPanel>
                                 <Path Classes="project-warning" Width="15" Height="14" IsVisible="{Binding HasProjectWarning}"
                                       AutomationProperties.Name="Drawing opened outside its project" ToolTip.Tip="Drawing opened outside its project" />
                                 <Button Classes="tab-close" IsVisible="{Binding IsStandalone}" Click="CloseDrawing_OnClick"
-                                        ToolTip.Tip="Close drawing" ToolTip.Placement="Top"
+                                        ToolTip.Tip="{Binding Name, StringFormat='Close {0}'}" ToolTip.Placement="Top"
                                         AutomationProperties.Name="{Binding Name, StringFormat='Close {0}'}">
                                     <Path Classes="compact-icon" Data="{StaticResource DfClose}" />
                                 </Button>
                             </StackPanel>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
-                </ListBox>
+                </controls:WorkspaceTabStrip>
             </Grid>
         </Border>
 
@@ -850,12 +837,12 @@
                             <Path Classes="compact-icon" Data="{StaticResource DfAdd}" />
                         </Button>
                         <TextBlock DockPanel.Dock="Right" Text="{Binding ToolStatus}" Classes="panel-caption" ToolTip.Tip="{Binding StatusText}" Foreground="{DynamicResource DfAccentText}" Margin="10,0,14,0" />
-                        <ListBox DockPanel.Dock="Left" Classes="tabs" ItemsSource="{Binding Layouts}" SelectedItem="{Binding SelectedLayout}" Background="Transparent" BorderThickness="0"
-                                 MaxWidth="360" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled">
-                            <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="3" /></ItemsPanelTemplate></ListBox.ItemsPanel>
-                            <ListBox.Styles><Style Selector="ListBoxItem"><Setter Property="Padding" Value="13,5" /><Setter Property="CornerRadius" Value="4" /></Style></ListBox.Styles>
-                            <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" /></DataTemplate></ListBox.ItemTemplate>
-                        </ListBox>
+                        <controls:WorkspaceTabStrip DockPanel.Dock="Left" x:Name="LayoutTabList" Classes="tabs layouts" MaxWidth="300"
+                                                    AutomationProperties.Name="Layouts" ItemsSource="{Binding Layouts}" SelectedItem="{Binding SelectedLayout}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate><TextBlock Classes="tab-label" Text="{Binding Name}" /></DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </controls:WorkspaceTabStrip>
                         <TextBlock Text="{Binding StatusText}" ToolTip.Tip="{Binding StatusText}" Margin="10,0"
                                    TextTrimming="CharacterEllipsis" Classes="panel-detail" TextWrapping="NoWrap" HorizontalAlignment="Center" />
                     </DockPanel>

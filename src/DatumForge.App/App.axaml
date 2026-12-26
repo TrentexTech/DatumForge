@@ -91,6 +91,7 @@
         </Style>
         <StyleInclude Source="InputStyles.axaml" />
         <StyleInclude Source="ButtonStyles.axaml" />
+        <StyleInclude Source="TabStyles.axaml" />
         <StyleInclude Source="MenuStyles.axaml" />
         <StyleInclude Source="DialogStyles.axaml" />
         <StyleInclude Source="PanelStyles.axaml" />

@@ -116,6 +116,16 @@ Use the shared roles in [ButtonStyles.axaml](../src/DatumForge.App/ButtonStyles.
 - Bind `controls:Field.Error` and a nearby `TextBlock.field-error` to the same correction. [Field](../src/DatumForge.App/Controls/Field.cs) exposes it as accessible help and marks only the affected control. Keep the error surface visible under the focus outline. Clear the message when corrected or cancelled.
 - Preserve the entered value on failure. Select the failing line in a script. Keep long feedback readable without pushing the editor or its actions offscreen.
 
+## Tabs
+
+Use [WorkspaceTabStrip](../src/DatumForge.App/Controls/WorkspaceTabStrip.cs) for project, drawing and layout tabs. [TabStyles.axaml](../src/DatumForge.App/TabStyles.axaml) defines their appearance and the ribbon topic styles.
+
+- Use `Classes="tabs projects"`, `tabs drawings` or `tabs layouts`. Give the strip an accessible name. Keep the tabs in a single row with 4 units between items, 12 units of horizontal padding and a minimum height of 30.
+- Mark the current item with a selected surface and a short underline. Keep the underline during hover and press. Draw the focus outline inside the tab so it remains visible at a scroll edge.
+- Use `TextBlock.tab-label` for the name. Trim only the label. Keep the unsaved mark, project warning and close action visible separately. Expose the full name and unsaved state to keyboard and pointer users. Name the item that a close action affects.
+- Reveal the selected tab when the strip narrows. Show overflow arrows only when needed. The arrows and mouse wheel scroll without changing selection. Left and Right on a workspace tab change the selection.
+- Use `Button.ribbon-tab` for ribbon topics. Keep the 31-unit height and full-width active underline. Left, Right, Home and End move focus. Enter or Space activates the focused topic.
+
 ## Panels
 
 [PanelStyles.axaml](../src/DatumForge.App/PanelStyles.axaml) defines the workspace surfaces and text styles. Use [ViewportModuleView](../src/DatumForge.App/Controls/ViewportModuleView.axaml) for docked modules. The module owns one 32-unit `panel-header` with its title and actions. Put the object name or a section caption first in the body. Avoid repeating the module title.
@@ -177,7 +187,7 @@ Set `ToolTip.Tip` to a string for simple help or bind it to a [`CommandTip`](../
 
 ## Implementation notes
 
-1. Start with [App.axaml](../src/DatumForge.App/App.axaml). It loads shared button, input, menu, panel and dialog styles and defines icons and tooltips. Use a view for layout, bindings and genuinely local behavior.
+1. Start with [App.axaml](../src/DatumForge.App/App.axaml). It loads shared button, input, tab, menu, panel and dialog styles and defines icons and tooltips. Use a view for layout, bindings and genuinely local behavior.
 2. When a role recurs, move its common sizing, typography and states into one shared style. Keep density separate from meaning. For a repeated composite control, share a template or control as in [ArcOrderMenu.axaml](../src/DatumForge.App/Views/ArcOrderMenu.axaml).
 3. Add a new color role only when the existing roles cannot express it. Define it for both themes. Avoid local hex colors for app controls. Keep document colors and geometry out of the app palette.
 4. If a new pattern is necessary, describe when to use it here and link its shared implementation in the same change. For a one-off exception, explain the constraint beside the control.

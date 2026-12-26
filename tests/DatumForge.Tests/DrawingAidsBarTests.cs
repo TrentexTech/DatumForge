@@ -452,6 +452,144 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task WorkspaceTabsShareSelectionHoverAndFocusInBothThemes() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        owner.Layouts.Add(new LayoutDefinition { Name = "Section", ActiveDrawingId = owner.ActiveDrawing!.Id });
+        window.UpdateLayout();
+        var strips = window.GetVisualDescendants().OfType<WorkspaceTabStrip>().ToArray();
+        Assert.Equal(3, strips.Length);
+        foreach (var theme in new[] { ThemeVariant.Dark, ThemeVariant.Light })
+        {
+            Application.Current!.RequestedThemeVariant = theme;
+            foreach (var strip in strips)
+            {
+                window.MouseMove(default);
+                window.UpdateLayout();
+                Assert.False(string.IsNullOrEmpty(AutomationProperties.GetName(strip)));
+                var selected = (ListBoxItem)strip.ContainerFromIndex(strip.SelectedIndex)!;
+                var other = (ListBoxItem)strip.ContainerFromIndex(strip.SelectedIndex == 0 ? 1 : 0)!;
+                var content = selected.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ContentPresenter>()
+                    .Single(p => p.Name == "TabContent");
+                Border Part(ListBoxItem item, string name) => item.GetVisualDescendants().OfType<Border>().Single(b => b.Name == name);
+                Assert.Equal(30, selected.Bounds.Height);
+                Assert.Same(window.FindResource(theme, "DfSelected"), content.Background);
+                Assert.Same(window.FindResource(theme, "DfAccentText"), content.Foreground);
+                Assert.Same(window.FindResource(theme, "DfSelectedBorder"), content.BorderBrush);
+                Assert.True(Part(selected, "CurrentTab").IsVisible);
+                Assert.False(Part(other, "CurrentTab").IsVisible);
+                Assert.True(selected.Focus(NavigationMethod.Tab));
+                Assert.True(Part(selected, "TabFocus").IsVisible);
+                Assert.Same(window.FindResource(theme, "DfFocus"), Part(selected, "TabFocus").BorderBrush);
+                Assert.False(ToolTip.GetIsOpen(selected));
+                window.MouseMove(other.TranslatePoint(new Point(10, 12), window)!.Value);
+                Assert.Same(window.FindResource(theme, "DfHover"), other.Background);
+                Assert.True(selected.IsSelected);
+                var center = selected.TranslatePoint(new Point(10, 12), window)!.Value;
+                window.MouseMove(center);
+                Assert.Same(window.FindResource(theme, "DfSelectedHover"), content.Background);
+                window.MouseDown(center, MouseButton.Left);
+                Assert.Same(window.FindResource(theme, "DfPressed"), content.Background);
+                window.MouseUp(center, MouseButton.Left);
+                Assert.Same(window.FindResource(theme, "DfSelectedHover"), content.Background);
+            }
+        }
+        var drawings = window.FindControl<WorkspaceTabStrip>("DrawingTabList")!;
+        drawings.ContainerFromIndex(1)!.Focus(NavigationMethod.Tab);
+        Press(window, PhysicalKey.ArrowLeft);
+        Assert.Same(owner.DrawingTabs[0], owner.SelectedDrawingTab);
+        Assert.True(drawings.ContainerFromIndex(0)!.IsFocused);
+        Press(window, PhysicalKey.ArrowRight);
+        Assert.Same(owner.DrawingTabs[1], owner.SelectedDrawingTab);
+        owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true);
+    });
+
+    [Fact]
+    public Task WorkspaceTabsRevealSelectionAndScrollWithoutSwitchingDrawings() => InWorkspace((window, owner, _) =>
+    {
+        void Layout()
+        {
+            window.UpdateLayout();
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+        }
+
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        for (int i = 0; i < 10; i++)
+            owner.DrawingTabs.Add(new DrawingTabViewModel(new DrawingDocument { Name = $"Section {i}" }, "Section.dfdraw", true));
+        var drawing = new DrawingDocument
+        {
+            Name = "North wall — connector dimensions and schedules",
+            ProjectId = Guid.NewGuid(),
+            Layers = [new DrawingLayer()]
+        };
+        var tab = new DrawingTabViewModel(drawing, "Wall.dfdraw", true);
+        owner.DrawingTabs.Add(tab);
+        owner.SelectedDrawingTab = tab;
+        owner.DismissWarningCommand.Execute(null);
+        Layout();
+        owner.AddLayerCommand.Execute(null);
+        Layout();
+        var strip = window.FindControl<WorkspaceTabStrip>("DrawingTabList")!;
+        var scroll = Assert.IsType<ScrollViewer>(strip.Scroll);
+        var item = strip.ContainerFromItem(tab)!;
+        var earlier = strip.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "EarlierTabs");
+        var later = strip.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "LaterTabs");
+        var label = item.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("tab-label"));
+        Assert.True(label.TextLayout.TextLines[0].HasCollapsed);
+        Assert.Equal(tab.Title, AutomationProperties.GetName(item));
+        Assert.Equal(tab.Title, ToolTip.GetTip(item));
+        Assert.True(item.Focus(NavigationMethod.Tab));
+        Assert.True(ToolTip.GetIsOpen(item));
+        Assert.Contains(item.GetVisualDescendants().OfType<IconPath>(), icon => icon.IsEffectivelyVisible && icon.Classes.Contains("project-warning"));
+        Assert.Contains(item.GetVisualDescendants().OfType<IconPath>(), icon => icon.IsEffectivelyVisible && icon.Data == window.FindResource("DfUnsaved"));
+        var close = item.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("tab-close"));
+        Assert.Equal($"Close {tab.Name}", AutomationProperties.GetName(close));
+        Assert.InRange(item.TranslatePoint(default, scroll)!.Value.X, 0, scroll.Viewport.Width - item.Bounds.Width);
+        Assert.True(earlier.IsEffectivelyVisible && earlier.IsEffectivelyEnabled);
+        Assert.False(later.IsEffectivelyEnabled);
+        Click(window, earlier);
+        Layout();
+        Assert.True(scroll.Offset.X < scroll.ScrollBarMaximum.X);
+        Assert.True(later.IsEffectivelyEnabled);
+        Assert.Same(tab, owner.SelectedDrawingTab);
+        Click(window, later);
+        Layout();
+        Assert.Equal(scroll.ScrollBarMaximum.X, scroll.Offset.X);
+        window.MouseWheel(scroll.TranslatePoint(new Point(50, 15), window)!.Value, new Vector(0, 1));
+        Layout();
+        Assert.True(scroll.Offset.X < scroll.ScrollBarMaximum.X);
+        Assert.Same(tab, owner.SelectedDrawingTab);
+        window.Width = 2100;
+        Layout();
+        Assert.False(earlier.IsVisible || later.IsVisible);
+        window.Width = window.MinWidth;
+        Layout();
+        Assert.InRange(item.TranslatePoint(default, scroll)!.Value.X, 0, scroll.Viewport.Width - item.Bounds.Width);
+        owner.CloseStandaloneDrawing(tab, discard: true);
+    });
+
+    [Fact]
+    public Task RibbonTabsSeparateKeyboardFocusFromActivation() => InWorkspace((window, owner, _) =>
+    {
+        var topics = window.FindControl<StackPanel>("RibbonTopics")!.Children.OfType<Button>().ToArray();
+        Assert.All(topics, topic => Assert.Equal(31, topic.Bounds.Height));
+        topics[0].Focus(NavigationMethod.Tab);
+        Press(window, PhysicalKey.ArrowRight);
+        Assert.True(topics[1].IsFocused);
+        Assert.True(owner.IsFileRibbonTab);
+        Press(window, PhysicalKey.Enter);
+        Assert.True(owner.IsInsertRibbonTab);
+        Assert.Same(window.FindResource(window.ActualThemeVariant, "DfAccent"), topics[1].BorderBrush);
+        Press(window, PhysicalKey.End);
+        Assert.True(topics[^1].IsFocused);
+        Press(window, PhysicalKey.Home);
+        Assert.True(topics[0].IsFocused);
+        Assert.True(owner.IsInsertRibbonTab);
+    });
+
+    [Fact]
     public Task UnsavedButtonsSeparateDiscardAndKeepSaveAsDefault() => InWorkspace((window, _, _) =>
     {
         var dialog = new DatumForge.App.Views.UnsavedChangesDialog("Drawing 1");
@@ -1562,7 +1700,9 @@ public sealed class DrawingAidsBarTests
                 Assert.True(marker.IsEffectivelyVisible);
                 Assert.NotNull(marker.Stroke);
                 Assert.Equal("Untitled 1 (unsaved changes)", tab.Title);
-                Assert.Equal(tab.Title, ToolTip.GetTip(marker.FindAncestorOfType<StackPanel>()!));
+                var item = marker.FindAncestorOfType<ListBoxItem>()!;
+                Assert.Equal(tab.Title, ToolTip.GetTip(item));
+                Assert.Equal(tab.Title, AutomationProperties.GetName(item));
                 window.KeyPressQwerty(PhysicalKey.S, RawInputModifiers.Control);
                 window.KeyReleaseQwerty(PhysicalKey.S, RawInputModifiers.Control);
                 Dispatcher.UIThread.RunJobs();

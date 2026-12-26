@@ -192,6 +192,22 @@ public partial class MainWindow : Window
         if (closingPopup && IsActive) ViewportModulesHost.Canvas?.Focus();
     }
 
+    private void RibbonTopics_OnKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Source is not Button topic || e.KeyModifiers != KeyModifiers.None) return;
+        var topics = RibbonTopics.Children;
+        var index = e.Key switch
+        {
+            Key.Left => topics.IndexOf(topic) - 1,
+            Key.Right => topics.IndexOf(topic) + 1,
+            Key.Home => 0,
+            Key.End => topics.Count - 1,
+            _ => -1
+        };
+        if (index >= 0 && index < topics.Count)
+            e.Handled = topics[index].Focus(NavigationMethod.Directional);
+    }
+
     private void RibbonTopic_OnClick(object? sender, RoutedEventArgs e)
     {
         if (CollapseRibbon.IsChecked == true && e.Source is Button topic)
