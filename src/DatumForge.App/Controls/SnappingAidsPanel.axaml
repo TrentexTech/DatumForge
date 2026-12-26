@@ -23,14 +23,14 @@
         </Style>
     </UserControl.Styles>
 
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <ScrollViewer Classes="panel-scroll">
         <StackPanel Width="252" Spacing="6">
             <Grid ColumnDefinitions="*,Auto" Margin="2,0,0,2">
                 <TextBlock Text="Snapping aids" Classes="flyout-title" />
                 <TextBlock Grid.Column="1" Classes="menu-caption" Text="PAUSED" Foreground="{DynamicResource DfWarning}" VerticalAlignment="Center"
                            IsVisible="{Binding !SnappingAidsEnabled}" ToolTip.Tip="Click Snapping aids to resume snapping and tracking." />
             </Grid>
-            <Grid ColumnDefinitions="*,*" ColumnSpacing="5">
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
                 <ToggleButton x:Name="GridSnapToggle" Classes="aid-row" IsChecked="{Binding GridSnapEnabled, Mode=OneWay}"
                               Command="{Binding ToggleSnapCommand}" ToolTip.Tip="{Binding GridSnapToolTip}" AutomationProperties.Name="Grid snap">
                     <StackPanel Orientation="Horizontal" Spacing="4">
@@ -46,13 +46,13 @@
                     </StackPanel>
                 </ToggleButton>
             </Grid>
-            <Border Height="1" Background="{DynamicResource DfDivider}" Margin="0,3" />
+            <Border Classes="panel-rule" Margin="0,3" />
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Classes="menu-caption" Text="OBJECT SNAP MODES" />
                 <TextBlock Grid.Column="1" Classes="menu-caption" Text="OFF" Foreground="{DynamicResource DfWarning}"
                            IsVisible="{Binding !ObjectSnapEnabled}" ToolTip.Tip="Turn on Object snap to use the selected modes." />
             </Grid>
-            <StackPanel Spacing="2">
+            <StackPanel Classes="panel-rows">
                 <ToggleButton Classes="aid-row mode option-row" AutomationProperties.Name="Endpoint" IsChecked="{Binding SnapEndpointEnabled, Mode=TwoWay}">
                     <StackPanel Orientation="Horizontal" Spacing="4">
                         <controls:ObjectSnapIcon Kind="Endpoint" Width="18" Height="18" />
@@ -116,9 +116,9 @@
                     </StackPanel>
                 </ToggleButton>
             </StackPanel>
-            <Border Height="1" Background="{DynamicResource DfDivider}" Margin="0,3" />
+            <Border Classes="panel-rule" Margin="0,3" />
             <TextBlock Classes="menu-caption" Text="TRACKING" />
-            <Grid ColumnDefinitions="*,*,90" ColumnSpacing="5">
+            <Grid ColumnDefinitions="*,*,90" ColumnSpacing="6">
                 <ToggleButton x:Name="OrthoToggle" Classes="aid-row" Content="Ortho" HorizontalContentAlignment="Center"
                               IsChecked="{Binding OrthoEnabled, Mode=OneWay}" Command="{Binding ToggleOrthoCommand}" ToolTip.Tip="{Binding OrthoToolTip}" />
                 <ToggleButton Grid.Column="1" x:Name="PolarToggle" Classes="aid-row" Content="Polar" HorizontalContentAlignment="Center"

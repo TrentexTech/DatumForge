@@ -3,32 +3,35 @@
              xmlns:vm="using:DatumForge.App.ViewModels"
              x:Class="DatumForge.App.Controls.ScriptPanel"
              x:DataType="vm:MainViewModel">
-    <Border Background="{DynamicResource DfChrome}" BorderBrush="{DynamicResource DfDivider}"
-            BorderThickness="0,1,0,0" Padding="10,8">
-        <Grid RowDefinitions="Auto,134,Auto" RowSpacing="6">
-            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
-                <TextBlock Text="SCRIPT" FontSize="10" FontWeight="Bold" VerticalAlignment="Center"
-                           Foreground="{DynamicResource DfAccentText}" />
-                <TextBlock Grid.Column="1" x:Name="FileName" Text="Untitled.dfscript" VerticalAlignment="Center"
-                           ToolTip.Tip="Use Save as before closing DatumForge. Scripts are separate from drawing files."
-                           TextTrimming="CharacterEllipsis" FontSize="12" />
-                <Button Grid.Column="2" x:Name="OpenScript" Content="Open…" Click="Open_OnClick" />
-                <Button Grid.Column="3" Content="Save as…" Click="Save_OnClick" />
-                <CheckBox Grid.Column="4" x:Name="SingleUndo" Classes="option" Content="One undo step" IsChecked="True"
-                          ToolTip.Tip="Clear to run line by line, keep completed edits on error and enable Resume." />
-                <Button Grid.Column="5" x:Name="ResumeScript" IsVisible="False" Click="Resume_OnClick" />
-                <Button Grid.Column="6" x:Name="RunScript" Content="Run all" Classes="primary"
-                        IsEnabled="{Binding HasDrawing}" Click="Run_OnClick" ToolTip.Tip="Run from the beginning (Ctrl+Enter)" />
-            </Grid>
-            <TextBox Grid.Row="1" x:Name="Editor" AutomationProperties.Name="Drawing script" Classes="multiline code"
+    <Border Classes="panel-body" BorderThickness="0,1,0,0">
+        <Grid RowDefinitions="Auto,*,Auto">
+            <Border Classes="panel-header" Padding="12,0">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+                    <TextBlock Text="SCRIPT" Classes="panel-caption" />
+                    <Grid Grid.Column="1" ColumnDefinitions="Auto,*" ColumnSpacing="4">
+                        <Path x:Name="UnsavedMarker" Classes="compact-icon" Data="{StaticResource DfUnsaved}"
+                              Stroke="{DynamicResource DfAccentText}" AutomationProperties.Name="Unsaved script changes" />
+                        <TextBlock Grid.Column="1" x:Name="FileName" Classes="panel-detail"
+                                   TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                    </Grid>
+                    <Button Grid.Column="2" x:Name="OpenScript" Content="Open…" Click="Open_OnClick" />
+                    <Button Grid.Column="3" Content="Save as…" Click="Save_OnClick" />
+                    <CheckBox Grid.Column="4" x:Name="SingleUndo" Classes="option" Content="One undo step" IsChecked="True"
+                              ToolTip.Tip="Clear to run line by line, keep completed edits on error and enable Resume." />
+                    <Button Grid.Column="5" x:Name="ResumeScript" IsVisible="False" Click="Resume_OnClick" />
+                    <Button Grid.Column="6" x:Name="RunScript" Content="Run all" Classes="primary"
+                            IsEnabled="{Binding HasDrawing}" Click="Run_OnClick" ToolTip.Tip="Run from the beginning (Ctrl+Enter)" />
+                </Grid>
+            </Border>
+            <TextBox Grid.Row="1" Margin="12,6" x:Name="Editor" AutomationProperties.Name="Drawing script" Classes="multiline code"
                      TextWrapping="NoWrap" ScrollViewer.HorizontalScrollBarVisibility="Auto"
                      PlaceholderText="POINT O = (0,0)&#10;CIRCLE Rim = O 65&#10;LINE O INTERSECTION(Rim,XAXIS,LEFT)" />
-            <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                <ScrollViewer MaxHeight="64" HorizontalScrollBarVisibility="Disabled">
-                    <TextBlock x:Name="Feedback" Classes="feedback" ToolTip.Tip="{Binding #Feedback.Text}" />
+            <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="12,0,12,6">
+                <ScrollViewer MaxHeight="44" Classes="panel-scroll">
+                    <TextBlock x:Name="Feedback" Margin="0,0,8,0" Classes="feedback" ToolTip.Tip="{Binding #Feedback.Text}" />
                 </ScrollViewer>
                 <TextBlock Grid.Column="1" Text="{Binding ActiveDrawing.Name, StringFormat='Target · {0}'}"
-                           MaxWidth="260" TextTrimming="CharacterEllipsis" FontSize="12" Foreground="{DynamicResource DfAccentText}" />
+                           ToolTip.Tip="{Binding ActiveDrawing.Name}" MaxWidth="260" TextTrimming="CharacterEllipsis" FontSize="12" Foreground="{DynamicResource DfAccentText}" />
             </Grid>
         </Grid>
     </Border>

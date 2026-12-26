@@ -279,7 +279,7 @@ public sealed class DrawingAidsBarTests
         window.Width = window.MinWidth;
         window.Height = window.MinHeight;
         owner.SelectedProjectTab = owner.ProjectTabs[0];
-        for (int i = 1; i <= 6; i++)
+        for (int i = 1; i <= 12; i++)
             owner.RecentDrawings.Add(new RecentFileEntry { DisplayName = $"Drawing {i}", Path = $"Drawings/Drawing {i}.dfdraw" });
         Dispatcher.UIThread.RunJobs();
         window.UpdateLayout();
@@ -362,6 +362,93 @@ public sealed class DrawingAidsBarTests
         Dispatcher.UIThread.RunJobs();
         Assert.True(result.IsCompletedSuccessfully);
         Assert.Equal(DatumForge.App.Views.UnsavedChangesChoice.Cancel, result.GetAwaiter().GetResult());
+    });
+
+    [Fact]
+    public Task NarrowPanelsKeepLayerActionsAndPropertyInputsReachableWithScriptOpen() => InWorkspace((window, owner, _) =>
+    {
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        var host = window.FindControl<ViewportModuleHost>("ViewportModulesHost")!;
+        host.ColumnDefinitions[0].Width = new GridLength(160);
+        host.ColumnDefinitions[4].Width = new GridLength(160);
+        var drawing = owner.ActiveDrawing!;
+        var circle = new DrawingEntity
+        {
+            Kind = EntityKind.Circle,
+            LayerId = drawing.Layers[0].Id,
+            Radius = 50,
+            Points = [new(0, 0), new(50, 0)]
+        };
+        drawing.Entities.Add(circle);
+        owner.UpdateSelection([circle.Id]);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Click(window, window.FindControl<ToggleButton>("ScriptToggle")!);
+        var scripts = window.FindControl<ScriptPanel>("Scripts")!;
+        Assert.True(scripts.IsEffectivelyVisible);
+        var editor = scripts.FindControl<TextBox>("Editor")!;
+        var layers = host.GetVisualDescendants().OfType<LayersPanel>().Single(p => p.IsEffectivelyVisible);
+        var properties = host.GetVisualDescendants().OfType<EntityPropertiesPanel>().Single(p => p.IsEffectivelyVisible);
+        var picker = properties.FindControl<ComboBox>("LayerPicker")!;
+        var target = layers.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("layer-target"));
+        var tools = layers.GetVisualDescendants().OfType<StackPanel>().Single(p => p.Classes.Contains("layer-tools"));
+        foreach (var theme in new[] { ThemeVariant.Dark, ThemeVariant.Light })
+        {
+            Application.Current!.RequestedThemeVariant = theme;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var headers = window.GetVisualDescendants().OfType<Border>()
+                .Where(b => b.IsEffectivelyVisible && b.Classes.Contains("panel-header")).ToArray();
+            Assert.Equal(4, headers.Length);
+            Assert.All(headers, header =>
+            {
+                Assert.Equal(32, header.Bounds.Height);
+                Assert.Same(window.FindResource(theme, "DfHeader"), header.Background);
+                Assert.Same(window.FindResource(theme, "DfDivider"), header.BorderBrush);
+            });
+            Assert.Equal(160, properties.Bounds.Width);
+            Assert.Equal(properties.Bounds.Width - 24, picker.Bounds.Width);
+            Assert.True(tools.Bounds.Top >= target.Bounds.Bottom);
+            Assert.True(tools.Bounds.Width <= layers.Bounds.Width - 24);
+            Assert.Contains(target.GetVisualDescendants().OfType<IconPath>(),
+                p => p.IsEffectivelyVisible && p.Data == window.FindResource("DfCheck"));
+            Assert.True(editor.Bounds.Height >= 60);
+            Assert.True(host.Bounds.Height > scripts.Bounds.Height);
+        }
+
+        var radius = properties.GetVisualDescendants().OfType<TextBox>()
+            .Single(b => b.DataContext is PropertyInput f && f.Property.Key == "RADIUS");
+        radius.Focus();
+        radius.Text = "-1";
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        var body = radius.FindAncestorOfType<ScrollViewer>()!;
+        var footer = properties.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("panel-footer"));
+        Assert.InRange(radius.TranslatePoint(default, body)!.Value.Y, 0, body.Bounds.Height - radius.Bounds.Height);
+        Assert.True(footer.Bounds.Top >= body.Bounds.Bottom);
+        Assert.Equal(properties.Bounds.Height, footer.Bounds.Bottom);
+        Press(window, PhysicalKey.Escape);
+        Assert.Equal("50", radius.Text);
+    });
+
+    [Fact]
+    public Task WidePanelsFitTheWindowAndRecoverTheirPreferredWidths() => InWorkspace((window, owner, _) =>
+    {
+        var host = window.FindControl<ViewportModuleHost>("ViewportModulesHost")!;
+        var columns = host.ColumnDefinitions;
+        columns[0].Width = new GridLength(650);
+        columns[4].Width = new GridLength(450);
+        window.Width = window.MinWidth;
+        window.UpdateLayout();
+        Assert.True(columns[2].ActualWidth >= 320);
+        Assert.Equal(host.Bounds.Width, columns.Sum(c => c.ActualWidth));
+        window.Width = 1500;
+        window.UpdateLayout();
+        Assert.Equal(650, columns[0].ActualWidth);
+        Assert.Equal(450, columns[4].ActualWidth);
+        Assert.False(owner.HasUnsavedWork);
     });
 
     [Fact]
@@ -1211,8 +1298,12 @@ public sealed class DrawingAidsBarTests
         var editor = panel.FindControl<TextBox>("Editor")!;
         var run = panel.FindControl<Button>("RunScript")!;
         var before = owner.ViewportRevision;
+        var marker = panel.FindControl<IconPath>("UnsavedMarker")!;
+        Assert.False(marker.IsVisible);
         editor.Text = "LAYER CREATE Compass\nC 0,0 5\nGRID OFF\nLAYER CREATE Edges\nBAD\nSELECT LAST";
         Click(window, run);
+        Assert.True(marker.IsEffectivelyVisible);
+        Assert.Same(window.FindResource("DfUnsaved"), marker.Data);
         Assert.False(owner.HasUnsavedWork);
         Assert.Equal(before, owner.ViewportRevision);
         Assert.True(owner.GridVisible);

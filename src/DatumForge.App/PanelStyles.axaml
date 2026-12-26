@@ -1,0 +1,107 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:controls="using:DatumForge.App.Controls">
+    <Style Selector="Border.panel, Border.panel-body">
+        <Setter Property="Background" Value="{DynamicResource DfPanel}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfDivider}" />
+        <Setter Property="TextElement.FontSize" Value="13" />
+    </Style>
+    <Style Selector="Border.panel">
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="7" />
+    </Style>
+    <Style Selector="Border.panel-header, Border.panel-footer">
+        <Setter Property="Background" Value="{DynamicResource DfHeader}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfDivider}" />
+    </Style>
+    <Style Selector="Border.panel-header">
+        <Setter Property="Height" Value="32" />
+        <Setter Property="Padding" Value="12,0,6,0" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector="Border.panel-footer">
+        <Setter Property="Padding" Value="12,6" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+    </Style>
+    <Style Selector="Border.panel-rule">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Background" Value="{DynamicResource DfDivider}" />
+    </Style>
+    <Style Selector="ScrollViewer.panel-scroll">
+        <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+        <Setter Property="Focusable" Value="{Binding !!ScrollBarMaximum.Y, RelativeSource={RelativeSource Self}}" />
+    </Style>
+    <Style Selector="StackPanel.panel-sections">
+        <Setter Property="Margin" Value="12" />
+        <Setter Property="Spacing" Value="12" />
+    </Style>
+    <Style Selector="StackPanel.panel-rows">
+        <Setter Property="Spacing" Value="6" />
+    </Style>
+    <Style Selector="TextBlock.panel-caption">
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="LetterSpacing" Value="0.8" />
+        <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.panel-title">
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.panel-detail, TextBlock.property-label">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="TextBlock.property-label">
+        <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
+    </Style>
+    <Style Selector="TextBlock.property-value">
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+
+    <!-- Keep the same label column for editable and measured values. Stack the pair in narrow modules. -->
+    <Style Selector="Grid.property-row">
+        <Setter Property="ColumnSpacing" Value="6" />
+    </Style>
+    <Style Selector="Grid.property-row > :is(Control).property-value">
+        <Setter Property="Grid.Column" Value="1" />
+    </Style>
+    <Style Selector="controls|ViewportModuleView.narrow Grid.property-row > :is(Control).property-value">
+        <Setter Property="Grid.Column" Value="0" />
+        <Setter Property="Grid.Row" Value="1" />
+        <Setter Property="Margin" Value="0,4,0,0" />
+    </Style>
+    <Style Selector="controls|ViewportModuleView.narrow Grid.property-row > :is(Control)">
+        <Setter Property="Grid.ColumnSpan" Value="2" />
+    </Style>
+    <Style Selector="StackPanel.layer-tools">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Grid.Column" Value="1" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+    <Style Selector="StackPanel.layer-tools > :is(Button)">
+        <Setter Property="Width" Value="24" />
+        <Setter Property="Height" Value="30" />
+    </Style>
+    <Style Selector="controls|ViewportModuleView.narrow StackPanel.layer-tools">
+        <Setter Property="Grid.Column" Value="0" />
+        <Setter Property="Grid.Row" Value="1" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="controls|ViewportModuleView.narrow StackPanel.layer-tools > :is(Button)">
+        <Setter Property="Width" Value="30" />
+    </Style>
+    <Style Selector="controls|ViewportModuleView.narrow Border.selection-count">
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Button.layer-target:disabled">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
+    </Style>
+</Styles>

@@ -668,7 +668,7 @@
         <Grid x:Name="DrawingStrip" Grid.Row="2">
         <Border Background="{DynamicResource DfHeader}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1" Padding="13,4" IsVisible="{Binding IsWorkspaceVisible}">
             <Grid ColumnDefinitions="Auto,Auto,*">
-                <TextBlock Text="DRAWINGS" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource DfCaption}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <TextBlock Text="DRAWINGS" Classes="panel-caption" Margin="0,0,12,0" />
                 <Button Grid.Column="1" x:Name="AddDrawing" Click="NewDrawing_OnClick"
                         Classes="compact-action" Margin="0,0,8,0" AutomationProperties.Name="Add drawing"
                         ToolTip.Tip="New drawing" ToolTip.Placement="Top">
@@ -705,32 +705,36 @@
         </Grid>
 
         <!-- Association safety warning -->
-        <Border Grid.Row="3" IsVisible="{Binding HasWarning}" Background="{DynamicResource DfWarningSurface}" BorderBrush="{DynamicResource DfWarningBorder}" BorderThickness="0,0,0,1" Padding="14,9">
+        <Border Grid.Row="3" IsVisible="{Binding HasWarning}" Background="{DynamicResource DfWarningSurface}" BorderBrush="{DynamicResource DfWarningBorder}" BorderThickness="0,0,0,1" Padding="12,6">
             <Grid ColumnDefinitions="Auto,*,Auto">
                 <Path Classes="project-warning" Width="20" Height="18" Margin="0,0,10,0" />
-                <TextBlock Grid.Column="1" Text="{Binding WarningMessage}" Foreground="{DynamicResource DfWarningText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <ScrollViewer Grid.Column="1" Classes="panel-scroll" MaxHeight="48" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding WarningMessage}" Foreground="{DynamicResource DfWarningText}"
+                               FontSize="12" TextWrapping="Wrap" Margin="0,0,12,0" />
+                </ScrollViewer>
                 <Button Grid.Column="2" Content="Dismiss" Command="{Binding DismissWarningCommand}" Classes="quiet" />
             </Grid>
         </Border>
 
         <!-- Main content -->
-        <Grid Grid.Row="4">
+        <Grid Grid.Row="4" RowDefinitions="*,Auto" SizeChanged="Workspace_OnSizeChanged">
             <ScrollViewer IsVisible="{Binding IsWelcomeVisible}" Background="{DynamicResource DfWindow}"
                           HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                <Grid ColumnDefinitions="1.2*,1*" Margin="24" MaxWidth="1280" VerticalAlignment="Center">
-                    <StackPanel VerticalAlignment="Center" MaxWidth="600" Spacing="18">
-                        <TextBlock Text="DRAW WITH INTENT." FontSize="12" FontWeight="Bold" Foreground="{DynamicResource DfAccent}" />
-                        <TextBlock Text="A modern foundation for precise technical drawings." FontSize="42" FontWeight="SemiBold" TextWrapping="Wrap" LineHeight="48" />
-                        <TextBlock Text="Projects keep layouts, drawings, references and revision history together. Individual drawings stay portable—with clear warnings when project context matters." Foreground="{DynamicResource DfMuted}" FontSize="16" TextWrapping="Wrap" LineHeight="25" MaxWidth="560" />
-                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,10,0,0">
+                <Grid ColumnDefinitions="1.2*,1*" ColumnSpacing="24" Margin="24" MaxWidth="1280" VerticalAlignment="Top">
+                    <StackPanel Spacing="16">
+                        <TextBlock Text="Welcome to DatumForge" Classes="dialog-title" />
+                        <TextBlock Text="Create a project to keep drawings and layouts together, or work on a standalone drawing."
+                                   FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource DfSecondary}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
                             <Button Classes="action primary" Content="New project" Click="NewProject_OnClick" />
-                            <Button Content="New drawing" Classes="action" Click="NewDrawing_OnClick" />
-                            <Button Content="Open project" Classes="action" Click="OpenProject_OnClick" />
+                            <Button Classes="action" Content="New drawing" Click="NewDrawing_OnClick" />
+                            <Button Classes="action" Content="Open project" Click="OpenProject_OnClick" />
+                            <Button Classes="action" Content="Open drawing" Click="OpenDrawing_OnClick" />
                         </StackPanel>
-                        <Border Height="1" Background="{DynamicResource DfDivider}" Margin="0,8,0,0" />
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="22">
+                        <Border Classes="panel-rule" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
                             <StackPanel>
-                                <TextBlock Text="RECENT PROJECTS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource DfCaption}" Margin="0,0,0,5" />
+                                <TextBlock Text="RECENT PROJECTS" Classes="panel-caption" Margin="0,0,0,8" />
                                 <ItemsControl ItemsSource="{Binding RecentProjects}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="persistence:RecentFileEntry">
@@ -740,7 +744,7 @@
                                                     ToolTip.Tip="{Binding Path}" ToolTip.Placement="Right">
                                                 <StackPanel>
                                                     <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Text="{Binding Location}" FontSize="10" Foreground="{DynamicResource DfCaption}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Location}" Classes="panel-detail" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
                                             </Button>
                                         </DataTemplate>
@@ -748,7 +752,7 @@
                                 </ItemsControl>
                             </StackPanel>
                             <StackPanel Grid.Column="1">
-                                <TextBlock Text="RECENT DRAWINGS" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource DfCaption}" Margin="0,0,0,5" />
+                                <TextBlock Text="RECENT DRAWINGS" Classes="panel-caption" Margin="0,0,0,8" />
                                 <ItemsControl ItemsSource="{Binding RecentDrawings}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate x:DataType="persistence:RecentFileEntry">
@@ -758,7 +762,7 @@
                                                     ToolTip.Tip="{Binding Path}" ToolTip.Placement="Right">
                                                 <StackPanel>
                                                     <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Text="{Binding Location}" FontSize="10" Foreground="{DynamicResource DfCaption}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Location}" Classes="panel-detail" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
                                                 </StackPanel>
                                             </Button>
                                         </DataTemplate>
@@ -766,33 +770,23 @@
                                 </ItemsControl>
                             </StackPanel>
                         </Grid>
-                        <TextBlock Text="No recent projects or drawings yet."
-                                   IsVisible="{Binding HasNoRecentItems}"
-                                   Foreground="{DynamicResource DfCaption}"
-                                   FontStyle="Italic" />
-                        <TextBlock Text="Recents and preferences are saved between sessions."
-                                   FontSize="10"
-                                   Foreground="{DynamicResource DfCaption}"
+                        <TextBlock Text="No recent projects or drawings yet." Classes="panel-detail" IsVisible="{Binding HasNoRecentItems}" />
+                        <TextBlock Text="Recents and preferences are saved between sessions." Classes="panel-detail"
                                    ToolTip.Tip="{Binding UserDataDirectory}" />
                     </StackPanel>
-                    <Border Grid.Column="1" Classes="panel" CornerRadius="7" Margin="32,0,0,0" Padding="16" VerticalAlignment="Top">
-                        <StackPanel Spacing="20">
-                            <TextBlock Text="PROJECT WORKSPACE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource DfCaption}" />
-                            <TextBlock Text="Everything a drawing needs, in one transparent folder." FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
-                            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="16">
-                                <Grid.Styles>
-                                    <Style Selector="TextBlock">
-                                        <Setter Property="TextWrapping" Value="Wrap" />
-                                    </Style>
-                                </Grid.Styles>
-                                <TextBlock Text="01" Foreground="{DynamicResource DfAccent}" FontWeight="Bold" /><TextBlock Grid.Column="1" Text="Human-readable .dfproj and .dfdraw files" />
-                                <TextBlock Grid.Row="1" Text="02" Foreground="{DynamicResource DfAccent}" FontWeight="Bold" /><TextBlock Grid.Row="1" Grid.Column="1" Text="Per-layout grid, snap, zoom and display settings" />
-                                <TextBlock Grid.Row="2" Text="03" Foreground="{DynamicResource DfAccent}" FontWeight="Bold" /><TextBlock Grid.Row="2" Grid.Column="1" Text="Layer styling, visibility, locking and grouping" />
-                                <TextBlock Grid.Row="3" Text="04" Foreground="{DynamicResource DfAccent}" FontWeight="Bold" /><TextBlock Grid.Row="3" Grid.Column="1" Text="Automatic project and drawing history" />
-                            </Grid>
-                            <Border Height="1" Background="{DynamicResource DfDivider}" Margin="0,6" />
-                            <TextBlock Text="EARLY FOUNDATION" Foreground="{DynamicResource DfWarning}" FontSize="11" FontWeight="Bold" />
-                            <TextBlock Text="The first milestone focuses on file integrity, workspace architecture, layers and an extensible 2D viewport." Foreground="{DynamicResource DfMuted}" TextWrapping="Wrap" LineHeight="21" />
+                    <Border Grid.Column="1" Classes="panel" Padding="16" VerticalAlignment="Top">
+                        <StackPanel Spacing="16">
+                            <TextBlock Text="PROJECT WORKSPACE" Classes="panel-caption" />
+                            <TextBlock Text="What a project keeps together" Classes="panel-title" />
+                            <StackPanel Spacing="8">
+                                <TextBlock Text="Human-readable .dfproj and .dfdraw files" TextWrapping="Wrap" />
+                                <TextBlock Text="Grid, snapping, zoom and display settings for each layout" TextWrapping="Wrap" />
+                                <TextBlock Text="Layer styles, visibility, locking and grouping" TextWrapping="Wrap" />
+                                <TextBlock Text="Automatic project and drawing history" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Border Classes="panel-rule" />
+                            <TextBlock Text="You can open a drawing on its own. DatumForge warns you if it belongs to a different project."
+                                       Classes="panel-detail" />
                         </StackPanel>
                     </Border>
                 </Grid>
@@ -802,14 +796,16 @@
                                          IsVisible="{Binding IsWorkspaceVisible}"
                                          TextEntryRequested="ViewportModulesHost_OnTextEntryRequested"
                                          ItemsSource="{Binding ViewportModules}" />
+            <Grid Grid.Row="1" IsVisible="{Binding IsWorkspaceVisible}">
+                <controls:ScriptPanel x:Name="Scripts" IsVisible="{Binding #ScriptToggle.IsChecked}" />
+            </Grid>
         </Grid>
 
         <!-- Command line and layout bar -->
-        <Grid Grid.Row="5" RowDefinitions="Auto,Auto,Auto" IsVisible="{Binding IsWorkspaceVisible}">
-            <controls:ScriptPanel x:Name="Scripts" IsVisible="{Binding #ScriptToggle.IsChecked}" />
-            <Border Grid.Row="1" Background="{DynamicResource DfWindow}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,1,0,0" Padding="10,5">
+        <Grid Grid.Row="5" RowDefinitions="Auto,Auto" IsVisible="{Binding IsWorkspaceVisible}">
+            <Border Background="{DynamicResource DfChrome}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,1,0,0" Padding="12,5">
                 <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
-                    <TextBlock Text="COMMAND" FontSize="9" FontWeight="Bold" Foreground="{DynamicResource DfAccentText}" VerticalAlignment="Center" />
+                    <TextBlock Text="COMMAND" Classes="panel-caption" Foreground="{DynamicResource DfAccentText}" />
                     <TextBox x:Name="CoordinateInput"
                              Grid.Column="1"
                              Text="{Binding CoordinateInputText}"
@@ -839,7 +835,7 @@
                     </Button>
                 </Grid>
             </Border>
-            <Border Grid.Row="2" Background="{DynamicResource DfChrome}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,1,0,0" Padding="10,5">
+            <Border Grid.Row="1" Background="{DynamicResource DfChrome}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,1,0,0" Padding="12,5">
                 <Border.Styles>
                     <Style Selector=":is(Button), TextBlock">
                         <Setter Property="ToolTip.Placement" Value="Top" />
@@ -853,8 +849,7 @@
                                 ToolTip.Tip="New layout for this drawing" AutomationProperties.Name="Add layout">
                             <Path Classes="compact-icon" Data="{StaticResource DfAdd}" />
                         </Button>
-                        <TextBlock DockPanel.Dock="Right" Text="{Binding ToolStatus}" ToolTip.Tip="{Binding StatusText}" Foreground="{DynamicResource DfAccentText}" FontSize="10"
-                                   FontWeight="SemiBold" VerticalAlignment="Center" Margin="10,0,14,0" />
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding ToolStatus}" Classes="panel-caption" ToolTip.Tip="{Binding StatusText}" Foreground="{DynamicResource DfAccentText}" Margin="10,0,14,0" />
                         <ListBox DockPanel.Dock="Left" Classes="tabs" ItemsSource="{Binding Layouts}" SelectedItem="{Binding SelectedLayout}" Background="Transparent" BorderThickness="0"
                                  MaxWidth="360" ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled">
                             <ListBox.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="3" /></ItemsPanelTemplate></ListBox.ItemsPanel>
@@ -862,7 +857,7 @@
                             <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" /></DataTemplate></ListBox.ItemTemplate>
                         </ListBox>
                         <TextBlock Text="{Binding StatusText}" ToolTip.Tip="{Binding StatusText}" Margin="10,0"
-                                   TextTrimming="CharacterEllipsis" Foreground="{DynamicResource DfMuted}" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                   TextTrimming="CharacterEllipsis" Classes="panel-detail" TextWrapping="NoWrap" HorizontalAlignment="Center" />
                     </DockPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
                         <Button x:Name="ExitFullScreen" IsVisible="False" Tag="FullScreen" Click="Navigate_OnClick"

@@ -302,6 +302,12 @@ public partial class MainWindow : Window
         ViewportModulesHost.SetViewerOnly(!visible);
     }
 
+    private void Workspace_OnSizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        // Share the height left after the ribbon, command line and status bar are measured.
+        Scripts.Height = Math.Clamp(Math.Floor(e.NewSize.Height * 0.4), 136, 224);
+    }
+
     private void CoordinateSubmit_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => SubmitCoordinate();
 
     private void ViewportModulesHost_OnTextEntryRequested(object? sender, EventArgs e)

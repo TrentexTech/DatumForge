@@ -8,6 +8,8 @@ namespace DatumForge.App.Controls;
 
 public sealed class ViewportModuleHost : Grid
 {
+    private const double SplitterWidth = 5;
+
     public event EventHandler? TextEntryRequested;
 
     public static readonly StyledProperty<IEnumerable<ViewportModuleItemViewModel>?> ItemsSourceProperty =
@@ -94,10 +96,10 @@ public sealed class ViewportModuleHost : Grid
             _moduleViews.Add(view);
 
             if (index == _items.Count - 1) continue;
-            ColumnDefinitions.Add(new ColumnDefinition(new GridLength(5, GridUnitType.Pixel)));
+            ColumnDefinitions.Add(new ColumnDefinition(new GridLength(SplitterWidth, GridUnitType.Pixel)));
             var splitter = new GridSplitter
             {
-                Width = 5,
+                Width = SplitterWidth,
                 HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
                 ResizeDirection = GridResizeDirection.Columns,
                 ResizeBehavior = GridResizeBehavior.PreviousAndNext
@@ -107,6 +109,28 @@ public sealed class ViewportModuleHost : Grid
             Children.Add(splitter);
         }
         if (_viewerOnly) SetViewerOnly(true);
+    }
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        // A layout saved on a wide monitor can otherwise push the last module offscreen.
+        // Cap the fixed columns for this window without overwriting their preferred widths.
+        var fixedCount = _moduleColumns.Count - 1;
+        if (fixedCount > 0 && double.IsFinite(availableSize.Width))
+        {
+            var flexible = _moduleColumns[_flexibleModuleIndex];
+            var budget = availableSize.Width - flexible.MinWidth - fixedCount * SplitterWidth;
+            var requested = _moduleColumns.Where(c => c != flexible).Sum(c => c.Width.Value);
+            foreach (var column in _moduleColumns)
+            {
+                if (column == flexible) continue;
+                var other = requested - column.Width.Value;
+                column.MaxWidth = requested <= budget
+                    ? double.PositiveInfinity
+                    : Math.Max(column.MinWidth, Math.Max(budget / fixedCount, budget - other));
+            }
+        }
+        return base.MeasureOverride(availableSize);
     }
 
     private void CaptureSizes()

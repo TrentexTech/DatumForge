@@ -32,6 +32,7 @@ public partial class ScriptPanel : UserControl
             if (Field.GetError(Editor) is not null) ShowInstructions();
         };
         ShowInstructions();
+        UpdateDraft();
         SingleUndo.IsCheckedChanged += (_, _) =>
         {
             ShowInstructions();
@@ -60,7 +61,10 @@ public partial class ScriptPanel : UserControl
 
     private void UpdateDraft()
     {
-        FileName.Text = HasUnsavedScript ? $"{_fileName} · unsaved" : _fileName;
+        FileName.Text = _fileName;
+        UnsavedMarker.IsVisible = HasUnsavedScript;
+        var title = HasUnsavedScript ? $"{_fileName} (unsaved changes)" : _fileName;
+        ToolTip.SetTip(FileName, new CommandTip(title, "Use Save as to save the script separately from the drawing."));
         UpdateResume();
     }
 

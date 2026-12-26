@@ -115,9 +115,9 @@
                 <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Categories}" SelectedItem="{Binding Category, Mode=TwoWay}"
                           Classes="form" AutomationProperties.Name="Filter by category" />
             </Grid>
-            <Border Grid.Row="2" Classes="panel" CornerRadius="7" ClipToBounds="True">
-                <Grid RowDefinitions="34,*">
-                    <Border Background="{DynamicResource DfHeader}" Padding="16,0,12,0">
+            <Border Grid.Row="2" Classes="panel" ClipToBounds="True">
+                <Grid RowDefinitions="Auto,*">
+                    <Border Classes="panel-header" Padding="16,0,12,0">
                         <Grid ColumnDefinitions="*,100,152,34">
                             <TextBlock Classes="dialog-caption" Text="COMMAND" VerticalAlignment="Center" />
                             <TextBlock Grid.Column="1" Classes="dialog-caption" Text="CATEGORY" VerticalAlignment="Center" />

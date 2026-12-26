@@ -12,6 +12,7 @@ public partial class ViewportModuleView : UserControl
     public ViewportModuleView()
     {
         InitializeComponent();
+        SizeChanged += (_, e) => Classes.Set("narrow", e.NewSize.Width < 220);
         DrawingSurface.NavigationNotice += message =>
         {
             if (ViewModel?.Owner is { } owner) owner.StatusText = message;

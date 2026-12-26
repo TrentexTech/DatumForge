@@ -116,6 +116,16 @@ Use the shared roles in [ButtonStyles.axaml](../src/DatumForge.App/ButtonStyles.
 - Bind `controls:Field.Error` and a nearby `TextBlock.field-error` to the same correction. [Field](../src/DatumForge.App/Controls/Field.cs) exposes it as accessible help and marks only the affected control. Keep the error surface visible under the focus outline. Clear the message when corrected or cancelled.
 - Preserve the entered value on failure. Select the failing line in a script. Keep long feedback readable without pushing the editor or its actions offscreen.
 
+## Panels
+
+[PanelStyles.axaml](../src/DatumForge.App/PanelStyles.axaml) defines the workspace surfaces and text styles. Use [ViewportModuleView](../src/DatumForge.App/Controls/ViewportModuleView.axaml) for docked modules. The module owns one 32-unit `panel-header` with its title and actions. Put the object name or a section caption first in the body. Avoid repeating the module title.
+
+- Use `Border.panel-body` for a flat, square-edged surface. Use `Border.panel` for an inset summary or group such as the project overview on Welcome. Use `panel-rule` to separate sections when spacing alone is insufficient.
+- Use `ScrollViewer.panel-scroll` with `StackPanel.panel-sections` for 12-unit insets and section spacing. Use `panel-rows` for 6-unit gaps within a section. Keep scrolling content clear of the scrollbar.
+- Use `panel-caption` for section names, `panel-title` for objects and `panel-detail` for supporting text. In Properties, align labels and values with `Grid.property-row`. Below 220 units, stack values below their labels and layer actions below the name. Preserve the current layer check and full names on demand.
+- Keep pending actions in a `panel-footer` outside the scroll area. Keep the Script editor, feedback and drawing target visible together. A long filename must leave the unsaved indicator visible.
+- Check docked panels at 160 units wide, with Script open and after restoring wide panel sizes on a smaller screen. Resizing the window should preserve the user's preferred widths and the Viewer’s minimum width.
+
 ## Dialogs
 
 Use [DialogStyles.axaml](../src/DatumForge.App/DialogStyles.axaml) for app-owned dialogs. Keep the system file and folder pickers native.
@@ -167,7 +177,7 @@ Set `ToolTip.Tip` to a string for simple help or bind it to a [`CommandTip`](../
 
 ## Implementation notes
 
-1. Start with [App.axaml](../src/DatumForge.App/App.axaml). It loads shared button, input and menu styles and defines shared panels, icons and tooltips. Use a view for layout, bindings and genuinely local behavior.
+1. Start with [App.axaml](../src/DatumForge.App/App.axaml). It loads shared button, input, menu, panel and dialog styles and defines icons and tooltips. Use a view for layout, bindings and genuinely local behavior.
 2. When a role recurs, move its common sizing, typography and states into one shared style. Keep density separate from meaning. For a repeated composite control, share a template or control as in [ArcOrderMenu.axaml](../src/DatumForge.App/Views/ArcOrderMenu.axaml).
 3. Add a new color role only when the existing roles cannot express it. Define it for both themes. Avoid local hex colors for app controls. Keep document colors and geometry out of the app palette.
 4. If a new pattern is necessary, describe when to use it here and link its shared implementation in the same change. For a one-off exception, explain the constraint beside the control.

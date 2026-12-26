@@ -5,19 +5,16 @@
              x:DataType="vm:MainViewModel">
     <UserControl.Styles>
         <Style Selector="Border.layer">
-            <Setter Property="Background" Value="{DynamicResource DfHeader}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource DfDivider}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="5" />
-            <Setter Property="Margin" Value="0,0,0,4" />
+            <Setter Property="Margin" Value="0,0,0,6" />
         </Style>
         <Style Selector="Border.layer.current">
             <Setter Property="Background" Value="{DynamicResource DfSelected}" />
             <Setter Property="BorderBrush" Value="{DynamicResource DfSelectedBorder}" />
         </Style>
         <Style Selector="ToggleButton.layer-action">
-            <Setter Property="Width" Value="24" />
-            <Setter Property="Height" Value="30" />
             <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
         </Style>
         <Style Selector="ToggleButton.layer-action Path">
@@ -37,70 +34,76 @@
             <Setter Property="FontWeight" Value="SemiBold" />
         </Style>
     </UserControl.Styles>
-    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="8,12,8,4">
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" Margin="4,0,2,10">
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Margin="12,12,12,6">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="4" Margin="0,0,0,12">
             <StackPanel Spacing="3" VerticalAlignment="Center">
-                <TextBlock Text="CURRENT LAYER" FontSize="9" LetterSpacing="0.7" FontWeight="SemiBold" Foreground="{DynamicResource DfMuted}" />
+                <TextBlock Text="CURRENT LAYER" Classes="panel-caption" />
                 <TextBlock Text="{Binding ActiveLayer.Name, TargetNullValue='None', FallbackValue='None'}"
                            ToolTip.Tip="{Binding ActiveLayer.Name, TargetNullValue='Show, unlock or add a layer to draw.'}"
-                           FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                           Classes="panel-title" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
             </StackPanel>
             <Button x:Name="AddLayer" Grid.Column="1" Command="{Binding AddLayerCommand}" IsEnabled="{Binding HasDrawing}"
                     Classes="compact-action" ToolTip.Tip="Add a layer and make it current" AutomationProperties.Name="Add layer">
                 <Path Classes="compact-icon" Data="{StaticResource DfAdd}" />
             </Button>
         </Grid>
-        <Border Grid.Row="1" Height="1" Background="{DynamicResource DfDivider}" Margin="0,0,0,10" />
-        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-            <ItemsControl ItemsSource="{Binding Layers}">
+        <Border Grid.Row="1" Classes="panel-rule" Margin="0,0,0,6" />
+        <ScrollViewer Grid.Row="2" Classes="panel-scroll" Margin="0,0,-12,0">
+            <ItemsControl Margin="0,0,12,0" ItemsSource="{Binding Layers}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:LayerItemViewModel">
                         <Border Classes="layer" Classes.current="{Binding IsActive}">
-                            <Grid ColumnDefinitions="*,24,24,24,Auto" Margin="0,0,3,0">
-                                <Button Classes="layer-action" Classes.current="{Binding IsActive}" Command="{Binding ActivateCommand}"
+                            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                                <Button Classes="layer-action layer-target" Classes.current="{Binding IsActive}" Command="{Binding ActivateCommand}"
                                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                         AutomationProperties.Name="{Binding Name, StringFormat='Draw on {0}'}"
                                         ToolTip.Tip="{Binding Name, StringFormat='Draw on {0}'}">
-                                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="4" RowSpacing="2" Margin="8,7,3,7">
-                                        <Border Width="10" Height="10" CornerRadius="2" Background="{Binding Color}"
+                                    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="4" RowSpacing="2" Margin="6,4">
+                                        <Border Width="12" Height="12" CornerRadius="2" Background="{Binding Color}"
                                                 BorderThickness="1" BorderBrush="{DynamicResource DfSwatchBorder}" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Text="{Binding Name}" Classes.current="{Binding IsActive}"
-                                                   FontSize="12" TextTrimming="CharacterEllipsis" />
-                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Text="{Binding StyleSummary}"
-                                                   Foreground="{DynamicResource DfMuted}" FontSize="10" TextTrimming="CharacterEllipsis" />
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <Path Grid.Column="2" Classes="compact-icon" Data="{StaticResource DfCheck}" IsVisible="{Binding IsActive}"
+                                              Stroke="{DynamicResource DfAccentText}" />
+                                        <WrapPanel Grid.Row="1" Grid.ColumnSpan="3" ToolTip.Tip="{Binding StyleSummary}">
+                                            <TextBlock Classes="panel-detail" Text="{Binding LineType}" Margin="0,0,6,0" />
+                                            <TextBlock Classes="panel-detail" Text="{Binding LineWeight}" />
+                                        </WrapPanel>
                                     </Grid>
                                 </Button>
-                                <Button Grid.Column="1" Classes="layer-action" Width="24" Height="30" Click="EditLayer_OnClick"
-                                        AutomationProperties.Name="{Binding Name, StringFormat='Edit {0}'}"
-                                        ToolTip.Tip="{Binding Name, StringFormat='Edit {0}'}">
-                                    <Path Data="M2,14 L3,10 L12,1 L15,4 L6,13 Z M10,3 L13,6" Stroke="{Binding $parent[Button].Foreground}"
-                                          StrokeThickness="1.5" StrokeJoin="Round" StrokeLineCap="Round" />
-                                </Button>
-                                <ToggleButton Grid.Column="2" Classes="layer-action eye" IsChecked="{Binding IsVisible, Mode=TwoWay}"
-                                              ToolTip.Tip="{Binding VisibilityAction}" AutomationProperties.Name="{Binding VisibilityAction}">
-                                    <Canvas Width="18" Height="18">
-                                        <Path Data="M1,9 Q9,-3 17,9 Q9,21 1,9 Z M6.5,9 A2.5,2.5 0 1 1 11.5,9 A2.5,2.5 0 1 1 6.5,9" />
-                                        <Path Data="M2,2 L16,16" IsVisible="{Binding !IsVisible}" />
-                                    </Canvas>
-                                </ToggleButton>
-                                <ToggleButton Grid.Column="3" Classes="layer-action lock" IsChecked="{Binding IsLocked, Mode=TwoWay}"
-                                              ToolTip.Tip="{Binding LockAction}" AutomationProperties.Name="{Binding LockAction}"
-                                              AutomationProperties.HelpText="{Binding DeleteRestriction}">
-                                    <Canvas Width="18" Height="18">
-                                        <Path Data="M4,8 H14 V16 H4 Z M9,11 V13" />
-                                        <Path Data="M6,8 V5 A3,3 0 0 1 12,5 V8" IsVisible="{Binding IsLocked}" />
-                                        <Path Data="M6,8 V5 A3,3 0 0 1 12,5" IsVisible="{Binding !IsLocked}" />
-                                    </Canvas>
-                                </ToggleButton>
-                                <Button Grid.Column="4" Classes="layer-action delete-layer" Width="24" Height="30"
-                                        IsVisible="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).HasMultipleLayers}"
-                                        IsEnabled="{Binding !IsLocked}" Click="DeleteLayer_OnClick"
-                                        AutomationProperties.Name="{Binding Name, StringFormat='Delete {0}'}"
-                                        ToolTip.Tip="{Binding DeleteToolTip}" AutomationProperties.HelpText="{Binding DeleteRestriction}">
-                                    <Path Data="M1,4 H15 M5,4 V2 H11 V4 M3,4 L4,16 H12 L13,4 M6.5,7 V13 M9.5,7 V13"
-                                          Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4"
-                                          StrokeJoin="Round" StrokeLineCap="Round" />
-                                </Button>
+                                <StackPanel Classes="layer-tools">
+                                    <Button Classes="layer-action" Click="EditLayer_OnClick"
+                                            AutomationProperties.Name="{Binding Name, StringFormat='Edit {0}'}"
+                                            ToolTip.Tip="{Binding Name, StringFormat='Edit {0}'}">
+                                        <Path Data="M2,14 L3,10 L12,1 L15,4 L6,13 Z M10,3 L13,6" Stroke="{Binding $parent[Button].Foreground}"
+                                              StrokeThickness="1.5" StrokeJoin="Round" StrokeLineCap="Round" />
+                                    </Button>
+                                    <ToggleButton Classes="layer-action eye" IsChecked="{Binding IsVisible, Mode=TwoWay}"
+                                                  ToolTip.Tip="{Binding VisibilityAction}" AutomationProperties.Name="{Binding VisibilityAction}">
+                                        <Canvas Width="18" Height="18">
+                                            <Path Data="M1,9 Q9,-3 17,9 Q9,21 1,9 Z M6.5,9 A2.5,2.5 0 1 1 11.5,9 A2.5,2.5 0 1 1 6.5,9" />
+                                            <Path Data="M2,2 L16,16" IsVisible="{Binding !IsVisible}" />
+                                        </Canvas>
+                                    </ToggleButton>
+                                    <ToggleButton Classes="layer-action lock" IsChecked="{Binding IsLocked, Mode=TwoWay}"
+                                                  ToolTip.Tip="{Binding LockAction}" AutomationProperties.Name="{Binding LockAction}"
+                                                  AutomationProperties.HelpText="{Binding DeleteRestriction}">
+                                        <Canvas Width="18" Height="18">
+                                            <Path Data="M4,8 H14 V16 H4 Z M9,11 V13" />
+                                            <Path Data="M6,8 V5 A3,3 0 0 1 12,5 V8" IsVisible="{Binding IsLocked}" />
+                                            <Path Data="M6,8 V5 A3,3 0 0 1 12,5" IsVisible="{Binding !IsLocked}" />
+                                        </Canvas>
+                                    </ToggleButton>
+                                    <Button Classes="layer-action delete-layer"
+                                            IsVisible="{Binding $parent[ItemsControl].((vm:MainViewModel)DataContext).HasMultipleLayers}"
+                                            IsEnabled="{Binding !IsLocked}" Click="DeleteLayer_OnClick"
+                                            AutomationProperties.Name="{Binding Name, StringFormat='Delete {0}'}"
+                                            ToolTip.Tip="{Binding DeleteToolTip}" AutomationProperties.HelpText="{Binding DeleteRestriction}">
+                                        <Path Data="M1,4 H15 M5,4 V2 H11 V4 M3,4 L4,16 H12 L13,4 M6.5,7 V13 M9.5,7 V13"
+                                              Stroke="{Binding $parent[Button].Foreground}" StrokeThickness="1.4"
+                                              StrokeJoin="Round" StrokeLineCap="Round" />
+                                    </Button>
+                                </StackPanel>
                             </Grid>
                         </Border>
                     </DataTemplate>
@@ -108,7 +111,7 @@
             </ItemsControl>
         </ScrollViewer>
         <Button Grid.Row="3" x:Name="MoveToLayer" IsVisible="{Binding HasSelection}"
-                AutomationProperties.Name="Move selection to layer" Margin="0,6,0,4"
+                AutomationProperties.Name="Move selection to layer" Margin="0,6,0,6" ToolTip.Tip="Move selection to layer"
                 HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
             <Button.Flyout>
                 <Flyout Placement="TopEdgeAlignedLeft" VerticalOffset="-5">
@@ -128,7 +131,7 @@
                                                 <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="13" TextTrimming="CharacterEllipsis"
                                                            ToolTip.Tip="{Binding Name}" ToolTip.Placement="Top" />
                                                 <TextBlock Grid.Column="2" Text="{Binding EditRestriction}" VerticalAlignment="Center"
-                                                           FontSize="11" Foreground="{DynamicResource DfSecondary}" />
+                                                           Classes="panel-detail" />
                                             </Grid>
                                         </Button>
                                     </DataTemplate>
@@ -138,8 +141,8 @@
                     </StackPanel>
                 </Flyout>
             </Button.Flyout>
-            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="9">
-                <Border Background="{DynamicResource DfHeader}" CornerRadius="4" Padding="6,2">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="4">
+                <Border Classes="selection-count" Background="{DynamicResource DfHeader}" CornerRadius="5" Padding="6,2">
                     <TextBlock Text="{Binding SelectedEntityCount}" FontWeight="SemiBold" FontSize="12" />
                 </Border>
                 <TextBlock Grid.Column="1" Text="Move to layer" VerticalAlignment="Center" />

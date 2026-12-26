@@ -5,9 +5,9 @@
              x:Class="DatumForge.App.Controls.ViewportModuleView"
              x:DataType="vm:ViewportModuleItemViewModel">
     <Grid RowDefinitions="Auto,*">
-        <Border x:Name="ModuleHeader" Height="32" Background="{DynamicResource DfHeader}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,0,1" Padding="10,0">
-            <Grid ColumnDefinitions="*,Auto,Auto,Auto" ColumnSpacing="2">
-                <TextBlock Text="{Binding Title}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource DfMuted}" VerticalAlignment="Center" />
+        <Border x:Name="ModuleHeader" Classes="panel-header">
+            <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+                <TextBlock Classes="panel-caption" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
                 <Button Grid.Column="1" Classes="module-action" AutomationProperties.Name="Move module left"
                         Command="{Binding Owner.MoveViewportModuleLeftCommand}" CommandParameter="{Binding}"
                         IsEnabled="{Binding CanMoveLeft}" ToolTip.Tip="Move module left">
@@ -26,11 +26,11 @@
             </Grid>
         </Border>
 
-        <Border Grid.Row="1" Classes="panel" BorderThickness="0" IsVisible="{Binding IsLayers}">
+        <Border Grid.Row="1" Classes="panel-body" IsVisible="{Binding IsLayers}">
             <controls:LayersPanel DataContext="{Binding Owner}" />
         </Border>
 
-        <Border Grid.Row="1" Background="#101419" IsVisible="{Binding IsViewer}" ClipToBounds="True">
+        <Border Grid.Row="1" Background="{DynamicResource DfPreviewCanvas}" IsVisible="{Binding IsViewer}" ClipToBounds="True">
             <Grid>
                 <controls:DrawingViewport x:Name="DrawingSurface"
                                           ClipToBounds="True"
@@ -53,44 +53,65 @@
                 <Border HorizontalAlignment="Right"
                         IsVisible="{Binding !HasPointTarget, ElementName=DrawingSurface}"
                         VerticalAlignment="Bottom"
-                        Margin="0,0,10,9"
+                        Margin="0,0,12,12"
                         Padding="8,4"
                         Background="{DynamicResource DfOverlay}"
                         BorderBrush="{DynamicResource DfBorder}"
                         BorderThickness="1"
-                        CornerRadius="3"
+                        CornerRadius="5"
                         IsHitTestVisible="False">
                     <TextBlock Text="{Binding CursorPositionText, ElementName=DrawingSurface}"
                                Foreground="{DynamicResource DfLabel}"
-                               FontFamily="Consolas"
+                               Classes="code"
                                FontSize="12" />
                 </Border>
             </Grid>
         </Border>
 
-        <Border Grid.Row="1" Classes="panel" BorderThickness="0" IsVisible="{Binding IsProperties}">
-          <Grid>
-            <Border IsVisible="{Binding Owner.HasSelection}">
-                <controls:EntityPropertiesPanel DataContext="{Binding Owner.PropertyEditor}" />
-            </Border>
-            <ScrollViewer Margin="16" IsVisible="{Binding !Owner.HasSelection}" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                <StackPanel Spacing="14">
-                    <TextBlock Text="PROPERTIES" FontSize="11" FontWeight="Bold" />
-                    <Border Height="1" Background="{DynamicResource DfDivider}" />
-                    <TextBlock Text="PROJECT" FontSize="9" Foreground="{DynamicResource DfCaption}" FontWeight="Bold" />
-                    <TextBlock Text="{Binding Owner.SelectedProjectTab.Title}" FontSize="17" FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding Owner.ProjectSummary}" Foreground="{DynamicResource DfMuted}" TextWrapping="Wrap" />
-                    <TextBlock Text="DRAWING" FontSize="9" Foreground="{DynamicResource DfCaption}" FontWeight="Bold" Margin="0,8,0,0" />
-                    <TextBlock Text="{Binding Owner.SelectedDrawingTab.Name}" FontWeight="SemiBold" />
-                    <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Entities" Foreground="{DynamicResource DfMuted}" /><TextBlock Grid.Column="1" Text="{Binding Owner.EntityCount}" /></Grid>
-                    <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Selected" Foreground="{DynamicResource DfMuted}" /><TextBlock Grid.Column="1" Text="{Binding Owner.SelectedEntityCount}" /></Grid>
-                    <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Units" Foreground="{DynamicResource DfMuted}" /><TextBlock Grid.Column="1" Text="{Binding Owner.SelectedDrawingTab.Document.Units}" /></Grid>
-                    <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Revision" Foreground="{DynamicResource DfMuted}" /><TextBlock Grid.Column="1" Text="{Binding Owner.SelectedDrawingTab.Document.Revision}" /></Grid>
-                    <TextBlock Text="LAYOUT" FontSize="9" Foreground="{DynamicResource DfCaption}" FontWeight="Bold" Margin="0,8,0,0" />
-                    <Grid ColumnDefinitions="*,Auto"><TextBlock Text="Zoom" Foreground="{DynamicResource DfMuted}" /><TextBlock Grid.Column="1" Text="{Binding Owner.ZoomStatus}" /></Grid>
-                </StackPanel>
-            </ScrollViewer>
-          </Grid>
+        <Border Grid.Row="1" Classes="panel-body" IsVisible="{Binding IsProperties}">
+            <Grid>
+                <Border IsVisible="{Binding Owner.HasSelection}">
+                    <controls:EntityPropertiesPanel DataContext="{Binding Owner.PropertyEditor}" />
+                </Border>
+                <ScrollViewer Classes="panel-scroll" IsVisible="{Binding !Owner.HasSelection}">
+                    <StackPanel Classes="panel-sections">
+                        <StackPanel Classes="panel-rows">
+                            <TextBlock Classes="panel-caption" Text="PROJECT" />
+                            <TextBlock Classes="panel-title" Text="{Binding Owner.SelectedProjectTab.Title}" />
+                            <TextBlock Classes="panel-detail" Text="{Binding Owner.ProjectSummary}" />
+                        </StackPanel>
+                        <Border Classes="panel-rule" />
+                        <StackPanel Classes="panel-rows">
+                            <TextBlock Classes="panel-caption" Text="DRAWING" />
+                            <TextBlock Classes="panel-title" Text="{Binding Owner.SelectedDrawingTab.Name, TargetNullValue='No drawing open', FallbackValue='No drawing open'}" />
+                            <Grid ColumnDefinitions="2*,3*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="6" RowSpacing="6"
+                                  IsVisible="{Binding Owner.HasDrawing}">
+                                <TextBlock Grid.Row="0" Classes="property-label" Text="Entities" />
+                                <TextBlock Grid.Row="0" Grid.Column="1" Classes="property-value" TextAlignment="Right"
+                                           Text="{Binding Owner.EntityCount}" />
+                                <TextBlock Grid.Row="1" Classes="property-label" Text="Selected" />
+                                <TextBlock Grid.Row="1" Grid.Column="1" Classes="property-value" TextAlignment="Right"
+                                           Text="{Binding Owner.SelectedEntityCount}" />
+                                <TextBlock Grid.Row="2" Classes="property-label" Text="Units" />
+                                <TextBlock Grid.Row="2" Grid.Column="1" Classes="property-value" TextAlignment="Right"
+                                           Text="{Binding Owner.SelectedDrawingTab.Document.Units}" />
+                                <TextBlock Grid.Row="3" Classes="property-label" Text="Revision" />
+                                <TextBlock Grid.Row="3" Grid.Column="1" Classes="property-value" TextAlignment="Right"
+                                           Text="{Binding Owner.SelectedDrawingTab.Document.Revision}" />
+                            </Grid>
+                        </StackPanel>
+                        <Border Classes="panel-rule" />
+                        <StackPanel Classes="panel-rows">
+                            <TextBlock Classes="panel-caption" Text="LAYOUT" />
+                            <TextBlock Classes="panel-title" Text="{Binding Owner.SelectedLayout.Name}" />
+                            <Grid ColumnDefinitions="2*,3*" ColumnSpacing="6">
+                                <TextBlock Classes="property-label" Text="Zoom" />
+                                <TextBlock Grid.Column="1" Classes="property-value" Text="{Binding Owner.ZoomStatus}" TextAlignment="Right" />
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
         </Border>
     </Grid>
 </UserControl>
