@@ -10,9 +10,6 @@ namespace DatumForge.App.Controls;
 
 public sealed partial class DrawingViewport : Control
 {
-    private Cursor? _panningCursor;
-    private Cursor? _pointCursor;
-
     public event EventHandler<EntityCreatedEventArgs>? EntityCreated;
     public event EventHandler<EntitySelectionChangedEventArgs>? SelectionChanged;
     public event EventHandler<EntityTransformRequestedEventArgs>? TransformRequested;
@@ -157,7 +154,6 @@ public sealed partial class DrawingViewport : Control
             _lastPanPosition = _lastPointerPosition;
             _panStart = CurrentView;
             RefreshPointerFeedback();
-            Cursor = _panningCursor ??= new Cursor(StandardCursorType.Hand);
             InvalidateVisual();
             e.Pointer.Capture(this);
             e.Handled = true;
@@ -315,7 +311,6 @@ public sealed partial class DrawingViewport : Control
         var changed = Layout is not null && CurrentView != _panStart;
         if (changed) History.Record(_panStart);
         _lastPanPosition = null;
-        Cursor = null;
         RefreshPointerFeedback();
         return changed;
     }
@@ -495,19 +490,26 @@ public sealed partial class DrawingViewport : Control
     {
         CadPoint? raw = _lastPointerPosition is { } pointer ? ToWorld(pointer) : null;
         var previous = _target;
+        var previousGrip = _hotGrip;
+        UpdatePointerTarget(raw);
+        CursorPositionText = ViewportCoordinateDisplay.Format(_target?.Point ?? raw);
+        UpdateCursor();
+        if (previous.HasValue != HasPointTarget)
+            RaisePropertyChanged(HasPointTargetProperty, previous.HasValue, HasPointTarget);
+        if (_zoomWindow || Engine.IsSelectingTargets || previousGrip != _hotGrip || previous is not null || _target is not null)
+            InvalidateVisual();
+    }
+
+    private void UpdatePointerTarget(CadPoint? raw)
+    {
         _target = null;
         _measurementError = null;
         _gripError = null;
         _gripPreview = null;
-        var previousGrip = _hotGrip;
         _hotGrip = null;
         if (_zoomWindow)
         {
             _hoveredEntityId = null;
-            Cursor = _zoomCursor ??= new Cursor(StandardCursorType.Cross);
-            CursorPositionText = ViewportCoordinateDisplay.Format(raw);
-            if (previous is not null) RaisePropertyChanged(HasPointTargetProperty, true, false);
-            InvalidateVisual();
             return;
         }
         if (ActiveTool == "Rectangle" && _lastPanPosition is null)
@@ -521,7 +523,7 @@ public sealed partial class DrawingViewport : Control
             else if (_grip is { } edit)
                 _target = _lastPointerPosition is { } mouse && AtGripPress(mouse)
                     ? new(edit.Grip.Position, "Grip") : ResolvePointerPoint(point);
-            else if (ActiveTool == "Select" || Engine.IsSelectingTargets)
+            else if (IsSelectingObjects)
             {
                 if (!Engine.IsSelectingTargets) _hotGrip = HitGrip(point);
                 UpdateSelectionPreview(point);
@@ -541,17 +543,6 @@ public sealed partial class DrawingViewport : Control
             ? Engine.PreviewTrim(trim.Point, out _pathError) : null;
         _extendPreview = ActiveTool == "Extend" && _target is { } extend
             ? Engine.PreviewExtend(extend.Point, out _pathError) : null;
-        CursorPositionText = ViewportCoordinateDisplay.Format(_target?.Point ?? raw);
-        if (_lastPanPosition is null)
-        {
-            var cursor = raw is null || Drawing is null ? null :
-                HasPointTarget ? _pointCursor ??= new Cursor(StandardCursorType.None) :
-                ActiveTool == "Select" || Engine.IsSelectingTargets ? SelectionCursor() : null;
-            if (Cursor != cursor) Cursor = cursor;
-        }
-        if (previous.HasValue != HasPointTarget)
-            RaisePropertyChanged(HasPointTargetProperty, previous.HasValue, HasPointTarget);
-        if (Engine.IsSelectingTargets || previousGrip != _hotGrip || previous is not null || _target is not null) InvalidateVisual();
     }
 
     private readonly record struct DirectionSnap(CadPoint Point, string Mode, ObjectSnapKind? ObjectKind);

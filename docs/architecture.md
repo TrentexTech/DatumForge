@@ -94,6 +94,7 @@ Use `ExecuteScript(source, mode: ScriptExecutionMode.LineByLine)` for the increm
 | Pointer and keyboard events, navigation, snapping | `Controls/DrawingViewport.cs` |
 | Forwarding point input and updating interactive previews | `DrawingViewport.Construction.cs` |
 | Click, window and crossing selection | `DrawingViewport.Selection.cs` |
+| Native cursor priorities, display scaling and lifetime | `DrawingViewport.Cursors.cs` |
 | Measurement editing, pointer direction and cursor feedback | `DrawingViewport.Distance.cs`, `DrawingViewport.Fields.cs`, `DrawingViewport.Feedback.cs` |
 | Preview and entity rendering | `DrawingViewport.Rendering.cs`, `DrawingViewport.Clipping.cs`, `ViewportClip.cs` |
 | Project tabs, recent files and saving | `ViewModels/MainViewModel.cs`, `WorkspaceTabs.cs` |
@@ -101,6 +102,8 @@ Use `ExecuteScript(source, mode: ScriptExecutionMode.LineByLine)` for the increm
 | Drawing aids and viewport layout | `MainViewModel.DrawingAids.cs`, `MainViewModel.ViewportModules.cs`, `LayerItemViewModel.cs` |
 
 The view model observes the engine's results to update command availability, dirty flags, counts and viewport revisions. File dialogs, persistence, keyboard focus and rendering stay in the host. The command bar can also submit exact inputs with the Viewer module closed.
+
+The viewport resolves the cursor after updating the pointer target. Outside an attached drawing it uses the default cursor. Within the drawing, Zoom Window takes priority, followed by pan, point placement (including grip edits), then object selection. Point placement hides the native pointer while the viewport draws the target. Selection uses the same precision crosshair for Select and for commands waiting for objects.
 
 Rendering uses screen coordinates for clipping. Preview and finished geometry share the same stroke helpers. The viewport creates pens from the current layers once per frame so edits to a layer appear on the next redraw.
 

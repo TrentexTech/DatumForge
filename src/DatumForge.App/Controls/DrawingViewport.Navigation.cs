@@ -15,7 +15,6 @@ public sealed partial class DrawingViewport
     private bool _zoomWindow;
     private Point _zoomStart;
     private IPointer? _zoomPointer;
-    private Cursor? _zoomCursor;
     public event Action<string>? NavigationNotice;
 
     public string? Navigate(string action)
