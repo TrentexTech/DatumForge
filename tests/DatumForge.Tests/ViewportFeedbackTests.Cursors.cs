@@ -106,9 +106,12 @@ public sealed partial class ViewportFeedbackTests
     public Task PanOverridesGripPlacementAndCancelReturnsToSelection() => InViewport((window, viewport) =>
     {
         AddGripLine(viewport);
+        window.MouseMove(new(40, 40));
+        var idle = viewport.Cursor;
         window.MouseMove(new(250, 200));
         var selection = viewport.Cursor;
         Assert.NotNull(selection);
+        Assert.NotSame(idle, selection);
         Click(window, new(250, 200));
         Click(window, new(300, 200));
         var point = viewport.Cursor;
@@ -120,6 +123,8 @@ public sealed partial class ViewportFeedbackTests
         window.MouseUp(new(360, 240), MouseButton.Middle);
         Assert.Same(point, viewport.Cursor);
         Assert.True(viewport.HandleEscape());
+        Assert.Same(idle, viewport.Cursor);
+        window.MouseMove(new(270, 220));
         Assert.Same(selection, viewport.Cursor);
     });
 

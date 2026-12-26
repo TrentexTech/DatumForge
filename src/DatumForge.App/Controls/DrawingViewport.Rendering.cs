@@ -240,7 +240,7 @@ public sealed partial class DrawingViewport
                 pen = new Pen(new SolidColorBrush(drag.Color), pen.Thickness + 3);
             else if (selected)
                 pen = new Pen(0xFF65D6FF, pen.Thickness + 2);
-            else if (_hoveredEntityId == entity.Id)
+            else if (_hoveredEntity == entity)
                 pen = new Pen(0xFF67D6AD, pen.Thickness + 2);
 
             DrawEntity(context, entity, pen, selected && ActiveTool == "Select" && PropertyPreview is not { Count: > 0 } &&

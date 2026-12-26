@@ -44,7 +44,7 @@ public sealed partial class DrawingViewport
         _grip = edit;
         _gripPress = position;
         _gripPointer = pointer;
-        _hoveredEntityId = null;
+        _hoveredEntity = null;
         pointer.Capture(this);
         RefreshPointerFeedback();
         return true;

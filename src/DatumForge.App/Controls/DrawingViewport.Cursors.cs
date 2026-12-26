@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Media.Immutable;
@@ -11,6 +12,7 @@ namespace DatumForge.App.Controls;
 public sealed partial class DrawingViewport
 {
     private enum CursorMode { Default, ZoomWindow, Pan, Point, Selection }
+    internal enum SelectionCursorKind { Idle, Hover, Locked, Add, Remove, Window, Crossing }
 
     private static readonly ImmutableSolidColorBrush SnapColor = new(0xFFFFCA72);
     private static readonly ImmutableSolidColorBrush TargetColor = new(0xFF73E7BF);
@@ -21,7 +23,8 @@ public sealed partial class DrawingViewport
     private Cursor? _zoomCursor;
     private Cursor? _panningCursor;
     private Cursor? _pointCursor;
-    private Cursor? _selectionCursor;
+    private KeyModifiers _pointerModifiers;
+    private Dictionary<SelectionCursorKind, Cursor> _selectionCursors = [];
 
     // Resolve from the current interaction every time. Finishing a temporary
     // mode restores the current tool even if it changed during navigation.
@@ -44,7 +47,7 @@ public sealed partial class DrawingViewport
             CursorMode.ZoomWindow => _zoomCursor ??= new Cursor(StandardCursorType.Cross),
             CursorMode.Pan => _panningCursor ??= new Cursor(StandardCursorType.Hand),
             CursorMode.Point => _pointCursor ??= new Cursor(StandardCursorType.None),
-            CursorMode.Selection => _selectionCursor ??= CreateSelectionCursor(_cursorHost.RenderScaling),
+            CursorMode.Selection => SelectionCursor(ResolveSelectionCursor(), _cursorHost.RenderScaling),
             _ => null
         };
         if (Cursor != next) Cursor = next;
@@ -54,62 +57,150 @@ public sealed partial class DrawingViewport
     {
         base.OnAttachedToVisualTree(e);
         _cursorHost = TopLevel.GetTopLevel(this);
-        if (_cursorHost is not null) _cursorHost.ScalingChanged += OnCursorScalingChanged;
+        if (_cursorHost is not null)
+        {
+            _cursorHost.ScalingChanged += OnCursorScalingChanged;
+            // The mouse can be over the drawing while another control has keyboard focus.
+            _cursorHost.AddHandler(KeyDownEvent, OnCursorModifiersChanged, RoutingStrategies.Tunnel, handledEventsToo: true);
+            _cursorHost.AddHandler(KeyUpEvent, OnCursorModifiersChanged, RoutingStrategies.Tunnel, handledEventsToo: true);
+        }
+        UpdateCursor();
+    }
+
+    private void OnCursorModifiersChanged(object? sender, KeyEventArgs e)
+    {
+        if (_lastPointerPosition is null || _pointerModifiers == e.KeyModifiers) return;
+        _pointerModifiers = e.KeyModifiers;
         UpdateCursor();
     }
 
     private void OnCursorScalingChanged(object? sender, EventArgs e)
     {
-        var previous = _selectionCursor;
-        _selectionCursor = null;
+        var previous = _selectionCursors;
+        _selectionCursors = [];
         UpdateCursor();
-        previous?.Dispose();
+        foreach (var cursor in previous.Values) cursor.Dispose();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        if (_cursorHost is not null) _cursorHost.ScalingChanged -= OnCursorScalingChanged;
+        if (_cursorHost is not null)
+        {
+            _cursorHost.ScalingChanged -= OnCursorScalingChanged;
+            _cursorHost.RemoveHandler(KeyDownEvent, OnCursorModifiersChanged);
+            _cursorHost.RemoveHandler(KeyUpEvent, OnCursorModifiersChanged);
+        }
         _cursorHost = null;
         _lastPointerPosition = null;
         RefreshPointerFeedback();
         _zoomCursor?.Dispose();
         _panningCursor?.Dispose();
         _pointCursor?.Dispose();
-        _selectionCursor?.Dispose();
-        _zoomCursor = _panningCursor = _pointCursor = _selectionCursor = null;
+        foreach (var cursor in _selectionCursors.Values) cursor.Dispose();
+        _selectionCursors.Clear();
+        _zoomCursor = _panningCursor = _pointCursor = null;
         base.OnDetachedFromVisualTree(e);
     }
 
-    private static Cursor CreateSelectionCursor(double scale)
+    internal SelectionCursorKind ResolveSelectionCursor()
     {
-        using var bitmap = CreateSelectionCrosshair(scale, out var hotspot);
-        return new Cursor(bitmap, hotspot);
+        if (_selectionDrag is { } drag)
+        {
+            if (!drag.IsWindow) return drag.PressedCursor;
+            return drag.IsCrossing ? SelectionCursorKind.Crossing : SelectionCursorKind.Window;
+        }
+        if (_hotGrip is not null && _pointerModifiers == KeyModifiers.None && string.IsNullOrWhiteSpace(CommandText))
+            return SelectionCursorKind.Hover;
+        if (_hoveredEntity is not { } entity) return SelectionCursorKind.Idle;
+        if ((_pointerModifiers & ToggleModifiers) != 0 && !Engine.IsSelectingSingleTarget)
+            return Engine.Selection.Contains(entity.Id) ? SelectionCursorKind.Remove : SelectionCursorKind.Add;
+        if (Drawing?.Layers.Any(layer => layer.Id == entity.LayerId && layer.IsLocked) == true)
+            return SelectionCursorKind.Locked;
+        return SelectionCursorKind.Hover;
     }
 
-    internal static RenderTargetBitmap CreateSelectionCrosshair(double scale, out PixelPoint hotspot)
+    private Cursor SelectionCursor(SelectionCursorKind kind, double scale)
+    {
+        if (_selectionCursors.TryGetValue(kind, out var cached)) return cached;
+        using var bitmap = CreateSelectionCrosshair(scale, out var hotspot, kind);
+        var cursor = new Cursor(bitmap, hotspot);
+        _selectionCursors.Add(kind, cursor);
+        return cursor;
+    }
+
+    internal static RenderTargetBitmap CreateSelectionCrosshair(double scale, out PixelPoint hotspot,
+        SelectionCursorKind kind = SelectionCursorKind.Idle)
     {
         // Native cursors use physical pixels. Scale the arms, but keep the exact
         // pick point on a single pixel with clear space around it.
         var radius = (int)Math.Round(12 * scale);
         var gap = (int)Math.Round(5 * scale);
-        var center = radius + 2;
+        var center = (int)Math.Ceiling(16 * scale);
         hotspot = new PixelPoint(center, center);
         var size = 2 * center + 1;
         var bitmap = new RenderTargetBitmap(new PixelSize(size, size));
         using var context = bitmap.CreateDrawingContext();
-        void Mark(Rect rect)
+        IBrush accent = kind switch
+        {
+            SelectionCursorKind.Hover or SelectionCursorKind.Add => TargetColor,
+            SelectionCursorKind.Locked => SnapColor,
+            SelectionCursorKind.Remove => new ImmutableSolidColorBrush(0xFFFF8585),
+            SelectionCursorKind.Window => new ImmutableSolidColorBrush(WindowColor),
+            SelectionCursorKind.Crossing => new ImmutableSolidColorBrush(CrossingColor),
+            _ => Brushes.White
+        };
+        void Mark(Rect rect, IBrush color)
         {
             context.FillRectangle(Brushes.Black, rect.Inflate(1));
-            context.FillRectangle(Brushes.White, rect);
+            context.FillRectangle(color, rect);
         }
 
         var length = radius - gap + 1;
-        Mark(new Rect(center - radius, center, length, 1));
-        Mark(new Rect(center + gap, center, length, 1));
-        Mark(new Rect(center, center - radius, 1, length));
-        Mark(new Rect(center, center + gap, 1, length));
-        Mark(new Rect(center, center, 1, 1));
+        Mark(new Rect(center - radius, center, length, 1), accent);
+        Mark(new Rect(center + gap, center, length, 1), accent);
+        Mark(new Rect(center, center - radius, 1, length), accent);
+        Mark(new Rect(center, center + gap, 1, length), accent);
+        Mark(new Rect(center, center, 1, 1), Brushes.White);
+        DrawSelectionBadge(context, kind, accent, center, scale);
         return bitmap;
+    }
+
+    private static void DrawSelectionBadge(DrawingContext context, SelectionCursorKind kind, IBrush accent,
+        int center, double scale)
+    {
+        // Keep the entire symbol below and to the right of the precision crosshair.
+        using var transform = context.PushTransform(Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(center, center));
+        switch (kind)
+        {
+            case SelectionCursorKind.Add:
+            case SelectionCursorKind.Remove:
+                context.FillRectangle(Brushes.Black, new Rect(4, 8, 12, 4));
+                if (kind == SelectionCursorKind.Add) context.FillRectangle(Brushes.Black, new Rect(8, 4, 4, 12));
+                context.FillRectangle(accent, new Rect(5, 9, 10, 2));
+                if (kind == SelectionCursorKind.Add) context.FillRectangle(accent, new Rect(9, 5, 2, 10));
+                break;
+            case SelectionCursorKind.Locked:
+                var shackle = new Rect(7, 5, 6, 8);
+                context.DrawRectangle(null, new Pen(Brushes.Black, 4), shackle, 3, 3);
+                context.DrawRectangle(null, new Pen(accent, 2), shackle, 3, 3);
+                context.DrawRectangle(accent, new Pen(Brushes.Black, 1), new Rect(5, 8, 10, 7), 1, 1);
+                context.FillRectangle(Brushes.Black, new Rect(9, 10, 2, 3));
+                break;
+            case SelectionCursorKind.Window:
+            case SelectionCursorKind.Crossing:
+                var box = new Rect(5, 6, 9, 8);
+                context.DrawRectangle(null, new Pen(Brushes.Black, 4), box);
+                context.DrawRectangle(null, new Pen(accent, 2), box);
+                if (kind == SelectionCursorKind.Crossing)
+                {
+                    // Center a gap on each edge. A continuous dash pattern breaks the corners.
+                    context.FillRectangle(Brushes.Black, new Rect(8, 4, 3, 4));
+                    context.FillRectangle(Brushes.Black, new Rect(8, 12, 3, 4));
+                    context.FillRectangle(Brushes.Black, new Rect(3, 9, 4, 2));
+                    context.FillRectangle(Brushes.Black, new Rect(12, 9, 4, 2));
+                }
+                break;
+        }
     }
 
     private void DrawCursorFeedback(DrawingContext context, CursorMode mode)

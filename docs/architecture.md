@@ -105,6 +105,8 @@ The view model observes the engine's results to update command availability, dir
 
 Native cursors and on-canvas markers share `ResolveCursorMode`. Zoom Window takes priority, followed by pan, point placement (including grip edits), then object selection. Selection uses the same precision crosshair for Select and for commands waiting for objects.
 
+`ResolveSelectionCursor` uses the hover result from the viewport hit test, the active command, and the current modifier keys. A press keeps its cursor until the drag reaches the window threshold. Window and crossing symbols follow the drag direction. Each viewport caches the native variants at its current display scale and releases them on a scale change or detachment.
+
 During point placement the viewport hides the native pointer and draws a crosshair at the resolved target. A white dot marks the mouse when it moves away from the target or the snap supplying a typed direction. At greater distances a ring and dotted guide help locate the mouse. A typed target can remain visible when the pointer leaves the viewport, while the native cursor returns to the default.
 
 Rendering uses screen coordinates for clipping. Preview and finished geometry share the same stroke helpers. The viewport creates pens from the current layers once per frame so edits to a layer appear on the next redraw.

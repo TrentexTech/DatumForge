@@ -144,7 +144,18 @@ INSPECT Rim
 
 ## Cursor and live measurements
 
-When selecting objects, aim with the white dot at the center of the crosshair. The gaps around it keep nearby geometry visible. The cursor stays the same size as you zoom.
+When selecting objects, aim with the white dot at the center of the crosshair. The gaps around it keep nearby geometry visible. The cursor stays the same size as you zoom. The arms and symbol change without moving the click point.
+
+| Selection cursor | Meaning |
+|---|---|
+| White | No selectable object under the pointer |
+| Mint | The pointer is over an eligible object or grip |
+| Amber padlock | You can select the object for inspection. Its layer is locked. |
+| Mint plus or red minus | With **Ctrl** or **Shift** held, a click adds the object to the selection or removes it |
+| Solid blue rectangle | Dragging right selects only objects fully inside the window |
+| Dashed green rectangle | Dragging left also selects objects crossed by the window |
+
+When a command asks you to select objects, the cursor follows that command's eligibility rules. **Split**, **Trim** and **Extend** take one target immediately, so they omit the plus and minus symbols.
 
 The crosshair marks the point the next click will use. A small white dot shows the mouse position when it moves away from that point. A dotted line connects them over larger distances. Green indicates free positioning, grid snapping or tracking. Gold identifies an object snap, with its name and symbol at the target. The floating readout shows the target coordinates and moves away from the starting point when space allows. Select and pan use the bottom-right mouse coordinates.
 

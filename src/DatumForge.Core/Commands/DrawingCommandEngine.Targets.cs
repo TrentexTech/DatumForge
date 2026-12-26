@@ -6,6 +6,7 @@ public sealed partial class DrawingCommandEngine
 {
     public bool IsSelectingTargets { get; private set; }
     private bool SingleTarget => Tool is DrawingCommand.Split or DrawingCommand.Trim or DrawingCommand.Extend;
+    public bool IsSelectingSingleTarget => IsSelectingTargets && SingleTarget;
 
     public string TargetPrompt => SingleTarget
         ? Tool == DrawingCommand.Extend ? "Pick a line, arc or open polyline" : "Pick one editable line, arc, polyline, circle or rectangle"

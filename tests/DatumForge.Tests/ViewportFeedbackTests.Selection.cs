@@ -3,6 +3,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using DatumForge.App.Controls;
 using DatumForge.Core.Models;
+using SelectionCursor = DatumForge.App.Controls.DrawingViewport.SelectionCursorKind;
 
 namespace DatumForge.Tests;
 
@@ -36,40 +37,190 @@ public sealed partial class ViewportFeedbackTests
         }
     });
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1.25)]
+    [InlineData(1.5)]
+    [InlineData(2)]
+    public Task SelectionCursorVariantsKeepTheSameAimAndDistinctSymbols(double scale) => InViewport((_, _) =>
+    {
+        var variants = new List<byte[]>();
+        using var baseline = DrawingViewport.CreateSelectionCrosshair(scale, out var center);
+        foreach (var kind in Enum.GetValues<SelectionCursor>())
+        {
+            using var bitmap = DrawingViewport.CreateSelectionCrosshair(scale, out var hotspot, kind);
+            Assert.Equal(center, hotspot);
+            Assert.Equal(baseline.PixelSize, bitmap.PixelSize);
+            using var stream = new MemoryStream();
+            bitmap.Save(stream, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+            using var pixels = SkiaSharp.SKBitmap.Decode(stream.ToArray());
+            Assert.Equal(SkiaSharp.SKColors.White, pixels.GetPixel(center.X, center.Y));
+            Assert.Equal(0, pixels.GetPixel(center.X + 2, center.Y + 2).Alpha);
+            var data = pixels.Bytes;
+            Assert.DoesNotContain(variants, prior => prior.AsSpan().SequenceEqual(data));
+            variants.Add(data);
+
+            var x = center.X + (int)(10 * scale);
+            var y = center.Y + (int)(6 * scale);
+            if (kind == SelectionCursor.Add) Assert.True(pixels.GetPixel(x, y).Green > 150);
+            if (kind == SelectionCursor.Remove) Assert.Equal(0, pixels.GetPixel(x, y).Alpha);
+        }
+    });
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1.25)]
+    [InlineData(1.5)]
+    [InlineData(2)]
+    public Task CrossingBadgeKeepsFourCornersAndBreaksEachSide(double scale) => InViewport((_, _) =>
+    {
+        using var bitmap = DrawingViewport.CreateSelectionCrosshair(scale, out var center, SelectionCursor.Crossing);
+        using var stream = new MemoryStream();
+        bitmap.Save(stream, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+        using var pixels = SkiaSharp.SKBitmap.Decode(stream.ToArray());
+        SkiaSharp.SKColor Badge(double x, double y) =>
+            pixels.GetPixel(center.X + (int)(x * scale), center.Y + (int)(y * scale));
+
+        foreach (var x in new[] { 5, 14 })
+        {
+            Assert.True(Badge(x, 6).Green > 150);
+            Assert.True(Badge(x, 14).Green > 150);
+            Assert.Equal(SkiaSharp.SKColors.Black, Badge(x, 10));
+        }
+        Assert.Equal(SkiaSharp.SKColors.Black, Badge(9.5, 6));
+        Assert.Equal(SkiaSharp.SKColors.Black, Badge(9.5, 14));
+        Assert.Equal(0, Badge(9.5, 10).Alpha);
+    });
+
     [Fact]
-    public Task SelectionUsesOneCrosshairUntilTheInteractionChanges() => InViewport((window, viewport) =>
+    public Task SelectionWindowCursorsFollowDragDirectionAndRestoreTheCrosshair() => InViewport((window, viewport) =>
     {
         AddGripLine(viewport);
         window.MouseMove(new(40, 40));
         var crosshair = viewport.Cursor;
         Assert.NotNull(crosshair);
+        Assert.Equal(SelectionCursor.Idle, viewport.ResolveSelectionCursor());
         window.MouseDown(new(40, 40), MouseButton.Left);
-        window.MouseMove(new(120, 120));
+        window.MouseMove(new(42, 40));
         Assert.Same(crosshair, viewport.Cursor);
+        window.MouseMove(new(120, 120));
+        var enclosure = viewport.Cursor;
+        Assert.NotSame(crosshair, enclosure);
+        Assert.Equal(SelectionCursor.Window, viewport.ResolveSelectionCursor());
+        window.MouseMove(new(20, 120));
+        Assert.NotSame(enclosure, viewport.Cursor);
+        Assert.Equal(SelectionCursor.Crossing, viewport.ResolveSelectionCursor());
+        window.MouseMove(new(120, 120));
+        Assert.Same(enclosure, viewport.Cursor);
         window.MouseUp(new(120, 120), MouseButton.Left);
+        Assert.Same(crosshair, viewport.Cursor);
         Assert.Null(viewport.Navigate("200"));
         Assert.Same(crosshair, viewport.Cursor);
         Assert.Null(viewport.Navigate("100"));
         window.MouseMove(new(250, 200));
-        Assert.Same(crosshair, viewport.Cursor);
+        var hover = viewport.Cursor;
+        Assert.NotSame(crosshair, hover);
+        Assert.Equal(SelectionCursor.Hover, viewport.ResolveSelectionCursor());
         Click(window, new(250, 200));
         window.MouseMove(new(200, 200));
-        Assert.Same(crosshair, viewport.Cursor);
+        Assert.Same(hover, viewport.Cursor);
         window.MouseDown(new(200, 200), MouseButton.Middle);
-        Assert.NotSame(crosshair, viewport.Cursor);
+        Assert.NotSame(hover, viewport.Cursor);
         window.MouseUp(new(200, 200), MouseButton.Middle);
-        Assert.Same(crosshair, viewport.Cursor);
+        Assert.Same(hover, viewport.Cursor);
         viewport.ClearSelection();
         viewport.ActiveTool = "Move";
-        Assert.Same(crosshair, viewport.Cursor);
+        Assert.Same(hover, viewport.Cursor);
         Click(window, new(250, 200));
         Press(window, PhysicalKey.Enter);
         Assert.True(viewport.HasPointTarget);
-        Assert.NotSame(crosshair, viewport.Cursor);
+        Assert.NotSame(hover, viewport.Cursor);
         viewport.ActiveTool = "Select";
-        Assert.Same(crosshair, viewport.Cursor);
+        Assert.Same(hover, viewport.Cursor);
         window.MouseMove(new(-10, -10));
         Assert.Null(viewport.Cursor);
+    });
+
+    [Theory]
+    [InlineData(PhysicalKey.ControlLeft, RawInputModifiers.Control)]
+    [InlineData(PhysicalKey.ShiftRight, RawInputModifiers.Shift)]
+    public Task ModifierCursorTracksTheNextToggleWithoutMouseMovement(PhysicalKey key, RawInputModifiers modifier)
+        => InViewport((window, viewport) =>
+    {
+        var line = AddGripLine(viewport);
+        viewport.Focus();
+        var point = new Point(250, 200);
+        IReadOnlyCollection<Guid>? selection = null;
+        viewport.SelectionChanged += (_, args) => selection = args.EntityIds;
+        window.MouseMove(point);
+        var hover = viewport.Cursor;
+        window.KeyPressQwerty(key, modifier);
+        var add = viewport.Cursor;
+        Assert.Equal(SelectionCursor.Add, viewport.ResolveSelectionCursor());
+        Assert.NotSame(hover, add);
+        window.MouseDown(point, MouseButton.Left, modifier);
+        window.MouseMove(new(251, 200), modifier | RawInputModifiers.LeftMouseButton);
+        Assert.Same(add, viewport.Cursor);
+        window.MouseUp(point, MouseButton.Left, modifier);
+        Assert.Equal(line.Id, Assert.Single(selection!));
+        Assert.Equal(SelectionCursor.Remove, viewport.ResolveSelectionCursor());
+        Assert.NotSame(add, viewport.Cursor);
+        window.MouseDown(point, MouseButton.Left, modifier);
+        window.MouseUp(point, MouseButton.Left, modifier);
+        Assert.Empty(selection!);
+        Assert.Same(add, viewport.Cursor);
+        window.KeyReleaseQwerty(key, RawInputModifiers.None);
+        Assert.Same(hover, viewport.Cursor);
+    });
+
+    [Fact]
+    public Task SelectionCursorRestoresTheCurrentModifierAfterCancellingADrag() => InViewport((window, viewport) =>
+    {
+        AddGripLine(viewport);
+        window.MouseMove(new(250, 200));
+        var hover = viewport.Cursor;
+        window.MouseDown(new(350, 150), MouseButton.Left);
+        window.MouseMove(new(250, 200), RawInputModifiers.LeftMouseButton);
+        var crossing = viewport.Cursor;
+        window.KeyPressQwerty(PhysicalKey.ControlLeft, RawInputModifiers.Control);
+        Assert.Same(crossing, viewport.Cursor);
+        Assert.True(viewport.HandleEscape());
+        Assert.Equal(SelectionCursor.Add, viewport.ResolveSelectionCursor());
+        Assert.NotSame(crossing, viewport.Cursor);
+        window.MouseUp(new(250, 200), MouseButton.Left, RawInputModifiers.Control);
+        window.KeyReleaseQwerty(PhysicalKey.ControlLeft, RawInputModifiers.None);
+        Assert.Same(hover, viewport.Cursor);
+    });
+
+    [Fact]
+    public Task SelectionCursorUsesTheSameLockedLayerAndTargetRulesAsPicking() => InViewport((window, viewport) =>
+    {
+        var line = AddGripLine(viewport);
+        var drawing = viewport.Drawing!;
+        window.MouseMove(new(250, 200));
+        var hover = viewport.Cursor;
+        drawing.Layers[0].IsLocked = true;
+        viewport.RevisionToken++;
+        Assert.Equal(SelectionCursor.Locked, viewport.ResolveSelectionCursor());
+        Assert.NotSame(hover, viewport.Cursor);
+        IReadOnlyCollection<Guid>? selection = null;
+        viewport.SelectionChanged += (_, args) => selection = args.EntityIds;
+        Click(window, new(250, 200));
+        Assert.Equal(line.Id, Assert.Single(selection!));
+        viewport.ClearSelection();
+        viewport.ActiveTool = "Move";
+        Assert.Equal(SelectionCursor.Idle, viewport.ResolveSelectionCursor());
+        var editable = new DrawingLayer();
+        drawing.Layers.Add(editable);
+        drawing.Entities.Insert(0, new DrawingEntity { LayerId = editable.Id, Points = [.. line.Points] });
+        viewport.RevisionToken++;
+        Assert.Same(hover, viewport.Cursor);
+        viewport.ActiveTool = "Split";
+        window.MouseMove(new(250, 200), RawInputModifiers.Control);
+        Assert.Equal(SelectionCursor.Hover, viewport.ResolveSelectionCursor());
+        viewport.ActiveTool = "Select";
+        window.MouseMove(new(250, 200));
+        Assert.Equal(SelectionCursor.Locked, viewport.ResolveSelectionCursor());
     });
 
     [Theory]

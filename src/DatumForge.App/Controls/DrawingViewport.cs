@@ -121,6 +121,7 @@ public sealed partial class DrawingViewport : Control
         base.OnPointerPressed(e);
         Focus();
         var pointer = e.GetCurrentPoint(this);
+        _pointerModifiers = e.KeyModifiers;
         _lastPointerPosition = pointer.Position;
         var properties = pointer.Properties;
         if (_zoomWindow)
@@ -215,6 +216,7 @@ public sealed partial class DrawingViewport : Control
     protected override void OnPointerEntered(PointerEventArgs e)
     {
         base.OnPointerEntered(e);
+        _pointerModifiers = e.KeyModifiers;
         // Resume keyboard entry without a click that would place the next point.
         if (MeasurementLabel is not null && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Visual focused
             && (focused.FindAncestorOfType<DrawingAidsBar>() is not null
@@ -227,6 +229,7 @@ public sealed partial class DrawingViewport : Control
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
+        _pointerModifiers = e.KeyModifiers;
         _lastPointerPosition = e.GetPosition(this);
         if (_zoomWindow)
         {
@@ -265,6 +268,7 @@ public sealed partial class DrawingViewport : Control
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
+        _pointerModifiers = e.KeyModifiers;
         if (_zoomPointer == e.Pointer && e.InitialPressMouseButton == MouseButton.Left)
         {
             _lastPointerPosition = e.GetPosition(this);
@@ -285,7 +289,8 @@ public sealed partial class DrawingViewport : Control
         }
         if (_selectionDrag is { } drag && e.InitialPressMouseButton == MouseButton.Left)
         {
-            CompleteSelectionDrag(drag, e.GetPosition(this));
+            _lastPointerPosition = e.GetPosition(this);
+            CompleteSelectionDrag(drag, _lastPointerPosition.Value);
             e.Handled = true;
             return;
         }
@@ -320,6 +325,7 @@ public sealed partial class DrawingViewport : Control
         base.OnPointerWheelChanged(e);
         if (Layout is null || e.Delta.Y == 0 || _zoomPointer is not null) return;
         var pointer = e.GetPosition(this);
+        _pointerModifiers = e.KeyModifiers;
         _lastPointerPosition = pointer;
         var view = ViewportNavigation.ZoomAt(
             Layout.Pan,
@@ -441,7 +447,7 @@ public sealed partial class DrawingViewport : Control
         _hotGrip = null;
         _snapGuide = null;
         ClearMeasurement(previousTool);
-        _hoveredEntityId = null;
+        _hoveredEntity = null;
         InvalidateVisual();
     }
 
@@ -509,7 +515,7 @@ public sealed partial class DrawingViewport : Control
         _hotGrip = null;
         if (_zoomWindow)
         {
-            _hoveredEntityId = null;
+            _hoveredEntity = null;
             return;
         }
         if (ActiveTool == "Rectangle" && _lastPanPosition is null)
@@ -530,9 +536,9 @@ public sealed partial class DrawingViewport : Control
             }
             else _target = ResolvePointerPoint(point);
         }
-        else if (_hoveredEntityId is not null)
+        else if (_hoveredEntity is not null)
         {
-            _hoveredEntityId = null;
+            _hoveredEntity = null;
             InvalidateVisual();
         }
 
