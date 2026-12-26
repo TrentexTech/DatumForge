@@ -9,7 +9,7 @@
             <StackPanel Classes="panel-sections">
                 <TextBlock Classes="panel-title">
                     <Run Text="{Binding Title}" />
-                    <Run Text="{Binding Subtitle}" FontSize="{StaticResource DfDetailSize}" FontWeight="Normal" Foreground="{DynamicResource DfAccentText}" />
+                    <Run Text="{Binding Subtitle}" FontSize="{DynamicResource DfDetailSize}" FontWeight="Normal" Foreground="{DynamicResource DfAccentText}" />
                 </TextBlock>
                 <StackPanel Classes="panel-rows">
                     <TextBlock Classes="panel-caption" Text="GENERAL" />

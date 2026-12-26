@@ -146,6 +146,7 @@ public sealed class SettingsWindowTests
         foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
         {
             Application.Current!.RequestedThemeVariant = theme;
+            window.SetRenderScaling(theme == ThemeVariant.Light ? 1.25 : 1.5);
             window.UpdateLayout();
             var header = window.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("panel-header"));
             var row = window.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("table-row"));
@@ -155,6 +156,8 @@ public sealed class SettingsWindowTests
             Assert.Same(window.FindResource(theme, "DfDivider"), row.BorderBrush);
             var assign = columns.Children.OfType<Button>().Single(b => b.Classes.Contains("assignment"));
             assign.Focus(NavigationMethod.Tab);
+            Assert.Equal(ToolTip.GetTip(assign), AutomationProperties.GetHelpText(assign));
+            Assert.False(ToolTip.GetIsOpen(assign));
             Assert.Same(window.FindResource(theme, "DfHover"), row.Background);
             Assert.InRange(assign.Bounds.Right, 0, columns.Bounds.Width);
         }

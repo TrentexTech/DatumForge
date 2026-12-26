@@ -133,7 +133,7 @@
                                             <Button Grid.Column="2" Classes="action assignment" HorizontalAlignment="Stretch" Classes.empty="{Binding IsUnassigned}"
                                                     Classes.custom="{Binding IsCustom}" Classes.error="{Binding HasError}" Classes.capturing="{Binding IsCapturing}"
                                                     Click="Shortcut_OnClick" LostFocus="Shortcut_OnLostFocus" AutomationProperties.Name="{Binding Name}"
-                                                    ToolTip.Tip="{Binding DisplayGesture}">
+                                                    ToolTip.Tip="{Binding DisplayGesture}" AutomationProperties.HelpText="{Binding DisplayGesture}">
                                                 <TextBlock Text="{Binding DisplayGesture}" TextTrimming="CharacterEllipsis" />
                                             </Button>
                                             <Button Grid.Column="3" Classes="compact-action quiet" HorizontalAlignment="Right" IsVisible="{Binding IsCustom}"

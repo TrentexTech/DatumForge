@@ -248,7 +248,8 @@ public sealed partial class DrawingViewport
         var snap = ReadoutResource<IBrush>("DfWarning", SnapColor);
         FormattedText Text(string text, IBrush brush, FontWeight weight = FontWeight.Normal, FontFamily? font = null) =>
             new(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-                new Typeface(font ?? uiFont, FontStyle.Normal, weight), fontSize, brush) { MaxTextWidth = maxWidth };
+                new Typeface(font ?? uiFont, FontStyle.Normal, weight), fontSize, brush)
+            { MaxTextWidth = maxWidth };
 
         var title = Text(mode, snapped ? snap : targetText, FontWeight.SemiBold);
         var position = coordinates is null ? null : Text(coordinates, normal, font: ReadoutResource("DfCodeFont", uiFont));

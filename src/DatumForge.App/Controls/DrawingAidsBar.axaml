@@ -32,7 +32,8 @@
                 </StackPanel>
             </ToggleButton>
             <Button x:Name="GridSettings" Classes="aid expand" Classes.active="{Binding GridVisible}"
-                    ToolTip.Tip="{Binding GridSpacingText, StringFormat='Set grid spacing (currently {0})'}" AutomationProperties.Name="Grid spacing">
+                    ToolTip.Tip="{Binding GridSpacingText, StringFormat='Set grid spacing (currently {0})'}" AutomationProperties.Name="Grid spacing"
+                    AutomationProperties.HelpText="{Binding GridSpacingText}">
                 <Button.Flyout>
                     <controls:DrawingValueFlyout Placement="Top" VerticalOffset="-6" />
                 </Button.Flyout>
@@ -66,7 +67,8 @@
         <Border Classes="bar-divider" />
         <TextBlock Text="{Binding UnitSymbol}" Classes="panel-detail" ToolTip.Tip="Drawing units" />
         <Button x:Name="ZoomMenu" Classes="aid"
-                ToolTip.Tip="Zoom and view navigation" AutomationProperties.Name="Zoom and view navigation">
+                ToolTip.Tip="Zoom and view navigation" AutomationProperties.Name="Zoom and view navigation"
+                AutomationProperties.HelpText="{Binding ZoomStatus}">
             <StackPanel Orientation="Horizontal" Spacing="4">
                 <Path Classes="compact-icon" Data="{StaticResource DfSearch}" />
                 <TextBlock Text="{Binding ZoomStatus}" VerticalAlignment="Center" />

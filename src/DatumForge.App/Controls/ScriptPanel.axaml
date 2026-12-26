@@ -31,7 +31,7 @@
                     <TextBlock x:Name="Feedback" Margin="0,0,8,0" Classes="feedback" ToolTip.Tip="{Binding #Feedback.Text}" />
                 </ScrollViewer>
                 <TextBlock Grid.Column="1" Text="{Binding ActiveDrawing.Name, StringFormat='Target · {0}'}"
-                           ToolTip.Tip="{Binding ActiveDrawing.Name}" MaxWidth="260" TextTrimming="CharacterEllipsis" FontSize="{StaticResource DfDetailSize}" Foreground="{DynamicResource DfAccentText}" />
+                           ToolTip.Tip="{Binding ActiveDrawing.Name}" MaxWidth="260" TextTrimming="CharacterEllipsis" FontSize="{DynamicResource DfDetailSize}" Foreground="{DynamicResource DfAccentText}" />
             </Grid>
         </Grid>
     </Border>

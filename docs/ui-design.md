@@ -229,6 +229,14 @@ Use `DfOverlay` with a one-unit `DfStrongBorder` and a five-unit radius for both
 
 Keep overlays out of hit testing. Leave room around the pointer, reference points and active preview. Switch overlay colors in place when the theme changes. Preserve document colors, snap symbols and geometry.
 
+## Accessibility and responsive layout
+
+Give every focusable control an accessible name. Include the current value or context in automation help when the name alone leaves out the active grid spacing, zoom, module or shortcut. Use the same bindings as the visible controls. Keep dynamic feedback polite and avoid announcing pointer motion.
+
+- Use a visible `DfFocus` outline. Tab through visible actions in reading order. Make sure a keyboard user can leave a control, dismiss its tip and continue a pending command.
+- For a single-line title or status that can run out of space, use [OverflowTextBlock](../src/DatumForge.App/Controls/OverflowTextBlock.cs). When clipped it enters the tab order and offers the full text on hover and focus. When the label fits, it needs neither a tab stop nor a duplicate tip.
+- Test the workspace and Settings at minimum size, including fractional scaling. Check the last item in each scrolling strip, the command line, status and footer actions. Preserve the drawing area when narrowing the window. Let long descriptions wrap and keep the full text of trimmed values accessible.
+
 ## Implementation notes
 
 1. Start with [App.axaml](../src/DatumForge.App/App.axaml). It loads shared button, input, tab, ribbon, menu, panel and dialog styles and defines icons and tooltips. Use a view for layout, bindings and genuinely local behavior.

@@ -705,7 +705,8 @@ public sealed class DrawingAidsBarTests
             Assert.Equal(36, title.Bounds.Height);
             Assert.True(message.TextLayout.TextLines[0].HasCollapsed);
             Assert.Equal(owner.StatusText, ToolTip.GetTip(message));
-            Assert.Equal(owner.ToolStatus, ToolTip.GetTip(tool));
+            Assert.Equal(owner.ToolStatus, tool.Text);
+            Assert.Null(ToolTip.GetTip(tool));
             Assert.True(tool.Bounds.Bottom <= message.Bounds.Top);
             Assert.True(message.Bounds.Width > 100);
         }
@@ -832,6 +833,44 @@ public sealed class DrawingAidsBarTests
             Check("StrongBorder", 3, "Control", "Input", "Chrome", "Panel");
             Check("SelectedBorder", 3, "Selected", "SelectedHover");
             Check("Focus", 3, "Input", "Chrome", "Control", "Hover", "Selected", "SelectedHover");
+        }
+    });
+
+    [Fact]
+    public Task ScaledWorkspaceExposesClippedStatusAndNamesEveryFocusTarget() => InWorkspace((window, owner, _) =>
+    {
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        for (int i = 1; i <= 7; i++) owner.Layouts.Add(new LayoutDefinition { Name = $"Sheet {i}" });
+        var message = window.FindControl<TextBlock>("StatusMessage")!;
+        var viewport = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        foreach (var scale in new[] { 1.25, 1.5, 2 })
+        {
+            window.SetRenderScaling(scale);
+            owner.StatusText = string.Concat(Enumerable.Repeat("Long message ", 12));
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.Equal(scale, window.RenderScaling);
+            Assert.True(viewport.Bounds.Width >= 319);
+            Assert.True(message.Bounds.Width > 100);
+            Assert.True(message.Focus(NavigationMethod.Tab));
+            Assert.True(ToolTip.GetIsOpen(message));
+            Assert.Equal(owner.StatusText, ToolTip.GetTip(message));
+            Press(window, PhysicalKey.Escape);
+            Assert.False(ToolTip.GetIsOpen(message));
+            Assert.True(message.IsFocused);
+            Press(window, PhysicalKey.Tab);
+            Assert.True(window.FindControl<DrawingAidsBar>("StatusAids")!.IsKeyboardFocusWithin);
+            foreach (var control in window.GetVisualDescendants().OfType<Control>()
+                .Where(c => c.Focusable && c.IsEffectivelyVisible && c.IsEffectivelyEnabled))
+            {
+                var peer = Avalonia.Automation.Peers.ControlAutomationPeer.CreatePeerForElement(control);
+                Assert.False(string.IsNullOrWhiteSpace(peer?.GetName()), $"Unnamed {control.GetType().Name} {control.Name}");
+            }
+            owner.StatusText = "Ready";
+            window.UpdateLayout();
+            Assert.False(message.Focusable);
+            Assert.Null(ToolTip.GetTip(message));
         }
     });
 

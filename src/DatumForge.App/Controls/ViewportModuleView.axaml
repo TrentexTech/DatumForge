@@ -8,17 +8,17 @@
         <Border x:Name="ModuleHeader" Classes="panel-header">
             <Grid ColumnDefinitions="*,Auto,Auto,Auto">
                 <TextBlock Classes="panel-caption" Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
-                <Button Grid.Column="1" Classes="module-action" AutomationProperties.Name="Move module left"
+                <Button Grid.Column="1" Classes="module-action" AutomationProperties.HelpText="{Binding Title}" AutomationProperties.Name="Move module left"
                         Command="{Binding Owner.MoveViewportModuleLeftCommand}" CommandParameter="{Binding}"
                         IsEnabled="{Binding CanMoveLeft}" ToolTip.Tip="Move module left">
                     <Path Classes="compact-icon" Data="{StaticResource DfArrowLeft}" />
                 </Button>
-                <Button Grid.Column="2" Classes="module-action" AutomationProperties.Name="Move module right"
+                <Button Grid.Column="2" Classes="module-action" AutomationProperties.HelpText="{Binding Title}" AutomationProperties.Name="Move module right"
                         Command="{Binding Owner.MoveViewportModuleRightCommand}" CommandParameter="{Binding}"
                         IsEnabled="{Binding CanMoveRight}" ToolTip.Tip="Move module right">
                     <Path Classes="compact-icon" Data="{StaticResource DfArrowRight}" />
                 </Button>
-                <Button Grid.Column="3" Classes="module-action" AutomationProperties.Name="Remove module"
+                <Button Grid.Column="3" Classes="module-action" AutomationProperties.HelpText="{Binding Title}" AutomationProperties.Name="Remove module"
                         Command="{Binding Owner.RemoveViewportModuleCommand}" CommandParameter="{Binding}"
                         ToolTip.Tip="Remove module">
                     <Path Classes="compact-icon" Data="{StaticResource DfClose}" />
@@ -34,6 +34,8 @@
             <Grid>
                 <controls:DrawingViewport x:Name="DrawingSurface"
                                           ClipToBounds="True"
+                                          AutomationProperties.Name="Drawing viewport"
+                                          AutomationProperties.HelpText="{Binding Owner.ToolStatus}"
                                           CommandEngine="{Binding Owner.Commands}"
                                           Drawing="{Binding Owner.ActiveDrawing}"
                                           Layout="{Binding Owner.SelectedLayout}"
@@ -63,7 +65,7 @@
                     <TextBlock Text="{Binding CursorPositionText, ElementName=DrawingSurface}"
                                Foreground="{DynamicResource DfText}"
                                TextWrapping="Wrap" Classes="code"
-                               FontSize="{StaticResource DfDetailSize}" />
+                               FontSize="{DynamicResource DfDetailSize}" />
                 </Border>
             </Grid>
         </Border>

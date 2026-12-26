@@ -20,7 +20,7 @@ internal sealed class ToolTipInteraction
         InputElement.GotFocusEvent.AddClassHandler<Control>((target, e) =>
         {
             if (e.Source == target && e.NavigationMethod is NavigationMethod.Tab or NavigationMethod.Directional
-                && ToolTip.GetTip(target) is not null && !HasPopup(target))
+                && ToolTip.GetTip(target) is not null && !HasPopup(target) && !RepeatsLabel(target))
                 ToolTip.SetIsOpen(target, true);
         });
         InputElement.LostFocusEvent.AddClassHandler<Control>((target, e) =>
@@ -50,9 +50,13 @@ internal sealed class ToolTipInteraction
         });
         ToolTip.ToolTipOpeningEvent.AddClassHandler<Control>((target, e) =>
         {
-            if (Current?._pointerDown == true || HasPopup(target)) e.Cancel = true;
+            if (Current?._pointerDown == true || HasPopup(target) || RepeatsLabel(target)) e.Cancel = true;
         }, RoutingStrategies.Direct | RoutingStrategies.Bubble);
     }
+
+    private static bool RepeatsLabel(Control target) =>
+        target is Button { Content: TextBlock label } && Equals(ToolTip.GetTip(target), label.Text) &&
+        label.Bounds.Width > 0 && !label.TextLayout.TextLines.Any(line => line.HasCollapsed);
 
     private static bool HasPopup(Control target) => target is Button { Flyout.IsOpen: true }
         || target.ContextFlyout?.IsOpen == true || target.ContextMenu?.IsOpen == true;
