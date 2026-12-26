@@ -42,9 +42,11 @@ public sealed partial class DrawingCommandEngine
             ? EntitySplitter.Locate(source, point, tolerance)?.Point : null;
 
     public (DrawingEntity First, DrawingEntity Second)? PreviewSplit(CadPoint point) =>
-        Tool == DrawingCommand.Split && SelectedPath is { } source &&
-        EntitySplitter.Locate(source, point, EntitySplitter.Tolerance) is { } cut
-            ? EntitySplitter.Divide(source, cut, Anchor) : null;
+        PreviewSplit(point, out _);
+
+    // A valid first cut on a closed object has no pieces yet and no error.
+    public (DrawingEntity First, DrawingEntity Second)? PreviewSplit(CadPoint point, out string? error) =>
+        PlanSplit(point, out _, out error);
 
     private CommandResult SplitArguments(string[] args)
     {
@@ -56,20 +58,39 @@ public sealed partial class DrawingCommandEngine
         return result.Success && closed ? SubmitInput(args[1], default) : result;
     }
 
-    private CommandResult SplitAt(CadPoint point)
+    private (DrawingEntity First, DrawingEntity Second)? PlanSplit(CadPoint point, out CadPoint? firstCut, out string? error)
     {
+        firstCut = null;
+        error = "Pick a point on the selected object.";
+        if (Tool != DrawingCommand.Split) return null;
         var source = SelectedPath;
-        if (PathProblem(source, DrawingCommand.Split) is { } error) return CommandResult.Failure(error);
-        if (source is null || EntitySplitter.Locate(source, point, EntitySplitter.Tolerance) is not { } cut)
-            return CommandResult.Failure("Pick a point on the selected object.");
+        if (PathProblem(source, DrawingCommand.Split) is { } problem)
+        {
+            error = problem;
+            return null;
+        }
+        if (source is null || EntitySplitter.Locate(source, point, EntitySplitter.Tolerance) is not { } cut) return null;
+        error = null;
         if (EntitySplitter.Closed(source) && Anchor is null)
         {
-            Anchor = cut.Point;
-            return CommandResult.Pending($"First cut at {FormatPoint(cut.Point)}. Pick a second point on the object.");
+            firstCut = cut.Point;
+            return null;
         }
+        var pieces = EntitySplitter.Divide(source, cut, Anchor);
+        if (pieces is null) error = "Choose a distinct interior point that leaves two valid pieces.";
+        return pieces;
+    }
 
-        if (EntitySplitter.Divide(source, cut, Anchor) is not { } pieces)
-            return CommandResult.Failure("Choose a distinct interior point that leaves two valid pieces.");
+    private CommandResult SplitAt(CadPoint point)
+    {
+        var result = PlanSplit(point, out var firstCut, out var error);
+        if (firstCut is { } start)
+        {
+            Anchor = start;
+            return CommandResult.Pending($"First cut at {FormatPoint(start)}. Pick a second point on the object.");
+        }
+        if (result is not { } pieces) return CommandResult.Failure(error!);
+        var source = SelectedPath!;
         var kind = source.Kind;
         Journal.ReplacePath(Drawing!, "Split", source, pieces.First, pieces.Second);
         ReturnToSelect();

@@ -115,6 +115,8 @@ During point placement the viewport hides the native pointer and draws a crossha
 
 The viewport parses the active tool's badge once on each tool change. Modify commands and Erase use it on the native idle and hover cursors during target selection. The cache key includes the tool for these two states. Toggles and drag boxes use their shared selection cursors. During placement, Modify reuses the same geometry beside the resolved target. Drawing, Modify and grip badges share positioning and readout clearance in screen coordinates. The snap symbol and color remain independent of the tool.
 
+In point mode, a rejected target replaces the badge with a red prohibition symbol. The viewport combines measurement errors and `ConstructionPointProblem` with the existing grip, path and transform previews. A missing preview alone is ambiguous. For example, the first cut on a closed path is valid before there are pieces to draw. Split preview and submission share `PlanSplit` to distinguish that case from an invalid cut. Transform validation reuses the copies prepared for rendering once the reference is set.
+
 Rendering uses screen coordinates for clipping. Preview and finished geometry share the same stroke helpers. The viewport creates pens from the current layers once per frame so edits to a layer appear on the next redraw.
 
 ## Spatial queries

@@ -164,6 +164,8 @@ When a command asks you to select objects, the cursor follows that command's eli
 
 While drawing, a pale blue symbol beside the crosshair shows the active tool. Line, Polyline, Circle, Arc and Rectangle show the shape being drawn. **T** marks text insertion. Dimension symbols show the measurement direction, **R** for radius, **Ø** for diameter or an angle. Three squares distinguish the three-point angle. The symbol follows the target and flips inward near the edge of the drawing area.
 
+A **red circle with a slash** replaces the tool or grip symbol when the current point would be rejected. The crosshair, snap marker and live readout stay visible. For example, a line cannot end where it starts, and **Extend** needs a boundary ahead of the chosen end. Move to a valid point, correct the measurement or make a layer editable to restore the usual symbol.
+
 The crosshair marks the point the next click will use. A small white dot shows the mouse position when it moves away from that point. A dotted line connects them over larger distances. Green indicates free positioning, grid snapping or tracking. Gold identifies an object snap, with its name and symbol at the target. The floating readout shows the target coordinates and moves away from the starting point when space allows. Select and pan use the bottom-right mouse coordinates.
 
 With **Circle**, pick a center or type its coordinates. The center stays marked while you move the pointer. The dashed radius and the displayed value both end at the crosshair. Clicking the center again keeps the operation open so you can choose a nonzero radius.

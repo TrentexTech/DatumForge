@@ -49,10 +49,20 @@ public sealed partial class DrawingCommandEngine
         Publish(PickingAngleLine && source is not null && Drawing?.Entities.Contains(source) == true
             ? BeginAngleLine(source) : CommandResult.Failure(AngularPrompt));
 
+    private string? AngleLineProblem(DrawingEntity source, out AngularDimension rays)
+    {
+        rays = default;
+        if (!CanDimensionLine(source)) return "Choose a visible line.";
+        if (FirstAngleLine is not { } first) return null;
+        if (!CanDimensionLine(first)) return "The first line is no longer available. Cancel and choose again.";
+        return source == first || !AngularDimension.TryFromLines(first, source, out rays)
+            ? "Choose two distinct, non-parallel lines." : null;
+    }
+
     private CommandResult BeginAngleLine(DrawingEntity source)
     {
         if (NeedsEditableLayer) return CommandResult.Failure(NoLayerMessage);
-        if (!CanDimensionLine(source)) return CommandResult.Failure("Choose a visible line.");
+        if (AngleLineProblem(source, out var rays) is { } problem) return CommandResult.Failure(problem);
         if (FirstAngleLine is null)
         {
             FirstAngleLine = source;
@@ -60,10 +70,8 @@ public sealed partial class DrawingCommandEngine
         }
         else
         {
-            if (!Drawing!.Entities.Contains(FirstAngleLine) || !CanDimensionLine(FirstAngleLine))
+            if (!Drawing!.Entities.Contains(FirstAngleLine))
                 return CommandResult.Failure("The first line is no longer available. Cancel and choose again.");
-            if (source == FirstAngleLine || !AngularDimension.TryFromLines(FirstAngleLine, source, out var rays))
-                return CommandResult.Failure("Choose two distinct, non-parallel lines.");
             _secondAngleLine = source;
             _angleRays = rays;
             Anchor = rays.Vertex;
@@ -71,24 +79,26 @@ public sealed partial class DrawingCommandEngine
         return CommandResult.Pending(AngularPrompt);
     }
 
+    private string? AnglePointProblem(CadPoint point, out AngularDimension rays)
+    {
+        rays = default;
+        if (FirstAnglePoint is not { } first) return null;
+        if (Anchor == first) return point == first ? "Choose a vertex distinct from the first point." : null;
+        rays = new AngularDimension(first, Anchor!.Value, point);
+        return rays.TryPlace(null, null, out _, out _) ? null : "Choose a point on a distinct second ray.";
+    }
+
     private CommandResult ProcessAnglePoint(CadPoint point)
     {
         if (PlacingAngle) return FinishAngle(point);
         if (FirstAngleLine is not null) return CommandResult.Failure(AngularPrompt);
+        if (AnglePointProblem(point, out var rays) is { } problem) return CommandResult.Failure(problem);
         if (FirstAnglePoint is not { } first)
             Anchor = FirstAnglePoint = point;
         else if (Anchor == first)
-        {
-            if (point == first) return CommandResult.Failure("Choose a vertex distinct from the first point.");
             Anchor = point;
-        }
         else
-        {
-            var rays = new AngularDimension(first, Anchor!.Value, point);
-            if (!rays.TryPlace(null, null, out _, out _))
-                return CommandResult.Failure("Choose a point on a distinct second ray.");
             _angleRays = rays;
-        }
         return CommandResult.Pending(AngularPrompt);
     }
 

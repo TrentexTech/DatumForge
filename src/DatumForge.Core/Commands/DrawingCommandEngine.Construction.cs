@@ -155,17 +155,58 @@ public sealed partial class DrawingCommandEngine
 
         if (DrawingCommands.IsDimension(Tool)) return ProcessDimensionPoint(point);
         var radius = distance ?? EntityGeometry.Distance(first, point);
-        if (!double.IsFinite(radius)) return CommandResult.Failure("Distance out of range.");
+        if (ShapeProblem(point, radius) is { } problem) return CommandResult.Failure(problem);
         return Tool switch
         {
-            DrawingCommand.Circle when radius == 0 => CommandResult.Failure("Choose a point away from the circle center."),
             DrawingCommand.Circle => AddEntity(EntityKind.Circle, [first, point], radius),
-            DrawingCommand.Rectangle when first.X == point.X || first.Y == point.Y =>
-                CommandResult.Failure("A rectangle needs nonzero width and height."),
             DrawingCommand.Rectangle => AddEntity(EntityKind.Rectangle, RectangleGeometry.FromOppositeCorners(first, point).ToList(), radius),
-            DrawingCommand.Line when first == point => CommandResult.Failure("A line needs two distinct points."),
             DrawingCommand.Line => AddEntity(EntityKind.Line, [first, point], radius),
             _ => CommandResult.Failure("Choose a drawing tool.")
+        };
+    }
+
+    private string? ShapeProblem(CadPoint point, double distance)
+    {
+        if (!double.IsFinite(distance)) return "Distance out of range.";
+        return Tool switch
+        {
+            DrawingCommand.Circle when distance == 0 => "Choose a point away from the circle center.",
+            DrawingCommand.Rectangle when Anchor is { } first && (first.X == point.X || first.Y == point.Y) =>
+                "A rectangle needs nonzero width and height.",
+            DrawingCommand.Line when Anchor == point => "A line needs two distinct points.",
+            _ => null
+        };
+    }
+
+    // Validate the resolved pointer target without advancing the command or touching the journal.
+    public string? ConstructionPointProblem(CadPoint point, DrawingEntity? dimensionSource, double? distance)
+    {
+        if (Drawing is null) return "Open a drawing before entering coordinates.";
+        if (NeedsEditableLayer) return NoLayerMessage;
+        if (!IsFinite(point)) return "Point out of range.";
+        if (PickingAngleLine)
+            return dimensionSource is null ? AngularPrompt : AngleLineProblem(dimensionSource, out _);
+        if (DrawingCommands.IsRadialDimension(Tool) && _dimensionCurve is null)
+            return dimensionSource is null || !CanDimensionCurve(dimensionSource) ? RadialPrompt : null;
+        if (Anchor is not { } first) return null;
+        if (DrawingCommands.IsAngularDimension(Tool) && !PlacingAngle)
+            return AnglePointProblem(point, out _);
+        if (DrawingCommands.IsDimension(Tool))
+        {
+            if (TryPendingDimension(point, out _)) return null;
+            if (PlacingAngle) return "Choose a point away from the vertex";
+            if (DrawingCommands.IsRadialDimension(Tool)) return "Choose a point away from the center";
+            return DimensionEnd is null ? DimensionError : "Dimension placement out of range.";
+        }
+        return Tool switch
+        {
+            DrawingCommand.Arc when ArcStart is null && point == first => "Choose a point different from the arc start.",
+            DrawingCommand.Arc when ArcStart is not null && !TryPendingArc(point, out _, out _) =>
+                "An arc needs three distinct, non-collinear points.",
+            DrawingCommand.Polyline when point == first => "Choose a point different from the previous polyline vertex.",
+            DrawingCommand.Line or DrawingCommand.Circle or DrawingCommand.Rectangle =>
+                ShapeProblem(point, distance ?? EntityGeometry.Distance(first, point)),
+            _ => null
         };
     }
 

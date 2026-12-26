@@ -29,6 +29,11 @@ public sealed partial class ViewportFeedbackTests
     [InlineData(2)]
     public Task DrawingToolsHaveDistinctBadgesAtTheSamePoint(double scale) => InViewport((window, viewport) =>
     {
+        // Supply valid sources for the tools that begin by picking a curve or a line.
+        var drawing = viewport.Drawing!;
+        var layer = drawing.Layers[0].Id;
+        drawing.Entities.Add(new DrawingEntity { LayerId = layer, Kind = EntityKind.Circle, Points = [new(-100, 50)], Radius = 50 });
+        drawing.Entities.Add(new DrawingEntity { LayerId = layer, Points = [new(-150, 100), new(-50, 100)] });
         viewport.Layout = new LayoutDefinition { ShowGrid = false, SnappingAidsEnabled = false };
         window.SetRenderScaling(scale);
         window.MouseMove(new(200, 100));
@@ -38,7 +43,9 @@ public sealed partial class ViewportFeedbackTests
             viewport.ActiveTool = tool;
             using var frame = CapturePixels(window);
             Assert.Equal("None", viewport.Cursor?.ToString());
-            Assert.Equal(new SKColor(0x73, 0xE7, 0xBF), frame.GetPixel((int)(200 * scale), (int)(100 * scale)));
+            var accent = tool is "DimRadius" or "DimDiameter" or "DimAngular"
+                ? new SKColor(0xFF, 0xCA, 0x72) : new SKColor(0x73, 0xE7, 0xBF);
+            Assert.Equal(accent, frame.GetPixel((int)(200 * scale), (int)(100 * scale)));
             var symbol = BadgePixels(frame, (int)(216 * scale), (int)(116 * scale), scale);
             Assert.True(symbol.Count(lit => lit) > 10, $"Missing {tool} badge at {scale}x");
             Assert.DoesNotContain(symbols, other => other.AsSpan().SequenceEqual(symbol));
@@ -54,6 +61,9 @@ public sealed partial class ViewportFeedbackTests
     public Task ModifyBadgesMatchAcrossSelectionAndPlacement(double scale) => InViewport((window, viewport) =>
     {
         var line = AddGripLine(viewport);
+        // The left half of this line needs both an interior cutter and an extension boundary.
+        foreach (var x in new[] { -50, -150 })
+            viewport.Drawing!.Entities.Add(new DrawingEntity { LayerId = line.LayerId, Points = [new(x, -50), new(x, 50)] });
         viewport.Layout = new LayoutDefinition { ShowGrid = false, SnappingAidsEnabled = false };
         window.SetRenderScaling(scale);
         var symbols = new List<bool[]>();
@@ -86,7 +96,8 @@ public sealed partial class ViewportFeedbackTests
             {
                 Assert.False(viewport.HasPointTarget);
                 Assert.True(viewport.HandleEscape());
-                Assert.Same(line, Assert.Single(viewport.Drawing!.Entities));
+                Assert.Equal(3, viewport.Drawing!.Entities.Count);
+                Assert.Contains(line, viewport.Drawing.Entities);
                 continue;
             }
             if (!viewport.HasPointTarget) Press(window, PhysicalKey.Enter);

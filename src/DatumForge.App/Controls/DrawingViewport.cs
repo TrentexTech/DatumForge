@@ -57,9 +57,11 @@ public sealed partial class DrawingViewport : Control
     private CadPoint? TrackingOrigin => Engine.UsesPickedPivot ? _pivot : _anchor;
     private CadPoint? _arcStart => Engine.ArcStart;
     private PointerTarget? _target;
+    private (DrawingEntity First, DrawingEntity Second)? _splitPreview;
     private TrimPreview? _trimPreview;
     private ExtendPreview? _extendPreview;
     private string? _pathError;
+    private string? _constructionError;
     private CadPoint? _pivot => Engine.Pivot;
     private Point? _lastPointerPosition;
     private Point? _lastPanPosition;
@@ -548,10 +550,14 @@ public sealed partial class DrawingViewport : Control
         if (_grip is { } grip && _target is { } destination && _measurementError is null)
             _gripPreview = grip.Preview(destination.Point, out _gripError, grip.IsRadius ? destination.Distance : null);
         _pathError = null;
+        _splitPreview = ActiveTool == "Split" && _target is { } split
+            ? Engine.PreviewSplit(split.Point, out _pathError) : null;
         _trimPreview = ActiveTool == "Trim" && _target is { } trim
             ? Engine.PreviewTrim(trim.Point, out _pathError) : null;
         _extendPreview = ActiveTool == "Extend" && _target is { } extend
             ? Engine.PreviewExtend(extend.Point, out _pathError) : null;
+        _constructionError = _target is { } candidate && _grip is null && _measurementError is null
+            ? Engine.ConstructionPointProblem(candidate.Point, candidate.DimensionSource, candidate.Distance) : null;
     }
 
     private readonly record struct DirectionSnap(CadPoint Point, string Mode, ObjectSnapKind? ObjectKind);

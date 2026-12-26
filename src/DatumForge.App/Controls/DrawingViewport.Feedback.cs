@@ -69,7 +69,7 @@ public sealed partial class DrawingViewport
             if (_target is not { Point: var point }) return null;
             if (ActiveTool is "DimAngular" or "DimAngular3P")
             {
-                if (!Engine.PlacingAngle) return Engine.AngularPrompt;
+                if (!Engine.PlacingAngle) return _constructionError ?? Engine.AngularPrompt;
                 return Engine.TryPendingDimension(point, out var angular)
                     ? $"Place  {DimensionGeometry.Label(angular, Drawing!.Units)}    Radius  {Length(angular.AngleArc!.Value.Radius)}"
                     : "Choose a point away from the vertex";
@@ -80,7 +80,7 @@ public sealed partial class DrawingViewport
                 return Engine.TryPendingRadialDimension(point, out var radial, out _)
                     ? $"Place  {DimensionGeometry.Label(radial, Drawing!.Units)}" : "Choose a point away from the center";
             }
-            if (ActiveTool == "Split") return Engine.SplitPrompt;
+            if (ActiveTool == "Split") return _pathError ?? Engine.SplitPrompt;
             if (ActiveTool == "Trim") return _trimPreview is null ? _pathError : "Click to remove the red portion";
             if (ActiveTool == "Extend") return _extendPreview is { } extension
                 ? $"Extend {(extension.AtStart ? "start" : "end")} to {FormatPoint(extension.To)}" : _pathError;

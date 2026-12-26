@@ -29,7 +29,8 @@ public sealed partial class DrawingViewport
         _dimensionLabels.Clear();
 
         if (Drawing is not { } drawing) return;
-        DrawEntities(context, drawing);
+        var transform = TransformPreview();
+        DrawEntities(context, drawing, transform ?? []);
         var cursorMode = ResolveCursorMode();
         if (cursorMode is CursorMode.ZoomWindow or CursorMode.ZoomDrag)
         {
@@ -44,7 +45,7 @@ public sealed partial class DrawingViewport
         DrawSelectionWindow(context);
         DrawSnapGuide(context);
 
-        if (ActiveTool == "Split" && _target is { } cut && Engine.PreviewSplit(cut.Point) is { } pieces)
+        if (_splitPreview is { } pieces)
         {
             DrawEntity(context, pieces.First, RetainedPen, false);
             DrawEntity(context, pieces.Second, SplitSecondPen, false);
@@ -89,7 +90,7 @@ public sealed partial class DrawingViewport
             DrawSegment(context, new Pen(Brushes.IndianRed, 1), origin, new Point(origin.X + 36, origin.Y));
             DrawSegment(context, new Pen(Brushes.MediumSeaGreen, 1), origin, new Point(origin.X, origin.Y - 36));
         }
-        DrawCursorFeedback(context, cursorMode);
+        DrawCursorFeedback(context, cursorMode, transform is { Count: 0 });
     }
 
     private void DrawInteractionPreview(DrawingContext context, CadPoint anchor, CadPoint target)
@@ -192,7 +193,22 @@ public sealed partial class DrawingViewport
         for (var y = origin.Y % spacing; y < Bounds.Height; y += spacing) context.DrawLine(pen, new Point(0, y), new Point(Bounds.Width, y));
     }
 
-    private void DrawEntities(DrawingContext context, DrawingDocument drawing)
+    // Null means the command is still gathering inputs. An empty preview at the
+    // destination means the transform would be rejected by the edit journal.
+    private IReadOnlyList<DrawingEntity>? TransformPreview()
+    {
+        if (_anchor is null || _measurementError is not null || _target is not { } target) return null;
+        return ActiveTool switch
+        {
+            "Move" or "Copy" => Engine.PreviewTranslation(target.Point),
+            "Rotate" => Engine.PreviewRotation(target.Point),
+            "Scale" => Engine.PreviewScale(target.Point),
+            "Mirror" => Engine.PreviewMirror(target.Point),
+            _ => null
+        };
+    }
+
+    private void DrawEntities(DrawingContext context, DrawingDocument drawing, IReadOnlyList<DrawingEntity> preview)
     {
         if (drawing.Entities.Count == 0) return;
 
@@ -202,16 +218,6 @@ public sealed partial class DrawingViewport
             if (layer.IsVisible) pens.TryAdd(layer.Id, CreateLayerPen(layer));
 
         var candidates = VisibleCandidates(drawing, pens);
-        IReadOnlyList<DrawingEntity> preview = _measurementError is null && _target is { } target
-            ? ActiveTool switch
-            {
-                "Move" or "Copy" => Engine.PreviewTranslation(target.Point),
-                "Rotate" => Engine.PreviewRotation(target.Point),
-                "Scale" => Engine.PreviewScale(target.Point),
-                "Mirror" => Engine.PreviewMirror(target.Point),
-                _ => []
-            }
-            : [];
         var previewLayers = preview.Count > 0
             ? drawing.Layers.Where(layer => layer.IsVisible && !layer.IsLocked).Select(layer => layer.Id).ToHashSet()
             : null;

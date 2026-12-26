@@ -26,6 +26,7 @@ public sealed partial class DrawingViewport
     private const double BadgeClearance = BadgeOffset + 8;
     private static readonly ImmutablePen ToolStroke = new(0xFFD6ECFF, 2, lineJoin: PenLineJoin.Round);
     private static readonly ImmutablePen ToolOutline = new(Brushes.Black, 4, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
+    private static readonly ImmutablePen ProhibitionStroke = new(0xFFFF6464, 2.5);
     private static readonly ImmutablePen Outline = new(Brushes.Black, 3.5);
     private static readonly ImmutablePen Guide = new(0xFFA7B9C4, 1, new ImmutableDashStyle([2, 4], 0));
 
@@ -360,7 +361,36 @@ public sealed partial class DrawingViewport
         context.DrawGeometry(null, ToolStroke, badge);
     }
 
-    private void DrawPointBadge(DrawingContext context, Point point, Point mouse, Point aim)
+    private bool InvalidPointAction(PointerTarget target, bool rejectedTransform)
+    {
+        if (_measurementError is not null || _constructionError is not null || rejectedTransform) return true;
+        if (_grip is not null) return _gripError is not null;
+        if (Engine.PickingPivotReference && _pivot is { } pivot)
+            return EntityGeometry.Distance(pivot, target.Point) < 1e-9;
+        return ActiveTool switch
+        {
+            "Split" => _pathError is not null,
+            "Trim" => _trimPreview is null,
+            "Extend" => _extendPreview is null,
+            "Move" or "Copy" => Engine.TranslationSourceBounds is null,
+            "Mirror" => Engine.MirrorSourceCenter is null,
+            "Rotate" or "Scale" => !Engine.UsesPickedPivot && _pivot is null,
+            _ => false
+        };
+    }
+
+    private static void DrawProhibitionBadge(DrawingContext context)
+    {
+        void Symbol(IPen pen)
+        {
+            context.DrawEllipse(null, pen, new Point(10, 10), 6, 6);
+            context.DrawLine(pen, new Point(6, 6), new Point(14, 14));
+        }
+        Symbol(ToolOutline);
+        Symbol(ProhibitionStroke);
+    }
+
+    private void DrawPointBadge(DrawingContext context, Point point, Point mouse, Point aim, bool invalid)
     {
         // Keep the snap glyph clear and flip the badge inward at viewport edges.
         var x = point.X + (point.X + BadgeClearance > Bounds.Width ? -BadgeOffset : BadgeOffset);
@@ -378,13 +408,15 @@ public sealed partial class DrawingViewport
             else if (left >= 8 && top >= 8 && !Obscured(left, top)) (x, y) = (left, top);
         }
         using var offset = context.PushTransform(Matrix.CreateTranslation(x - 10, y - 10));
-        if (_grip is not null)
+        if (invalid)
+            DrawProhibitionBadge(context);
+        else if (_grip is not null)
             DrawGripBadge(context, _activeGripCursor);
         else if (_toolBadge is { } badge)
             DrawToolBadge(context, badge);
     }
 
-    private void DrawCursorFeedback(DrawingContext context, CursorMode mode)
+    private void DrawCursorFeedback(DrawingContext context, CursorMode mode, bool rejectedTransform)
     {
         if (mode == CursorMode.Selection && Engine.IsSelectingTargets)
         {
@@ -395,12 +427,12 @@ public sealed partial class DrawingViewport
 
         if (!Engine.IsSelectingTargets) DrawCommandAnchors(context);
         if (mode == CursorMode.Point && _target is { } target)
-            DrawPointCursor(context, target);
+            DrawPointCursor(context, target, InvalidPointAction(target, rejectedTransform));
         else if (mode != CursorMode.Pan && _anchor is { } origin)
             DrawReadout(context, ToScreen(origin), SnapColor, _grip is null ? ActiveTool : "Grip", ToolHint);
     }
 
-    private void DrawPointCursor(DrawingContext context, PointerTarget resolved)
+    private void DrawPointCursor(DrawingContext context, PointerTarget resolved, bool invalid)
     {
         const double guideDistance = 18;
         var point = ToScreen(resolved.Point);
@@ -419,7 +451,7 @@ public sealed partial class DrawingViewport
         if (MarkerVisible(point, 16))
         {
             DrawCrosshair(context, point, accent, resolved.ObjectKind, sharedTarget);
-            if (HasPointBadge) DrawPointBadge(context, point, mouse, aim);
+            if (invalid || HasPointBadge) DrawPointBadge(context, point, mouse, aim, invalid);
         }
         DrawTargetReadout(context, point, mouse, accent, resolved.Mode, resolved.Direction is null ? null : aim);
 
