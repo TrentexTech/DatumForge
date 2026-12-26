@@ -1,0 +1,103 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style Selector="Border.ribbon-topics">
+        <Setter Property="Height" Value="31" />
+        <Setter Property="Background" Value="{DynamicResource DfChrome}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfDivider}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector="Border.ribbon-body">
+        <Setter Property="Background" Value="{DynamicResource DfChrome}" />
+        <Setter Property="Margin" Value="0,31,0,0" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfDivider}" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+    </Style>
+    <Style Selector="Border.ribbon-body.floating">
+        <Setter Property="Grid.Row" Value="1" />
+        <Setter Property="Grid.RowSpan" Value="4" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Margin" Value="4,3,4,0" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="Background" Value="{DynamicResource DfHeader}" />
+    </Style>
+    <Style Selector="ToggleButton.collapse">
+        <Setter Property="Foreground" Value="{DynamicResource DfLabel}" />
+        <Setter Property="AutomationProperties.Name" Value="Collapse ribbon" />
+        <Setter Property="ToolTip.Tip" Value="Collapse ribbon" />
+    </Style>
+    <Style Selector="ToggleButton.collapse:checked">
+        <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
+        <Setter Property="AutomationProperties.Name" Value="Expand ribbon" />
+        <Setter Property="ToolTip.Tip" Value="Expand ribbon" />
+    </Style>
+    <Style Selector="ToggleButton.collapse Path">
+        <Setter Property="Data" Value="{DynamicResource DfChevronUp}" />
+    </Style>
+    <Style Selector="ToggleButton.collapse:checked Path">
+        <Setter Property="Data" Value="{DynamicResource DfChevronDown}" />
+    </Style>
+    <Style Selector="ScrollViewer.ribbon-page">
+        <Setter Property="HorizontalScrollBarVisibility" Value="Auto" />
+        <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="Focusable" Value="{Binding !!ScrollBarMaximum.X, RelativeSource={RelativeSource Self}}" />
+    </Style>
+    <Style Selector="StackPanel.ribbon-groups">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Margin" Value="4,4,4,2" />
+    </Style>
+    <Style Selector="Border.ribbon-divider">
+        <Setter Property="Width" Value="1" />
+        <Setter Property="Margin" Value="0,4" />
+        <Setter Property="Background" Value="{DynamicResource DfDivider}" />
+    </Style>
+    <Style Selector="HeaderedContentControl.ribbon-group">
+        <Setter Property="Margin" Value="8,0" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid RowDefinitions="Auto,Auto">
+                    <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                                      HorizontalAlignment="Center" />
+                    <TextBlock Grid.Row="1" Classes="ribbon-group-label" Text="{TemplateBinding Header}" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="HeaderedContentControl.ribbon-group > StackPanel">
+        <Setter Property="Orientation" Value="Horizontal" />
+        <Setter Property="Spacing" Value="2" />
+    </Style>
+    <Style Selector="TextBlock.ribbon-group-label">
+        <Setter Property="MinHeight" Value="18" />
+        <Setter Property="FontSize" Value="10" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="LetterSpacing" Value="0.8" />
+        <Setter Property="Foreground" Value="{DynamicResource DfCaption}" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.ribbon-command-label">
+        <Setter Property="FontSize" Value="11" />
+        <Setter Property="HorizontalAlignment" Value="Center" />
+        <Setter Property="Foreground" Value="{Binding $parent[Button].Foreground}" />
+    </Style>
+    <Style Selector="Button.ribbon-command.expand">
+        <Setter Property="Width" Value="26" />
+    </Style>
+    <Style Selector="Button.ribbon-command.current">
+        <Setter Property="AutomationProperties.HelpText" Value="Current tool" />
+        <Setter Property="Background" Value="{DynamicResource DfSelected}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfSelectedBorder}" />
+        <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
+    </Style>
+    <Style Selector="Button.ribbon-command.current /template/ Border#StateMark">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="Button.ribbon-command.current:not(:disabled):pointerover:not(:pressed)">
+        <Setter Property="Background" Value="{DynamicResource DfSelectedHover}" />
+    </Style>
+    <Style Selector="Button.ribbon-command.current:not(:disabled):pressed">
+        <Setter Property="Background" Value="{DynamicResource DfPressed}" />
+    </Style>
+</Styles>

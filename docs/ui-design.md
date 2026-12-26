@@ -116,6 +116,16 @@ Use the shared roles in [ButtonStyles.axaml](../src/DatumForge.App/ButtonStyles.
 - Bind `controls:Field.Error` and a nearby `TextBlock.field-error` to the same correction. [Field](../src/DatumForge.App/Controls/Field.cs) exposes it as accessible help and marks only the affected control. Keep the error surface visible under the focus outline. Clear the message when corrected or cancelled.
 - Preserve the entered value on failure. Select the failing line in a script. Keep long feedback readable without pushing the editor or its actions offscreen.
 
+## Ribbon
+
+Use the same commands and groups in pinned and floating mode. [RibbonStyles.axaml](../src/DatumForge.App/RibbonStyles.axaml) defines the surfaces, groups and current tool. [MainWindow](../src/DatumForge.App/Views/MainWindow.axaml) assembles the five topics.
+
+- Use one horizontal `ribbon-page` per topic. Put related actions in a `HeaderedContentControl.ribbon-group` with an uppercase caption and a horizontal row of commands. Place a single `ribbon-divider` between groups. Leave 12 units at the outer edges.
+- Use `ribbon-command` with a centered 24-unit `ribbon-icon` above an 11-unit `ribbon-command-label`. Leave 4 units between them. Use a minimum width so a longer label can expand the command. Keep the 62-unit command height and align the captions below.
+- Bind the `current` class to the active tool. Keep its underline visible during hover and press. Match the options arrow to its main face. Commands that run once, such as opening a drawing, return to neutral.
+- Use the same toggle, options and state as the status bar for Grid and Snapping aids. Opening the arrow must leave the mode unchanged. Keep a floating group open until its menu closes.
+- Keep topics visible when collapsed. Float the selected page over the workspace without moving the drawing. Dismiss on Esc or an outside click, consume the click and restore drawing focus. Check all five topics at the minimum window width.
+
 ## Tabs
 
 Use [WorkspaceTabStrip](../src/DatumForge.App/Controls/WorkspaceTabStrip.cs) for project, drawing and layout tabs. [TabStyles.axaml](../src/DatumForge.App/TabStyles.axaml) defines their appearance and the ribbon topic styles.
@@ -187,7 +197,7 @@ Set `ToolTip.Tip` to a string for simple help or bind it to a [`CommandTip`](../
 
 ## Implementation notes
 
-1. Start with [App.axaml](../src/DatumForge.App/App.axaml). It loads shared button, input, tab, menu, panel and dialog styles and defines icons and tooltips. Use a view for layout, bindings and genuinely local behavior.
+1. Start with [App.axaml](../src/DatumForge.App/App.axaml). It loads shared button, input, tab, ribbon, menu, panel and dialog styles and defines icons and tooltips. Use a view for layout, bindings and genuinely local behavior.
 2. When a role recurs, move its common sizing, typography and states into one shared style. Keep density separate from meaning. For a repeated composite control, share a template or control as in [ArcOrderMenu.axaml](../src/DatumForge.App/Views/ArcOrderMenu.axaml).
 3. Add a new color role only when the existing roles cannot express it. Define it for both themes. Avoid local hex colors for app controls. Keep document colors and geometry out of the app palette.
 4. If a new pattern is necessary, describe when to use it here and link its shared implementation in the same change. For a one-off exception, explain the constraint beside the control.

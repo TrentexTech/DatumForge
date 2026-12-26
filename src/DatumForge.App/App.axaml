@@ -92,6 +92,7 @@
         <StyleInclude Source="InputStyles.axaml" />
         <StyleInclude Source="ButtonStyles.axaml" />
         <StyleInclude Source="TabStyles.axaml" />
+        <StyleInclude Source="RibbonStyles.axaml" />
         <StyleInclude Source="MenuStyles.axaml" />
         <StyleInclude Source="DialogStyles.axaml" />
         <StyleInclude Source="PanelStyles.axaml" />
@@ -127,19 +128,6 @@
             <Setter Property="Stretch" Value="Uniform" />
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="TextBlock.ribbon-command-label">
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="Foreground" Value="{DynamicResource DfLabel}" />
-            <Setter Property="HorizontalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="TextBlock.ribbon-group-label">
-            <Setter Property="FontSize" Value="9" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource DfCaption}" />
-            <Setter Property="HorizontalAlignment" Value="Center" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="LetterSpacing" Value="0.8" />
         </Style>
     </Application.Styles>
 </Application>

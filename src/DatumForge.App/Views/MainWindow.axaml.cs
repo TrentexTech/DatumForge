@@ -24,6 +24,15 @@ public partial class MainWindow : Window
         InitializeComponent();
         RibbonTopics.AddHandler(Button.ClickEvent, RibbonTopic_OnClick);
         RibbonContents.AddHandler(Button.ClickEvent, RibbonTool_OnClick, handledEventsToo: true);
+        ViewActions.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == IsEffectivelyEnabledProperty) UpdateViewTips();
+        };
+        foreach (var button in ViewActions.Children.OfType<Button>())
+            button.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == IsEnabledProperty) UpdateViewTip(button);
+            };
         Ribbon.PointerPressed += DismissRibbon_OnPointerPressed;
         TitleBar.AddHandler(PointerPressedEvent, DismissRibbon_OnPointerPressed, RoutingStrategies.Tunnel);
         Deactivated += (_, _) => UpdateRibbon();
@@ -106,13 +115,30 @@ public partial class MainWindow : Window
             KeyBindings.Add(binding);
         }
 
-        foreach (var button in ViewActions.Children.OfType<Button>())
+        UpdateViewTips();
+    }
+
+    private void UpdateViewTips()
+    {
+        foreach (var button in ViewActions.Children.OfType<Button>()) UpdateViewTip(button);
+    }
+
+    private void UpdateViewTip(Button button)
+    {
+        if (button.Tag is not string action || DataContext is not MainViewModel owner) return;
+        var title = AutomationProperties.GetName(button)!;
+        if (DrawingViewport.ViewGesture(this, action) is { } gesture) title += $" ({gesture})";
+        var help = action switch
         {
-            if (button.Tag is not string action || action == "ZoomAll") continue;
-            var title = AutomationProperties.GetName(button);
-            var gesture = DrawingViewport.ViewGesture(this, action);
-            ToolTip.SetTip(button, gesture is null ? title : $"{title} ({gesture})");
-        }
+            _ when !owner.HasLayout => "Open a drawing to use view commands.",
+            "ZoomAll" => "You can also double-click the middle mouse button.",
+            "ZoomSelection" when !owner.HasSelection => "Select one or more objects to zoom to them.",
+            "PreviousView" when !owner.CanGoBack => "Pan or zoom to create a previous view.",
+            "NextView" when !owner.CanGoForward => "Return to a previous view first.",
+            _ => null
+        };
+        ToolTip.SetTip(button, help is null ? title : new CommandTip(title, help));
+        AutomationProperties.SetHelpText(button, help);
     }
 
     private async void MainWindow_OnClosing(object? sender, WindowClosingEventArgs e)

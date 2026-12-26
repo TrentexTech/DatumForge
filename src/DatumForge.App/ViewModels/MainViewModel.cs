@@ -102,6 +102,7 @@ public partial class MainViewModel : ViewModelBase
     {
         RefreshWorkspace(value);
         OnPropertyChanged(nameof(HasProject));
+        OnPropertyChanged(nameof(ImportDrawingTip));
         OnPropertyChanged(nameof(CanAddLayout));
         OnPropertyChanged(nameof(IsWelcomeVisible));
         OnPropertyChanged(nameof(IsWorkspaceVisible));
@@ -139,6 +140,7 @@ public partial class MainViewModel : ViewModelBase
         }
         OnPropertyChanged(nameof(CanAddLayout));
         OnPropertyChanged(nameof(ActiveDrawing));
+        OnPropertyChanged(nameof(EraseToolTip));
         OnPropertyChanged(nameof(UnitSymbol));
         UndoCommand.NotifyCanExecuteChanged();
         RedoCommand.NotifyCanExecuteChanged();
@@ -276,6 +278,7 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(RedoToolTip));
         ToolTips = BuildToolTips();
         OnPropertyChanged(nameof(ToolTips));
+        OnPropertyChanged(nameof(EraseToolTip));
         OnPropertyChanged(nameof(ArcToolTip));
         OnPropertyChanged(nameof(GridToolTip));
         OnPropertyChanged(nameof(OrthoToolTip));

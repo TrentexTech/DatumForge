@@ -590,6 +590,98 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task RibbonGroupsFitAllTopicsPinnedAndFloatingInBothThemes() => InWorkspace((window, owner, _) =>
+    {
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        Dispatcher.UIThread.RunJobs();
+        var body = window.FindControl<Border>("RibbonContents")!;
+        var topics = window.FindControl<StackPanel>("RibbonTopics")!.Children.OfType<Button>().ToArray();
+        var toggle = window.FindControl<ToggleButton>("CollapseRibbon")!;
+        foreach (var floating in new[] { false, true })
+        {
+            if (floating) Click(window, toggle);
+            foreach (var theme in new[] { ThemeVariant.Dark, ThemeVariant.Light })
+            {
+                Application.Current!.RequestedThemeVariant = theme;
+                foreach (var topic in topics)
+                {
+                    Click(window, topic);
+                    var name = (string)topic.CommandParameter!;
+                    Assert.Equal(name, owner.SelectedRibbonTab);
+                    Assert.Same(window.FindResource(theme, floating ? "DfHeader" : "DfChrome"), body.Background);
+                    Assert.Equal(new CornerRadius(floating ? 7 : 0), body.CornerRadius);
+                    var page = body.GetVisualDescendants().OfType<ScrollViewer>().Single(p => p.IsEffectivelyVisible);
+                    Assert.True(page.Extent.Width <= page.Viewport.Width, name);
+                    var captions = page.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("ribbon-group-label")).ToArray();
+                    Assert.NotEmpty(captions);
+                    Assert.Equal(captions.Length - 1, page.GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("ribbon-divider")));
+                    Assert.All(captions, caption =>
+                    {
+                        Assert.False(string.IsNullOrWhiteSpace(caption.Text));
+                        Assert.Equal(10, caption.FontSize);
+                        Assert.Equal(0.8, caption.LetterSpacing);
+                        Assert.Same(window.FindResource(theme, "DfCaption"), caption.Foreground);
+                    });
+                    var commands = page.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("ribbon-command")).ToArray();
+                    Assert.NotEmpty(commands);
+                    foreach (var command in commands)
+                    {
+                        Assert.Equal(62, command.Bounds.Height);
+                        Assert.NotNull(ToolTip.GetTip(command));
+                        Assert.False(string.IsNullOrEmpty(AutomationProperties.GetName(command)));
+                        if (command.Classes.Contains("expand"))
+                        {
+                            Assert.Equal(26, command.Bounds.Width);
+                            Assert.Equal(0, command.BorderThickness.Left);
+                            continue;
+                        }
+                        var label = command.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("ribbon-command-label"));
+                        Assert.Equal(11, label.FontSize);
+                        Assert.Same(command.Foreground, label.Foreground);
+                        Assert.False(label.TextLayout.TextLines[0].HasOverflowed);
+                    }
+                }
+            }
+        }
+    });
+
+    [Fact]
+    public Task RibbonTracksTheCurrentToolAndItsOptionsThroughHoverAndPress() => InWorkspace((window, owner, _) =>
+    {
+        var body = window.FindControl<Border>("RibbonContents")!;
+        foreach (var (page, tool, arrow) in new[]
+        {
+            ("Insert", "Arc", "ArcOrderButton"),
+            ("Modify", "Rotate", "RotationPivotButton"),
+            ("Modify", "Scale", "ScalePivotButton")
+        })
+        {
+            owner.SelectedRibbonTab = page;
+            owner.SelectToolCommand.Execute(tool);
+            window.UpdateLayout();
+            var active = body.GetVisualDescendants().OfType<Button>().Single(b => b.IsEffectivelyVisible && b.Classes.Contains("current"));
+            Assert.Equal(tool, active.CommandParameter);
+            var options = window.FindControl<Button>(arrow)!;
+            var mark = active.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "StateMark");
+            Assert.True(mark.IsVisible);
+            Assert.Same(window.FindResource(window.ActualThemeVariant, "DfSelected"), active.Background);
+            Assert.Same(active.Background, options.Background);
+            var point = active.TranslatePoint(new Rect(active.Bounds.Size).Center, window)!.Value;
+            window.MouseMove(point);
+            Assert.Same(window.FindResource(window.ActualThemeVariant, "DfSelectedHover"), active.Background);
+            window.MouseDown(point, MouseButton.Left);
+            Assert.Same(window.FindResource(window.ActualThemeVariant, "DfPressed"), active.Background);
+            Assert.True(mark.IsVisible);
+            window.MouseUp(point, MouseButton.Left);
+            window.MouseMove(default);
+            owner.SelectToolCommand.Execute("Select");
+            Assert.False(mark.IsVisible);
+            Assert.DoesNotContain("active", options.Classes);
+        }
+    });
+
+    [Fact]
     public Task UnsavedButtonsSeparateDiscardAndKeepSaveAsDefault() => InWorkspace((window, _, _) =>
     {
         var dialog = new DatumForge.App.Views.UnsavedChangesDialog("Drawing 1");
@@ -728,12 +820,15 @@ public sealed class DrawingAidsBarTests
         Assert.False(Action("PreviousView").IsEffectivelyEnabled);
         Assert.False(Action("NextView").IsEffectivelyEnabled);
         Assert.False(Action("ZoomSelection").IsEffectivelyEnabled);
+        Assert.Contains("Select one or more objects", Assert.IsType<CommandTip>(ToolTip.GetTip(Action("ZoomSelection"))).Description);
+        Assert.Contains("Pan or zoom", Assert.IsType<CommandTip>(ToolTip.GetTip(Action("PreviousView"))).Description);
         Assert.Equal("Zoom to a box (Z)", ToolTip.GetTip(Action("ZoomWindow")));
         Click(window, Action("ZoomAll"));
         Assert.Equal(new CadPoint(-300, -400), layout.Pan);
         Assert.True(layout.Zoom > 1);
         Assert.True(viewport.IsFocused);
         Assert.True(Action("PreviousView").IsEffectivelyEnabled);
+        Assert.IsType<string>(ToolTip.GetTip(Action("PreviousView")));
         Click(window, Action("PreviousView"));
         Assert.Equal(default, layout.Pan);
         Assert.True(Action("NextView").IsEffectivelyEnabled);
@@ -2712,8 +2807,19 @@ public sealed class DrawingAidsBarTests
         window.Height = window.MinHeight;
         owner.SelectedRibbonTab = "View";
         var gridOptions = window.FindControl<Button>("RibbonGridOptions")!;
+        var ribbonGrid = window.FindControl<ToggleButton>("RibbonGridToggle")!;
+        var statusGrid = bar.FindControl<ToggleButton>("GridToggle")!;
+        Assert.True(ribbonGrid.IsChecked);
+        Click(window, ribbonGrid);
+        Assert.False(statusGrid.IsChecked);
+        Assert.DoesNotContain("active", gridOptions.Classes);
+        Assert.Equal(ToolTip.GetTip(statusGrid), ToolTip.GetTip(ribbonGrid));
+        Click(window, statusGrid);
+        Assert.True(ribbonGrid.IsChecked);
+        Assert.Contains("active", gridOptions.Classes);
         Click(window, gridOptions);
         Dispatcher.UIThread.RunJobs();
+        Assert.True(owner.GridVisible);
         var editor = window.GetVisualDescendants().OfType<DrawingValueEditor>().Single();
         Click(window, editor.FindControl<ToggleButton>("ShowGrid")!);
         Assert.False(bar.FindControl<ToggleButton>("GridToggle")!.IsChecked);

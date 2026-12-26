@@ -8,6 +8,20 @@ public partial class MainViewModel
 {
     public IReadOnlyDictionary<string, CommandTip> ToolTips { get; private set; }
 
+    public CommandTip ImportDrawingTip => new("Import drawing", HasProject
+        ? "Copy a standalone drawing into the active project."
+        : "Open or create a project to import a drawing.");
+    public CommandTip EraseToolTip => HasDrawing ? ToolTips["Erase"]
+        : new(ToolTips["Erase"].Title, "Open a drawing to erase objects.");
+
+    public CommandTip AddViewerTip => ModuleTip("Viewer", CanAddViewerModule);
+    public CommandTip AddLayersTip => ModuleTip("Layers", CanAddLayersModule);
+    public CommandTip AddPropertiesTip => ModuleTip("Properties", CanAddPropertiesModule);
+
+    private CommandTip ModuleTip(string name, bool canAdd) => new($"Add {name} module",
+        !HasLayout ? "Open a drawing to add modules." :
+        canAdd ? $"Add {name} to the current layout." : $"This layout already includes {name}.");
+
     private Dictionary<string, CommandTip> BuildToolTips()
     {
         CommandTip Tip(string id, string name, string description) => new(BuildShortcutToolTip(name, id), description);

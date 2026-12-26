@@ -99,13 +99,13 @@
         <Setter Property="Width" Value="12" />
         <Setter Property="Height" Value="12" />
     </Style>
-    <Style Selector="Button.ribbon-command">
+    <Style Selector=":is(Button).ribbon-command">
         <Setter Property="Height" Value="62" />
         <Setter Property="Padding" Value="6,5" />
         <!-- Center icons in the full button interior, independent of rounded label widths. -->
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     </Style>
-    <Style Selector="Button.ribbon-command > StackPanel, ToggleButton.drawing-aid > StackPanel">
+    <Style Selector=":is(Button).ribbon-command > StackPanel">
         <Setter Property="Spacing" Value="4" />
     </Style>
 
@@ -173,8 +173,7 @@
         <Setter Property="Background" Value="{DynamicResource DfControl}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
     </Style>
-    <Style Selector="Button.ribbon-command.split">
-        <Setter Property="BorderThickness" Value="0,0,1,0" />
+    <Style Selector="Button.ribbon-command.split, Button.ribbon-command.expand:not(.drawing-aid)">
         <Setter Property="BorderBrush" Value="{DynamicResource DfDivider}" />
     </Style>
 

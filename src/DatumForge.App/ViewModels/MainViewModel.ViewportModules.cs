@@ -111,6 +111,9 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(CanAddLayersModule));
         OnPropertyChanged(nameof(CanAddViewerModule));
         OnPropertyChanged(nameof(CanAddPropertiesModule));
+        OnPropertyChanged(nameof(AddLayersTip));
+        OnPropertyChanged(nameof(AddViewerTip));
+        OnPropertyChanged(nameof(AddPropertiesTip));
     }
 }
 
