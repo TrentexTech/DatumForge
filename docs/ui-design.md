@@ -207,6 +207,12 @@ Use [ListStyles.axaml](../src/DatumForge.App/ListStyles.axaml) for repeated rows
 
 Use a fixed header above scrolling `table-row` items. Give the header and rows the same column widths and gaps. Separate rows with a single divider and highlight the row under the pointer or containing keyboard focus. Let labels wrap and keep the action columns aligned.
 
+## Scrollbars and splitters
+
+Keep native scrollbar sizing, auto-hide, wheel and page behavior. [ScrollStyles.axaml](../src/DatumForge.App/ScrollStyles.axaml) gives horizontal and vertical thumbs the same rest, hover and drag colors. Keep text and actions clear of the track.
+
+Use a 6-unit splitter between docked modules. Show keyboard focus and a separate drag state. Name the two adjacent modules and allow resizing with the Left and Right arrow keys.
+
 ## Implementation notes
 
 1. Start with [App.axaml](../src/DatumForge.App/App.axaml). It loads shared button, input, tab, ribbon, menu, panel and dialog styles and defines icons and tooltips. Use a view for layout, bindings and genuinely local behavior.

@@ -715,6 +715,50 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task ScrollThumbAndSplitterShowInteractionAndKeepNativeResizing() => InWorkspace((window, owner, _) =>
+    {
+        for (int i = 0; i < 10; i++) owner.AddLayerCommand.Execute(null);
+        window.UpdateLayout();
+        var scroll = window.GetVisualDescendants().OfType<ScrollBar>()
+            .First(b => b.IsEffectivelyVisible && b.Orientation == Orientation.Vertical && b.Maximum > 0);
+        var thumb = scroll.GetVisualDescendants().OfType<Thumb>().Single();
+        var surface = thumb.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Rectangle>().Single();
+        var host = window.FindControl<ViewportModuleHost>("ViewportModulesHost")!;
+        var split = host.Children.OfType<GridSplitter>().First();
+        Assert.Contains("LAYERS", AutomationProperties.GetName(split));
+        foreach (var theme in new[] { ThemeVariant.Dark, ThemeVariant.Light })
+        {
+            window.MouseMove(default);
+            Application.Current!.RequestedThemeVariant = theme;
+            window.UpdateLayout();
+            Assert.Same(window.FindResource(theme, "DfMuted"), surface.Fill);
+            var point = thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value;
+            window.MouseMove(point);
+            Assert.Same(window.FindResource(theme, "DfLabel"), surface.Fill);
+            window.MouseDown(point, MouseButton.Left);
+            Assert.Same(window.FindResource(theme, "DfAccent"), surface.Fill);
+            window.MouseMove(point + new Vector(0, 20));
+            window.MouseUp(point + new Vector(0, 20), MouseButton.Left);
+            Assert.True(scroll.Value > 0);
+            point = split.TranslatePoint(new Rect(split.Bounds.Size).Center, window)!.Value;
+            window.MouseMove(point);
+            Assert.Same(window.FindResource(theme, "DfMuted"), split.Background);
+            window.MouseDown(point, MouseButton.Left);
+            Assert.Same(window.FindResource(theme, "DfAccent"), split.Background);
+            window.MouseUp(point, MouseButton.Left);
+        }
+        thumb.FindAncestorOfType<ScrollViewer>()!.Focus();
+        split.Focus(NavigationMethod.Tab);
+        Assert.Same(window.FindResource(window.ActualThemeVariant, "DfFocus"), split.Background);
+        var before = host.ColumnDefinitions[0].ActualWidth;
+        Press(window, PhysicalKey.ArrowRight);
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(host.ColumnDefinitions[0].ActualWidth > before);
+        Assert.Equal(host.ColumnDefinitions[0].ActualWidth, owner.ViewportModules[0].Definition.Size);
+    });
+
+    [Fact]
     public Task UnsavedButtonsSeparateDiscardAndKeepSaveAsDefault() => InWorkspace((window, _, _) =>
     {
         var dialog = new DatumForge.App.Views.UnsavedChangesDialog("Drawing 1");

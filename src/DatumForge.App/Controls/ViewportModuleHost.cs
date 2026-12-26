@@ -1,6 +1,9 @@
 using System.Collections.Specialized;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Threading;
 using DatumForge.App.ViewModels;
 using DatumForge.Core.Commands;
 
@@ -8,7 +11,7 @@ namespace DatumForge.App.Controls;
 
 public sealed class ViewportModuleHost : Grid
 {
-    private const double SplitterWidth = 5;
+    private const double SplitterWidth = 6;
 
     public event EventHandler? TextEntryRequested;
 
@@ -104,7 +107,14 @@ public sealed class ViewportModuleHost : Grid
                 ResizeDirection = GridResizeDirection.Columns,
                 ResizeBehavior = GridResizeBehavior.PreviousAndNext
             };
+            AutomationProperties.SetName(splitter, $"Resize {item.Title} and {_items[index + 1].Title}");
+            AutomationProperties.SetHelpText(splitter, "Drag or use the Left and Right arrow keys.");
             splitter.DragCompleted += (_, _) => CaptureSizes();
+            splitter.AddHandler(KeyDownEvent, (_, e) =>
+            {
+                if (e.Handled && e.Key is Key.Left or Key.Right)
+                    Dispatcher.UIThread.Post(CaptureSizes, DispatcherPriority.Loaded);
+            }, handledEventsToo: true);
             SetColumn(splitter, index * 2 + 1);
             Children.Add(splitter);
         }

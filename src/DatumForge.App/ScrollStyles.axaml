@@ -1,0 +1,42 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Keep the native tracks, arrow repeat, touch targets and automatic hiding. -->
+    <Style Selector="ScrollBar /template/ Rectangle#TrackRect">
+        <Setter Property="Fill" Value="{DynamicResource DfChrome}" />
+    </Style>
+    <Style Selector="ScrollBar /template/ RepeatButton">
+        <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
+    </Style>
+    <Style Selector="ScrollBar /template/ RepeatButton:pointerover">
+        <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
+    </Style>
+    <Style Selector="ScrollBar /template/ Thumb">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Rectangle Fill="{TemplateBinding Background}" RadiusX="5" RadiusY="5" />
+            </ControlTemplate>
+        </Setter>
+        <Setter Property="Background" Value="{DynamicResource DfMuted}" />
+    </Style>
+    <Style Selector="ScrollBar /template/ Thumb:pointerover">
+        <Setter Property="Background" Value="{DynamicResource DfLabel}" />
+    </Style>
+    <Style Selector="ScrollBar /template/ Thumb:pressed">
+        <Setter Property="Background" Value="{DynamicResource DfAccent}" />
+    </Style>
+    <Style Selector="ScrollBar:disabled /template/ Thumb">
+        <Setter Property="Background" Value="{DynamicResource DfStrongBorder}" />
+    </Style>
+    <Style Selector="GridSplitter">
+        <Setter Property="Background" Value="{DynamicResource DfDivider}" />
+    </Style>
+    <Style Selector="GridSplitter:pointerover">
+        <Setter Property="Background" Value="{DynamicResource DfMuted}" />
+    </Style>
+    <Style Selector="GridSplitter:focus-visible">
+        <Setter Property="Background" Value="{DynamicResource DfFocus}" />
+    </Style>
+    <Style Selector="GridSplitter:pressed">
+        <Setter Property="Background" Value="{DynamicResource DfAccent}" />
+    </Style>
+</Styles>
