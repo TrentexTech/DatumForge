@@ -421,7 +421,7 @@ public sealed partial class DrawingViewport
         if (mode == CursorMode.Selection && Engine.IsSelectingTargets)
         {
             if (_lastPointerPosition is { } cursor && _selectionDrag is null)
-                DrawReadout(context, cursor, TargetColor, ActiveTool, ToolHint);
+                DrawReadout(context, cursor, false, ActiveTool, ToolHint);
             return;
         }
 
@@ -429,7 +429,7 @@ public sealed partial class DrawingViewport
         if (mode == CursorMode.Point && _target is { } target)
             DrawPointCursor(context, target, InvalidPointAction(target, rejectedTransform));
         else if (mode != CursorMode.Pan && _anchor is { } origin)
-            DrawReadout(context, ToScreen(origin), SnapColor, _grip is null ? ActiveTool : "Grip", ToolHint);
+            DrawReadout(context, ToScreen(origin), true, _grip is null ? ActiveTool : "Grip", ToolHint);
     }
 
     private void DrawPointCursor(DrawingContext context, PointerTarget resolved, bool invalid)
@@ -453,7 +453,7 @@ public sealed partial class DrawingViewport
             DrawCrosshair(context, point, accent, resolved.ObjectKind, sharedTarget);
             if (invalid || HasPointBadge) DrawPointBadge(context, point, mouse, aim, invalid);
         }
-        DrawTargetReadout(context, point, mouse, accent, resolved.Mode, resolved.Direction is null ? null : aim);
+        DrawTargetReadout(context, point, mouse, resolved.ObjectKind is not null, resolved.Mode, resolved.Direction is null ? null : aim);
 
         // Keep the direction snap and actual mouse position above the readout.
         if (resolved.Direction is { } snap && MarkerVisible(aim, 10))

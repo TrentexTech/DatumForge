@@ -41,7 +41,7 @@ Use Avalonia device-independent units. These are starting sizes for single-line 
 
 ### Typography
 
-Use Inter for interface text. Use the [shared monospace fallback list](../src/DatumForge.App/InputStyles.axaml) for source text and aligned coordinate readouts.
+Use Inter for interface text. Use the [shared monospace fallback list](../src/DatumForge.App/App.axaml) for source text and aligned coordinate readouts.
 
 | Role | Size and weight |
 | --- | --- |
@@ -220,6 +220,12 @@ Use [shared feedback styles](../src/DatumForge.App/FeedbackStyles.axaml) for sho
 - Use `feedback` for information, `field-error` for an invalid value or failed action and `caution` for an inline constraint. Hide cleared errors.
 - Pair a `warning` surface with the triangle icon and `warning-text` for consequences that deserve a banner or prompt. Keep dismissal accessible when the message scrolls. A dismissed project banner leaves the affected tab marked.
 - In an `empty-state`, use an `empty-title` to explain what is missing and a short hint to help the user proceed.
+
+## Viewport overlays
+
+Use `DfOverlay` with a one-unit `DfStrongBorder` and a five-unit radius for both the idle coordinates and the [floating readout](../src/DatumForge.App/Controls/DrawingViewport.Feedback.cs). Set numbers in `DfCodeFont`. Give the active measurement the accent color and distinguish snap guidance with `DfWarning`. Keep the mode, coordinates and keyboard prompt readable when space is tight by moving coordinates below the mode and wrapping long hints.
+
+Keep overlays out of hit testing. Leave room around the pointer, reference points and active preview. Switch overlay colors in place when the theme changes. Preserve document colors, snap symbols and geometry.
 
 ## Implementation notes
 

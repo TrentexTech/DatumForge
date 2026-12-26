@@ -11,6 +11,7 @@
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="ThemeBrushes.axaml" />
             </ResourceDictionary.MergedDictionaries>
+            <FontFamily x:Key="DfCodeFont">Cascadia Mono, Consolas, DejaVu Sans Mono, monospace</FontFamily>
             <!-- Compact geometry is centered at (8,8) in a 16-unit square. -->
             <StreamGeometry x:Key="DfChevronLeft">M10.5,3 L5.5,8 L10.5,13</StreamGeometry>
             <StreamGeometry x:Key="DfChevronRight">M5.5,3 L10.5,8 L5.5,13</StreamGeometry>

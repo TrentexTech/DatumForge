@@ -761,6 +761,43 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task CursorReadoutFollowsThemeWithoutRecoloringTheDrawing() => InWorkspace((window, owner, _) =>
+    {
+        owner.SelectToolCommand.Execute("Line");
+        var viewer = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        Click(window, viewer);
+        var center = viewer.TranslatePoint(new Rect(viewer.Bounds.Size).Center, window)!.Value;
+        window.MouseMove(center + new Vector(35, 25));
+        Assert.True(viewer.HasPointTarget);
+        var coordinates = viewer.CursorPositionText;
+
+        SkiaSharp.SKBitmap Capture(ThemeVariant theme)
+        {
+            Application.Current!.RequestedThemeVariant = theme;
+            window.UpdateLayout();
+            using var frame = window.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            using var stream = new MemoryStream();
+            frame.Save(stream, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+            return SkiaSharp.SKBitmap.Decode(stream.ToArray());
+        }
+
+        using var dark = Capture(ThemeVariant.Dark);
+        using var light = Capture(ThemeVariant.Light);
+        Assert.Equal(coordinates, viewer.CursorPositionText);
+        var changed = 0;
+        for (var y = (int)center.Y - 150; y < center.Y + 150; y++)
+        {
+            for (var x = (int)center.X - 200; x < center.X + 200; x++)
+            {
+                if (light.GetPixel(x, y).Red - dark.GetPixel(x, y).Red > 140) changed++;
+            }
+        }
+        Assert.InRange(changed, 1000, 50000);
+        Assert.Equal(dark.GetPixel((int)center.X, (int)center.Y), light.GetPixel((int)center.X, (int)center.Y));
+    });
+
+    [Fact]
     public Task UnsavedButtonsSeparateDiscardAndKeepSaveAsDefault() => InWorkspace((window, _, _) =>
     {
         var dialog = new DatumForge.App.Views.UnsavedChangesDialog("Drawing 1");

@@ -132,7 +132,7 @@ public sealed partial class DrawingViewport
         if (_lastPointerPosition is not { } pointer) return;
         if (_zoomPointer is null)
         {
-            DrawReadout(context, pointer, TargetColor, "Zoom window", "Drag a box · Esc to cancel");
+            DrawReadout(context, pointer, false, "Zoom window", "Drag a box · Esc to cancel");
             return;
         }
         var box = new Rect(_zoomStart, WindowCorner(pointer)).Normalize();

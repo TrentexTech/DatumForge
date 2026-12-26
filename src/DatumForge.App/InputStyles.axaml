@@ -32,7 +32,7 @@
         <Setter Property="ScrollViewer.VerticalScrollBarVisibility" Value="Auto" />
     </Style>
     <Style Selector="TextBox.code, TextBlock.code">
-        <Setter Property="TextElement.FontFamily" Value="Cascadia Mono, Consolas, DejaVu Sans Mono, monospace" />
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource DfCodeFont}" />
     </Style>
     <Style Selector="TextBox[IsReadOnly=True]">
         <Setter Property="Background" Value="{DynamicResource DfPanel}" />

@@ -1,7 +1,8 @@
 using System.Globalization;
 using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Media;
-using Avalonia.Media.Immutable;
 using static DatumForge.Core.Commands.DrawingCommandEngine;
 using DatumForge.Core.Editing;
 using DatumForge.Core.Models;
@@ -10,9 +11,13 @@ namespace DatumForge.App.Controls;
 
 public sealed partial class DrawingViewport
 {
-    private static readonly ImmutableSolidColorBrush ReadoutBackground = new(0xF2151D23);
-    private static readonly ImmutableSolidColorBrush ReferenceColor = new(0xFFB5C6D0);
-    private static readonly ImmutablePen BorderPen = new(0xFF475B67);
+    public DrawingViewport()
+    {
+        ActualThemeVariantChanged += (_, _) => InvalidateVisual();
+    }
+
+    private T ReadoutResource<T>(string key, T fallback) where T : class =>
+        this.TryFindResource(key, ActualThemeVariant, out var value) && value is T resource ? resource : fallback;
 
     public string? SnapModeText => _target?.Mode;
     public string? DirectionText => _target?.Direction is { } aim
@@ -197,12 +202,12 @@ public sealed partial class DrawingViewport
         }
     }
 
-    private void DrawTargetReadout(DrawingContext context, Point point, Point mouse, IBrush accent, string targetMode, Point? aim)
+    private void DrawTargetReadout(DrawingContext context, Point point, Point mouse, bool snapped, string targetMode, Point? aim)
     {
         var onScreen = new Rect(Bounds.Size).Contains(point);
         var mode = onScreen ? targetMode : $"{targetMode} (off screen)";
         if (_grip is not null && mode != "Grip") mode = $"Grip · {mode}";
-        DrawReadout(context, onScreen ? point : mouse, accent, mode, ToolHint, CursorPositionText, aim);
+        DrawReadout(context, onScreen ? point : mouse, snapped, mode, ToolHint, CursorPositionText, aim);
     }
 
     private void DrawAnchor(DrawingContext context, Point point)
@@ -232,23 +237,28 @@ public sealed partial class DrawingViewport
         return flat ? $"Tab for {next} or move mouse" : $"Tab for {next} or Enter to set";
     }
 
-    private void DrawReadout(DrawingContext context, Point point, IBrush accent, string mode, string? hint,
+    private void DrawReadout(DrawingContext context, Point point, bool snapped, string mode, string? hint,
         string? coordinates = null, Point? aim = null)
     {
-        FormattedText Text(string text, IBrush brush, FontWeight weight = FontWeight.Normal) =>
+        var maxWidth = Math.Max(1, Bounds.Width - 30); // Two 5 px margins and 10 px padding per side.
+        var uiFont = TextElement.GetFontFamily(this);
+        var normal = ReadoutResource<IBrush>("DfText", Brushes.White);
+        var targetText = ReadoutResource<IBrush>("DfAccentText", TargetColor);
+        var snap = ReadoutResource<IBrush>("DfWarning", SnapColor);
+        FormattedText Text(string text, IBrush brush, FontWeight weight = FontWeight.Normal, FontFamily? font = null) =>
             new(text, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-                new Typeface("Inter", FontStyle.Normal, weight), 12, brush);
+                new Typeface(font ?? uiFont, FontStyle.Normal, weight), 12, brush) { MaxTextWidth = maxWidth };
 
-        var title = Text(mode, accent, FontWeight.SemiBold);
-        var position = coordinates is null ? null : Text(coordinates, Brushes.White);
-        var measure = hint is null ? null : Text(hint, Brushes.White, FontWeight.SemiBold);
+        var title = Text(mode, snapped ? snap : targetText, FontWeight.SemiBold);
+        var position = coordinates is null ? null : Text(coordinates, normal, font: ReadoutResource("DfCodeFont", uiFont));
+        var measure = hint is null ? null : Text(hint, normal, FontWeight.SemiBold);
         if (HasMeasurementPair && measure is not null && hint is not null && (ActiveTool == "Rectangle" || EditingMeasurement))
         {
             var split = hint.IndexOf("    ", StringComparison.Ordinal);
             if (split > 0)
-                measure.SetForegroundBrush(TargetColor, EditingSecondField ? split : 0, EditingSecondField ? hint.Length - split : split);
+                measure.SetForegroundBrush(targetText, EditingSecondField ? split : 0, EditingSecondField ? hint.Length - split : split);
         }
-        var direction = DirectionText is { } source ? Text(source, SnapColor) : null;
+        var direction = DirectionText is { } source ? Text(source, snap) : null;
         var action = MeasurementLabel switch
         {
             _ when ActiveTool == "Arc" && _arcStart is not null => $"    ·    {Engine.ArcPointPrompt}",
@@ -260,15 +270,15 @@ public sealed partial class DrawingViewport
             "Rotation" => "    ·    Type angle",
             var label => $"    ·    Type {label.ToLowerInvariant()}"
         };
-        var reference = !_zoomWindow && ReferenceText is { } value ? Text(value + action, ReferenceColor) : null;
-        var width = Math.Max(title.Width + (position is null ? 0 : 12 + position.Width),
+        var reference = !_zoomWindow && ReferenceText is { } value
+            ? Text(value + action, ReadoutResource("DfSecondary", normal)) : null;
+        var stacked = position is not null && title.Width + 12 + position.Width > maxWidth;
+        var headingWidth = position is null ? title.Width : stacked
+            ? Math.Max(title.Width, position.Width) : title.Width + 12 + position.Width;
+        var headingHeight = stacked ? title.Height + 4 + position!.Height : Math.Max(title.Height, position?.Height ?? 0);
+        var width = Math.Max(Math.Max(headingWidth, direction?.Width ?? 0),
             Math.Max(measure?.Width ?? 0, reference?.Width ?? 0)) + 20;
-        var height = 12 + title.Height + (measure?.Height + 4 ?? 0) + (reference?.Height + 4 ?? 0);
-        if (direction is not null)
-        {
-            width = Math.Max(width, direction.Width + 20);
-            height += direction.Height + 4;
-        }
+        var height = 12 + headingHeight + (measure?.Height + 4 ?? 0) + (direction?.Height + 4 ?? 0) + (reference?.Height + 4 ?? 0);
 
         var origin = _pivot is { } pivot ? ToScreen(pivot)
             : _anchor is { } anchor ? ToScreen(anchor) : point;
@@ -305,12 +315,15 @@ public sealed partial class DrawingViewport
                 else if (available.Contains(horizontal) && !CoversMarker(horizontal)) box = horizontal;
             }
         }
-        context.DrawRectangle(ReadoutBackground, BorderPen, box, 5, 5);
+        var background = ReadoutResource<IBrush>("DfOverlay", Brushes.Black);
+        var border = ReadoutResource<IBrush>("DfStrongBorder", Brushes.Gray);
+        context.DrawRectangle(background, new Pen(border), box, 5, 5);
 
         var line = box.TopLeft + new Point(10, 6);
         context.DrawText(title, line);
-        if (position is not null) context.DrawText(position, line.WithX(line.X + title.Width + 12));
-        line = line.WithY(line.Y + title.Height + 4);
+        if (position is not null)
+            context.DrawText(position, stacked ? line.WithY(line.Y + title.Height + 4) : line.WithX(line.X + title.Width + 12));
+        line = line.WithY(line.Y + headingHeight + 4);
         if (measure is not null)
         {
             context.DrawText(measure, line);
