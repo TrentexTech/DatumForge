@@ -682,6 +682,39 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task WindowBarsKeepActionsAndToolVisibleWithLongFeedback() => InWorkspace((window, owner, _) =>
+    {
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        for (int i = 1; i <= 7; i++) owner.Layouts.Add(new LayoutDefinition { Name = $"Sheet {i}" });
+        owner.StatusText = new string('W', 250);
+        var title = window.FindControl<Border>("TitleBar")!;
+        var status = window.FindControl<Border>("StatusBar")!;
+        var message = window.FindControl<TextBlock>("StatusMessage")!;
+        var tool = window.FindControl<TextBlock>("ActiveToolStatus")!;
+        var maximize = window.FindControl<Button>("MaximizeButton")!;
+        foreach (var theme in new[] { ThemeVariant.Dark, ThemeVariant.Light })
+        {
+            Application.Current!.RequestedThemeVariant = theme;
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.Same(window.FindResource(theme, "DfChrome"), title.Background);
+            Assert.Same(title.Background, status.Background);
+            Assert.Equal(36, title.Bounds.Height);
+            Assert.True(message.TextLayout.TextLines[0].HasCollapsed);
+            Assert.Equal(owner.StatusText, ToolTip.GetTip(message));
+            Assert.Equal(owner.ToolStatus, ToolTip.GetTip(tool));
+            Assert.True(tool.Bounds.Bottom <= message.Bounds.Top);
+            Assert.True(message.Bounds.Width > 100);
+        }
+        Assert.Equal("Maximize", AutomationProperties.GetName(maximize));
+        window.WindowState = WindowState.Maximized;
+        window.UpdateLayout();
+        Assert.Equal("Restore", ToolTip.GetTip(maximize));
+        window.WindowState = WindowState.Normal;
+    });
+
+    [Fact]
     public Task UnsavedButtonsSeparateDiscardAndKeepSaveAsDefault() => InWorkspace((window, _, _) =>
     {
         var dialog = new DatumForge.App.Views.UnsavedChangesDialog("Drawing 1");

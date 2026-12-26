@@ -63,8 +63,8 @@
             </Button>
         </StackPanel>
 
-        <Border Width="1" Height="18" Background="{DynamicResource DfBorder}" Margin="6,0" />
-        <TextBlock Text="{Binding UnitSymbol}" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource DfSecondary}" ToolTip.Tip="Drawing units" />
+        <Border Classes="bar-divider" />
+        <TextBlock Text="{Binding UnitSymbol}" Classes="panel-detail" ToolTip.Tip="Drawing units" />
         <Button x:Name="ZoomMenu" Classes="aid"
                 ToolTip.Tip="Zoom and view navigation" AutomationProperties.Name="Zoom and view navigation">
             <StackPanel Orientation="Horizontal" Spacing="4">

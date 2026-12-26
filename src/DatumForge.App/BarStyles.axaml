@@ -1,0 +1,47 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Style Selector="Border.title-bar, Border.workspace-bar">
+        <Setter Property="Background" Value="{DynamicResource DfChrome}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfDivider}" />
+    </Style>
+    <Style Selector="Border.title-bar">
+        <Setter Property="Height" Value="36" />
+        <Setter Property="BorderThickness" Value="0,0,0,1" />
+        <Setter Property="Padding" Value="12,0,0,0" />
+    </Style>
+    <Style Selector="Border.workspace-bar">
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Padding" Value="12,5" />
+    </Style>
+    <Style Selector="Border.bar-divider">
+        <Setter Property="Width" Value="1" />
+        <Setter Property="Height" Value="18" />
+        <Setter Property="Background" Value="{DynamicResource DfDivider}" />
+        <Setter Property="Margin" Value="4,0" />
+    </Style>
+    <Style Selector="TextBlock.window-title">
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource DfLabel}" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="Button.maximize">
+        <Setter Property="ToolTip.Tip" Value="Maximize" />
+        <Setter Property="AutomationProperties.Name" Value="Maximize" />
+    </Style>
+    <Style Selector="Button.maximize Path">
+        <Setter Property="Data" Value="M3,3 H13 V13 H3 Z" />
+    </Style>
+    <Style Selector=":is(Window)[WindowState=Maximized] Button.maximize">
+        <Setter Property="ToolTip.Tip" Value="Restore" />
+        <Setter Property="AutomationProperties.Name" Value="Restore" />
+    </Style>
+    <Style Selector=":is(Window)[WindowState=Maximized] Button.maximize Path">
+        <Setter Property="Data" Value="M2,5 H11 V14 H2 Z M5,5 V2 H14 V11 H11" />
+    </Style>
+    <Style Selector="Border.status-bar :is(Button), Border.status-bar TextBlock, Border.status-bar ListBoxItem">
+        <Setter Property="ToolTip.Placement" Value="Top" />
+        <Setter Property="ToolTip.VerticalOffset" Value="-14" />
+    </Style>
+</Styles>

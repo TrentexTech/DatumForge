@@ -116,6 +116,12 @@ Use the shared roles in [ButtonStyles.axaml](../src/DatumForge.App/ButtonStyles.
 - Bind `controls:Field.Error` and a nearby `TextBlock.field-error` to the same correction. [Field](../src/DatumForge.App/Controls/Field.cs) exposes it as accessible help and marks only the affected control. Keep the error surface visible under the focus outline. Clear the message when corrected or cancelled.
 - Preserve the entered value on failure. Select the failing line in a script. Keep long feedback readable without pushing the editor or its actions offscreen.
 
+## Title and status bars
+
+Use [BarStyles.axaml](../src/DatumForge.App/BarStyles.axaml) for the 36-unit title bar, command bar and status bar. Keep native window roles and show the action available in the current window state. Reserve space for window controls before trimming the title.
+
+Keep layouts on the left, the current tool and feedback together in the center, and drawing aids on the right. Trim long messages on one line and expose the full text above the bar. Keep status updates from moving the drawing.
+
 ## Ribbon
 
 Use the same commands and groups in pinned and floating mode. [RibbonStyles.axaml](../src/DatumForge.App/RibbonStyles.axaml) defines the surfaces, groups and current tool. [MainWindow](../src/DatumForge.App/Views/MainWindow.axaml) assembles the five topics.
