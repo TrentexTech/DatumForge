@@ -92,6 +92,7 @@
         <StyleInclude Source="InputStyles.axaml" />
         <StyleInclude Source="ButtonStyles.axaml" />
         <StyleInclude Source="MenuStyles.axaml" />
+        <StyleInclude Source="DialogStyles.axaml" />
         <Style Selector="Path.compact-icon, Path.ribbon-icon">
             <Setter Property="Stroke" Value="{Binding $parent[ContentControl].Foreground}" />
             <Setter Property="StrokeLineCap" Value="Round" />
@@ -120,7 +121,7 @@
         </Style>
         <Style Selector="Path.app-mark">
             <Setter Property="Data" Value="F0 M0,0 H4 C10.6,0 10.6,10 4,10 H0 Z M2.2,2 V8 H4 C7.7,8 7.7,2 4,2 Z" />
-            <Setter Property="Fill" Value="White" />
+            <Setter Property="Fill" Value="{DynamicResource DfOnSolid}" />
             <Setter Property="Stretch" Value="Uniform" />
             <Setter Property="HorizontalAlignment" Value="Center" />
             <Setter Property="VerticalAlignment" Value="Center" />

@@ -1,6 +1,10 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <SolidColorBrush x:Key="DfOnSolid" Color="White" />
+    <SolidColorBrush x:Key="DfBrand" Color="#27A879" />
+    <!-- Preview the drawing against the same canvas in both interface themes. -->
+    <SolidColorBrush x:Key="DfPreviewCanvas" Color="#101419" />
+    <SolidColorBrush x:Key="DfPreviewGeometry" Color="#91EBC8" />
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Dark">
             <SolidColorBrush x:Key="DfWindow" Color="#0C1014" />

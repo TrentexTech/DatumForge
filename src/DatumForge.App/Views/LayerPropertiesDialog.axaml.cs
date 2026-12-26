@@ -21,10 +21,13 @@ public partial class LayerPropertiesDialog : Window
         InitializeComponent();
         foreach (var hex in Colors)
         {
+            var color = Color.Parse(hex);
             var swatch = new Button
             {
-                Content = new Border { Background = new SolidColorBrush(Color.Parse(hex)), Width = 24, Height = 20, CornerRadius = new(3) }
+                Tag = color,
+                Content = new Border { Background = new SolidColorBrush(color), Width = 22, Height = 18, CornerRadius = new(3) }
             };
+            swatch.Classes.Add("preset");
             AutomationProperties.SetName(swatch, hex);
             ToolTip.SetTip(swatch, hex);
             swatch.Click += (_, _) =>
@@ -37,7 +40,8 @@ public partial class LayerPropertiesDialog : Window
         foreach (var weight in new[] { 0.13, 0.18, 0.25, 0.35, 0.50, 0.70, 1.00, 1.40, 2.00 })
         {
             var value = weight.ToString("0.00");
-            var preset = new Button { Content = value };
+            var preset = new Button { Content = value, Tag = weight };
+            preset.Classes.Add("preset");
             preset.Click += (_, _) =>
             {
                 if (DataContext is LayerEditorViewModel editor) editor.WeightText = value;
@@ -45,11 +49,25 @@ public partial class LayerPropertiesDialog : Window
             WeightPresets.Children.Add(preset);
         }
 
+        ColorInput.TextChanged += (_, _) => UpdatePresets();
+        WeightInput.TextChanged += (_, _) => UpdatePresets();
         Opened += (_, _) =>
         {
+            UpdatePresets();
             LayerName.Focus();
             LayerName.SelectAll();
         };
+    }
+
+    private void UpdatePresets()
+    {
+        if (DataContext is not LayerEditorViewModel editor) return;
+        var color = editor.PreviewColor;
+        var weight = editor.PreviewWeight;
+        foreach (var button in Palette.Children.OfType<Button>())
+            button.Classes.Set("current", button.Tag is Color value && value == color);
+        foreach (var button in WeightPresets.Children.OfType<Button>())
+            button.Classes.Set("current", button.Tag is double value && value == weight);
     }
 
     private void Apply_OnClick(object? sender, RoutedEventArgs e)

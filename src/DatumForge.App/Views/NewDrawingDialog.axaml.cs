@@ -28,6 +28,11 @@ public partial class NewDrawingDialog : Window
         ValidateInput();
         Opened += (_, _) =>
         {
+            if (_workspace is null)
+            {
+                StandaloneOption.Focus();
+                return;
+            }
             DrawingName.Focus();
             DrawingName.SelectAll();
         };

@@ -295,6 +295,76 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task DrawingDialogsShareLayoutAndSafeDefaultsInBothThemes() => InWorkspace((window, owner, _) =>
+    {
+        Window[] dialogs =
+        [
+            new DatumForge.App.Views.NewDrawingDialog(owner),
+            new DatumForge.App.Views.SaveDrawingDialog(owner, owner.SelectedDrawingTab!),
+            new DatumForge.App.Views.LayerPropertiesDialog { DataContext = new LayerEditorViewModel(owner, owner.Layers[0]) },
+            new DatumForge.App.Views.DeleteLayerDialog { DataContext = new LayerDeletionViewModel(owner, owner.Layers[0]) }
+        ];
+        foreach (var dialog in dialogs)
+        {
+            dialog.ShowDialog(window);
+            Dispatcher.UIThread.RunJobs();
+            var layout = Assert.IsType<Grid>(dialog.Content);
+            Assert.Equal(new Thickness(24), layout.Margin);
+            Assert.Equal(16, layout.RowSpacing);
+            Assert.False(dialog.ShowInTaskbar);
+            Assert.False(dialog.CanResize);
+            var heading = Assert.Single(layout.Children.OfType<TextBlock>());
+            Assert.Equal(20, heading.FontSize);
+            Assert.Equal(FontWeight.SemiBold, heading.FontWeight);
+            var body = Assert.Single(layout.Children.OfType<ScrollViewer>());
+            var footer = Assert.Single(layout.Children.OfType<StackPanel>());
+            Assert.Equal(HorizontalAlignment.Right, footer.HorizontalAlignment);
+            Assert.True(Assert.IsType<Button>(footer.Children[0]).IsCancel);
+            var confirm = Assert.IsType<Button>(footer.Children[1]);
+            Assert.Equal(dialog is not DatumForge.App.Views.DeleteLayerDialog, confirm.IsDefault);
+            foreach (var theme in new[] { ThemeVariant.Dark, ThemeVariant.Light })
+            {
+                Application.Current!.RequestedThemeVariant = theme;
+                dialog.UpdateLayout();
+                Assert.Same(dialog.FindResource(theme, "DfWindow"), dialog.Background);
+                Assert.Same(dialog.FindResource(theme, "DfText"), heading.Foreground);
+                Assert.True(body.Extent.Height <= body.Viewport.Height + 1);
+                Assert.Equal(dialog.ClientSize.Height - 24, footer.TranslatePoint(new Point(0, footer.Bounds.Height), dialog)!.Value.Y);
+            }
+            if (dialog is DatumForge.App.Views.NewDrawingDialog)
+                Assert.True(dialog.FindControl<RadioButton>("StandaloneOption")!.IsFocused);
+            dialog.Close();
+        }
+    });
+
+    [Fact]
+    public Task LongUnsavedDialogScrollsWithoutMovingTheWarningOrActions() => InWorkspace((window, _, _) =>
+    {
+        var summary = string.Join(", ", Enumerable.Range(1, 150).Select(i => $"Detailed floor plan {i}"));
+        var dialog = new DatumForge.App.Views.UnsavedChangesDialog(summary);
+        var result = dialog.ShowDialog<DatumForge.App.Views.UnsavedChangesChoice>(window);
+        Dispatcher.UIThread.RunJobs();
+        dialog.UpdateLayout();
+        var text = dialog.FindControl<TextBlock>("SummaryText")!;
+        var scroll = text.FindAncestorOfType<ScrollViewer>()!;
+        var save = dialog.GetVisualDescendants().OfType<Button>().Single(b => b.IsDefault);
+        var position = save.TranslatePoint(default, dialog)!.Value;
+        Assert.Equal(summary, text.Text);
+        Assert.True(scroll.Extent.Height > scroll.Viewport.Height);
+        Assert.True(scroll.Focus(NavigationMethod.Tab));
+        Press(dialog, PhysicalKey.PageDown);
+        dialog.UpdateLayout();
+        Assert.True(scroll.Offset.Y > 0);
+        Assert.Equal(position, save.TranslatePoint(default, dialog)!.Value);
+        Assert.True(position.Y + save.Bounds.Height <= dialog.ClientSize.Height - 24);
+        dialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(result.IsCompletedSuccessfully);
+        Assert.Equal(DatumForge.App.Views.UnsavedChangesChoice.Cancel, result.GetAwaiter().GetResult());
+    });
+
+    [Fact]
     public Task UnsavedButtonsSeparateDiscardAndKeepSaveAsDefault() => InWorkspace((window, _, _) =>
     {
         var dialog = new DatumForge.App.Views.UnsavedChangesDialog("Drawing 1");
@@ -2011,6 +2081,11 @@ public sealed class DrawingAidsBarTests
         Click(dialog, dialog.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetName(b) == "#46D9F0"));
         Click(dialog, dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == $"{0.70:0.00}"));
         Click(dialog, dialog.FindControl<ListBox>("LineTypesList")!.ContainerFromItem(CadLineType.Center)!);
+        Dispatcher.UIThread.RunJobs();
+        var presets = dialog.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("current")).ToArray();
+        Assert.Equal(2, presets.Length);
+        Assert.Contains(presets, b => AutomationProperties.GetName(b) == "#46D9F0");
+        Assert.Contains(presets, b => b.Content as string == $"{0.70:0.00}");
         Assert.True(apply.IsEffectivelyEnabled);
         var stroke = dialog.GetVisualDescendants().OfType<LayerStroke>().Single(s => s.Weight == 0.70);
         Assert.Equal(Avalonia.Media.Color.Parse("#46D9F0"), stroke.Color);

@@ -116,6 +116,15 @@ Use the shared roles in [ButtonStyles.axaml](../src/DatumForge.App/ButtonStyles.
 - Bind `controls:Field.Error` and a nearby `TextBlock.field-error` to the same correction. [Field](../src/DatumForge.App/Controls/Field.cs) exposes it as accessible help and marks only the affected control. Keep the error surface visible under the focus outline. Clear the message when corrected or cancelled.
 - Preserve the entered value on failure. Select the failing line in a script. Keep long feedback readable without pushing the editor or its actions offscreen.
 
+## Dialogs
+
+Use [DialogStyles.axaml](../src/DatumForge.App/DialogStyles.axaml) for app-owned dialogs. Keep the system file and folder pickers native.
+
+- Set `Classes="dialog prompt"` and center the window on its owner. Use a `Grid.dialog-layout` with `Auto,*,Auto` rows for a `TextBlock.dialog-title`, a `ScrollViewer.dialog-body` and the footer. The window grows with its contents up to 640 units high. Keep the title and actions visible while the body scrolls.
+- Group fields in `StackPanel.dialog-sections`. Use `StackPanel.form-field` for a label, input and any correction. Use `Border.dialog-group` for a summary or preview. Keep the name of the affected object and the consequence of a destructive action readable.
+- Focus the first useful input or available choice. Put Cancel before the primary verb in `StackPanel.actions`. Esc cancels and Enter activates a safe default. [Delete layer](../src/DatumForge.App/Views/DeleteLayerDialog.axaml) has no destructive default. [Unsaved changes](../src/DatumForge.App/Views/UnsavedChangesDialog.axaml) keeps Discard separate and Save as the default.
+- For a resizable dialog with multiple sections, use `Classes="dialog"` and a `dialog-page` per section, as in [Settings](../src/DatumForge.App/Views/SettingsWindow.axaml). Keep the shared footer outside the scrolling pages.
+
 ## Menus and context menus
 
 [MenuStyles.axaml](../src/DatumForge.App/MenuStyles.axaml) covers command menus, editor context menus and anchored flyouts. Use `MenuFlyout` for a button's list of commands. Keep the editor's built-in context menu so selection, clipboard access and read-only restrictions work as expected. Use a `Flyout` for settings or other content that stays open while the user interacts with it.
@@ -151,7 +160,7 @@ Set `ToolTip.Tip` to a string for simple help or bind it to a [`CommandTip`](../
 
 ## Interaction
 
-- **Forms** — Put Cancel before the primary verb. For unsaved work, separate **Discard** from the **Cancel · Save** pair and make Save the default. For deletion, name the affected object and consequence, keep Cancel easy to reach and avoid destructive Enter defaults.
+- **Forms** — Follow the [dialog conventions](#dialogs) for focus, cancellation and safe defaults.
 - **Edits** — Keep the entered value on error. Say what to change beside the field. For a live Properties edit, Enter applies a valid value and Esc cancels the preview. Keep the footer reachable while the body scrolls.
 - **Focus** — Tab follows reading order. Esc closes the innermost open surface first. Dismissing a floating ribbon must consume the outside click so it cannot place a point. Preserve editor-specific shortcuts and pending drawing input.
 - **Repeated commands** — Bind both entry points to the same state and command. Opening options must leave the mode unchanged. Reuse the same option content where practical, as the ribbon and status bar do for snapping.

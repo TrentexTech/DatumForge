@@ -5,7 +5,7 @@
         x:Class="DatumForge.App.Views.SettingsWindow"
         x:DataType="vm:SettingsViewModel"
         Title="DatumForge settings" Width="920" Height="660" MinWidth="760" MinHeight="540"
-        Background="{DynamicResource DfWindow}" Foreground="{DynamicResource DfText}" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+        Classes="dialog" WindowStartupLocation="CenterOwner">
     <Window.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
@@ -21,9 +21,9 @@
                                 <Border Background="{DynamicResource DfAccent}" Width="6" Height="6" CornerRadius="1" />
                                 <Path Grid.Column="1" Stroke="{DynamicResource DfMuted}" Data="M0,5 H10 M14,5 H24 M28,5 H38" StrokeThickness="2" />
                                 <Path Grid.Row="1" Stroke="{DynamicResource DfMuted}" Data="M4,7 H15 M4,12 H12 M4,17 H15" StrokeThickness="1.5" />
-                                <Border Grid.Row="1" Grid.Column="1" Margin="0,1,1,1" Background="#101419">
+                                <Border Grid.Row="1" Grid.Column="1" Margin="0,1,1,1" Background="{DynamicResource DfPreviewCanvas}">
                                     <Path Data="M8,25 L22,6 L41,25 Z M30,15 A9,9 0 1 1 48,15 A9,9 0 1 1 30,15"
-                                          Stroke="#91EBC8" StrokeThickness="1.2" StrokeJoin="Round" />
+                                          Stroke="{DynamicResource DfPreviewGeometry}" StrokeThickness="1.2" StrokeJoin="Round" />
                                 </Border>
                             </Grid>
                         </Border>
@@ -33,22 +33,6 @@
         </ResourceDictionary>
     </Window.Resources>
     <Window.Styles>
-        <Style Selector="TextBlock.heading">
-            <Setter Property="FontSize" Value="23" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-        </Style>
-        <Style Selector="TextBlock.muted">
-            <Setter Property="FontSize" Value="13" />
-            <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-        </Style>
-        <Style Selector="TextBlock.caption">
-            <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
-            <Setter Property="FontSize" Value="10" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="LetterSpacing" Value="1" />
-        </Style>
         <Style Selector="ListBox.navigation Path">
             <Setter Property="Width" Value="20" />
             <Setter Property="Height" Value="20" />
@@ -66,10 +50,10 @@
         <Border Grid.RowSpan="2" Background="{DynamicResource DfPanel}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,1,0" Padding="12,24">
             <StackPanel Spacing="22">
                 <StackPanel Orientation="Horizontal" Spacing="11" Margin="10,0">
-                    <Border Background="#27A879" Width="28" Height="28" CornerRadius="7">
+                    <Border Background="{DynamicResource DfBrand}" Width="28" Height="28" CornerRadius="7">
                         <Path Classes="app-mark" Width="11" Height="12" />
                     </Border>
-                    <TextBlock Text="Settings" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock Text="Settings" Classes="dialog-title" />
                 </StackPanel>
                 <ListBox Classes="navigation" Background="Transparent" BorderThickness="0" Padding="0"
                          SelectedIndex="0" SelectionMode="AlwaysSelected" AutomationProperties.Name="Settings sections">
@@ -101,10 +85,10 @@
             </StackPanel>
         </Border>
 
-        <Grid Grid.Column="1" Margin="26,20,26,14" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="14"
+        <Grid Grid.Column="1" Classes="dialog-page" RowDefinitions="Auto,Auto,*,Auto"
               IsVisible="{Binding IsSelected, ElementName=ShortcutsPage}">
             <Grid ColumnDefinitions="*,Auto">
-                <TextBlock Classes="heading" Text="Keyboard shortcuts" />
+                <TextBlock Classes="dialog-title" Text="Keyboard shortcuts" />
                 <Button Grid.Column="1" Classes="action quiet" Click="ResetKeyBindings_OnClick" IsEnabled="{Binding CanReset}"
                         ToolTip.Tip="Restore all keyboard shortcuts to their defaults" AutomationProperties.Name="Reset all shortcuts">
                     <StackPanel Orientation="Horizontal" Spacing="4">
@@ -113,8 +97,10 @@
                     </StackPanel>
                 </Button>
             </Grid>
-            <Grid Grid.Row="1" ColumnDefinitions="*,155" ColumnSpacing="10">
-                <TextBox x:Name="SearchBox" Classes="form" PlaceholderText="Search commands or keys" Text="{Binding SearchText, Mode=TwoWay}"
+            <Grid Grid.Row="1" ColumnDefinitions="*,155" ColumnSpacing="8" RowDefinitions="Auto,Auto" RowSpacing="6">
+                <TextBlock Classes="field-label" Text="Search" />
+                <TextBlock Grid.Column="1" Classes="field-label" Text="Category" />
+                <TextBox Grid.Row="1" x:Name="SearchBox" Classes="form" PlaceholderText="Search commands or keys" Text="{Binding SearchText, Mode=TwoWay}"
                          AutomationProperties.Name="Search shortcuts">
                     <TextBox.InnerLeftContent>
                         <Path Classes="compact-icon" Data="{StaticResource DfSearch}" Margin="11,0,0,0" Stroke="{DynamicResource DfMuted}" />
@@ -126,16 +112,16 @@
                         </Button>
                     </TextBox.InnerRightContent>
                 </TextBox>
-                <ComboBox Grid.Column="1" ItemsSource="{Binding Categories}" SelectedItem="{Binding Category, Mode=TwoWay}"
+                <ComboBox Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Categories}" SelectedItem="{Binding Category, Mode=TwoWay}"
                           Classes="form" AutomationProperties.Name="Filter by category" />
             </Grid>
             <Border Grid.Row="2" Classes="panel" CornerRadius="7" ClipToBounds="True">
                 <Grid RowDefinitions="34,*">
                     <Border Background="{DynamicResource DfHeader}" Padding="16,0,12,0">
                         <Grid ColumnDefinitions="*,100,152,34">
-                            <TextBlock Classes="caption" Text="COMMAND" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="1" Classes="caption" Text="CATEGORY" VerticalAlignment="Center" />
-                            <TextBlock Grid.Column="2" Classes="caption" Text="SHORTCUT" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <TextBlock Classes="dialog-caption" Text="COMMAND" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Classes="dialog-caption" Text="CATEGORY" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="2" Classes="dialog-caption" Text="SHORTCUT" HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
                     </Border>
                     <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
@@ -165,21 +151,21 @@
                     </ScrollViewer>
                     <StackPanel Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="5" IsVisible="{Binding !HasMatches}">
                         <TextBlock Text="No matching commands" FontWeight="SemiBold" HorizontalAlignment="Center" />
-                        <TextBlock Classes="muted" Text="Try a different search or category." />
+                        <TextBlock Classes="dialog-detail" Text="Try a different search or category." />
                     </StackPanel>
                 </Grid>
             </Border>
-            <TextBlock Grid.Row="3" Classes="muted" Text="Click a shortcut and press new keys. Delete or Backspace clears it. Esc cancels." />
+            <TextBlock Grid.Row="3" Classes="dialog-detail" Text="Click a shortcut and press new keys. Delete or Backspace clears it. Esc cancels." />
         </Grid>
 
-        <ScrollViewer Grid.Column="1" IsVisible="{Binding IsSelected, ElementName=WorkspacePage}">
-            <StackPanel Margin="26,20,26,12" Spacing="12">
-                <TextBlock Classes="heading" Text="Workspace" />
-                <TextBlock Classes="caption" Text="COLOR THEME" Margin="0,8,0,0" />
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+        <ScrollViewer Grid.Column="1" Classes="dialog-body" IsVisible="{Binding IsSelected, ElementName=WorkspacePage}">
+            <StackPanel Classes="dialog-page">
+                <TextBlock Classes="dialog-title" Text="Workspace" />
+                <TextBlock Classes="dialog-caption" Text="COLOR THEME" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
                     <RadioButton x:Name="DarkTheme" Classes="choice" GroupName="ColorTheme" IsChecked="{Binding !IsLightTheme, Mode=OneWay}"
                                  AutomationProperties.Name="Dark theme">
-                        <StackPanel Orientation="Horizontal" Spacing="14">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
                             <ThemeVariantScope RequestedThemeVariant="Dark">
                                 <ContentControl Theme="{StaticResource ThemePreview}" />
                             </ThemeVariantScope>
@@ -188,7 +174,7 @@
                     </RadioButton>
                     <RadioButton Grid.Column="1" x:Name="LightTheme" Classes="choice" GroupName="ColorTheme" IsChecked="{Binding IsLightTheme, Mode=TwoWay}"
                                  AutomationProperties.Name="Light theme">
-                        <StackPanel Orientation="Horizontal" Spacing="14">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
                             <ThemeVariantScope RequestedThemeVariant="Light">
                                 <ContentControl Theme="{StaticResource ThemePreview}" />
                             </ThemeVariantScope>
@@ -196,15 +182,15 @@
                         </StackPanel>
                     </RadioButton>
                 </Grid>
-                <TextBlock Classes="muted" Text="The drawing canvas keeps its layout and layer colors." />
-                <TextBlock Classes="caption" Text="ARC POINT ORDER" Margin="0,10,0,0" />
-                <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                <TextBlock Classes="dialog-detail" Text="The drawing canvas keeps its layout and layer colors." />
+                <TextBlock Classes="dialog-caption" Text="ARC POINT ORDER" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
                     <RadioButton x:Name="EndSecond" Classes="choice" GroupName="ArcOrder" IsChecked="{Binding IsArcEndSecond, Mode=TwoWay}"
                                  AutomationProperties.Name="Start, end, mid">
                         <StackPanel Spacing="8">
                             <ContentControl Theme="{StaticResource ArcDiagram}" HorizontalAlignment="Left" />
                             <ContentControl Theme="{StaticResource ArcOrderLabel}" />
-                            <TextBlock Classes="muted" Text="Set both ends, then shape the arc." />
+                            <TextBlock Classes="dialog-detail" Text="Set both ends, then shape the arc." />
                         </StackPanel>
                     </RadioButton>
                     <RadioButton Grid.Column="1" x:Name="MidSecond" Classes="choice" GroupName="ArcOrder" IsChecked="{Binding !IsArcEndSecond, Mode=OneWay}"
@@ -212,12 +198,12 @@
                         <StackPanel Spacing="8">
                             <ContentControl Theme="{StaticResource MidSecondDiagram}" HorizontalAlignment="Left" />
                             <ContentControl Theme="{StaticResource ArcOrderLabel}" Classes="mid-second" />
-                            <TextBlock Classes="muted" Text="Shape the arc, then place the end." />
+                            <TextBlock Classes="dialog-detail" Text="Shape the arc, then place the end." />
                         </StackPanel>
                     </RadioButton>
                 </Grid>
-                <TextBlock Classes="caption" Text="WELCOME SCREEN" Margin="0,10,0,0" />
-                <Border Classes="panel" CornerRadius="7" Padding="16">
+                <TextBlock Classes="dialog-caption" Text="WELCOME SCREEN" />
+                <Border Classes="dialog-group">
                     <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
                         <TextBlock Text="Recent items per list" Classes="field-label" VerticalAlignment="Center" />
                         <Border Grid.Column="1" Background="{DynamicResource DfSelected}" CornerRadius="5" Width="44" Padding="0,4">
@@ -225,22 +211,22 @@
                         </Border>
                         <Slider Grid.Row="1" Grid.ColumnSpan="2" Minimum="1" Maximum="50" TickFrequency="1" IsSnapToTickEnabled="True"
                                 SmallChange="1" LargeChange="5" Value="{Binding RecentItemLimit, Mode=TwoWay}" AutomationProperties.Name="Recent items per list" />
-                        <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="muted"
+                        <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="dialog-detail"
                                    Text="Keep 1 to 50 entries each for projects and drawings. Lowering the limit removes older entries when you save. Your files stay on disk." />
                     </Grid>
                 </Border>
             </StackPanel>
         </ScrollViewer>
 
-        <ScrollViewer Grid.Column="1" IsVisible="{Binding IsSelected, ElementName=McpPage}">
-            <StackPanel Margin="26,24" Spacing="16">
-                <TextBlock Classes="heading" Text="Local MCP access" />
-                <TextBlock Classes="muted" Text="A local client running under your account can read open drawings, selections and viewport images while access is on." />
-                <Border Classes="panel" CornerRadius="7" Padding="16">
+        <ScrollViewer Grid.Column="1" Classes="dialog-body" IsVisible="{Binding IsSelected, ElementName=McpPage}">
+            <StackPanel Classes="dialog-page">
+                <TextBlock Classes="dialog-title" Text="Local MCP access" />
+                <TextBlock Classes="dialog-detail" Text="A local client running under your account can read open drawings, selections and viewport images while access is on." />
+                <Border Classes="dialog-group">
                     <StackPanel x:Name="McpControls" DataContext="{x:Null}" x:DataType="mcp:LocalMcpSession" Spacing="12">
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
                             <StackPanel VerticalAlignment="Center" Spacing="4">
-                                <TextBlock Classes="caption" Text="SESSION" />
+                                <TextBlock Classes="dialog-caption" Text="SESSION" />
                                 <TextBlock x:Name="McpStatus" Text="{Binding Status}" TextWrapping="Wrap" FontWeight="SemiBold"
                                            Foreground="{DynamicResource DfAccentText}" />
                             </StackPanel>
@@ -252,12 +238,12 @@
                             <CheckBox x:Name="McpEdit" Classes="option" IsChecked="{Binding AllowEdit, Mode=TwoWay}" Content="Allow edits, view changes and undo" />
                             <CheckBox x:Name="McpSave" Classes="option" IsChecked="{Binding AllowSave, Mode=TwoWay}" Content="Allow saving drawings and whole projects" />
                         </StackPanel>
-                        <TextBlock Classes="muted" Text="Access starts immediately and lasts until you stop it or exit DatumForge. Close Settings to use the client. Stop access before changing permissions." />
+                        <TextBlock Classes="dialog-detail" Text="Access starts immediately and lasts until you stop it or exit DatumForge. Close Settings to use the client. Stop access before changing permissions." />
                     </StackPanel>
                 </Border>
                 <StackPanel Spacing="8">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
-                        <TextBlock Classes="caption" Text="CLIENT CONFIGURATION (JSON)" VerticalAlignment="Center" />
+                        <TextBlock Classes="dialog-caption" Text="CLIENT CONFIGURATION (JSON)" VerticalAlignment="Center" />
                         <Button Grid.Column="1" x:Name="CopyMcpConfiguration" Classes="action" Content="Copy JSON"
                                 Click="CopyMcpConfiguration_OnClick" MinWidth="100" />
                     </Grid>
@@ -268,58 +254,61 @@
             </StackPanel>
         </ScrollViewer>
 
-        <ScrollViewer Grid.Column="1" IsVisible="{Binding IsSelected, ElementName=AboutPage}">
-            <StackPanel Margin="26,24" Spacing="20">
-                <TextBlock Classes="heading" Text="About" />
-                <StackPanel Orientation="Horizontal" Spacing="16" Margin="0,8">
-                    <Border Background="#27A879" Width="60" Height="60" CornerRadius="14">
+        <ScrollViewer Grid.Column="1" Classes="dialog-body" IsVisible="{Binding IsSelected, ElementName=AboutPage}">
+            <StackPanel Classes="dialog-page">
+                <TextBlock Classes="dialog-title" Text="About" />
+                <StackPanel Orientation="Horizontal" Spacing="16">
+                    <Border Background="{DynamicResource DfBrand}" Width="60" Height="60" CornerRadius="14">
                         <Path Classes="app-mark" Width="25" Height="28" />
                     </Border>
                     <StackPanel VerticalAlignment="Center" Spacing="3">
-                        <TextBlock Text="DatumForge" FontSize="24" FontWeight="Bold" />
-                        <TextBlock Classes="muted" Text="Open-source precision drawing workspace" />
+                        <TextBlock Text="DatumForge" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Classes="dialog-detail" Text="Open-source precision drawing workspace" />
                     </StackPanel>
                 </StackPanel>
-                <Border Classes="panel" CornerRadius="7" Padding="18">
+                <Border Classes="dialog-group">
                     <Grid ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="16">
-                        <TextBlock Classes="muted" Text="Version" />
+                        <TextBlock Classes="dialog-detail" Text="Version" />
                         <SelectableTextBlock Grid.Column="1" Text="{Binding Version}" TextWrapping="Wrap" />
-                        <TextBlock Grid.Row="1" Classes="muted" Text="Executable" />
+                        <TextBlock Grid.Row="1" Classes="dialog-detail" Text="Executable" />
                         <SelectableTextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Executable}" TextWrapping="Wrap" />
-                        <TextBlock Grid.Row="2" Classes="muted" Text="Runtime" />
-                        <SelectableTextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Runtime}" />
-                        <TextBlock Grid.Row="3" Classes="muted" Text="Local data" />
+                        <TextBlock Grid.Row="2" Classes="dialog-detail" Text="Runtime" />
+                        <SelectableTextBlock Grid.Row="2" Grid.Column="1" Text="{Binding Runtime}" TextWrapping="Wrap" />
+                        <TextBlock Grid.Row="3" Classes="dialog-detail" Text="Local data" />
                         <SelectableTextBlock Grid.Row="3" Grid.Column="1" Text="{Binding LocalData}" TextWrapping="Wrap" />
-                        <TextBlock Grid.Row="4" Classes="muted" Text="License" />
+                        <TextBlock Grid.Row="4" Classes="dialog-detail" Text="License" />
                         <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding License}" />
                     </Grid>
                 </Border>
-                <TextBlock Classes="muted" Text="DatumForge is independent community software. You can use, modify and distribute its source code under the MIT License." />
+                <TextBlock Classes="dialog-detail" Text="DatumForge is independent community software. You can use, modify and distribute its source code under the MIT License." />
             </StackPanel>
         </ScrollViewer>
 
-        <Border Grid.Row="1" Grid.Column="1" Background="{DynamicResource DfChrome}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,1,0,0" Padding="26,14">
-            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                <StackPanel VerticalAlignment="Center" Spacing="3">
-                    <TextBlock Classes="muted" IsVisible="{Binding HasChanges}" Text="Unsaved changes" />
-                    <TextBlock Text="{Binding ValidationMessage}" IsVisible="{Binding HasValidationMessage}" Foreground="{DynamicResource DfError}" FontSize="13" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding SaveError}" IsVisible="{Binding SaveError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                               Foreground="{DynamicResource DfError}" FontSize="13" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
+        <Border Grid.Row="1" Grid.Column="1" Background="{DynamicResource DfChrome}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,1,0,0" Padding="24,16">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                <ScrollViewer Classes="dialog-body" MaxHeight="96" VerticalAlignment="Center" Margin="0,0,-12,0">
+                    <StackPanel Spacing="4" Margin="0,0,12,0">
+                        <TextBlock Classes="dialog-detail" IsVisible="{Binding HasChanges}" Text="Unsaved changes" />
+                        <TextBlock Classes="field-error" Text="{Binding ValidationMessage}" />
+                        <TextBlock Classes="field-error" Text="{Binding SaveError}" />
+                    </StackPanel>
+                </ScrollViewer>
+                <StackPanel Grid.Column="1" Classes="actions">
+                    <Button x:Name="CloseMcpSettings" Classes="action primary" Content="Close"
+                            MinWidth="94" HorizontalAlignment="Right" Click="Cancel_OnClick" IsCancel="True">
+                        <Button.IsVisible>
+                            <MultiBinding Converter="{x:Static BoolConverters.And}">
+                                <Binding ElementName="McpPage" Path="IsSelected" />
+                                <Binding Path="!HasChanges" />
+                            </MultiBinding>
+                        </Button.IsVisible>
+                    </Button>
+                    <Button Classes="action" Content="Cancel" MinWidth="84" Click="Cancel_OnClick" IsCancel="True"
+                            IsVisible="{Binding !#CloseMcpSettings.IsVisible}" />
+                    <Button Classes="action primary" Content="Save" MinWidth="94" x:Name="SaveSettings"
+                            Click="Save_OnClick" IsDefault="True" IsEnabled="{Binding !HasValidationMessage}"
+                            IsVisible="{Binding !#CloseMcpSettings.IsVisible}" />
                 </StackPanel>
-                <Button Grid.Column="1" Grid.ColumnSpan="2" x:Name="CloseMcpSettings" Classes="action primary" Content="Close"
-                        Width="94" HorizontalAlignment="Right" Click="Cancel_OnClick" IsCancel="True">
-                    <Button.IsVisible>
-                        <MultiBinding Converter="{x:Static BoolConverters.And}">
-                            <Binding ElementName="McpPage" Path="IsSelected" />
-                            <Binding Path="!HasChanges" />
-                        </MultiBinding>
-                    </Button.IsVisible>
-                </Button>
-                <Button Grid.Column="1" Classes="action" Content="Cancel" Width="84" Click="Cancel_OnClick" IsCancel="True"
-                        IsVisible="{Binding !#CloseMcpSettings.IsVisible}" />
-                <Button Grid.Column="2" Classes="action primary" Content="Save" Width="94" x:Name="SaveSettings"
-                        Click="Save_OnClick" IsDefault="True" IsEnabled="{Binding !HasValidationMessage}"
-                        IsVisible="{Binding !#CloseMcpSettings.IsVisible}" />
             </Grid>
         </Border>
     </Grid>

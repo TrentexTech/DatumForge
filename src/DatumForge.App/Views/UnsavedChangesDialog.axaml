@@ -1,30 +1,21 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="DatumForge.App.Views.UnsavedChangesDialog"
-        Title="Unsaved changes"
-        Width="500"
-        Height="245"
-        MinWidth="440"
-        CanResize="False"
-        ShowInTaskbar="False"
-        WindowStartupLocation="CenterOwner">
-    <Grid RowDefinitions="Auto,*,Auto" Margin="24">
-        <Grid ColumnDefinitions="Auto,*">
-            <Border Width="42" Height="42" CornerRadius="21" Background="{DynamicResource DfWarningSurface}" Margin="0,0,14,0">
-                <Path Width="4" Height="20" Data="M2,2 V12 M2,17.8 V18" Stroke="{DynamicResource DfWarning}" StrokeThickness="3.5"
-                      StrokeLineCap="Round" HorizontalAlignment="Center" VerticalAlignment="Center" />
-            </Border>
-            <StackPanel Grid.Column="1" Spacing="5">
-                <TextBlock Text="Save changes before closing?" FontSize="20" FontWeight="SemiBold" />
-                <TextBlock Text="DatumForge found work that has not been saved." Foreground="{DynamicResource DfSecondary}" />
-            </StackPanel>
-        </Grid>
-
-        <Border Grid.Row="1" Background="{DynamicResource DfPanel}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="1"
-                CornerRadius="5" Padding="12" Margin="0,18,0,18">
-            <TextBlock x:Name="SummaryText" TextWrapping="Wrap" VerticalAlignment="Center" />
+        Title="Unsaved changes" Width="500" Classes="dialog prompt" WindowStartupLocation="CenterOwner">
+    <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
+        <TextBlock Classes="dialog-title" Text="Save changes before closing?" />
+        <Border Grid.Row="1" Classes="dialog-group warning">
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="*,Auto" ColumnSpacing="8" RowSpacing="8">
+                <Path Width="16" Height="16" VerticalAlignment="Top" Stroke="{DynamicResource DfWarning}"
+                      Data="M8,1 L15,14 H1 Z M8,6 V9 M8,11.5 V11.6" StrokeThickness="1.5"
+                      StrokeLineCap="Round" StrokeJoin="Round" />
+                <ScrollViewer Grid.Column="1" Classes="dialog-body" AutomationProperties.Name="Unsaved changes" Margin="0,0,-12,0">
+                    <TextBlock x:Name="SummaryText" TextWrapping="Wrap" Margin="0,0,12,0" Foreground="{DynamicResource DfWarningText}" />
+                </ScrollViewer>
+                <TextBlock Grid.Row="1" Grid.Column="1" Text="If you discard, you’ll lose these changes." TextWrapping="Wrap"
+                           FontSize="12" Foreground="{DynamicResource DfWarningText}" />
+            </Grid>
         </Border>
-
         <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
             <Button Content="Discard" Classes="action" MinWidth="92" HorizontalAlignment="Left" Click="Discard_OnClick" />
             <StackPanel Grid.Column="1" Classes="actions">

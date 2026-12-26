@@ -5,8 +5,7 @@
         xmlns:models="clr-namespace:DatumForge.Core.Models;assembly=DatumForge.Core"
         x:Class="DatumForge.App.Views.LayerPropertiesDialog"
         x:DataType="vm:LayerEditorViewModel"
-        Title="Layer properties" Width="450" SizeToContent="Height" CanResize="False"
-        ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+        Title="Layer properties" Width="450" Classes="dialog prompt" WindowStartupLocation="CenterOwner">
     <Window.Styles>
         <Style Selector="UniformGrid Button">
             <Setter Property="Padding" Value="2" />
@@ -16,65 +15,70 @@
             <Setter Property="ToolTip.Placement" Value="Top" />
         </Style>
     </Window.Styles>
-    <StackPanel Margin="24" Spacing="16">
-        <StackPanel Spacing="6">
-            <TextBlock Classes="field-label" Text="Layer name" />
-            <TextBox x:Name="LayerName" Classes="form" Text="{Binding Name, Mode=TwoWay}" AutomationProperties.Name="Layer name"
-                     controls:Field.Error="{Binding NameError}" />
-            <TextBlock Classes="field-error" Text="{Binding NameError}" />
-        </StackPanel>
-        <StackPanel Spacing="6">
-            <Grid ColumnDefinitions="*,Auto,116" ColumnSpacing="8">
-                <TextBlock Classes="field-label" Text="Color" VerticalAlignment="Center" />
-                <Border Grid.Column="1" Width="24" Height="24" CornerRadius="4" BorderBrush="{DynamicResource DfSwatchBorder}" BorderThickness="1">
-                    <Border.Background>
-                        <SolidColorBrush Color="{Binding PreviewColor}" />
-                    </Border.Background>
+    <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
+        <TextBlock Classes="dialog-title" Text="Layer properties" />
+        <ScrollViewer Grid.Row="1" Classes="dialog-body">
+            <StackPanel Classes="dialog-sections">
+                <StackPanel Classes="form-field">
+                    <TextBlock Classes="field-label" Text="Layer name" />
+                    <TextBox x:Name="LayerName" Classes="form" Text="{Binding Name, Mode=TwoWay}" AutomationProperties.Name="Layer name"
+                             controls:Field.Error="{Binding NameError}" />
+                    <TextBlock Classes="field-error" Text="{Binding NameError}" />
+                </StackPanel>
+                <StackPanel Classes="form-field">
+                    <Grid ColumnDefinitions="*,Auto,116" ColumnSpacing="8">
+                        <TextBlock Classes="field-label" Text="Color" VerticalAlignment="Center" />
+                        <Border Grid.Column="1" Width="24" Height="24" CornerRadius="4" BorderBrush="{DynamicResource DfSwatchBorder}" BorderThickness="1">
+                            <Border.Background>
+                                <SolidColorBrush Color="{Binding PreviewColor}" />
+                            </Border.Background>
+                        </Border>
+                        <TextBox Grid.Column="2" x:Name="ColorInput" Classes="form" Text="{Binding ColorText, Mode=TwoWay}" controls:Field.Error="{Binding ColorError}"
+                                 PlaceholderText="#RRGGBB" AutomationProperties.Name="Hex color" />
+                    </Grid>
+                    <TextBlock Classes="field-error" Text="{Binding ColorError}" />
+                    <UniformGrid x:Name="Palette" Columns="12" Margin="-2" />
+                </StackPanel>
+                <Grid ColumnDefinitions="1.15*,*" ColumnSpacing="16">
+                    <StackPanel Classes="form-field">
+                        <TextBlock Classes="field-label" Text="Line type" />
+                        <ListBox x:Name="LineTypesList" Classes="field" ItemsSource="{Binding LineTypes}" SelectedItem="{Binding LineType, Mode=TwoWay}"
+                                 AutomationProperties.Name="Line type" controls:Field.Error="{Binding LineTypeError}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate x:DataType="models:CadLineType">
+                                    <Grid ColumnDefinitions="86,*" ColumnSpacing="8">
+                                        <TextBlock Text="{Binding}" VerticalAlignment="Center" />
+                                        <controls:LayerStroke Grid.Column="1" LineType="{Binding}" Color="{DynamicResource DfSampleStroke}" Height="16" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock Classes="field-error" Text="{Binding LineTypeError}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Classes="form-field">
+                        <TextBlock Classes="field-label" Text="Line weight (mm)" />
+                        <TextBox x:Name="WeightInput" Classes="form" Text="{Binding WeightText, Mode=TwoWay}" AutomationProperties.Name="Line weight in mm"
+                                 controls:Field.Error="{Binding WeightError}" />
+                        <TextBlock Classes="field-error" Text="{Binding WeightError}" />
+                        <UniformGrid x:Name="WeightPresets" Columns="3" Margin="-2" />
+                    </StackPanel>
+                </Grid>
+                <Border Classes="dialog-group">
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                        <TextBlock Text="PREVIEW" Classes="dialog-caption" VerticalAlignment="Center" />
+                        <Border Grid.Column="1" Background="{DynamicResource DfPreviewCanvas}" CornerRadius="5" Padding="6,0">
+                            <controls:LayerStroke LineType="{Binding LineType}" Color="{Binding PreviewColor}"
+                                                  Weight="{Binding PreviewWeight}" Height="20" />
+                        </Border>
+                    </Grid>
                 </Border>
-                <TextBox Grid.Column="2" x:Name="ColorInput" Classes="form" Text="{Binding ColorText, Mode=TwoWay}" controls:Field.Error="{Binding ColorError}"
-                         PlaceholderText="#RRGGBB" AutomationProperties.Name="Hex color" />
-            </Grid>
-            <TextBlock Classes="field-error" Text="{Binding ColorError}" />
-            <UniformGrid x:Name="Palette" Columns="12" Margin="-2" />
-        </StackPanel>
-        <Grid ColumnDefinitions="1.15*,*" ColumnSpacing="16">
-            <StackPanel Spacing="6">
-                <TextBlock Classes="field-label" Text="Line type" />
-                <ListBox x:Name="LineTypesList" Classes="field" ItemsSource="{Binding LineTypes}" SelectedItem="{Binding LineType, Mode=TwoWay}"
-                         AutomationProperties.Name="Line type" controls:Field.Error="{Binding LineTypeError}">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="models:CadLineType">
-                            <Grid ColumnDefinitions="86,*" ColumnSpacing="8">
-                                <TextBlock Text="{Binding}" VerticalAlignment="Center" />
-                                <controls:LayerStroke Grid.Column="1" LineType="{Binding}" Color="{DynamicResource DfSampleStroke}" Height="16" />
-                            </Grid>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-                <TextBlock Classes="field-error" Text="{Binding LineTypeError}" />
+                <TextBlock Classes="field-error" Text="{Binding LayerError}" />
             </StackPanel>
-            <StackPanel Grid.Column="1" Spacing="6">
-                <TextBlock Classes="field-label" Text="Line weight (mm)" />
-                <TextBox x:Name="WeightInput" Classes="form" Text="{Binding WeightText, Mode=TwoWay}" AutomationProperties.Name="Line weight in mm"
-                         controls:Field.Error="{Binding WeightError}" />
-                <TextBlock Classes="field-error" Text="{Binding WeightError}" />
-                <UniformGrid x:Name="WeightPresets" Columns="3" Margin="-2" />
-            </StackPanel>
-        </Grid>
-        <Border Classes="panel" Padding="12,10" CornerRadius="5">
-            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
-                <TextBlock Text="PREVIEW" FontSize="10" LetterSpacing="0.7" Foreground="{DynamicResource DfMuted}" VerticalAlignment="Center" />
-                <Border Grid.Column="1" Background="#101419" CornerRadius="3" Padding="6,0">
-                    <controls:LayerStroke LineType="{Binding LineType}" Color="{Binding PreviewColor}"
-                                          Weight="{Binding PreviewWeight}" Height="20" />
-                </Border>
-            </Grid>
-        </Border>
-        <TextBlock Classes="field-error" Text="{Binding LayerError}" />
-        <StackPanel Classes="actions">
+        </ScrollViewer>
+        <StackPanel Grid.Row="2" Classes="actions">
             <Button Classes="action" Content="Cancel" IsCancel="True" Click="Cancel_OnClick" />
             <Button x:Name="ApplyButton" Classes="action primary" Content="Apply" IsDefault="True" Click="Apply_OnClick"
                     IsEnabled="{Binding Error, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
         </StackPanel>
-    </StackPanel>
+    </Grid>
 </Window>

@@ -131,10 +131,10 @@
         <Setter Property="Template">
             <ControlTemplate>
                 <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" Padding="14">
-                    <Grid>
+                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" Padding="16">
+                    <Grid ColumnDefinitions="*,16" ColumnSpacing="8">
                         <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" />
-                        <Path Data="{StaticResource DfCheck}" Stroke="{DynamicResource DfAccentText}" StrokeThickness="2" StrokeLineCap="Round"
+                        <Path Grid.Column="1" Data="{StaticResource DfCheck}" Stroke="{DynamicResource DfAccentText}" StrokeThickness="2" StrokeLineCap="Round"
                               StrokeJoin="Round" HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{TemplateBinding IsChecked}" />
                     </Grid>
                 </Border>
@@ -264,7 +264,12 @@
         <Setter Property="Background" Value="{DynamicResource DfDangerPressed}" />
         <Setter Property="Foreground" Value="{DynamicResource DfOnSolid}" />
     </Style>
-    <Style Selector="Button:disabled, ToggleButton:disabled, RadioButton.choice:disabled, CheckBox.option:disabled">
+    <Style Selector="RadioButton.choice:disabled">
+        <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfDivider}" />
+    </Style>
+    <Style Selector="Button:disabled, ToggleButton:disabled, CheckBox.option:disabled">
         <Setter Property="Opacity" Value="0.68" />
     </Style>
 </Styles>
