@@ -22,7 +22,10 @@ public sealed partial class DrawingViewport
     private static readonly ImmutableSolidColorBrush SnapColor = new(0xFFFFCA72);
     private static readonly ImmutableSolidColorBrush TargetColor = new(0xFF73E7BF);
     private static readonly ImmutablePen GripStroke = new(SnapColor, 2);
-    private const double GripBadgeClearance = 24;
+    private const double BadgeOffset = 16;
+    private const double BadgeClearance = BadgeOffset + 8;
+    private static readonly ImmutablePen ToolStroke = new(0xFFD6ECFF, 2, lineJoin: PenLineJoin.Round);
+    private static readonly ImmutablePen ToolOutline = new(Brushes.Black, 4, lineCap: PenLineCap.Round, lineJoin: PenLineJoin.Round);
     private static readonly ImmutablePen Outline = new(Brushes.Black, 3.5);
     private static readonly ImmutablePen Guide = new(0xFFA7B9C4, 1, new ImmutableDashStyle([2, 4], 0));
 
@@ -30,6 +33,8 @@ public sealed partial class DrawingViewport
     private Cursor? _zoomCursor;
     private Cursor? _panningCursor;
     private Cursor? _pointCursor;
+    private PathGeometry? _drawingBadge;
+    private bool HasPointBadge => _grip is not null || _drawingBadge is not null;
     private KeyModifiers _pointerModifiers;
     private Dictionary<SelectionCursorKind, Cursor> _selectionCursors = [];
 
@@ -280,6 +285,57 @@ public sealed partial class DrawingViewport
         Arrow(new Vector(0, -1));
     }
 
+    // Simplified ribbon symbols, centered at (10, 10) like the grip badges.
+    // PathGeometry lets a standalone viewport change tools before a renderer exists.
+    private static PathGeometry? CreateDrawingBadge(string tool)
+    {
+        var path = tool switch
+        {
+            "Line" => "M5,13 H7 V15 H5 Z M7,13 L13,7 M13,5 H15 V7 H13 Z",
+            "Polyline" => "M4,14 L7,5 L13,15 L16,6",
+            "Circle" => "M4,10 A6,6 0 1 1 16,10 A6,6 0 1 1 4,10 Z M9,10 H11",
+            "Arc" => "M4,13 A6,6 0 0 1 16,13",
+            "Rectangle" => "M4,6 H16 V14 H4 Z",
+            "Text" => "M5,8 V5 H15 V8 M10,5 V15 M7,15 H13",
+            "Dimension" => "M4,10 L10,16 M10,4 L16,10 M7,13 L13,7",
+            "DimHorizontal" => "M4,5 V15 M16,5 V15 M4,10 H16",
+            "DimVertical" => "M5,4 H15 M5,16 H15 M10,4 V16",
+            "DimRadius" => "M6,16 V5 H11 A3,3 0 0 1 11,11 H6 M10,11 L15,16",
+            "DimDiameter" => "M5,10 A5,5 0 1 1 15,10 A5,5 0 1 1 5,10 Z M4,16 L16,4",
+            "DimAngular" => "M12,4 L4,15 H16 M8,9 A7,7 0 0 1 11,15",
+            "DimAngular3P" => "M10,5 L5,15 H15 M9,4 H11 V6 H9 Z M4,14 H6 V16 H4 Z M14,14 H16 V16 H14 Z",
+            _ => null
+        };
+        return path is null ? null : PathGeometry.Parse(path);
+    }
+
+    private void DrawPointBadge(DrawingContext context, Point point, Point mouse, Point aim)
+    {
+        // Keep the snap glyph clear and flip the badge inward at viewport edges.
+        var x = point.X + (point.X + BadgeClearance > Bounds.Width ? -BadgeOffset : BadgeOffset);
+        var y = point.Y + (point.Y + BadgeClearance > Bounds.Height ? -BadgeOffset : BadgeOffset);
+        // A grid snap or typed distance can put the pointer or direction marker over the badge.
+        bool Obscured(double cx, double cy) =>
+            (Math.Abs(cx - mouse.X) < 7 && Math.Abs(cy - mouse.Y) < 7) ||
+            (Math.Abs(cx - aim.X) < 15 && Math.Abs(cy - aim.Y) < 15);
+        if (Obscured(x, y))
+        {
+            var left = point.X - BadgeOffset;
+            var top = point.Y - BadgeOffset;
+            if (left >= 8 && !Obscured(left, y)) x = left;
+            else if (top >= 8 && !Obscured(x, top)) y = top;
+            else if (left >= 8 && top >= 8 && !Obscured(left, top)) (x, y) = (left, top);
+        }
+        using var offset = context.PushTransform(Matrix.CreateTranslation(x - 10, y - 10));
+        if (_grip is not null)
+            DrawGripBadge(context, _activeGripCursor);
+        else if (_drawingBadge is { } badge)
+        {
+            context.DrawGeometry(null, ToolOutline, badge);
+            context.DrawGeometry(null, ToolStroke, badge);
+        }
+    }
+
     private void DrawCursorFeedback(DrawingContext context, CursorMode mode)
     {
         if (mode == CursorMode.Selection && Engine.IsSelectingTargets)
@@ -315,14 +371,7 @@ public sealed partial class DrawingViewport
         if (MarkerVisible(point, 16))
         {
             DrawCrosshair(context, point, accent, resolved.ObjectKind, sharedTarget);
-            if (_grip is not null)
-            {
-                // Center the badge 16 DIPs away from the snap glyph. Flip at the viewport edges.
-                var x = point.X + (point.X + GripBadgeClearance > Bounds.Width ? -16 : 16);
-                var y = point.Y + (point.Y + GripBadgeClearance > Bounds.Height ? -16 : 16);
-                using var offset = context.PushTransform(Matrix.CreateTranslation(x - 10, y - 10));
-                DrawGripBadge(context, _activeGripCursor);
-            }
+            if (HasPointBadge) DrawPointBadge(context, point, mouse, aim);
         }
         DrawTargetReadout(context, point, mouse, accent, resolved.Mode, resolved.Direction is null ? null : aim);
 

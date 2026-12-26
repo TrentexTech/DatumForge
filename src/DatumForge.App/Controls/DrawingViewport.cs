@@ -454,6 +454,7 @@ public sealed partial class DrawingViewport : Control
 
     private void ChangeActiveTool(string? previousTool)
     {
+        _drawingBadge = CreateDrawingBadge(ActiveTool);
         ResetInteraction(previousTool);
         if (CommandEngine is null)
         {

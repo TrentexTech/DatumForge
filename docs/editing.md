@@ -160,6 +160,8 @@ When selecting objects, aim with the white dot at the center of the crosshair. T
 
 When a command asks you to select objects, the cursor follows that command's eligibility rules. **Split**, **Trim** and **Extend** take one target immediately, so they omit the plus and minus symbols.
 
+While drawing, a pale blue symbol beside the crosshair shows the active tool. Line, Polyline, Circle, Arc and Rectangle show the shape being drawn. **T** marks text insertion. Dimension symbols show the measurement direction, **R** for radius, **Ø** for diameter or an angle. Three squares distinguish the three-point angle. The symbol follows the target and flips inward near the edge of the drawing area.
+
 The crosshair marks the point the next click will use. A small white dot shows the mouse position when it moves away from that point. A dotted line connects them over larger distances. Green indicates free positioning, grid snapping or tracking. Gold identifies an object snap, with its name and symbol at the target. The floating readout shows the target coordinates and moves away from the starting point when space allows. Select and pan use the bottom-right mouse coordinates.
 
 With **Circle**, pick a center or type its coordinates. The center stays marked while you move the pointer. The dashed radius and the displayed value both end at the crosshair. Clicking the center again keeps the operation open so you can choose a nonzero radius.

@@ -1,5 +1,6 @@
 using Avalonia.Headless;
 using Avalonia.Input;
+using DatumForge.Core.Commands;
 using DatumForge.Core.Models;
 using SkiaSharp;
 
@@ -7,6 +8,69 @@ namespace DatumForge.Tests;
 
 public sealed partial class ViewportFeedbackTests
 {
+    [Theory]
+    [InlineData(1)]
+    [InlineData(1.25)]
+    [InlineData(1.5)]
+    [InlineData(2)]
+    public Task DrawingToolsHaveDistinctBadgesAtTheSamePoint(double scale) => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, SnappingAidsEnabled = false };
+        window.SetRenderScaling(scale);
+        window.MouseMove(new(200, 100));
+        var symbols = new List<bool[]>();
+        foreach (var tool in DrawingCommands.DrawingTools.Where(tool => tool != "Select"))
+        {
+            viewport.ActiveTool = tool;
+            using var frame = CapturePixels(window);
+            Assert.Equal("None", viewport.Cursor?.ToString());
+            Assert.Equal(new SKColor(0x73, 0xE7, 0xBF), frame.GetPixel((int)(200 * scale), (int)(100 * scale)));
+            // Compare just the illuminated strokes, excluding guides, crosshair and readout.
+            var size = (int)(16 * scale);
+            var symbol = new bool[size * size];
+            for (var y = 0; y < size; y++)
+                for (var x = 0; x < size; x++)
+                    symbol[y * size + x] = frame.GetPixel((int)(208 * scale) + x, (int)(108 * scale) + y).Blue > 160;
+            Assert.True(symbol.Count(lit => lit) > 10, $"Missing {tool} badge at {scale}x");
+            Assert.DoesNotContain(symbols, other => other.AsSpan().SequenceEqual(symbol));
+            symbols.Add(symbol);
+        }
+    });
+
+    [Fact]
+    public Task DrawingBadgeFollowsTheSnapAndYieldsToTheMouseIndicator() => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, GridSpacing = 100 };
+        viewport.ActiveTool = "Rectangle";
+        window.MouseMove(new(200, 100));
+        using var aligned = CapturePixels(window);
+        var stroke = new SKColor(0xD6, 0xEC, 0xFF);
+        Assert.Equal(stroke, aligned.GetPixel(210, 116));
+        window.MouseMove(new(216, 116));
+        using var separated = CapturePixels(window);
+        Assert.Equal(SKColors.White, separated.GetPixel(216, 116));
+        Assert.Equal(stroke, separated.GetPixel(178, 116));
+        Assert.NotEqual(stroke, separated.GetPixel(210, 116));
+        Click(window, new(216, 116));
+        window.MouseMove(new(400, 200));
+        using var second = CapturePixels(window);
+        Assert.Equal(stroke, second.GetPixel(410, 216));
+        Assert.Equal("Corner  (-100,100)", viewport.ReferenceText);
+    });
+
+    [Fact]
+    public Task DrawingBadgeFlipsAtTheEdgeAndLeavesObjectSnapsVisible() => InViewport((window, viewport) =>
+    {
+        var line = AddGripLine(viewport);
+        line.Points = [new(180, -195), new(295, -195)];
+        viewport.ActiveTool = "Rectangle";
+        window.MouseMove(new(593, 394));
+        Assert.Equal("Endpoint", viewport.SnapModeText);
+        using var frame = CapturePixels(window);
+        Assert.Equal(new SKColor(0xFF, 0xCA, 0x72), frame.GetPixel(595, 395));
+        Assert.Equal(new SKColor(0xD6, 0xEC, 0xFF), frame.GetPixel(573, 379));
+    });
+
     [Fact]
     public Task GridCursorSeparatesTheTargetAndMouseOnlyAsTheyMoveApart() => InViewport((window, viewport) =>
     {
@@ -40,11 +104,14 @@ public sealed partial class ViewportFeedbackTests
         viewport.Layout = new LayoutDefinition { ShowGrid = false, GridSpacing = 100 };
         window.MouseMove(new(219, 138));
         using var original = CapturePixels(window);
+        var badge = original.GetPixel(216, 116);
+        Assert.Equal(new SKColor(0xD6, 0xEC, 0xFF), badge);
         void CheckNativeCursor(string name)
         {
             Assert.Equal(name, viewport.Cursor?.ToString());
             using var frame = CapturePixels(window);
             Assert.NotEqual(original.GetPixel(200, 100), frame.GetPixel(200, 100));
+            Assert.NotEqual(badge, frame.GetPixel(216, 116));
             Assert.NotEqual(SKColors.White, frame.GetPixel(219, 138));
         }
 
@@ -71,6 +138,7 @@ public sealed partial class ViewportFeedbackTests
         using var inside = CapturePixels(window);
         Assert.Equal("None", viewport.Cursor?.ToString());
         Assert.Equal(new SKColor(0x73, 0xE7, 0xBF), inside.GetPixel(400, 150));
+        Assert.Equal(new SKColor(0xD6, 0xEC, 0xFF), inside.GetPixel(412, 170));
         Assert.Equal(SKColors.White, inside.GetPixel(210, 330));
 
         window.MouseMove(new(-10, -10));
@@ -78,6 +146,7 @@ public sealed partial class ViewportFeedbackTests
         Assert.Null(viewport.Cursor);
         Assert.Equal("Typed", viewport.SnapModeText);
         Assert.Equal(inside.GetPixel(400, 150), outside.GetPixel(400, 150));
+        Assert.Equal(inside.GetPixel(412, 170), outside.GetPixel(412, 170));
         Assert.Equal(outside.GetPixel(20, 20), outside.GetPixel(210, 330));
     });
 

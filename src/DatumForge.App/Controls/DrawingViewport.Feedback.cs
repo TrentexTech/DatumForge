@@ -326,7 +326,7 @@ public sealed partial class DrawingViewport
 
     private double ReadoutOffset(double target, double origin, double size, double available)
     {
-        var gap = _grip is null ? 18 : GripBadgeClearance;
+        var gap = HasPointBadge ? BadgeClearance : 18;
         const double margin = 5;
         var before = target - gap - size;
         var after = target + gap;
