@@ -3,6 +3,7 @@
         xmlns:converters="using:Avalonia.Data.Converters"
         xmlns:vm="using:DatumForge.App.ViewModels"
         xmlns:controls="using:DatumForge.App.Controls"
+        xmlns:commands="clr-namespace:DatumForge.Core.Commands;assembly=DatumForge.Core"
         xmlns:editing="clr-namespace:DatumForge.Core.Editing;assembly=DatumForge.Core"
         xmlns:persistence="using:DatumForge.Infrastructure.Persistence"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -288,14 +289,34 @@
                 <ScrollViewer Classes="ribbon-page modify" IsVisible="{Binding IsModifyRibbonTab}">
                     <StackPanel Classes="ribbon-groups">
                         <HeaderedContentControl Classes="ribbon-group" Header="SELECTION">
-                            <StackPanel>
-                                <Button Classes="ribbon-command" MinWidth="56" Command="{Binding SelectToolCommand}" CommandParameter="Select"
+                            <StackPanel Orientation="Horizontal">
+                                <Button Classes="ribbon-command split" MinWidth="56" Command="{Binding SelectToolCommand}" CommandParameter="Select"
                                         Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Select}"
                                         ToolTip.Tip="{Binding ToolTips[Select]}" AutomationProperties.Name="Select">
                                     <StackPanel>
                                         <Path Classes="ribbon-icon" Data="M4,2 L20,13 L13,14 L17,20 L13,22 L9,15 L4,20 Z" />
                                         <TextBlock Classes="ribbon-command-label" Text="Select" />
                                     </StackPanel>
+                                </Button>
+                                <Button x:Name="SelectionOptionsButton" Classes="ribbon-command expand"
+                                        Classes.active="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Select}"
+                                        ToolTip.Tip="Select groups of objects or restore the previous selection" AutomationProperties.Name="Selection options">
+                                    <Path Classes="compact-icon" Data="{StaticResource DfChevronDown}" />
+                                    <Button.Flyout>
+                                        <MenuFlyout Opening="SelectionMenu_OnOpening" Placement="BottomEdgeAlignedLeft" VerticalOffset="4" HorizontalOffset="-56">
+                                            <MenuItem Header="Select all visible" Tag="{x:Static commands:SelectionAction.All}" Click="SelectObjects_OnClick" />
+                                            <MenuItem Header="Select all editable" Tag="{x:Static commands:SelectionAction.Editable}" Click="SelectObjects_OnClick" />
+                                            <MenuItem Header="Select last object" Tag="{x:Static commands:SelectionAction.Last}" Click="SelectObjects_OnClick" />
+                                            <Separator />
+                                            <MenuItem Header="Same type and layer" Tag="{x:Static commands:SelectionAction.Similar}" Click="SelectObjects_OnClick" />
+                                            <MenuItem Header="Same type" Tag="{x:Static commands:SelectionAction.SameType}" Click="SelectObjects_OnClick" />
+                                            <MenuItem Header="Same layer" Tag="{x:Static commands:SelectionAction.SameLayer}" Click="SelectObjects_OnClick" />
+                                            <Separator />
+                                            <MenuItem Header="Invert selection" Tag="{x:Static commands:SelectionAction.Invert}" Click="SelectObjects_OnClick" />
+                                            <MenuItem Header="Previous selection" Tag="{x:Static commands:SelectionAction.Previous}" Click="SelectObjects_OnClick" />
+                                            <MenuItem Header="Clear selection" Tag="{x:Static commands:SelectionAction.None}" Click="SelectObjects_OnClick" />
+                                        </MenuFlyout>
+                                    </Button.Flyout>
                                 </Button>
                             </StackPanel>
                         </HeaderedContentControl>

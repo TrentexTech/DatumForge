@@ -36,7 +36,7 @@ public sealed partial class DrawingCommandEngine
         if (replace) _stretchGrips.Clear();
         if (toggle) _stretchGrips.SymmetricExceptWith(points);
         else _stretchGrips.UnionWith(points);
-        _selection = _stretchGrips.Select(g => g.EntityId).ToHashSet();
+        ReplaceSelection(_stretchGrips.Select(g => g.EntityId).ToHashSet());
         return new(true, false, TargetPrompt, CommandEffect.Selection);
     }
 
@@ -61,7 +61,7 @@ public sealed partial class DrawingCommandEngine
         ReturnToSelect();
         Tool = DrawingCommand.Stretch;
         _stretchGrips.UnionWith(grips);
-        _selection = grips.Select(g => g.EntityId).ToHashSet();
+        ReplaceSelection(grips.Select(g => g.EntityId).ToHashSet());
         _stretchPlan = new(sources.Where(e => Selection.Contains(e.Id)).ToArray(), grips);
         return new(true, true, "Stretch · Pick a base point, then a target point.", CommandEffect.Selection);
     }

@@ -13,6 +13,7 @@
 ## Editing core
 
 - single and additive selection, [interactive grips](editing.md#interactive-grips), locked-layer-aware erase — complete
+- [Quick selection](editing.md#quick-selection) by type, layer and editability, with inversion and previous selection recall — complete
 - [Tool-first selection](editing.md#modify-tools) for transforms, Stretch, Array, Split, Trim, Extend, Offset, Fillet, Chamfer, Join, Explode and Erase — complete
 - undo/redo transaction journal for create and erase operations — complete
 - move/copy/rotate/scale with two-point viewport input and undo/redo — complete

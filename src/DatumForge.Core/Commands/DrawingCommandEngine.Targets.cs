@@ -91,8 +91,13 @@ public sealed partial class DrawingCommandEngine
         if (SingleTarget && eligible.Length > 1) return CommandResult.Failure(TargetPrompt);
 
         if (replace || SingleTarget) SetSelection(eligible);
-        else if (toggle) _selection.SymmetricExceptWith(eligible);
-        else _selection.UnionWith(eligible);
+        else
+        {
+            var next = new HashSet<Guid>(_selection);
+            if (toggle) next.SymmetricExceptWith(eligible);
+            else next.UnionWith(eligible);
+            ReplaceSelection(next);
+        }
         if (SingleTarget && _selection.Count == 1)
             return Activate(Tool) with { Effect = CommandEffect.Selection };
         return new(true, false, TargetPrompt, CommandEffect.Selection);
@@ -111,7 +116,7 @@ public sealed partial class DrawingCommandEngine
         if (!IsSelectingTargets) return CommandResult.Failure("No target selection in progress.");
         var previous = Tool;
         ReturnToSelect();
-        _selection.Clear();
+        ReplaceSelection([]);
         return Publish(new(true, true, $"Cancelled {previous}", CommandEffect.Selection));
     }
 }

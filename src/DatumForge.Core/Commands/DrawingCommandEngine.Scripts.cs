@@ -51,6 +51,7 @@ public sealed partial class DrawingCommandEngine
             UsesPickedPivot = UsesPickedPivot
         };
         staged.SetSelection(Selection);
+        staged._previousSelection = _previousSelection;
         var result = staged.RunLines(script, startLine, mode);
         if (!result.Success)
         {
@@ -69,6 +70,7 @@ public sealed partial class DrawingCommandEngine
         Tool = staged.Tool;
         UsesPickedPivot = staged.UsesPickedPivot;
         SetSelection(staged.Selection);
+        _previousSelection = staged._previousSelection;
         UpdateTransformSources();
         var effect = changed ? CommandEffect.Script : sessionChanged ? CommandEffect.Selection : CommandEffect.None;
         Publish(new(true, true, result.Message, effect) { Report = result.Report });

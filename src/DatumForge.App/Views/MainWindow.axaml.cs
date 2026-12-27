@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using DatumForge.App.ViewModels;
 using DatumForge.App.Controls;
+using DatumForge.Core.Commands;
 using DatumForge.Infrastructure.Persistence;
 
 namespace DatumForge.App.Views;
@@ -259,6 +260,36 @@ public partial class MainWindow : Window
             return;
         }
         UpdateRibbon();
+    }
+
+    private void SelectionMenu_OnOpening(object? sender, EventArgs e)
+    {
+        if (sender is not MenuFlyout menu) return;
+        var engine = ViewModel.Commands;
+        var canvas = ViewportModulesHost.Canvas;
+        var available = canvas?.CanQuickSelect ?? (ViewModel.HasDrawing && !engine.HasPendingInput);
+        foreach (var item in menu.Items.OfType<MenuItem>())
+        {
+            if (item.Tag is not SelectionAction action) continue;
+            item.InputGesture = DrawingViewport.SelectionGesture(this, action);
+            item.IsEnabled = available && action switch
+            {
+                SelectionAction.SameType or SelectionAction.SameLayer or SelectionAction.Similar or SelectionAction.None => ViewModel.HasSelection,
+                SelectionAction.Previous => engine.HasPreviousSelection,
+                _ => true
+            };
+        }
+    }
+
+    private void SelectObjects_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem { Tag: SelectionAction action }) return;
+        if (ViewportModulesHost.Canvas is { } canvas)
+        {
+            canvas.SelectObjects(action);
+            Dispatcher.UIThread.Post(() => canvas.Focus());
+        }
+        else ViewModel.Commands.SelectObjects(action);
     }
 
     private void RibbonMenu_OnClosed(object? sender, EventArgs e)

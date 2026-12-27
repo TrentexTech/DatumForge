@@ -114,6 +114,28 @@ Click the **trash icon** on a layer and review the object count. Unlock a locked
 - Hidden-layer entities are not selectable. Locked-layer entities may be selected for inspection but are excluded from editing operations.
 - **Escape** clears a pending distance first, then cancels the point operation and keeps its tool. With no operation active, **Escape** returns to Select. In Select it clears the current selection.
 
+### Quick selection
+
+Open the arrow beside **Modify → Select** to change the selection without editing the drawing. For example, pick a single hole and choose **Same type and layer** to select all circles on its layer. Use **Same type** to include circles on other visible layers.
+
+| Menu item | Canvas shortcut | Command |
+|---|---|---|
+| Select all visible | Ctrl+A | `SELECT ALL` |
+| Select all editable | | `SELECT EDITABLE` |
+| Select last object | | `SELECT LAST` |
+| Same type and layer | | `SELECT SIMILAR` |
+| Same type | | `SELECT SAME TYPE` |
+| Same layer | | `SELECT SAME LAYER` |
+| Invert selection | Ctrl+I | `SELECT INVERT` |
+| Previous selection | Ctrl+Shift+P | `SELECT PREVIOUS` |
+| Clear selection | Ctrl+Shift+A | `SELECT NONE` |
+
+With multiple examples, **Same type and layer** matches each pair separately. **Invert** selects the remaining visible objects. **Select all editable** excludes locked layers. When a Modify tool is collecting targets, these actions only consider objects that the tool accepts.
+
+Use **Previous selection** after clearing a selection or moving a group to pick those objects again. It recalls the last nonempty set of objects, skips missing or hidden objects and resets when you switch drawings. It remembers whole objects, including when you originally picked individual Stretch vertices.
+
+The shortcuts apply while selecting on the canvas. Shortcuts assigned in Settings take priority. In text fields, **Ctrl+A** still selects text. If a script uses a new option word as an object name, the name takes priority in `SELECT name`.
+
 ## Interactive grips
 
 Select an object, then hover over a white square. The grip turns gold. Drag it and release to apply the green preview, or click once and pick the destination with a second click. **Esc** or right-click cancels the grip without clearing the selection. If the proposed shape is invalid, choose another point or cancel.
@@ -211,7 +233,7 @@ With nothing selected, choose a tool on **Modify**, use its shortcut or type its
 - **Chamfer** takes the same targets as Fillet. Enter one or two distances and pick the corner.
 - While picking objects, **Esc** cancels a box in progress. Otherwise it discards the pending selection and returns to Select. Selecting objects creates no undo step.
 
-The selection stage skips hidden, locked and unsupported objects. The command bar also accepts `SELECT ALL`, `SELECT LAST`, `SELECT NONE`, `SELECT #001` or `SELECT name` to replace the pending selection. For a transform, Join, Explode or Erase, submit an empty line to confirm. Scripts require complete commands with targets selected in advance or specified on the command line.
+The selection stage skips hidden, locked and unsupported objects. Use [quick selection](#quick-selection), `SELECT #001` or `SELECT name` to replace the pending selection. For a transform, Join, Explode or Erase, submit an empty line to confirm. Scripts require complete commands with targets selected in advance or specified on the command line.
 
 After selection, object snapping is evaluated before grid snapping for pointer input.
 

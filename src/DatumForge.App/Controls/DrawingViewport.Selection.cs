@@ -1,6 +1,8 @@
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using DatumForge.Core.Commands;
 using DatumForge.Core.Editing;
 using DatumForge.Core.Models;
 
@@ -17,6 +19,39 @@ public sealed partial class DrawingViewport
     private const KeyModifiers ToggleModifiers = KeyModifiers.Control | KeyModifiers.Shift;
     private static readonly Color WindowColor = Color.FromRgb(0x4C, 0x8D, 0xFF);
     private static readonly Color CrossingColor = Color.FromRgb(0x53, 0xC8, 0x78);
+
+    private static readonly Dictionary<SelectionAction, KeyGesture> SelectionGestures = new()
+    {
+        [SelectionAction.All] = new(Key.A, KeyModifiers.Control),
+        [SelectionAction.None] = new(Key.A, KeyModifiers.Control | KeyModifiers.Shift),
+        [SelectionAction.Invert] = new(Key.I, KeyModifiers.Control),
+        [SelectionAction.Previous] = new(Key.P, KeyModifiers.Control | KeyModifiers.Shift)
+    };
+
+    internal static KeyGesture? SelectionGesture(Control source, SelectionAction action)
+    {
+        if (!SelectionGestures.TryGetValue(action, out var gesture)) return null;
+        return TopLevel.GetTopLevel(source)?.KeyBindings.Any(binding => gesture.Equals(binding.Gesture)) == true
+            ? null : gesture;
+    }
+
+    internal bool CanQuickSelect => !_zoomWindow && _grip is null && _selectionDrag is null &&
+        _lastPanPosition is null && !Engine.HasPendingInput && Drawing is not null;
+
+    internal void SelectObjects(SelectionAction action) => ProcessResult(Engine.SelectObjects(action));
+
+    private bool HandleSelectionKey(KeyEventArgs e)
+    {
+        if (!IsSelectingObjects || !CanQuickSelect) return false;
+        foreach (var (action, gesture) in SelectionGestures)
+        {
+            if (gesture.Key != e.Key || gesture.KeyModifiers != e.KeyModifiers) continue;
+            if (SelectionGesture(this, action) is null) return false;
+            SelectObjects(action);
+            return true;
+        }
+        return false;
+    }
 
     private sealed class SelectionDrag(Point start, KeyModifiers modifiers, IPointer pointer, SelectionCursorKind pressedCursor)
     {

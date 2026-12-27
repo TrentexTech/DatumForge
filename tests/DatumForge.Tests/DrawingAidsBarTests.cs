@@ -1615,6 +1615,88 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task QuickSelectionMenuAndCanvasShortcutsKeepFocusAndRespectEditors() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        try
+        {
+            var drawing = owner.ActiveDrawing!;
+            var layer = drawing.Layers[0].Id;
+            var line = new DrawingEntity { LayerId = layer, Points = [new(0, 0), new(10, 0)] };
+            var second = new DrawingEntity { LayerId = layer, Points = [new(0, 10), new(10, 10)] };
+            var circle = new DrawingEntity { LayerId = layer, Kind = EntityKind.Circle, Points = [new(5, 5)], Radius = 2 };
+            drawing.Entities.AddRange([line, second, circle]);
+            owner.SelectedRibbonTab = "Modify";
+            window.UpdateLayout();
+            var viewport = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+            var arrow = window.FindControl<Button>("SelectionOptionsButton")!;
+            var menu = Assert.IsType<MenuFlyout>(arrow.Flyout);
+            MenuItem Row(string name) => menu.Items.OfType<MenuItem>().Single(i => i.Header as string == name);
+            void Shortcut(PhysicalKey key, bool shift = false)
+            {
+                var modifiers = RawInputModifiers.Control | (shift ? RawInputModifiers.Shift : RawInputModifiers.None);
+                window.KeyPressQwerty(key, modifiers);
+                window.KeyReleaseQwerty(key, modifiers);
+            }
+
+            Click(window, arrow);
+            Assert.False(Row("Same type").IsEnabled);
+            Assert.False(Row("Previous selection").IsEnabled);
+            Assert.Equal(Key.A, Row("Select all visible").InputGesture?.Key);
+            Click(window, Row("Select last object"));
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(viewport.IsFocused);
+            Assert.Equal(circle.Id, Assert.Single(owner.Commands.Selection));
+            Shortcut(PhysicalKey.I);
+            Assert.True(owner.Commands.Selection.SetEquals([line.Id, second.Id]));
+            Assert.Equal(2, owner.SelectedEntityCount);
+            Shortcut(PhysicalKey.A, shift: true);
+            Assert.False(owner.HasSelection);
+            Shortcut(PhysicalKey.P, shift: true);
+            Assert.Equal(2, owner.SelectedEntityCount);
+            Shortcut(PhysicalKey.A);
+            Assert.Equal(3, owner.SelectedEntityCount);
+            owner.UpdateSelection([line.Id]);
+            Click(window, arrow);
+            Assert.True(Row("Same type").IsEnabled);
+            Click(window, Row("Same type"));
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(owner.Commands.Selection.SetEquals([line.Id, second.Id]));
+            var input = window.FindControl<TextBox>("CoordinateInput")!;
+            input.Focus();
+            input.Text = "draft";
+            Shortcut(PhysicalKey.A);
+            Assert.Equal("draft", input.SelectedText);
+            Assert.Equal(2, owner.SelectedEntityCount);
+            Assert.False(owner.HasUnsavedWork);
+            Assert.False(owner.Commands.CanUndo);
+
+            input.Text = "";
+            window.KeyBindings.Add(new KeyBinding
+            {
+                Gesture = new KeyGesture(Key.I, KeyModifiers.Control),
+                Command = owner.SelectToolCommand,
+                CommandParameter = "Line"
+            });
+            Click(window, arrow);
+            Assert.Null(Row("Invert selection").InputGesture);
+            menu.Hide();
+            Dispatcher.UIThread.RunJobs();
+            viewport.Focus();
+            Shortcut(PhysicalKey.I);
+            Assert.Equal("Line", owner.ActiveTool);
+            Assert.Equal(2, owner.SelectedEntityCount);
+            Click(window, viewport);
+            var start = owner.Commands.Anchor;
+            Assert.NotNull(start);
+            Shortcut(PhysicalKey.A);
+            Assert.Equal(start, owner.Commands.Anchor);
+            Assert.Equal(2, owner.SelectedEntityCount);
+        }
+        finally { owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true); }
+    });
+
+    [Fact]
     public Task ToolFirstRibbonUpdatesSelectionAndOnlyErasesOnConfirmation() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();

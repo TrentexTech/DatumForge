@@ -364,7 +364,7 @@ public sealed partial class DrawingViewport : Control
             e.Handled = true;
             return;
         }
-        if (HandleViewKey(e) || _zoomWindow)
+        if (HandleViewKey(e) || _zoomWindow || HandleSelectionKey(e))
         {
             e.Handled = true;
             return;

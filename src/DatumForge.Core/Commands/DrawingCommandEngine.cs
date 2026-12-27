@@ -44,18 +44,17 @@ public sealed partial class DrawingCommandEngine
             _lastTool = null;
         }
         ReturnToSelect();
-        _selection.Clear();
+        _selection = [];
+        _previousSelection = [];
         Layout = null;
         Drawing = drawing;
     }
 
     public void SetSelection(IEnumerable<Guid> ids)
     {
-        var next = ids.ToHashSet();
-        if (_selection.SetEquals(next)) return;
+        if (!ReplaceSelection(ids.ToHashSet())) return;
         if (Tool == DrawingCommand.Stretch) ReturnToSelect();
         _crossingWindow = null;
-        _selection = next;
         _firstChamferLine = null;
         if (DrawingCommands.IsModify(Tool)) Cancel();
         if (!IsSelectingTargets) UpdateTransformSources();
@@ -260,7 +259,7 @@ public sealed partial class DrawingCommandEngine
     {
         if (result.Effect == CommandEffect.Drawing)
         {
-            _selection.Clear();
+            ReplaceSelection([]);
             if (DrawingCommands.IsModify(Tool) || IsSelectingTargets) ReturnToSelect();
         }
         Executed?.Invoke(result);
@@ -350,7 +349,7 @@ public sealed partial class DrawingCommandEngine
         ReturnToSelect();
         if (kind == DrawingEditJournal.ReplayKind.Properties)
             return new(true, true, message, CommandEffect.Properties);
-        _selection.Clear();
+        ReplaceSelection([]);
         return new(true, true, message, CommandEffect.Script);
     }
 
