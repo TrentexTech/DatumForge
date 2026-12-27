@@ -1494,6 +1494,44 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task PolygonRibbonConfiguresSidesAndModeDuringPlacement() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        try
+        {
+            window.UpdateLayout();
+            var canvas = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+            Button ButtonFor(string name) => window.GetVisualDescendants().OfType<Button>()
+                .Single(b => b.CommandParameter as string == name);
+            Click(window, ButtonFor("Insert"));
+            Click(window, ButtonFor("Polygon"));
+            window.UpdateLayout();
+            var options = window.FindControl<Border>("PolygonOptions")!;
+            var picker = window.FindControl<ComboBox>("PolygonModePicker")!;
+            var sides = window.FindControl<TextBox>("PolygonSidesInput")!;
+            Assert.True(options.IsEffectivelyVisible);
+            Assert.Equal(PolygonMode.Inscribed, picker.SelectedItem);
+            Assert.Equal("6", sides.Text);
+            sides.Text = "2";
+            Assert.False(canvas.SubmitCoordinate("0,0").Success);
+            sides.Text = "4";
+            Assert.True(canvas.SubmitCoordinate("0,0").Success);
+            picker.SelectedItem = PolygonMode.Circumscribed;
+            Assert.Equal(new RegularPolygon(4, PolygonMode.Circumscribed), owner.Commands.Polygon);
+            Assert.True(canvas.SubmitCoordinate("10,0").Success);
+            var entity = Assert.Single(owner.ActiveDrawing!.Entities);
+            Assert.Equal(EntityKind.Polyline, entity.Kind);
+            Assert.Equal(5, entity.Points.Count);
+            Assert.Equal(10, entity.Points[0].X, 9);
+            Assert.Equal(-10, entity.Points[0].Y, 9);
+            Click(window, ButtonFor("Modify"));
+            Click(window, ButtonFor("Select"));
+            Assert.False(options.IsVisible);
+        }
+        finally { owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true); }
+    });
+
+    [Fact]
     public Task ArrayRibbonChangesPatternCountsAndPlacementWithoutEditingTheSources() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();

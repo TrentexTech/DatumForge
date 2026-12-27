@@ -127,6 +127,13 @@ public sealed partial class DrawingViewport
                     DrawSegment(context, pen, first, second);
                 }
                 break;
+            case "Polygon":
+                if (Engine.Polygon.Build(anchor, target, out var vertices) is null)
+                {
+                    if (Engine.Polygon.Mode != PolygonMode.Edge) DrawSegment(context, TransformPen, first, second);
+                    DrawPolyline(context, pen, vertices);
+                }
+                break;
             case "Ellipse":
                 if (Engine.EllipseAxis is { } axis)
                 {

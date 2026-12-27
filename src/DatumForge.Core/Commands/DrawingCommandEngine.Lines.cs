@@ -14,7 +14,7 @@ public sealed partial class DrawingCommandEngine
             return arguments.Length == 0 ? new(true, true, expressions.Describe()) : CommandResult.Failure("VARS takes no arguments.");
         string? entityName = null;
         if (command is DrawingCommand.Line or DrawingCommand.Circle or DrawingCommand.Ellipse or DrawingCommand.Arc or DrawingCommand.Rectangle
-            or DrawingCommand.Polyline or DrawingCommand.Text or DrawingCommand.Offset or DrawingCommand.Join ||
+            or DrawingCommand.Polyline or DrawingCommand.Polygon or DrawingCommand.Text or DrawingCommand.Offset or DrawingCommand.Join ||
             DrawingCommands.IsCornerTool(command) ||
             DrawingCommands.IsDimension(command))
         {
@@ -95,6 +95,7 @@ public sealed partial class DrawingCommandEngine
         if (Tool == DrawingCommand.Text) return TextCommand(args);
         if (Tool == DrawingCommand.Arc) return ArcCommand(args);
         if (Tool == DrawingCommand.Ellipse) return EllipseArguments(args);
+        if (Tool == DrawingCommand.Polygon) return PolygonArguments(args);
         if (Tool == DrawingCommand.Polyline) return PolylineCommand(args);
         if (Tool == DrawingCommand.Circle)
         {
@@ -132,6 +133,9 @@ public sealed partial class DrawingCommandEngine
         if (!first.Success) return first;
         return SubmitInput(args[1], default);
     }
+
+    private string PolarArgument(string length, string degrees) =>
+        $"{CommandExpressions.Format(Expressions.Evaluate(length))}<{CommandExpressions.Format(Expressions.Evaluate(degrees.TrimEnd('°')))}";
 
     private static bool Wrapped(string input, string keyword, out string value)
     {

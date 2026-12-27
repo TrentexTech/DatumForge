@@ -185,7 +185,7 @@ When selecting objects, aim with the white dot at the center of the crosshair. T
 
 When a command asks you to select objects, the cursor follows that command's eligibility rules. **Split**, **Trim**, **Extend** and **Offset** take one target immediately, so they omit the plus and minus symbols.
 
-While drawing, a pale blue symbol beside the crosshair shows the active tool. Line, Polyline, Circle, Ellipse, Arc and Rectangle show the shape being drawn. **T** marks text insertion. Dimension symbols show the measurement direction, **R** for radius, **Ø** for diameter or an angle. Three squares distinguish the three-point angle. The symbol follows the target and flips inward near the edge of the drawing area.
+While drawing, a pale blue symbol beside the crosshair shows the active tool. Line, Polyline, Polygon, Circle, Ellipse, Arc and Rectangle show the shape being drawn. **T** marks text insertion. Dimension symbols show the measurement direction, **R** for radius, **Ø** for diameter or an angle. Three squares distinguish the three-point angle. The symbol follows the target and flips inward near the edge of the drawing area.
 
 A **red circle with a slash** replaces the tool or grip symbol when the current point would be rejected. The crosshair, snap marker and live readout stay visible. For example, a line cannot end where it starts, and **Extend** needs a boundary ahead of the chosen end. Move to a valid point, correct the measurement or make a layer editable to restore the usual symbol.
 
@@ -313,6 +313,20 @@ CIRCLE 30,0 2
 SELECT LAST
 ARRAY CIRCULAR 6 0,0
 ```
+
+### Polygon
+
+Choose **Insert → Polygon** or enter `POL`. Set **Sides** above the command bar. The default is six and the range is 3 to 1024.
+
+| Mode | Pick two points | Example |
+| --- | --- | --- |
+| Inscribed (default) | Center, then a vertex | `POL 6 0,0 40` places all six corners 40 units from the origin. |
+| Circumscribed | Center, then a side midpoint | `POL 4 CIRCUMSCRIBED 0,0 20` draws a square 40 units across. |
+| Edge | Start, then end of the first side | `POL 5 EDGE 0,0 30,0` draws a pentagon above the edge. Reverse the picks to draw below it. |
+
+After the first pick, aim and type a radius or edge length. Press **Tab** to set the angle in degrees, then **Enter** to finish. You can also change the side count while previewing the shape.
+
+The result is one closed polyline. Dragging a vertex edits that corner independently. Use **Explode** to turn the sides into separate lines.
 
 ### Ellipse
 
@@ -606,7 +620,7 @@ While the Text tool is waiting for content, the command bar accepts the entry li
 
 For a polyline, submit each vertex as a coordinate and then submit an empty command line to finish it.
 
-Commands include `select` (`sel`), `line` (`l`), `polyline` (`pl`), `circle` (`c`), `ellipse` (`el`), `arc` (`a`), `rectangle` (`rect`), `text` (`t`), `dimension` (`dim`, `dimaligned`, `dal`), `dimhorizontal` (`dho`), `dimvertical` (`dve`), `dimradius` (`dra`), `dimdiameter` (`ddi`), `move` (`m`), `copy` (`co`), `rotate` (`ro`), `scale` (`sc`), `mirror` (`mi`), `split` (`spl`), `trim` (`tr`), `extend` (`ex`), `erase` (`e`), `undo` (`u`), `redo`, `grid`, `ortho`, `polar`, `snap`, and `osnap`.
+Commands include `select` (`sel`), `line` (`l`), `polyline` (`pl`), `polygon` (`pol`), `circle` (`c`), `ellipse` (`el`), `arc` (`a`), `rectangle` (`rect`), `text` (`t`), `dimension` (`dim`, `dimaligned`, `dal`), `dimhorizontal` (`dho`), `dimvertical` (`dve`), `dimradius` (`dra`), `dimdiameter` (`ddi`), `move` (`m`), `copy` (`co`), `rotate` (`ro`), `scale` (`sc`), `mirror` (`mi`), `split` (`spl`), `trim` (`tr`), `extend` (`ex`), `erase` (`e`), `undo` (`u`), `redo`, `grid`, `ortho`, `polar`, `snap`, and `osnap`.
 
 ## Complete single-line commands
 
@@ -620,6 +634,7 @@ Enter one command per line. Use a decimal point for fractions, a comma between c
 | --- | --- |
 | `LINE -65,0 65,0` | Draw a horizontal diameter. |
 | `L 5,0 30<90` | Draw a 30-unit line pointing up. |
+| `POLYGON 6 0,0 40 30` | Draw a regular hexagon with its first vertex 40 units from the origin at 30°. See [Polygon](#polygon) for the other modes. |
 | `ELLIPSE 0,0 40 20 30` | Supply center, first radius, second radius and optional angle in degrees. |
 | `CIRCLE 0,0 R65` | Supply a radius as `R65`, `65`, `RADIUS 65` or a point such as `0,65`. |
 | `RECT 10,20 80x40` | Extend right and up. Use `RECT 10,20 @-80,40` for another quadrant. |
@@ -738,7 +753,7 @@ CALC S
 
 `POINT` remembers a location without adding a mark or an undo step. Use a named point wherever a command accepts coordinates, including when a tool is waiting for a point. `CALC P` displays the coordinates. `LENGTH` is an alias for `LET`. Use `VARS` to see numbers, points and named objects in the current scope.
 
-To name an editable object, put `name =` before the usual arguments of `LINE`, `CIRCLE`, `ELLIPSE`, `ARC`, `RECT`, `PL`, `TEXT`, `DIM`, `DIMALIGNED`, `DIMHORIZONTAL`, `DIMVERTICAL`, `DIMRADIUS`, `DIMDIAMETER`, `DIMANGULAR` or `DIMANGULAR3P`. For example, `CIRCLE Rim = O 65` draws a circle. Use `SELECT Rim` before a move or copy. Hidden objects cannot be selected and locked layers keep their usual protection.
+To name an editable object, put `name =` before the usual arguments of `LINE`, `CIRCLE`, `ELLIPSE`, `ARC`, `RECT`, `PL`, `POLYGON`, `TEXT`, `DIM`, `DIMALIGNED`, `DIMHORIZONTAL`, `DIMVERTICAL`, `DIMRADIUS`, `DIMDIAMETER`, `DIMANGULAR` or `DIMANGULAR3P`. For example, `CIRCLE Rim = O 65` draws a circle. Use `SELECT Rim` before a move or copy. Hidden objects cannot be selected and locked layers keep their usual protection.
 
 Numbers and points can each be reassigned within their own type. Choose a fresh name for each drawn object. The name follows that object through edits and undo. Erasing it makes the reference unavailable until the object is restored. A previously calculated point keeps its coordinates even if the source moves. Drawing files save the resulting objects. Save the script to keep the names and construction steps.
 

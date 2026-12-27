@@ -32,6 +32,7 @@ public partial class MainViewModel
             ["Polyline"] = Tip(KeyBindingDefaults.Polyline, "Polyline", "Pick successive vertices, then press Enter to finish."),
             ["Circle"] = Tip(KeyBindingDefaults.Circle, "Circle", "Pick the center, then pick a point or enter a radius."),
             ["Ellipse"] = Tip(KeyBindingDefaults.Ellipse, "Ellipse", "Pick the center and first axis tip, then pick the perpendicular extent or enter a second radius."),
+            ["Polygon"] = Tip(KeyBindingDefaults.Polygon, "Polygon", "Choose the number of sides and draw a regular, closed polyline by center and radius or by edge."),
             ["Rectangle"] = Tip(KeyBindingDefaults.Rectangle, "Rectangle", "Pick two opposite corners."),
             ["Text"] = Tip(KeyBindingDefaults.Text, "Text", "Place text in model space."),
             ["Dimension"] = Tip(KeyBindingDefaults.Dimension, "Aligned dimension", "Measure along two points, then place the dimension line (DAL)."),

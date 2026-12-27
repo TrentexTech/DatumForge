@@ -170,6 +170,7 @@ public sealed partial class DrawingCommandEngine
         }
         if (Tool == DrawingCommand.Arc) return ProcessArcPoint(point);
         if (Tool == DrawingCommand.Ellipse) return EllipsePoint(point, distance);
+        if (Tool == DrawingCommand.Polygon) return PolygonPoint(point);
         if (Tool == DrawingCommand.Polyline)
         {
             if (!_polyline.TryAddVertex(point))
@@ -220,6 +221,8 @@ public sealed partial class DrawingCommandEngine
             return dimensionSource is null ? AngularPrompt : AngleLineProblem(dimensionSource, out _);
         if (DrawingCommands.IsRadialDimension(Tool) && _dimensionCurve is null)
             return dimensionSource is null || !CanDimensionCurve(dimensionSource) ? RadialPrompt : null;
+        if (Tool == DrawingCommand.Polygon)
+            return Anchor is { } anchor ? Polygon.Build(anchor, point, out _) : Polygon.Problem;
         if (Anchor is not { } first) return null;
         if (Tool == DrawingCommand.Ellipse) return EllipseProblem(point, distance, out _);
         if (DrawingCommands.IsAngularDimension(Tool) && !PlacingAngle)

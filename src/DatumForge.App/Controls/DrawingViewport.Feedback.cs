@@ -37,6 +37,7 @@ public sealed partial class DrawingViewport
                 _ when _grip is { IsRadius: true } => "Center",
                 _ when _grip is not null => "Reference",
                 "Circle" or "Ellipse" or "DimRadius" or "DimDiameter" => "Center",
+                "Polygon" => Engine.Polygon.Mode == PolygonMode.Edge ? "Edge start" : "Center",
                 "DimAngular" when Engine.PickingAngleLine => "First line",
                 "DimAngular" or "DimAngular3P" when Engine.FirstAnglePoint != anchor => "Vertex",
                 "Rectangle" => "Corner",
@@ -75,6 +76,8 @@ public sealed partial class DrawingViewport
             }
             if (_target is not { Point: var point }) return null;
             if (ActiveTool == "Stretch" && _pathError is not null) return _pathError;
+            if (ActiveTool == "Polygon" && (_constructionError is not null || _anchor is null))
+                return _constructionError ?? Engine.PolygonPrompt;
             if (ActiveTool == "Array" && (_pathError is not null || _anchor is null))
                 return _pathError ?? Engine.ArrayPrompt;
             if (ActiveTool is "DimAngular" or "DimAngular3P")
@@ -162,6 +165,8 @@ public sealed partial class DrawingViewport
             }
             switch (ActiveTool)
             {
+                case "Polygon":
+                    return $"{Engine.Polygon.Sides} sides    {MeasurementLabel}  {Length(distance)}    {Degrees(Math.Atan2(dy, dx))}";
                 case "Ellipse":
                     if (_constructionError is not null) return _constructionError;
                     return Engine.TryPendingEllipse(point, null, out var ellipse)

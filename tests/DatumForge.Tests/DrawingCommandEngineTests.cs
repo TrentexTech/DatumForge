@@ -121,7 +121,7 @@ public sealed class DrawingCommandEngineTests
 
         Assert.Equal(Enum.GetNames<EntityTransformKind>().Append("Array").Append("Stretch").Append("Split").Append("Trim").Append("Extend").Append("Offset")
             .Append("Fillet").Append("Chamfer").Append("Join").Append("Explode"), DrawingCommands.ModifyTools);
-        Assert.Equal(Enum.GetNames<EntityKind>().Concat(["DimHorizontal", "DimVertical", "DimRadius", "DimDiameter", "DimAngular", "DimAngular3P"]),
+        Assert.Equal(Enum.GetNames<EntityKind>().Concat(["Polygon", "DimHorizontal", "DimVertical", "DimRadius", "DimDiameter", "DimAngular", "DimAngular3P"]),
             DrawingCommands.DrawingTools.Skip(1));
     }
 

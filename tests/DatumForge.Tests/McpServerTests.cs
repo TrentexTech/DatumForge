@@ -265,6 +265,13 @@ public sealed class McpServerTests
             layer["weight"] = .3;
             await Call(client, token, "layer.create", layer);
             Assert.Equal("MCP layer", original.GetActiveLayer()!.Name);
+            args["command"] = "POL 5 EDGE 0,0 10,0";
+            await Call(client, token, "entity.create", args);
+            var polygon = Assert.Single(original.Entities);
+            Assert.Equal(EntityKind.Polyline, polygon.Kind);
+            Assert.Equal(6, polygon.Points.Count);
+            Assert.Equal(polygon.Points[0], polygon.Points[^1]);
+            await Call(client, token, "history.undo", new() { ["drawingId"] = id });
             args["command"] = "EL 0,0 8 3 30";
             await Call(client, token, "entity.create", args);
             Assert.Equal(EntityKind.Ellipse, Assert.Single(original.Entities).Kind);

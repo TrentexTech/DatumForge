@@ -52,9 +52,7 @@ public sealed partial class DrawingCommandEngine
             return CommandResult.Failure("Use ELLIPSE center radiusX radiusY [angle] or ELLIPSE center axisTip extent.");
         var result = SubmitInput(args[0], default);
         if (!result.Success) return result;
-        var axis = args.Length == 4
-            ? $"{CommandExpressions.Format(Expressions.Evaluate(args[1]))}<{CommandExpressions.Format(Expressions.Evaluate(args[3].TrimEnd('°')))}"
-            : args[1];
+        var axis = args.Length == 4 ? PolarArgument(args[1], args[3]) : args[1];
         result = SubmitInput(axis, default);
         return result.Success ? SubmitInput(args[2], default) : result;
     }

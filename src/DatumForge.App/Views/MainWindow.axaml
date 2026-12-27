@@ -212,6 +212,14 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Polyline" />
                                     </StackPanel>
                                 </Button>
+                                <Button Classes="ribbon-command" MinWidth="60" Command="{Binding SelectToolCommand}" CommandParameter="Polygon"
+                                        Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Polygon}"
+                                        ToolTip.Tip="{Binding ToolTips[Polygon]}" AutomationProperties.Name="Polygon">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M12,2 L22,9 18,21 6,21 2,9 Z" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Polygon" />
+                                    </StackPanel>
+                                </Button>
                                 <Button Classes="ribbon-command" MinWidth="52" Command="{Binding SelectToolCommand}" CommandParameter="Circle"
                                         Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Circle}"
                                         ToolTip.Tip="{Binding ToolTips[Circle]}" AutomationProperties.Name="Circle">
@@ -857,6 +865,19 @@
 
         <!-- Command line and layout bar -->
         <Grid Grid.Row="5" RowDefinitions="Auto,Auto,Auto" IsVisible="{Binding IsWorkspaceVisible}">
+            <Border Classes="workspace-bar" x:Name="PolygonOptions"
+                    IsVisible="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Polygon}">
+                <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*" ColumnSpacing="10">
+                    <TextBlock Text="POLYGON" Classes="panel-caption" Foreground="{DynamicResource DfAccentText}" />
+                    <TextBlock Grid.Column="1" Text="Sides" VerticalAlignment="Center" />
+                    <TextBox Grid.Column="2" x:Name="PolygonSidesInput" Text="{Binding PolygonSides, Mode=TwoWay}" Width="76"
+                             Classes="form" AutomationProperties.Name="Polygon sides" />
+                    <ComboBox Grid.Column="3" x:Name="PolygonModePicker" ItemsSource="{Binding PolygonModes}"
+                              SelectedItem="{Binding PolygonKind, Mode=TwoWay}" Width="164" Classes="form" AutomationProperties.Name="Polygon mode" />
+                    <TextBlock Grid.Column="4" Text="{Binding PolygonSummary}" Classes="panel-detail" VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding PolygonSummary}" />
+                </Grid>
+            </Border>
             <Border Classes="workspace-bar" x:Name="ArrayOptions"
                     IsVisible="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Array}">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">

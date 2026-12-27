@@ -69,6 +69,32 @@ public sealed partial class ViewportFeedbackTests
     }
 
     [Fact]
+    public Task PolygonPreviewFollowsTypedRadiusAndAngleAndCancelsCleanly() => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, SnappingAidsEnabled = false };
+        viewport.ActiveTool = "Polygon";
+        Click(window, new Point(300, 200));
+        window.MouseMove(new Point(450, 200));
+        Assert.Contains("6 sides", viewport.ToolHint);
+        using var preview = CapturePixels(window);
+        // The upper edge is at y = 200 - 150 sin(60°), clear of the measurement readout.
+        Assert.Contains(Enumerable.Range(235, 50), x => preview.GetPixel(x, 70).Green > 110);
+        Assert.Empty(viewport.Drawing!.Entities);
+        Assert.True(viewport.HandleEscape());
+        using var cancelled = CapturePixels(window);
+        Assert.DoesNotContain(Enumerable.Range(235, 50), x => cancelled.GetPixel(x, 70).Green > 110);
+        Click(window, new Point(300, 200));
+        window.KeyTextInput("60");
+        Press(window, PhysicalKey.Tab);
+        window.KeyTextInput("90");
+        Press(window, PhysicalKey.Enter);
+        var polygon = Assert.Single(viewport.Drawing.Entities);
+        Assert.Equal(7, polygon.Points.Count);
+        Assert.Equal(new CadPoint(0, 60), polygon.Points[0]);
+        Assert.Equal(polygon.Points[0], polygon.Points[^1]);
+    });
+
+    [Fact]
     public Task EllipseAcceptsTypedFirstAxisAndAngleThenAProjectedPick() => InViewport((window, viewport) =>
     {
         viewport.Layout = new LayoutDefinition { SnappingAidsEnabled = false };
