@@ -2446,6 +2446,35 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task ImportSvgRibbonSelectsAndFramesNewGeometry() => InWorkspace((window, owner, _) =>
+    {
+        var host = Assert.IsType<DatumForge.App.Views.MainWindow>(window);
+        var import = window.GetVisualDescendants().OfType<Button>()
+            .Single(button => AutomationProperties.GetName(button) == "Import SVG");
+        owner.SelectedProjectTab = owner.ProjectTabs[0];
+        window.UpdateLayout();
+        Assert.True(import.IsEffectivelyEnabled);
+        host.RequestSvgImportPathAsync = () => Task.FromResult<string?>(null);
+        Click(window, import);
+        Assert.Null(owner.ActiveDrawing);
+        var path = Path.Combine(owner.UserDataDirectory, "test.svg");
+        File.WriteAllText(path, "<svg width='100mm' height='80mm' viewBox='0 0 100 80'><rect x='10' y='20' width='40' height='10'/></svg>");
+        host.RequestSvgImportPathAsync = () => Task.FromResult<string?>(path);
+        Click(window, import);
+        Assert.True(SpinWait.SpinUntil(() =>
+        {
+            Dispatcher.UIThread.RunJobs();
+            return owner.EntityCount == 1;
+        }, TimeSpan.FromSeconds(5)), owner.StatusText);
+        Assert.Equal(1, owner.SelectedEntityCount);
+        Assert.Equal(new CadPoint(-30, -55), owner.SelectedLayout!.Pan);
+        Assert.Contains("test.svg", owner.StatusText);
+        owner.UndoCommand.Execute(null);
+        Assert.Empty(owner.ActiveDrawing!.Entities);
+        owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true);
+    });
+
+    [Fact]
     public Task ExportSvgRibbonFollowsTheActiveDrawing() => InWorkspace((window, owner, _) =>
     {
         var export = window.GetVisualDescendants().OfType<Button>()

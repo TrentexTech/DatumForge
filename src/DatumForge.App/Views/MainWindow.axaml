@@ -171,6 +171,14 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Import drawing" />
                                     </StackPanel>
                                 </Button>
+                                <Button Classes="ribbon-command" MinWidth="84" Click="ImportSvg_OnClick"
+                                        ToolTip.Tip="Import SVG geometry on new layers in the active drawing, or start a temporary drawing"
+                                        AutomationProperties.Name="Import SVG">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M7,2 H17 L23,8 V22 H7 V20 M17,2 V8 H23 M1,14 H17 M13,10 L17,14 L13,18" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Import SVG" />
+                                    </StackPanel>
+                                </Button>
                                 <Button Classes="ribbon-command" MinWidth="84" Command="{Binding ExportSvgCommand}"
                                         ToolTip.Tip="Export the active drawing’s visible, printable layers as a full-scale SVG"
                                         AutomationProperties.Name="Export SVG">

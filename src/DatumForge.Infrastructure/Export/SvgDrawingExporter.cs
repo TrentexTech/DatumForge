@@ -19,15 +19,7 @@ public sealed partial class SvgDrawingExporter
     private SvgDrawingExporter(DrawingUnits units)
     {
         _units = units;
-        _mmPerUnit = units switch
-        {
-            DrawingUnits.Millimeters => 1,
-            DrawingUnits.Centimeters => 10,
-            DrawingUnits.Meters => 1000,
-            DrawingUnits.Inches => 25.4,
-            DrawingUnits.Feet => 304.8,
-            _ => throw new InvalidDataException("Unknown drawing units.")
-        };
+        _mmPerUnit = units.MillimetersPerUnit();
     }
 
     public static XDocument Create(DrawingDocument drawing) => new SvgDrawingExporter(drawing.Units).Build(drawing);
@@ -83,6 +75,7 @@ public sealed partial class SvgDrawingExporter
     private XDocument Build(DrawingDocument drawing)
     {
         var root = new XElement(Svg + "svg", new XAttribute("fill", "none"), new XAttribute("stroke-linejoin", "round"),
+            new XAttribute("data-datumforge-units", _units),
             new XAttribute("font-family", "Inter, sans-serif"), new XElement(Svg + "title", drawing.Name));
         var layers = drawing.Layers.ToDictionary(layer => layer.Id);
         DrawingLayer? current = null;
@@ -104,6 +97,7 @@ public sealed partial class SvgDrawingExporter
             }
             var shape = Shape(entity);
             shape.SetAttributeValue("id", $"entity-{entity.Id:N}");
+            if (entity.Kind == EntityKind.Rectangle) shape.SetAttributeValue("data-kind", "Rectangle");
             group!.Add(shape);
         }
         if (_bounds is not { } extents)

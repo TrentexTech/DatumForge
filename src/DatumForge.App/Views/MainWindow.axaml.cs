@@ -23,6 +23,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        RequestSvgImportPathAsync = PickSvgImportPathAsync;
         RibbonTopics.AddHandler(Button.ClickEvent, RibbonTopic_OnClick);
         RibbonContents.AddHandler(Button.ClickEvent, RibbonTool_OnClick, handledEventsToo: true);
         ViewActions.PropertyChanged += (_, e) =>
@@ -454,6 +455,52 @@ public partial class MainWindow : Window
         new FormattedText(line, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
             new Typeface("Inter"), 100, Brushes.Black).WidthIncludingTrailingWhitespace / 100;
 
+    private static readonly FilePickerFileType SvgFile = new("Scalable Vector Graphics")
+    {
+        Patterns = ["*.svg"],
+        MimeTypes = ["image/svg+xml"]
+    };
+
+    internal Func<Task<string?>> RequestSvgImportPathAsync { get; set; }
+
+    private async Task<string?> PickSvgImportPathAsync()
+    {
+        var files = await StorageProvider.OpenFilePickerAsync(new()
+        {
+            Title = "Import SVG",
+            AllowMultiple = false,
+            FileTypeFilter = [SvgFile]
+        });
+        using var file = files.FirstOrDefault();
+        if (file is null) return null;
+        return file.TryGetLocalPath() ?? throw new IOException("Choose a local SVG file.");
+    }
+
+    private async void ImportSvg_OnClick(object? sender, RoutedEventArgs e)
+    {
+        var target = ViewModel.ActiveDrawing;
+        var project = ViewModel.SelectedProjectTab;
+        try
+        {
+            if (await RequestSvgImportPathAsync() is not { } path) return;
+            if (ViewModel.ActiveDrawing != target || ViewModel.SelectedProjectTab != project)
+            {
+                ViewModel.StatusText = "SVG import cancelled because the active drawing changed.";
+                return;
+            }
+            if (!await ViewModel.ImportSvgAsync(path)) return;
+            UpdateLayout();
+            if (ViewportModulesHost.Canvas is { IsEffectivelyVisible: true } canvas)
+            {
+                var status = ViewModel.StatusText;
+                var problem = canvas.Navigate("ZoomSelection");
+                canvas.Focus();
+                ViewModel.StatusText = problem is null ? status : $"{status} · {problem}";
+            }
+        }
+        catch (Exception exception) { ViewModel.StatusText = $"Could not import SVG: {exception.Message}"; }
+    }
+
     private async Task<string?> PickSvgPathAsync(string suggestedName)
     {
         using var file = await StorageProvider.SaveFilePickerAsync(new()
@@ -461,7 +508,7 @@ public partial class MainWindow : Window
             Title = "Export drawing as SVG",
             SuggestedFileName = suggestedName,
             DefaultExtension = "svg",
-            FileTypeChoices = [new FilePickerFileType("Scalable Vector Graphics") { Patterns = ["*.svg"], MimeTypes = ["image/svg+xml"] }],
+            FileTypeChoices = [SvgFile],
             ShowOverwritePrompt = true
         });
         if (file is null) return null;

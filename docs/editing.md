@@ -22,6 +22,19 @@ An asterisk beside a standalone drawing's name marks unsaved edits. Hover over t
 
 Click **×** on the tab to close it. Unmodified tabs close immediately. For modified drawings, choose **Save**, **Discard**, or **Cancel**. Cancelling **Save As** keeps the drawing open. After an unexpected exit, DatumForge automatically reopens available [recovery copies](user-data.md#temporary-drawings) as unsaved tabs.
 
+## Importing SVG
+
+Choose **File → Import SVG** and open a local `.svg` file. DatumForge adds the artwork to the active drawing on new layers and selects it. Use **Move** to position the selection. **Undo** removes the entire import, including its layers, in one step.
+
+With no drawing open, import creates an unsaved standalone drawing. To keep artwork separate while another drawing is open, create a new drawing first. Saving uses the usual DatumForge format and leaves the source SVG unchanged.
+
+- Lines, circles, circular arcs, rectangles, polylines, polygons and text become editable objects. Paths with both lines and circular arcs split into connected objects.
+- SVG fills become outlines. Ellipses, rounded rectangles and Bézier curves use polylines. Stroke styles map to the available layer styles. Different styles can create separate layers.
+- Physical page sizes and the SVG viewBox set the scale. Pixel lengths use 96 pixels per inch. Import converts lengths to the active drawing’s units.
+- New DatumForge exports retain the model origin, units and editable dimension references. Older dimension graphics import as separate lines, curves and text.
+
+Check the status message for approximations or skipped content. Import handles inline styles, nested group transforms and local references to shapes and groups. It skips embedded stylesheets, images, symbols and external references. It does not execute scripts or apply clipping, masks or filters.
+
 ## Exporting SVG
 
 Choose **File → Export SVG**, select a local `.svg` file and confirm the filename. This exports the entire active drawing, including unsaved edits. You can export a temporary drawing before its first save. Export leaves the drawing’s file, revision and undo history unchanged.

@@ -2,6 +2,19 @@ namespace DatumForge.Core.Models;
 
 public enum DrawingUnits { Millimeters, Centimeters, Meters, Inches, Feet }
 
+public static class DrawingUnitConversions
+{
+    public static double MillimetersPerUnit(this DrawingUnits units) => units switch
+    {
+        DrawingUnits.Millimeters => 1,
+        DrawingUnits.Centimeters => 10,
+        DrawingUnits.Meters => 1000,
+        DrawingUnits.Inches => 25.4,
+        DrawingUnits.Feet => 304.8,
+        _ => throw new ArgumentOutOfRangeException(nameof(units))
+    };
+}
+
 public sealed class DrawingDocument
 {
     public const int CurrentFormatVersion = 7;

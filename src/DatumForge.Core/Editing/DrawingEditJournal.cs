@@ -267,7 +267,7 @@ public sealed partial class DrawingEditJournal
         if (!source.TryPeek(out var edit) || (!undo && !CanRedo(drawing))) return null;
         if (undo) edit.Undo(drawing);
         else edit.Redo(drawing);
-        if (edit is ScriptEdit) kind = ReplayKind.Script;
+        if (edit is BatchEdit) kind = ReplayKind.Script;
         if (edit is TransformEntitiesEdit { IsPropertyEdit: true }) kind = ReplayKind.Properties;
         drawing.GeometryChanged();
         source.Pop();

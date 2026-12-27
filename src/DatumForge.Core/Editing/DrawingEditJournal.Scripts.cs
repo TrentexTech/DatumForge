@@ -40,7 +40,8 @@ public sealed partial class DrawingEditJournal
                 (edits.Count == 0 || SameEntities(drawing.Entities, Drawing.Entities)))
                 return false;
 
-            var edit = new ScriptEdit(commandCount, edits.ToArray(), added, drawing.ActiveLayerId, Drawing.ActiveLayerId, aids);
+            var description = commandCount == 1 ? "Script (1 command)" : $"Script ({commandCount} commands)";
+            var edit = new BatchEdit(description, edits.ToArray(), added, drawing.ActiveLayerId, Drawing.ActiveLayerId, aids);
             edit.Redo(drawing);
             destination.Push(drawing, edit);
             return true;
@@ -59,11 +60,17 @@ public sealed partial class DrawingEditJournal
         }
     }
 
-    private sealed record ScriptEdit(int Count, IDrawingEdit[] NewestFirst, DrawingLayer[] Added,
+    internal void Import(DrawingDocument drawing, DrawingLayer[] layers, DrawingEntity[] entities)
+    {
+        var edit = new BatchEdit($"Import {entities.Length} entities", [new AddEntitiesEdit("Import", entities)],
+            layers, drawing.ActiveLayerId, drawing.ActiveLayerId, null);
+        edit.Redo(drawing);
+        Push(drawing, edit, entities.Length);
+    }
+
+    private sealed record BatchEdit(string Description, IDrawingEdit[] NewestFirst, DrawingLayer[] Added,
         Guid? PreviousLayer, Guid? CurrentLayer, AidChange? Aids) : IDrawingEdit
     {
-        public string Description => Count == 1 ? "Script (1 command)" : $"Script ({Count} commands)";
-
         public void Undo(DrawingDocument drawing)
         {
             foreach (var edit in NewestFirst) edit.Undo(drawing);

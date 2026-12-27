@@ -41,6 +41,12 @@ public sealed partial class SvgDrawingExporter
     private XElement Dimension(DrawingEntity entity, CadDimension dimension)
     {
         var group = new XElement(Svg + "g", new XAttribute("data-dimension", DimensionGeometry.Mode(entity)));
+        // Keep the construction references alongside the visible SVG primitives for editable reimport.
+        group.SetAttributeValue("data-references", string.Join(' ', entity.Points.Select(p => $"{N(p.X)},{N(-p.Y)}")));
+        group.SetAttributeValue("data-offset", N(entity.DimensionOffset));
+        if (entity.DimensionAxisDegrees is { } axis) group.SetAttributeValue("data-axis", N(axis));
+        if (entity.DimensionKind != DimensionKind.Linear) group.SetAttributeValue("data-radius", N(entity.Radius));
+        if (!string.IsNullOrWhiteSpace(entity.Text)) group.SetAttributeValue("data-label", entity.Text);
         var mm = 1 / _mmPerUnit;
         var length = Math.Min(2.5 * mm, dimension.Length / 3);
         var first = dimension.Start;

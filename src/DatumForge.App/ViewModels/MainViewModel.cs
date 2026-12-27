@@ -5,6 +5,7 @@ using DatumForge.Core.Editing;
 using DatumForge.Core.Models;
 using DatumForge.Core.Services;
 using DatumForge.Infrastructure.Export;
+using DatumForge.Infrastructure.Import;
 using DatumForge.Infrastructure.Persistence;
 
 namespace DatumForge.App.ViewModels;
@@ -101,6 +102,47 @@ public partial class MainViewModel : ViewModelBase
 
     public Func<string, Task<string?>>? RequestSvgPathAsync { get; set; }
     internal Func<string, double>? MeasureSvgTextInEms { get; set; }
+
+    public async Task<bool> ImportSvgAsync(string path)
+    {
+        var target = ActiveDrawing;
+        var project = SelectedProjectTab;
+        try
+        {
+            var result = await SvgDrawingImporter.ReadAsync(path, target?.Units);
+            if (ActiveDrawing != target || SelectedProjectTab != project)
+            {
+                StatusText = "SVG import cancelled because the active drawing changed.";
+                return false;
+            }
+            if (target is null)
+                AddTemporaryTab(new DrawingDocument
+                {
+                    Name = result.Drawing.Name,
+                    Units = result.Drawing.Units,
+                    Layers = [new DrawingLayer()]
+                });
+            var edit = Commands.ImportGeometry(result.Drawing);
+            if (!edit.Success)
+            {
+                StatusText = edit.Message;
+                return false;
+            }
+            CoordinateInputText = "";
+            StatusText = $"Imported {result.Drawing.Entities.Count} objects from {Path.GetFileName(path)} · unsaved";
+            if (result.Warnings.Count > 0)
+            {
+                InspectionReport = string.Join(Environment.NewLine, result.Warnings);
+                StatusText += " · " + string.Join(" ", result.Warnings);
+            }
+            return true;
+        }
+        catch (Exception exception)
+        {
+            StatusText = $"Could not import SVG: {exception.Message}";
+            return false;
+        }
+    }
 
     [RelayCommand(CanExecute = nameof(HasDrawing))]
     private async Task ExportSvgAsync()

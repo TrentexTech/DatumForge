@@ -43,7 +43,8 @@
 - external references with repairable relative paths
 - print layouts, viewports, associative dimensions, styles, and PDF output
 - [SVG export](editing.md#exporting-svg) for all current drawing entities — complete
-- SVG import and DXF interchange
+- [SVG import](editing.md#importing-svg) as editable geometry with layer styles and single-step undo — complete
+- DXF interchange
 - drawing recovery and history browser
 
 ## Extensibility and production readiness

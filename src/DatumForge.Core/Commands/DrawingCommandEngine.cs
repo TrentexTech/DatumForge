@@ -124,6 +124,34 @@ public sealed partial class DrawingCommandEngine
 
     public CommandResult Execute(DrawingCommand command) => ExecuteCommand(command, "", Expressions);
 
+    /// <summary>Append a prepared drawing without sharing IDs, layers or history with its source.</summary>
+    public CommandResult ImportGeometry(DrawingDocument source)
+    {
+        if (Drawing is null || Drawing.Units != source.Units || source.Entities.Count == 0)
+            return CommandResult.Failure("Import needs geometry in the active drawing's units.");
+        var layers = new Dictionary<Guid, DrawingLayer>();
+        foreach (var original in source.Layers)
+        {
+            var layer = original.Clone();
+            layer.Id = Guid.NewGuid();
+            if (!layers.TryAdd(original.Id, layer)) return CommandResult.Failure("Duplicate imported layer.");
+        }
+        var entities = new DrawingEntity[source.Entities.Count];
+        for (var i = 0; i < entities.Length; i++)
+        {
+            var entity = source.Entities[i].Clone();
+            if (!layers.TryGetValue(entity.LayerId, out var layer) || EntityInspection.Problem(entity) is not null)
+                return CommandResult.Failure($"Invalid imported entity {i + 1}.");
+            entity.Id = Guid.NewGuid();
+            entity.LayerId = layer.Id;
+            entities[i] = entity;
+        }
+        Journal.Import(Drawing, layers.Values.ToArray(), entities);
+        ReturnToSelect();
+        SetSelection(entities.Select(e => e.Id));
+        return Publish(new(true, true, $"Imported {entities.Length} entities", CommandEffect.Script));
+    }
+
     public CommandResult BeginRotationAroundPoint() => Publish(StartTool(DrawingCommand.Rotate, pickPivot: true));
 
     public CommandResult BeginScaleAroundPoint() => Publish(StartTool(DrawingCommand.Scale, pickPivot: true));

@@ -19,6 +19,8 @@ DatumForge.Tests → App + Core + Infrastructure
 
 `SvgDrawingExporter` in Infrastructure writes [SVG](editing.md#exporting-svg) from model coordinates. The desktop supplies Inter text widths before the background write. Other callers can use `Create(drawing)` without a UI and get the model’s estimated text widths. The exporter uses Core’s geometry validation, dimension measurements and line patterns.
 
+`SvgDrawingImporter` reads [local SVG files](editing.md#importing-svg) into a separate drawing with XML resource resolution disabled. It applies the [SVG viewport transform](https://www.w3.org/TR/SVG2/coords.html#ComputingAViewportsTransform) and converts [endpoint arcs](https://www.w3.org/TR/SVG2/implnote.html#ArcConversionEndpointToCenter) into native arcs or sampled polylines. The desktop checks that the target is still active before `ImportGeometry` assigns fresh IDs and adds layers and entities in a single journal entry.
+
 `App` uses MVVM for workspace state. The partial classes below group related code while keeping the same control and view model for Avalonia bindings.
 
 ## Local MCP integration
