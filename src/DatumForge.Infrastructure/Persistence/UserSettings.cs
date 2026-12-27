@@ -65,10 +65,15 @@ public sealed class UserSettings
         RecentProjects ??= [];
         RecentDrawings ??= [];
         ProjectViews ??= [];
-        foreach (var binding in KeyBindingDefaults.Values)
-            KeyBindings.TryAdd(binding.Key, binding.Value);
         foreach (var key in KeyBindings.Keys.ToArray())
             KeyBindings[key] = KeyBindings[key]?.Trim() ?? string.Empty;
+        // An older settings file may already assign a new default shortcut to another action.
+        foreach (var (key, gesture) in KeyBindingDefaults.Values)
+        {
+            if (KeyBindings.ContainsKey(key)) continue;
+            var taken = gesture.Length > 0 && KeyBindings.Values.Contains(gesture, StringComparer.OrdinalIgnoreCase);
+            KeyBindings[key] = taken ? string.Empty : gesture;
+        }
         Preferences.Theme = string.Equals(Preferences.Theme, UserPreferences.LightTheme, StringComparison.OrdinalIgnoreCase)
             ? UserPreferences.LightTheme : UserPreferences.DarkTheme;
         Preferences.RecentItemLimit = Math.Clamp(Preferences.RecentItemLimit, 1, 50);
@@ -160,6 +165,7 @@ public static class KeyBindingDefaults
     public const string Undo = "undo";
     public const string Redo = "redo";
     public const string Erase = "erase";
+    public const string CommandBar = "commandBar";
     public const string Select = "tool.select";
     public const string Line = "tool.line";
     public const string Polyline = "tool.polyline";
@@ -203,6 +209,7 @@ public static class KeyBindingDefaults
         [Undo] = "Ctrl+Z",
         [Redo] = "Ctrl+Y",
         [Erase] = "Delete",
+        [CommandBar] = "Ctrl+L",
         [Select] = string.Empty,
         [Line] = string.Empty,
         [Polyline] = string.Empty,

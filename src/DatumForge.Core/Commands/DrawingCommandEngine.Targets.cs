@@ -37,7 +37,23 @@ public sealed partial class DrawingCommandEngine
         (!DrawingCommands.IsCornerTool(command) || SupportsCorner(entity)) &&
         (!DrawingCommands.IsPathTool(command) || PathProblem(entity, command) is null);
 
+    private (DrawingCommand Command, bool PickPivot)? _lastTool;
+    public DrawingCommand? LastTool => _lastTool?.Command;
+
+    public CommandResult RepeatLastTool() =>
+        Drawing is not null && Tool == DrawingCommand.Select && _lastTool is { } last
+            ? Publish(StartTool(last.Command, last.PickPivot))
+            : Publish(CommandResult.Failure("Return to Select after using a tool to repeat it."));
+
     private CommandResult StartTool(DrawingCommand command, bool pickPivot = false)
+    {
+        var result = StartToolCore(command, pickPivot);
+        if (result.Success && command != DrawingCommand.Select && !DrawingCommands.UsesSelectionOnly(command))
+            _lastTool = (command, pickPivot);
+        return result;
+    }
+
+    private CommandResult StartToolCore(DrawingCommand command, bool pickPivot)
     {
         var cornerLine = DrawingCommands.IsCornerTool(command) && SelectedPath is { } line && IsSingleSegment(line) ? line : null;
         if (cornerLine is not null && !CanPickTarget(cornerLine, command))

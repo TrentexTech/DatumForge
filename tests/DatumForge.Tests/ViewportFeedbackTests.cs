@@ -50,6 +50,30 @@ public sealed partial class ViewportFeedbackTests
         window.KeyReleaseQwerty(key, RawInputModifiers.None);
     }
 
+    [Fact]
+    public Task RepeatToolAndPolylineKeysRespectMeasurementInput() => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Polyline";
+        viewport.ActiveTool = "Select";
+        viewport.Focus();
+        Press(window, PhysicalKey.Space);
+        Assert.Equal("Polyline", viewport.ActiveTool);
+        Click(window, new(300, 200));
+        Click(window, new(400, 200));
+        Click(window, new(450, 250));
+        viewport.CommandText = "5";
+        Press(window, PhysicalKey.Backspace);
+        Assert.Empty(viewport.CommandText!);
+        Press(window, PhysicalKey.Backspace);
+        Click(window, new(400, 100));
+        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.Control);
+        window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.Control);
+        var points = Assert.Single(viewport.Drawing!.Entities).Points;
+        Assert.Equal(4, points.Count);
+        Assert.Equal(points[0], points[^1]);
+        Assert.Equal(points[1].X, points[2].X);
+    });
+
     private static SkiaSharp.SKBitmap CapturePixels(Window window)
     {
         using var frame = window.CaptureRenderedFrame();

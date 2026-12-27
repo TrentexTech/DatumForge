@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using CommunityToolkit.Mvvm.Input;
 using DatumForge.App.ViewModels;
 using DatumForge.App.Controls;
 using DatumForge.Infrastructure.Persistence;
@@ -99,6 +100,7 @@ public partial class MainWindow : Window
                 KeyBindingDefaults.Undo => ViewModel.UndoCommand,
                 KeyBindingDefaults.Redo => ViewModel.RedoCommand,
                 KeyBindingDefaults.Erase => ViewModel.EraseCommand,
+                KeyBindingDefaults.CommandBar => new RelayCommand(ToggleCommandFocus, () => ViewModel.HasDrawing),
                 KeyBindingDefaults.ToggleGrid => ViewModel.ToggleGridCommand,
                 KeyBindingDefaults.ToggleOrtho => ViewModel.ToggleOrthoCommand,
                 KeyBindingDefaults.TogglePolar => ViewModel.TogglePolarCommand,
@@ -274,6 +276,29 @@ public partial class MainWindow : Window
 
     private void CoordinateInput_OnKeyDown(object? sender, KeyEventArgs e)
     {
+        if (ViewModel.Commands.Vertices.Count > 0 && string.IsNullOrEmpty(CoordinateInput.Text))
+        {
+            var canvas = ViewportModulesHost.Canvas;
+            var result = (e.Key, e.KeyModifiers) switch
+            {
+                (Key.Back, KeyModifiers.None) => canvas?.RemoveLastPolylineVertex() ?? ViewModel.Commands.RemoveLastPolylineVertex(),
+                (Key.Enter, KeyModifiers.Control) => canvas?.ClosePolyline() ?? ViewModel.Commands.ClosePolyline(),
+                _ => null
+            };
+            if (result is not null)
+            {
+                CommandError.Text = result.Success ? null : result.Message;
+                e.Handled = true;
+                return;
+            }
+        }
+        if (e.KeyModifiers == KeyModifiers.None && e.Key is Key.Up or Key.Down &&
+            CurrentHistory?.Recall(ViewModel.CoordinateInputText, e.Key == Key.Up) is { } entry)
+        {
+            RecallEntry(entry);
+            e.Handled = true;
+            return;
+        }
         if (e.Key != Key.Enter || e.KeyModifiers.HasFlag(KeyModifiers.Shift)) return;
         SubmitCoordinate();
         e.Handled = true;
@@ -380,9 +405,11 @@ public partial class MainWindow : Window
             }
             return;
         }
+        var history = CurrentHistory;
         var result = ViewportModulesHost.SubmitCoordinate(input) ?? ViewModel.Commands.Execute(input);
         CommandError.Text = result.Success ? null : result.Message;
         if (!result.Success) return;
+        history?.Remember(input);
         ViewModel.CoordinateInputText = string.Empty;
         CoordinateInput.Focus();
     }

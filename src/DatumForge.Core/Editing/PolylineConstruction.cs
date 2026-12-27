@@ -17,6 +17,13 @@ public sealed class PolylineConstruction
         return true;
     }
 
+    public bool TryRemoveLast()
+    {
+        if (!IsActive) return false;
+        _vertices.RemoveAt(_vertices.Count - 1);
+        return true;
+    }
+
     public bool TryComplete(out List<CadPoint> vertices)
     {
         if (!CanComplete)

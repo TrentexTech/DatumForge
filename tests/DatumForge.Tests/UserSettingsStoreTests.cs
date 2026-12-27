@@ -58,6 +58,15 @@ public sealed class UserSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public void CommandHistoryShortcutPreservesExistingCtrlLRemap()
+    {
+        var settings = new UserSettings { KeyBindings = new() { [KeyBindingDefaults.Line] = " ctrl+l " } };
+        settings.Normalize();
+        Assert.Equal("ctrl+l", settings.KeyBindings[KeyBindingDefaults.Line]);
+        Assert.Empty(settings.KeyBindings[KeyBindingDefaults.CommandBar]);
+    }
+
+    [Fact]
     public void NormalizeAddsNewDefaultKeyBindingsWithoutOverwritingRemaps()
     {
         var settings = new UserSettings

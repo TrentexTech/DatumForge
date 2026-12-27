@@ -30,6 +30,7 @@ public static class ShortcutCatalog
         new(KeyBindingDefaults.Undo, "Undo", "Editing"),
         new(KeyBindingDefaults.Redo, "Redo", "Editing"),
         new(KeyBindingDefaults.Erase, "Erase selection", "Editing"),
+        new(KeyBindingDefaults.CommandBar, "Focus command bar or canvas", "Editing"),
         new(KeyBindingDefaults.Select, "Select tool", "Draw", "Select"),
         new(KeyBindingDefaults.Line, "Line tool", "Draw", "Line"),
         new(KeyBindingDefaults.Polyline, "Polyline tool", "Draw", "Polyline"),

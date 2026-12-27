@@ -36,6 +36,7 @@
 - multiline command execution and [drawing scripts](editing.md#drawing-scripts) — complete
 - group script edits into one undo and redo transaction with rollback on error — complete
 - [numeric variables and mathematical expressions](editing.md#variables-and-expressions) in the command bar and scripts — complete
+- [Command history and keyboard shortcuts](editing.md#command-and-coordinate-entry) for focusing the command bar, repeating tools and correcting polylines — complete
 - [named geometry and construction functions](editing.md#named-geometry-and-construction-functions) — complete
 - [entity inspection and validation](editing.md#inspection-and-validation) in commands and scripts — complete
 - [entity properties panel](editing.md#entity-properties), live previews and undoable property edits in commands, scripts and MCP — complete

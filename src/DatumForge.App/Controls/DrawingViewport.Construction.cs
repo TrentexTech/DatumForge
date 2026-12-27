@@ -24,6 +24,10 @@ public sealed partial class DrawingViewport
 
     private void FinishPolyline() => SubmitCoordinate("");
 
+    internal CommandResult ClosePolyline() => ProcessResult(Engine.ClosePolyline());
+
+    internal CommandResult RemoveLastPolylineVertex() => ProcessResult(Engine.RemoveLastPolylineVertex());
+
     private CommandResult ProcessResult(CommandResult result)
     {
         if (!result.Success) return result;

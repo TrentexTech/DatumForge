@@ -36,6 +36,30 @@ public sealed partial class DrawingCommandEngine
         _offsetCache = null;
     }
 
+    public CommandResult RemoveLastPolylineVertex()
+    {
+        if (Tool != DrawingCommand.Polyline || !_polyline.TryRemoveLast())
+            return Publish(CommandResult.Failure("No pending polyline vertex to remove."));
+        Anchor = _polyline.IsActive ? Vertices[^1] : null;
+        return Publish(CommandResult.Pending(PolylinePrompt));
+    }
+
+    private string PolylinePrompt => Anchor is not { } point ? "Polyline · Pick the first vertex" :
+        $"Vertex {Vertices.Count} at {FormatPoint(point)} · Backspace to remove" +
+        (Vertices.Count >= 2 ? " · Enter to finish" : " · Pick the next vertex") +
+        (Vertices.Count >= 3 ? " · Ctrl+Enter to close" : "");
+
+    public CommandResult ClosePolyline() => Publish(FinishClosedPolyline());
+
+    private CommandResult FinishClosedPolyline()
+    {
+        if (Tool != DrawingCommand.Polyline || Vertices.Distinct().Take(3).Count() < 3)
+            return CommandResult.Failure("A closed polyline needs three distinct vertices.");
+        if (NeedsEditableLayer) return CommandResult.Failure(NoLayerMessage);
+        _polyline.TryAddVertex(Vertices[0]);
+        return SubmitInput("", default);
+    }
+
     private CommandResult SubmitInput(string? input, MeasurementContext context)
     {
         if (IsSelectingTargets)
@@ -176,8 +200,7 @@ public sealed partial class DrawingCommandEngine
             if (!_polyline.TryAddVertex(point))
                 return CommandResult.Failure("Choose a point different from the previous polyline vertex.");
             Anchor = point;
-            return CommandResult.Pending(
-                $"Polyline vertex {Vertices.Count} set to {FormatPoint(point)}; add another point or press Enter to finish.");
+            return CommandResult.Pending(PolylinePrompt);
         }
 
         if (Anchor is not { } first)

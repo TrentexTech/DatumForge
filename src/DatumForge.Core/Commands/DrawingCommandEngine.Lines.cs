@@ -173,13 +173,7 @@ public sealed partial class DrawingCommandEngine
             var result = SubmitInput(args[i], default);
             if (!result.Success) return CommandResult.Failure($"Vertex {i + 1}: {result.Message}");
         }
-        if (close)
-        {
-            if (Vertices.Distinct().Take(3).Count() < 3)
-                return CommandResult.Failure("A closed polyline needs three distinct vertices.");
-            if (Vertices[^1] != Vertices[0]) ProcessPoint(Vertices[0]);
-        }
-        return SubmitInput("", default);
+        return close ? FinishClosedPolyline() : SubmitInput("", default);
     }
 
     private CommandResult ArcCommand(string[] args)

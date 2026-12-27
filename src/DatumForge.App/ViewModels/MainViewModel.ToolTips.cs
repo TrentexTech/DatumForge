@@ -29,7 +29,8 @@ public partial class MainViewModel
         return new()
         {
             ["Line"] = Tip(KeyBindingDefaults.Line, "Line", "Pick a start point and an end point."),
-            ["Polyline"] = Tip(KeyBindingDefaults.Polyline, "Polyline", "Pick successive vertices, then press Enter to finish."),
+            ["Polyline"] = Tip(KeyBindingDefaults.Polyline, "Polyline", "Pick vertices on the canvas. Backspace removes the last vertex, Enter finishes and Ctrl+Enter closes the shape."),
+            ["CommandBar"] = Tip(KeyBindingDefaults.CommandBar, "Command bar", "Up and Down recall recent entries. Enter submits, Shift+Enter adds a line. Paste several commands to run a script."),
             ["Circle"] = Tip(KeyBindingDefaults.Circle, "Circle", "Pick the center, then pick a point or enter a radius."),
             ["Ellipse"] = Tip(KeyBindingDefaults.Ellipse, "Ellipse", "Pick the center and first axis tip, then pick the perpendicular extent or enter a second radius."),
             ["Polygon"] = Tip(KeyBindingDefaults.Polygon, "Polygon", "Choose the number of sides and draw a regular, closed polyline by center and radius or by edge."),
@@ -42,7 +43,7 @@ public partial class MainViewModel
             ["DimDiameter"] = Tip(KeyBindingDefaults.DimDiameter, "Diameter dimension", "Pick a circle, then place its diameter label (DDI)."),
             ["DimAngular"] = Tip(KeyBindingDefaults.DimAngular, "Angular dimension", "Pick two lines, then place the angle arc (DAN)."),
             ["DimAngular3P"] = Tip(KeyBindingDefaults.DimAngular3P, "Three-point angular dimension", "Pick the first point, vertex and second point, then place the angle arc (DAN3)."),
-            ["Select"] = Tip(KeyBindingDefaults.Select, "Select", "Click an object or drag a selection window."),
+            ["Select"] = Tip(KeyBindingDefaults.Select, "Select", "Click an object or drag a selection window. Press Space on the canvas to restart the last interactive tool."),
             ["Move"] = Tip(KeyBindingDefaults.Move, "Move", "Pick a base point and destination for the selected objects."),
             ["Copy"] = Tip(KeyBindingDefaults.Copy, "Copy", "Pick a base point and destination for the copies."),
             ["Rotate"] = Tip(KeyBindingDefaults.Rotate, "Rotate", "Rotate around the selection center."),

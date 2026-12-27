@@ -347,6 +347,8 @@ On the **Insert** ribbon, use the arrow beside **Arc** to choose a point order a
 
 The **Polyline** tool keeps accepting vertices and previews both its committed segments and the pending segment. Press **Enter**, double-click the final vertex, or right-click to finish the polyline. Press **Escape** to discard the unfinished polyline. A polyline requires at least two distinct vertices.
 
+**Backspace** removes the last vertex and moves the starting point for the next segment back one step. If you're entering a distance, Backspace edits the number first. After three distinct vertices, press **Ctrl+Enter** to connect back to the first vertex and finish. Both shortcuts work on the canvas and in an empty command bar. You can also type `BACK` or `CLOSE` during interactive polyline construction. The finished polyline takes one Undo step.
+
 ### Linear dimensions
 
 On **Annotate**, choose a dimension tool and pick two reference points. Move the pointer to preview the dimension line, extension lines, arrows and label. Click to place it, type a signed offset and press **Enter**, or press **Enter** with an empty input to put the line through the first point. **Esc** cancels an unfinished dimension. Each finished dimension takes one Undo step.
@@ -628,6 +630,10 @@ Direction entry works with **Line**, **Polyline**, the three linear dimension to
 ## Command and coordinate entry
 
 The command bar below the viewport accepts tool names, distances, angles, and precise points. Press **Enter** to submit an entry.
+
+Press **Ctrl+L** to move between the canvas and the command bar. You can change this shortcut in Settings. Use **Up** and **Down** or the history button beside **Enter** to recall and edit a previous entry. Press **Down** past the most recent entry to restore your draft. Each open drawing keeps up to 20 distinct successful single-line entries in memory. Multiline scripts and literal labels entered after placing a text point stay out of history.
+
+With **Select** active and the command bar empty, press **Space** on the canvas to restart the last interactive tool with the current selection. Switching drawings clears the repeat shortcut's memory. Space skips Erase, Join, Explode and complete command lines. During target selection it still confirms your picks.
 
 - Absolute Cartesian point: `100,50`
 - Relative Cartesian point: `@25,-10`

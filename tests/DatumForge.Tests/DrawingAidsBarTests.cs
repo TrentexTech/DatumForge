@@ -2151,6 +2151,102 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task PolylineShortcutsInCommandBarOnlyActOnAnEmptyField() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        window.UpdateLayout();
+        var input = window.FindControl<TextBox>("CoordinateInput")!;
+        input.Focus();
+        foreach (var value in new[] { "PL", "0,0", "10,0", "20,5" })
+        {
+            input.Text = value;
+            Press(window, PhysicalKey.Enter);
+        }
+        input.Text = "x";
+        input.CaretIndex = 1;
+        Press(window, PhysicalKey.Backspace);
+        Assert.Empty(input.Text!);
+        Assert.Equal(3, owner.Commands.Vertices.Count);
+        Press(window, PhysicalKey.Backspace);
+        Assert.Equal(2, owner.Commands.Vertices.Count);
+        input.Text = "@0,5";
+        Press(window, PhysicalKey.Enter);
+        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.Control);
+        window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.Control);
+        Assert.Equal([new CadPoint(0, 0), new(10, 0), new(10, 5), new(0, 0)],
+            Assert.Single(owner.ActiveDrawing!.Entities).Points);
+        owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true);
+    });
+
+    [Fact]
+    public Task CommandHistoryRestoresDraftAndKeepsScriptsLabelsAndTabsSeparate() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        window.UpdateLayout();
+        var viewer = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        var input = window.FindControl<TextBox>("CoordinateInput")!;
+        void ToggleFocus()
+        {
+            window.KeyPressQwerty(PhysicalKey.L, RawInputModifiers.Control);
+            window.KeyReleaseQwerty(PhysicalKey.L, RawInputModifiers.Control);
+        }
+        void Submit(string text)
+        {
+            input.Text = text;
+            Press(window, PhysicalKey.Enter);
+            Dispatcher.UIThread.RunJobs();
+        }
+
+        viewer.Focus();
+        ToggleFocus();
+        Assert.True(input.IsFocused);
+        Submit("line 0,0 20,0");
+        Submit("circle 5,5 R2");
+        Submit("invalid");
+        Press(window, PhysicalKey.ArrowUp);
+        Assert.Equal("circle 5,5 R2", input.Text);
+        Assert.Equal(input.Text!.Length, input.CaretIndex);
+        Press(window, PhysicalKey.ArrowUp);
+        Assert.Equal("line 0,0 20,0", input.Text);
+        Press(window, PhysicalKey.ArrowDown);
+        Press(window, PhysicalKey.ArrowDown);
+        Assert.Equal("invalid", input.Text);
+        Assert.Equal(2, owner.EntityCount);
+        input.Text = "line 0,0 5,5\nline 0,0 10,10";
+        Press(window, PhysicalKey.ArrowUp);
+        Assert.Contains('\n', input.Text!);
+        Press(window, PhysicalKey.Enter);
+        Submit("text");
+        Submit("1,2");
+        input.Text = "Label";
+        Press(window, PhysicalKey.ArrowUp);
+        Assert.Equal("Label", input.Text);
+        Press(window, PhysicalKey.Enter);
+        Press(window, PhysicalKey.ArrowUp);
+        Assert.Equal("1,2", input.Text);
+        input.Text = "";
+        ToggleFocus();
+        Assert.True(viewer.IsFocused);
+        owner.NewTemporaryDrawing();
+        window.UpdateLayout();
+        input.Focus();
+        Press(window, PhysicalKey.ArrowUp);
+        Assert.Empty(input.Text!);
+        owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true);
+        window.UpdateLayout();
+        Click(window, window.FindControl<Button>("HistoryButton")!);
+        Dispatcher.UIThread.RunJobs();
+        var item = window.GetVisualDescendants().OfType<MenuItem>()
+            .Single(i => i.Header is TextBlock { Text: "circle 5,5 R2" });
+        Click(window, item);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("circle 5,5 R2", input.Text);
+        Assert.True(input.IsFocused);
+        Assert.Equal(5, owner.EntityCount);
+        owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true);
+    });
+
+    [Fact]
     public Task RibbonCanvasAndCommandBarShareOneSessionAndHistory() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();

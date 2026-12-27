@@ -41,6 +41,7 @@ public sealed partial class DrawingCommandEngine
         {
             Expressions = new(drawing);
             _resume = null;
+            _lastTool = null;
         }
         ReturnToSelect();
         _selection.Clear();
@@ -118,6 +119,11 @@ public sealed partial class DrawingCommandEngine
     {
         if (input is not null && input.AsSpan().IndexOfAny('\r', '\n') >= 0)
             return Publish(CommandResult.Failure("Enter one command per line."));
+        if (Tool == DrawingCommand.Polyline && input?.Trim() is { } option && !Expressions.IsPoint(option))
+        {
+            if (Is(option, "BACK")) return RemoveLastPolylineVertex();
+            if (Is(option, "CLOSE")) return ClosePolyline();
+        }
         if (!IsAwaitingText && DrawingCommands.TrySplit(input, out var command, out var arguments) &&
             (Tool == DrawingCommand.Select || !Expressions.IsPoint(input!)))
             return ExecuteCommand(command, arguments, Expressions);
@@ -300,6 +306,7 @@ public sealed partial class DrawingCommandEngine
         }
         var message = Tool switch
         {
+            DrawingCommand.Select when LastTool is { } last => $"Select entities · Space to repeat {last}",
             DrawingCommand.Select => "Select entities",
             DrawingCommand.Move or DrawingCommand.Copy => $"{Tool}: choose a base point, then a target point",
             DrawingCommand.Rotate or DrawingCommand.Scale when UsesPickedPivot => $"{Tool} around point · Pick the pivot",

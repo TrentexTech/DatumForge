@@ -375,6 +375,14 @@ public sealed partial class DrawingViewport : Control
             e.Handled = true;
             return;
         }
+        if (e.Key == Key.Space && e.KeyModifiers == KeyModifiers.None && ActiveTool == "Select" &&
+            Engine.LastTool is not null && _grip is null && _selectionDrag is null && _lastPanPosition is null &&
+            string.IsNullOrWhiteSpace(CommandText))
+        {
+            ProcessResult(Engine.RepeatLastTool());
+            e.Handled = true;
+            return;
+        }
         if (HandleMeasurementKey(e))
         {
             e.Handled = true;
@@ -387,11 +395,19 @@ public sealed partial class DrawingViewport : Control
             e.Handled = true;
             return;
         }
-        if (e.Key == Key.Enter && ActiveTool == "Polyline" && Engine.Vertices.Count > 0)
+        if (ActiveTool == "Polyline" && Engine.Vertices.Count > 0 && string.IsNullOrWhiteSpace(CommandText))
         {
-            FinishPolyline();
-            e.Handled = true;
-            return;
+            if (e.Key == Key.Back && e.KeyModifiers == KeyModifiers.None)
+            {
+                RemoveLastPolylineVertex();
+                e.Handled = true;
+            }
+            else if (e.Key == Key.Enter && e.KeyModifiers is KeyModifiers.None or KeyModifiers.Control)
+            {
+                if (e.KeyModifiers == KeyModifiers.Control) ClosePolyline();
+                else FinishPolyline();
+                e.Handled = true;
+            }
         }
         if (e.Key == Key.Escape && HandleEscape()) e.Handled = true;
     }
