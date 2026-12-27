@@ -159,8 +159,10 @@
             <StackPanel Classes="dialog-page">
                 <TextBlock Classes="dialog-title" Text="Workspace" />
                 <TextBlock Classes="dialog-caption" Text="COLOR THEME" />
+                <!-- Keep each radio group scoped to its own Grid. Named groups can interact
+                     across windows before the controls attach to their visual roots. -->
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
-                    <RadioButton x:Name="DarkTheme" Classes="choice" GroupName="ColorTheme" IsChecked="{Binding !IsLightTheme, Mode=OneWay}"
+                    <RadioButton x:Name="DarkTheme" Classes="choice" IsChecked="{Binding !IsLightTheme, Mode=OneWay}"
                                  AutomationProperties.Name="Dark theme">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <ThemeVariantScope RequestedThemeVariant="Dark">
@@ -169,7 +171,7 @@
                             <TextBlock Text="Dark" FontWeight="SemiBold" VerticalAlignment="Center" />
                         </StackPanel>
                     </RadioButton>
-                    <RadioButton Grid.Column="1" x:Name="LightTheme" Classes="choice" GroupName="ColorTheme" IsChecked="{Binding IsLightTheme, Mode=TwoWay}"
+                    <RadioButton Grid.Column="1" x:Name="LightTheme" Classes="choice" IsChecked="{Binding IsLightTheme, Mode=TwoWay}"
                                  AutomationProperties.Name="Light theme">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <ThemeVariantScope RequestedThemeVariant="Light">
@@ -182,7 +184,7 @@
                 <TextBlock Classes="dialog-detail" Text="The drawing canvas keeps its layout and layer colors." />
                 <TextBlock Classes="dialog-caption" Text="ARC POINT ORDER" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
-                    <RadioButton x:Name="EndSecond" Classes="choice" GroupName="ArcOrder" IsChecked="{Binding IsArcEndSecond, Mode=TwoWay}"
+                    <RadioButton x:Name="EndSecond" Classes="choice" IsChecked="{Binding IsArcEndSecond, Mode=TwoWay}"
                                  AutomationProperties.Name="Start, end, mid">
                         <StackPanel Spacing="8">
                             <ContentControl Theme="{StaticResource ArcDiagram}" HorizontalAlignment="Left" />
@@ -190,7 +192,7 @@
                             <TextBlock Classes="dialog-detail" Text="Set both ends, then shape the arc." />
                         </StackPanel>
                     </RadioButton>
-                    <RadioButton Grid.Column="1" x:Name="MidSecond" Classes="choice" GroupName="ArcOrder" IsChecked="{Binding !IsArcEndSecond, Mode=OneWay}"
+                    <RadioButton Grid.Column="1" x:Name="MidSecond" Classes="choice" IsChecked="{Binding !IsArcEndSecond, Mode=OneWay}"
                                  AutomationProperties.Name="Start, mid, end">
                         <StackPanel Spacing="8">
                             <ContentControl Theme="{StaticResource MidSecondDiagram}" HorizontalAlignment="Left" />

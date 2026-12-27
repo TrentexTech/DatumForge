@@ -51,6 +51,9 @@ public sealed class McpServerTests
                 dialog.FindControl<ListBoxItem>("McpPage")!.IsSelected = true;
                 dialog.UpdateLayout();
                 Dispatcher.UIThread.RunJobs();
+                var draft = Assert.IsType<SettingsViewModel>(dialog.DataContext);
+                Assert.Equal(owner.IsArcEndSecond, draft.IsArcEndSecond);
+                Assert.False(draft.HasChanges);
                 Assert.True(dialog.FindControl<Button>("CloseMcpSettings")!.IsEffectivelyVisible);
                 Assert.False(dialog.FindControl<Button>("SaveSettings")!.IsVisible);
                 return dialog;

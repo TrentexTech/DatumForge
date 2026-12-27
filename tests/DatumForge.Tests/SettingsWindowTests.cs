@@ -240,6 +240,40 @@ public sealed class SettingsWindowTests
     });
 
     [Fact]
+    public Task InitializingAnotherDialogPreservesWorkspaceChoicesAndMcpClose() => InSettings((_, owner, _) =>
+    {
+        // Reproduce the overlap before either dialog has its own visual root.
+        var first = new SettingsWindow(owner);
+        var draft = (SettingsViewModel)first.DataContext!;
+        try
+        {
+            Assert.False(draft.HasChanges);
+            Assert.True(first.FindControl<RadioButton>("EndSecond")!.IsChecked);
+            var other = new SettingsWindow(owner);
+            try
+            {
+                Assert.Equal(owner.IsArcEndSecond, draft.IsArcEndSecond);
+                Assert.False(draft.HasChanges);
+                foreach (var dialog in new[] { first, other })
+                {
+                    Assert.True(dialog.FindControl<RadioButton>("EndSecond")!.IsChecked);
+                    Assert.False(dialog.FindControl<RadioButton>("MidSecond")!.IsChecked);
+                    Assert.True(dialog.FindControl<RadioButton>("DarkTheme")!.IsChecked);
+                    Assert.False(dialog.FindControl<RadioButton>("LightTheme")!.IsChecked);
+                }
+            }
+            finally { other.Close(); }
+
+            first.Show();
+            Click(first, first.FindControl<ListBoxItem>("McpPage")!);
+            Assert.False(draft.HasChanges);
+            Assert.True(first.FindControl<Button>("CloseMcpSettings")!.IsEffectivelyVisible);
+            Assert.False(first.FindControl<Button>("SaveSettings")!.IsVisible);
+        }
+        finally { first.Close(); }
+    });
+
+    [Fact]
     public Task McpPagePreservesSaveAndCancelForPendingWorkspaceChanges() => InSettings((window, _, settings) =>
     {
         window.Width = window.MinWidth;
@@ -261,6 +295,10 @@ public sealed class SettingsWindowTests
         Assert.False(close.IsVisible);
         Assert.True(save.IsEffectivelyVisible);
         Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && b.Content as string == "Cancel");
+        settings.RecentItemLimit--;
+        Assert.False(settings.HasChanges);
+        Assert.True(close.IsEffectivelyVisible);
+        Assert.False(save.IsVisible);
     });
 
     [Fact]
