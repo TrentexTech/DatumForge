@@ -198,7 +198,8 @@ public sealed partial class DrawingViewport
     // destination means the transform would be rejected by the edit journal.
     private IReadOnlyList<DrawingEntity>? TransformPreview()
     {
-        if (_filletPreview is { } corner) return [corner.First, corner.Second, corner.Arc];
+        if (_filletPreview is { } corner) return corner.Second is { } second
+            ? [corner.First, second, corner.Arc] : [corner.First, corner.Arc];
         if (_anchor is null || _measurementError is not null || _target is not { } target) return null;
         return ActiveTool switch
         {

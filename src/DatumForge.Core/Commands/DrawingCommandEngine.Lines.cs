@@ -48,10 +48,12 @@ public sealed partial class DrawingCommandEngine
         // Keep partially entered interactive points intact on a bad line. Each form checks
         // its full argument count before the last input can commit to the shared journal.
         var operation = new DrawingCommandEngine(Drawing, Journal) { ArcOrder = ArcOrder, Expressions = expressions };
-        if (command == DrawingCommand.Fillet && args.Length == 4)
+        if (command == DrawingCommand.Fillet && args.Length is 3 or 4)
         {
-            operation.SetSelection([expressions.Entity(args[0]).Id, expressions.Entity(args[1]).Id]);
-            args = args[2..];
+            var targets = args[..^2].Select(name => expressions.Entity(name).Id).ToArray();
+            if (targets.Length == 2 && targets[0] == targets[1]) return CommandResult.Failure(FilletTargetsPrompt);
+            operation.SetSelection(targets);
+            args = args[^2..];
         }
         else if (DrawingCommands.IsModify(command) ||
             (DrawingCommands.IsRadialDimension(command) || command == DrawingCommand.DimAngular) && args.Length == 1)

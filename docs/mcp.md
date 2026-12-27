@@ -67,7 +67,7 @@ For [`EXTEND`](editing.md#extend), pass the line, arc or open polyline ID as `en
 
 For [`OFFSET`](editing.md#offset), pass the source ID as `entityId` to `entity.modify`. For example, `OFFSET 5 20,1` appends a copy 5 units away on the side indicated by `20,1`. The source keeps its ID and the copy receives a new ID on the same layer.
 
-For [`FILLET`](editing.md#fillet), use `script.execute` because both lines change. For example, `FILLET #001 #002 5 1,1` trims or extends lines 1 and 2 and adds a tangent arc of radius 5 in the corner containing `1,1`. A single undo restores both lines and removes the arc.
+For [`FILLET`](editing.md#fillet), use `script.execute`. Use `FILLET #001 5 40,30` to round the vertex nearest `40,30` on a rectangle or polyline. Use `FILLET #001 #002 5 1,1` to join two lines in the corner containing `1,1`. Both examples add a separate tangent arc of radius 5. A single undo restores the original geometry.
 
 The save permission adds `drawing.save`, which takes the active `drawingId`. Apply or cancel property previews, finish pending commands, close dialogs and wait for saves to finish before changing drawings. If you switch tabs, refresh the active ID before continuing.
 

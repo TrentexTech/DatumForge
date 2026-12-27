@@ -20,7 +20,7 @@
 - [Trim](editing.md#trim) to visible intersections or specified cutters, with a live preview and undo/redo — complete
 - [Extend](editing.md#extend) lines, arcs and open polylines to visible or specified boundaries, with a live preview and undo/redo — complete
 - [Offset](editing.md#offset) lines, polylines, rectangles, circles and arcs with a live preview and undo/redo — complete
-- [Fillet](editing.md#fillet) two lines with a tangent arc, live corner selection and undo/redo — complete
+- [Fillet](editing.md#fillet) a rectangle or polyline corner or join two lines with a tangent arc, live preview and undo/redo — complete
 - [Linear dimensions](editing.md#linear-dimensions) with aligned, horizontal and vertical measurements, interactive placement and editable offsets — complete
 - [Radius and diameter dimensions](editing.md#radius-and-diameter-dimensions) with curve picking, live label placement and editable leaders — complete
 - [Angular dimensions](editing.md#angular-dimensions) from two lines or three points, with live arc placement and reflex angles — complete

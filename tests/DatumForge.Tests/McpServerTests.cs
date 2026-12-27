@@ -213,6 +213,12 @@ public sealed class McpServerTests
             Assert.Equal(EntityKind.Arc, owner.ActiveDrawing.Entities[2].Kind);
             await Call(client, token, "history.undo", Args());
             Assert.Empty(owner.ActiveDrawing.Entities);
+            args["script"] = "RECT 0,0 40,30\nFILLET #001 5 0,0";
+            await Call(client, token, "script.execute", args);
+            Assert.Equal(EntityKind.Polyline, owner.ActiveDrawing.Entities[0].Kind);
+            Assert.Equal(EntityKind.Arc, owner.ActiveDrawing.Entities[1].Kind);
+            await Call(client, token, "history.undo", Args());
+            Assert.Empty(owner.ActiveDrawing.Entities);
         });
 
     [Fact]

@@ -40,6 +40,7 @@ public sealed class FilletTests
         var preview = engine.PreviewFillet(pick, out var error);
         Assert.Equal("", error);
         Assert.NotNull(preview);
+        Assert.NotNull(preview.Second);
         Assert.False(engine.CanUndo);
         Assert.Equal(2, lines.Count);
         Assert.Equal(before[0].Points, first.Points);

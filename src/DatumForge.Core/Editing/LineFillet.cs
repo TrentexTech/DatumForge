@@ -2,8 +2,8 @@ using DatumForge.Core.Models;
 
 namespace DatumForge.Core.Editing;
 
-/// <summary>Two retained portions in their original drawing order, joined by a tangent arc.</summary>
-public sealed record FilletPreview(DrawingEntity First, DrawingEntity Second, DrawingEntity Arc);
+/// <summary>A closed path leaves one continuous portion. Open paths and pairs of lines leave two.</summary>
+public sealed record FilletPreview(DrawingEntity First, DrawingEntity? Second, DrawingEntity Arc);
 
 internal readonly record struct LineFillet(DrawingEntity First, DrawingEntity Second, CadPoint Vertex,
     CadPoint FirstDirection, CadPoint SecondDirection)
@@ -37,39 +37,56 @@ internal readonly record struct LineFillet(DrawingEntity First, DrawingEntity Se
         if (!keepFirstEnd) u = new(-u.X, -u.Y);
         if (!keepSecondEnd) v = new(-v.X, -v.Y);
 
+        var arc = TangentArc(First.LayerId, Vertex, u, v, First.Points[keepFirstEnd ? 1 : 0],
+            Second.Points[keepSecondEnd ? 1 : 0], radius, out error);
+        if (arc is null) return null;
+        var left = Retain(First, keepFirstEnd, arc.Points[0]);
+        var right = Retain(Second, keepSecondEnd, arc.Points[2]);
+        if (left is null || right is null)
+        {
+            error = "The trimmed lines cannot be represented accurately.";
+            return null;
+        }
+        return new(left, right, arc);
+    }
+
+    // Both rays point away from the corner toward the endpoints that will stay fixed.
+    internal static DrawingEntity? TangentArc(Guid layerId, CadPoint vertex, CadPoint u, CadPoint v,
+        CadPoint firstEnd, CadPoint secondEnd, double radius, out string error)
+    {
+        double Reach(CadPoint end, CadPoint ray) => (end.X - vertex.X) * ray.X + (end.Y - vertex.Y) * ray.Y;
+
         // The setback is r * cot(theta / 2). Use the stable half-angle identity on each side of 90°.
         var cross = Cross(u, v);
         var sine = Math.Abs(cross);
+        error = "Choose a corner where the path changes direction.";
+        if (sine <= 1e-10) return null;
         var cosine = u.X * v.X + u.Y * v.Y;
         var setback = radius * (cosine >= 0 ? (1 + cosine) / sine : sine / (1 - cosine));
         error = "Radius does not fit this corner. Choose a smaller radius or another corner.";
         if (!double.IsFinite(setback) || setback <= Tolerance ||
-            Retain(First, keepFirstEnd, u, Vertex, setback) is not { } left ||
-            Retain(Second, keepSecondEnd, v, Vertex, setback) is not { } right) return null;
+            Reach(firstEnd, u) - setback <= Tolerance || Reach(secondEnd, v) - setback <= Tolerance) return null;
 
-        var start = left.Points[keepFirstEnd ? 0 : 1];
-        var end = right.Points[keepSecondEnd ? 0 : 1];
+        var start = new CadPoint(vertex.X + setback * u.X, vertex.Y + setback * u.Y);
+        var end = new CadPoint(vertex.X + setback * v.X, vertex.Y + setback * v.Y);
         var normal = Math.CopySign(radius, cross);
         var center = new CadPoint(start.X - normal * u.Y, start.Y + normal * u.X);
         var angle = Math.Atan2(start.Y - center.Y, start.X - center.X);
         var sweep = -Math.Atan2(cross, -cosine);
-        var arc = new DrawingEntity { LayerId = First.LayerId };
+        var arc = new DrawingEntity { LayerId = layerId };
         error = "The tangent arc cannot be represented accurately.";
         if (!EntitySplitter.SetArc(arc, new(center, radius, angle, sweep), start, end, angle, sweep) ||
             !ArcGeometry.TryCreate(start, arc.Points[1], end, out var actual) ||
             EntityInspection.Distance(actual.Center, center) > radius * 1e-7) return null;
         error = "";
-        return new(left, right, arc);
+        return arc;
     }
 
     private static double Cross(CadPoint a, CadPoint b) => a.X * b.Y - a.Y * b.X;
 
-    private static DrawingEntity? Retain(DrawingEntity source, bool keepEnd, CadPoint ray, CadPoint vertex, double setback)
+    private static DrawingEntity? Retain(DrawingEntity source, bool keepEnd, CadPoint tangent)
     {
         var fixedPoint = source.Points[keepEnd ? 1 : 0];
-        var reach = (fixedPoint.X - vertex.X) * ray.X + (fixedPoint.Y - vertex.Y) * ray.Y;
-        if (reach - setback <= Tolerance) return null;
-        var tangent = new CadPoint(vertex.X + setback * ray.X, vertex.Y + setback * ray.Y);
         var copy = source.Clone();
         copy.Points[keepEnd ? 0 : 1] = tangent;
         copy.Radius = EntityInspection.Distance(fixedPoint, tangent);

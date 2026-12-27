@@ -50,7 +50,7 @@ public partial class MainViewModel
             ["Trim"] = Tip(KeyBindingDefaults.Trim, "Trim", "Remove part of an object up to visible intersections."),
             ["Extend"] = Tip(KeyBindingDefaults.Extend, "Extend", "Extend the picked end of a line, arc or open polyline to the next visible boundary."),
             ["Offset"] = Tip(KeyBindingDefaults.Offset, "Offset", "Enter a distance and pick a side to create a parallel or concentric copy."),
-            ["Fillet"] = Tip(KeyBindingDefaults.Fillet, "Fillet", "Choose two lines, enter a radius and click inside the corner to round it."),
+            ["Fillet"] = Tip(KeyBindingDefaults.Fillet, "Fillet", "Choose a polyline, rectangle or two lines, enter a radius and pick the corner to round."),
             ["Erase"] = Tip(KeyBindingDefaults.Erase, "Erase", "Remove selected objects from the drawing.")
         };
     }

@@ -201,28 +201,30 @@ public sealed partial class DrawingEditJournal
 
     internal DrawingEntity Fillet(DrawingDocument drawing, FilletPreview plan)
     {
-        var before = drawing.Entities.Where(e => e.Id == plan.First.Id || e.Id == plan.Second.Id).Select(Clone).ToArray();
-        var lines = new TransformEntitiesEdit("Fillet", before, [plan.First, plan.Second]);
-        var edit = new FilletEdit(lines, new AddEntityEdit(plan.Arc.Clone(), "Create"));
+        // A pair of lines keeps both IDs. A single path keeps its ID on the first portion.
+        var secondLine = plan.Second is { Kind: EntityKind.Line } ? plan.Second : null;
+        var before = drawing.Entities.Where(e => e.Id == plan.First.Id || e.Id == secondLine?.Id).Select(Clone).ToArray();
+        var changes = new TransformEntitiesEdit("Fillet", before, secondLine is null ? [plan.First] : [plan.First, secondLine]);
+        var additions = new AddEntitiesEdit("Create", plan.Second is { Kind: EntityKind.Polyline } tail
+            ? [tail, plan.Arc] : [plan.Arc]);
+        var edit = new FilletEdit(changes, additions, secondLine is null ? $"Fillet {before[0].Kind}" : "Fillet two lines");
         edit.Redo(drawing);
         Push(drawing, edit);
         return drawing.Entities[^1];
     }
 
-    private sealed record FilletEdit(TransformEntitiesEdit Lines, AddEntityEdit Arc) : IDrawingEdit
+    private sealed record FilletEdit(TransformEntitiesEdit Changes, AddEntitiesEdit Additions, string Description) : IDrawingEdit
     {
-        public string Description => "Fillet two lines";
-
         public void Undo(DrawingDocument drawing)
         {
-            Arc.Undo(drawing);
-            Lines.Undo(drawing);
+            Additions.Undo(drawing);
+            Changes.Undo(drawing);
         }
 
         public void Redo(DrawingDocument drawing)
         {
-            Lines.Redo(drawing);
-            Arc.Redo(drawing);
+            Changes.Redo(drawing);
+            Additions.Redo(drawing);
         }
     }
 

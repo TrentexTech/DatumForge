@@ -8,6 +8,49 @@ namespace DatumForge.Tests;
 public sealed partial class ViewportFeedbackTests
 {
     [Theory]
+    [InlineData(EntityKind.Rectangle, 2)]
+    [InlineData(EntityKind.Polyline, 3)]
+    public Task FilletPicksOnePathAndPreviewsItsNearestCorner(EntityKind kind, int count) => InViewport((window, viewport) =>
+    {
+        var drawing = viewport.Drawing!;
+        var source = new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = kind,
+            Points = [new(-120, 0), new(0, 0), new(0, 100)]
+        };
+        if (kind == EntityKind.Rectangle) source.Points.Add(new(-120, 100));
+        drawing.Entities.Add(source);
+        var original = source.Clone();
+        viewport.Layout = new LayoutDefinition { SnapToObjects = true, SnapToGrid = true, GridSpacing = 25 };
+        viewport.ActiveTool = "Fillet";
+        Assert.Contains("polyline", viewport.ToolHint);
+        Click(window, new(210, 200));
+        Assert.Contains("radius", viewport.ToolHint);
+        window.KeyTextInput("40");
+        if (kind == EntityKind.Polyline) Press(window, PhysicalKey.Enter);
+        window.MouseMove(new(240, 200));
+        AssertProhibition(window, new(240, 200), true);
+        window.MouseMove(new(270, 165));
+        Assert.Contains("Click to round", viewport.ToolHint);
+        using var pixels = CapturePixels(window);
+        var pixel = pixels.GetPixel(288, 188);
+        Assert.True(pixel.Green > 180 && pixel.Red < 150, $"Missing tangent arc {pixel}");
+        Assert.Single(drawing.Entities);
+        Assert.Equal(original.Points, source.Points);
+        Click(window, new(300, 200));
+        Assert.Equal("Select", viewport.ActiveTool);
+        Assert.Equal(count, drawing.Entities.Count);
+        Assert.Equal(EntityKind.Polyline, source.Kind);
+        Assert.Equal(new CadPoint(-40, 0), drawing.Entities[^1].Points[0]);
+        Assert.Equal(new CadPoint(0, 40), drawing.Entities[^1].Points[2]);
+        Assert.True(viewport.SubmitCoordinate("undo").Success);
+        Assert.Equal(kind, Assert.Single(drawing.Entities).Kind);
+        Assert.Equal(original.Points, source.Points);
+        Assert.False(viewport.SubmitCoordinate("undo").Success);
+    });
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public Task FilletShowsTangentArcAndKeepsBothLinesUntilPlacement(bool enter) => InViewport((window, viewport) =>

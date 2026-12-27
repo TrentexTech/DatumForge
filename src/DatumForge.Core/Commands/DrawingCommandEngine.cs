@@ -230,7 +230,7 @@ public sealed partial class DrawingCommandEngine
 
     private CommandResult Activate(DrawingCommand command, bool pickPivot = false)
     {
-        if (command == DrawingCommand.Fillet && FilletLines(Selection, out var problem) is null)
+        if (command == DrawingCommand.Fillet && !FilletTargetsValid(out var problem))
             return CommandResult.Failure(problem);
         if (DrawingCommands.IsPathTool(command) &&
             PathProblem(SelectedPath, command) is { } error)
