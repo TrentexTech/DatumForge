@@ -7,6 +7,54 @@ namespace DatumForge.Tests;
 
 public sealed partial class ViewportFeedbackTests
 {
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task OffsetPreviewsBothSidesBeforeOneClickAndIgnoresSnaps(bool enter) => InViewport((window, viewport) =>
+    {
+        var source = AddGripLine(viewport);
+        viewport.Layout = new LayoutDefinition { SnapToObjects = true, SnapToGrid = true, GridSpacing = 25 };
+        viewport.ActiveTool = "Offset";
+        Click(window, new(250, 200));
+        Assert.Contains("distance", viewport.ToolHint);
+        window.KeyTextInput("30");
+        if (enter) Press(window, PhysicalKey.Enter);
+        window.MouseMove(new(250, 200));
+        AssertProhibition(window, new(250, 200), true);
+        foreach (var sign in new[] { -1, 1 })
+        {
+            window.MouseMove(new(250, 200 + sign * 2));
+            Assert.Contains("Click to place", viewport.ToolHint);
+            using var pixels = CapturePixels(window);
+            var pixel = pixels.GetPixel(210, 200 + sign * 30);
+            Assert.True(pixel.Green > 190 && pixel.Red < 140, $"Missing offset preview {pixel}");
+            Assert.Same(source, Assert.Single(viewport.Drawing!.Entities));
+        }
+        Click(window, new(250, 202));
+        Assert.Equal("Select", viewport.ActiveTool);
+        Assert.Equal(new CadPoint(0, -30), viewport.Drawing!.Entities[1].Points[1]);
+        Assert.True(viewport.SubmitCoordinate("undo").Success);
+        Assert.Same(source, Assert.Single(viewport.Drawing.Entities));
+        Assert.False(viewport.SubmitCoordinate("undo").Success);
+    });
+
+    [Fact]
+    public Task EscapeClearsFixedOffsetWithoutAddingHistory() => InViewport((window, viewport) =>
+    {
+        var source = AddGripLine(viewport);
+        viewport.ActiveTool = "Offset";
+        Click(window, new(250, 200));
+        window.KeyTextInput("12");
+        Press(window, PhysicalKey.Enter);
+        window.MouseMove(new(250, 165));
+        Assert.Contains("Click to place", viewport.ToolHint);
+        Press(window, PhysicalKey.Escape);
+        Assert.Contains("distance", viewport.ToolHint);
+        Click(window, new(250, 165));
+        Assert.Same(source, Assert.Single(viewport.Drawing!.Entities));
+        Assert.False(viewport.SubmitCoordinate("undo").Success);
+    });
+
     [Fact]
     public Task ToolFirstMoveAddsTogglesAndSkipsLockedOverlaps() => InViewport((window, viewport) =>
     {

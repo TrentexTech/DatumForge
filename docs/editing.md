@@ -160,7 +160,7 @@ When selecting objects, aim with the white dot at the center of the crosshair. T
 | Solid blue rectangle | Dragging right selects only objects fully inside the window |
 | Dashed green rectangle | Dragging left also selects objects crossed by the window |
 
-When a command asks you to select objects, the cursor follows that command's eligibility rules. **Split**, **Trim** and **Extend** take one target immediately, so they omit the plus and minus symbols.
+When a command asks you to select objects, the cursor follows that command's eligibility rules. **Split**, **Trim**, **Extend** and **Offset** take one target immediately, so they omit the plus and minus symbols.
 
 While drawing, a pale blue symbol beside the crosshair shows the active tool. Line, Polyline, Circle, Arc and Rectangle show the shape being drawn. **T** marks text insertion. Dimension symbols show the measurement direction, **R** for radius, **Ø** for diameter or an angle. Three squares distinguish the three-point angle. The symbol follows the target and flips inward near the edge of the drawing area.
 
@@ -182,6 +182,7 @@ With nothing selected, choose a tool on **Modify**, use its shortcut or type its
 
 - **Move, Copy, Rotate, Scale, Mirror and Erase** let you build a selection. Click objects to add them, or drag a window or crossing box. Hold **Ctrl** or **Shift** to toggle objects. Press **Enter**, **Space** or right-click on the canvas to confirm. Erase removes the objects at confirmation. Other tools then ask for the first point, including a custom pivot if you chose one.
 - **Split, Trim and Extend** need one eligible object. Pick it once to start the preview. Your next click sets the split point, chooses the portion to trim or picks the end to extend.
+- **Offset** takes one object. Enter a distance, then click the side for the copy.
 - While picking objects, **Esc** cancels a box in progress. Otherwise it discards the pending selection and returns to Select. Selecting objects creates no undo step.
 
 The selection stage skips hidden, locked and unsupported objects. The command bar also accepts `SELECT ALL`, `SELECT LAST`, `SELECT NONE`, `SELECT #001` or `SELECT name` to replace the pending selection. For a transform or Erase, submit an empty line to confirm. Scripts still require complete commands with the selection established before the edit.
@@ -196,6 +197,7 @@ After selection, object snapping is evaluated before grid snapping for pointer i
 - **Split** divides [one selected object](#split) into two pieces.
 - **Trim** removes [the picked portion](#trim) up to the nearest intersections.
 - **Extend** lengthens [one end of an open path](#extend) to the next boundary.
+- **Offset** creates a [parallel or concentric copy](#offset) on the same layer.
 - **Erase** removes the selection immediately if you select first. **Delete** also erases an existing selection.
 
 Degenerate operations, such as a zero-distance move or a rotation reference at the pivot, do not create journal entries.
@@ -381,6 +383,25 @@ SELECT Arm
 EXTEND END TO Rim
 ```
 
+### Offset
+
+Choose **Modify → Offset** or enter `OFFSET` (`O`). Pick one line, polyline, rectangle, circle or arc on a visible, unlocked layer. You can also select the object first.
+
+Type a positive distance in drawing units. Move the pointer to either side to preview the copy in green. Click to place it. You can also press **Enter** to keep the distance while choosing a side, then click or enter a point in the command bar. **Esc** clears a pending distance. The side pick ignores grid and object snaps.
+
+- For a line or open polyline, pick beside the nearest segment. Parallel segments meet at sharp corners.
+- For a rectangle or closed polyline, pick inside to shrink or outside to expand. A circle or arc keeps its center. Pick inside its radius for a smaller copy.
+- The original stays in place. The copy gets a new ID on the original layer. **Undo** removes the copy in one step.
+- Self-intersecting paths, collapsed edges, crossed edges and nonpositive radii are rejected. Try a smaller distance or the other side.
+
+This script creates a second rail 5 units above the first. The point `20,1` chooses the side. The distance controls the spacing.
+
+```text
+LINE Rail = 0,0 40,0
+SELECT Rail
+OFFSET UpperRail = 5 20,1
+```
+
 ## Type a radius or distance
 
 After you pick the first point, type a positive number directly on the canvas. The preview updates as you type. Press **Enter** or click to accept it.
@@ -481,6 +502,7 @@ Select objects on the canvas or enter `SELECT ALL`, `SELECT LAST`, `SELECT NONE`
 | `EXTEND 9,0` | Pick a point on the selected path to choose the end to lengthen. |
 | `EXTEND START` | Continue from the first point to the nearest visible boundary. |
 | `EXTEND END TO #002 #003` | Continue from the last point until it reaches object 2 or 3. |
+| `OFFSET 5 20,1` | Copy the selected path 5 units toward the side containing `20,1`. |
 | `ERASE` | Remove the editable selection. Use `UNDO` or `REDO` to step through history. |
 
 ### Layers and drawing aids

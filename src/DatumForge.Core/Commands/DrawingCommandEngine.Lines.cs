@@ -14,7 +14,7 @@ public sealed partial class DrawingCommandEngine
             return arguments.Length == 0 ? new(true, true, expressions.Describe()) : CommandResult.Failure("VARS takes no arguments.");
         string? entityName = null;
         if (command is DrawingCommand.Line or DrawingCommand.Circle or DrawingCommand.Arc or DrawingCommand.Rectangle
-            or DrawingCommand.Polyline or DrawingCommand.Text || DrawingCommands.IsDimension(command))
+            or DrawingCommand.Polyline or DrawingCommand.Text or DrawingCommand.Offset || DrawingCommands.IsDimension(command))
         {
             var split = arguments.IndexOf('=');
             if (split >= 0 && !arguments[..split].Trim().Any(char.IsWhiteSpace))
@@ -63,6 +63,7 @@ public sealed partial class DrawingCommandEngine
         if (Tool == DrawingCommand.Split) return SplitArguments(args);
         if (Tool == DrawingCommand.Trim) return TrimArguments(args);
         if (Tool == DrawingCommand.Extend) return ExtendArguments(args);
+        if (Tool == DrawingCommand.Offset) return OffsetArguments(args);
         if (DrawingCommands.IsRadialDimension(Tool)) return RadialDimensionArguments(args);
         if (DrawingCommands.IsAngularDimension(Tool)) return AngularDimensionArguments(args);
         if (DrawingCommands.IsDimension(Tool)) return DimensionArguments(args);

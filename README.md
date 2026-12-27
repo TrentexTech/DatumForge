@@ -34,13 +34,15 @@ Select the circle to edit its [entity properties](docs/editing.md#entity-propert
 
 Use [Annotate → Dimensions](docs/editing.md#linear-dimensions) to measure a distance, width or height. Pick two points, then place the dimension line or enter a signed offset. For [radius and diameter dimensions](docs/editing.md#radius-and-diameter-dimensions), pick a curve and place its label. For [angular dimensions](docs/editing.md#angular-dimensions), choose two lines or three points and place the arc. **Text** is also on the Annotate tab.
 
-You can [choose a modify tool first](docs/editing.md#modify-tools). Try **Move**, click the objects you want to move, press **Enter**, then pick the base and destination points. **Split**, **Trim** and **Extend** advance as soon as you pick one eligible object. Selecting objects before choosing a tool still works.
+You can [choose a modify tool first](docs/editing.md#modify-tools). Try **Move**, click the objects you want to move, press **Enter**, then pick the base and destination points. **Split**, **Trim**, **Extend** and **Offset** advance as soon as you pick one eligible object. Selecting objects before choosing a tool still works.
 
 Use [Modify → Split](docs/editing.md#split) to divide a selected object into two pieces. Pick one point on a line, arc or open polyline, or pick two points on a circle, rectangle or closed polyline. Both pieces stay on the original layer.
 
 Use [Modify → Trim](docs/editing.md#trim) to remove a portion of one selected object up to its nearest intersections. Hover over the part to remove, check the red preview, then click. The green portions stay on the original layer.
 
 Use [Modify → Extend](docs/editing.md#extend) to lengthen a selected line, arc or open polyline. Hover near either end to preview the extension in green, then click to reach the next visible boundary.
+
+Use [Modify → Offset](docs/editing.md#offset) to create a parallel or concentric copy. Select a path, type a distance and click the side where you want the copy.
 
 Use [variables and expressions](docs/editing.md#variables-and-expressions) to reuse dimensions. Enter `LET radius = 65`, then `CALC 2 * radius * SIN(36)` to check a regular pentagon's side length. To resize the [15-step construction](samples/regular-pentagon.dfscript), change `radius` at the top and update the “65 mm” caption in step 01.
 

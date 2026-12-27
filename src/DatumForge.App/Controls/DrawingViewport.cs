@@ -60,6 +60,7 @@ public sealed partial class DrawingViewport : Control
     private (DrawingEntity First, DrawingEntity Second)? _splitPreview;
     private TrimPreview? _trimPreview;
     private ExtendPreview? _extendPreview;
+    private DrawingEntity? _offsetPreview;
     private string? _pathError;
     private string? _constructionError;
     private CadPoint? _pivot => Engine.Pivot;
@@ -200,7 +201,8 @@ public sealed partial class DrawingViewport : Control
         if (!properties.IsLeftButtonPressed) return;
         if (EditingMeasurement)
         {
-            SubmitCoordinate(CommandText);
+            var result = SubmitCoordinate(CommandText);
+            if (ActiveTool == "Offset" && result.Success) ProcessInputPoint(ToWorld(pointer.Position));
             e.Handled = true;
             return;
         }
@@ -420,7 +422,7 @@ public sealed partial class DrawingViewport : Control
             return true;
         }
 
-        switch (ViewportEscapeBehavior.Decide(Drawing is not null, Engine.Anchor is not null, ActiveTool))
+        switch (ViewportEscapeBehavior.Decide(Drawing is not null, Engine.HasPendingInput, ActiveTool))
         {
             case ViewportEscapeAction.CancelInteraction:
                 Engine.Cancel();
@@ -525,7 +527,7 @@ public sealed partial class DrawingViewport : Control
         }
         if (ActiveTool == "Rectangle" && _lastPanPosition is null)
             _rectanglePointer = _anchor is null ? null : raw ?? _rectanglePointer;
-        if (EditingMeasurement && Drawing is not null && _lastPanPosition is null)
+        if (EditingMeasurement && ActiveTool != "Offset" && Drawing is not null && _lastPanPosition is null)
             _target = PreviewMeasurement(CommandText!, raw, out _measurementError);
         if (_target is null && raw is { } point && Drawing is not null && _lastPanPosition is null)
         {
@@ -556,6 +558,8 @@ public sealed partial class DrawingViewport : Control
             ? Engine.PreviewTrim(trim.Point, out _pathError) : null;
         _extendPreview = ActiveTool == "Extend" && _target is { } extend
             ? Engine.PreviewExtend(extend.Point, out _pathError) : null;
+        _offsetPreview = ActiveTool == "Offset" && _target is { } side
+            ? Engine.PreviewOffset(side.Point, out _pathError, CurrentOffsetDistance) : null;
         _constructionError = _target is { } candidate && _grip is null && _measurementError is null
             ? Engine.ConstructionPointProblem(candidate.Point, candidate.DimensionSource, candidate.Distance) : null;
     }
@@ -582,6 +586,8 @@ public sealed partial class DrawingViewport : Control
             return Engine.TryPendingRadialDimension(placement.Point, out _, out var label) && label != placement.Point
                 ? new(label, "Arc endpoint") : placement;
         }
+        // Grid and object snaps must not pull the side pick onto the source.
+        if (ActiveTool == "Offset") return new(point, "Side");
         // Pick along the selected object without a grid or nearby snap changing the chosen side.
         if (ActiveTool == "Extend")
             return Engine.ProjectExtendPoint(point, 12 / EffectiveZoom) is { } location

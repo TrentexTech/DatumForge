@@ -14,7 +14,7 @@ public sealed partial class DrawingViewport
 
     private void AcquireSnapGuide(CadPoint pointer)
     {
-        if (ActiveTool == "Select" && _grip is null || ActiveTool is "Split" or "Trim" or "Extend" ||
+        if (ActiveTool == "Select" && _grip is null || ActiveTool is "Split" or "Trim" or "Extend" or "Offset" ||
             Engine.PickingAngleLine || ActiveTool is "DimRadius" or "DimDiameter" && _anchor is null || Drawing is null ||
             Layout is not { SnappingAidsEnabled: true, SnapToObjects: true } layout) return;
         var modes = layout.ObjectSnaps & ObjectSnapper.GuideModes;

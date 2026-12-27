@@ -230,7 +230,7 @@ public sealed partial class DrawingCommandEngine
 
     private CommandResult Activate(DrawingCommand command, bool pickPivot = false)
     {
-        if (command is DrawingCommand.Split or DrawingCommand.Trim or DrawingCommand.Extend &&
+        if (DrawingCommands.IsPathTool(command) &&
             PathProblem(SelectedPath, command) is { } error)
             return CommandResult.Failure(error);
         if (Tool != command || pickPivot || UsesPickedPivot ||
@@ -267,6 +267,7 @@ public sealed partial class DrawingCommandEngine
             DrawingCommand.Split => SplitPrompt,
             DrawingCommand.Trim => "Pick the portion to trim between visible intersections.",
             DrawingCommand.Extend => "Pick near the end to extend, or enter START or END.",
+            DrawingCommand.Offset => OffsetPrompt,
             DrawingCommand.Rectangle => "Rectangle: pick the first corner, then type width and press Tab for height",
             DrawingCommand.Arc => ArcPrompt,
             _ when DrawingCommands.IsDimension(Tool) => $"{DimensionGeometry.Mode(DimensionAxis)} dimension · Pick two points, then place the dimension line.",

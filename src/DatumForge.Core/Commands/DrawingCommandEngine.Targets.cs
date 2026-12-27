@@ -5,7 +5,7 @@ namespace DatumForge.Core.Commands;
 public sealed partial class DrawingCommandEngine
 {
     public bool IsSelectingTargets { get; private set; }
-    private bool SingleTarget => Tool is DrawingCommand.Split or DrawingCommand.Trim or DrawingCommand.Extend;
+    private bool SingleTarget => DrawingCommands.IsPathTool(Tool);
     public bool IsSelectingSingleTarget => IsSelectingTargets && SingleTarget;
 
     public string TargetPrompt => SingleTarget

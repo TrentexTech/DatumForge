@@ -45,6 +45,7 @@ public sealed partial class DrawingViewport
         DrawSelectionWindow(context);
         DrawSnapGuide(context);
 
+        if (_offsetPreview is { } offset) DrawEntity(context, offset, RetainedPen, false);
         if (_splitPreview is { } pieces)
         {
             DrawEntity(context, pieces.First, RetainedPen, false);
@@ -81,7 +82,7 @@ public sealed partial class DrawingViewport
             DrawPolylinePreview(context);
         else if (_anchor is { } previewAnchor && _target is { Point: var previewPoint })
             DrawInteractionPreview(context, previewAnchor, previewPoint);
-        else if (ActiveTool is not ("Trim" or "Extend") && _target is { } first)
+        else if (ActiveTool is not ("Trim" or "Extend" or "Offset") && _target is { } first)
             DrawAlignmentGuides(context, ToScreen(first.Point), false, 0.65);
 
         var origin = ToScreen(new CadPoint(0, 0));

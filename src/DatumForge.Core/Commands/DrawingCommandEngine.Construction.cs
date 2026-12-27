@@ -10,6 +10,7 @@ public sealed partial class DrawingCommandEngine
     public bool NeedsEditableLayer => !IsSelectingTargets && Tool != DrawingCommand.Select && !DrawingCommands.IsModify(Tool)
         && Drawing is not null && Drawing.GetActiveLayer() is null;
     public CadPoint? Anchor { get; private set; }
+    public bool HasPendingInput => Anchor is not null || OffsetDistance is not null;
     public CadPoint? ArcStart { get; private set; }
     public IReadOnlyList<CadPoint> Vertices => _polyline.Vertices;
     public bool IsAwaitingText => Tool == DrawingCommand.Text && Anchor is not null;
@@ -27,6 +28,8 @@ public sealed partial class DrawingCommandEngine
         _polyline.Reset();
         _trimCache = null;
         _extendCache = null;
+        OffsetDistance = null;
+        _offsetCache = null;
     }
 
     private CommandResult SubmitInput(string? input, MeasurementContext context)
@@ -62,6 +65,12 @@ public sealed partial class DrawingCommandEngine
                 : CommandResult.Failure("A polyline needs at least two distinct vertices.");
 
         if (!string.IsNullOrWhiteSpace(input)) input = Expressions.ResolveInput(input, Tool == DrawingCommand.Rectangle && CanMeasure);
+        if (Tool == DrawingCommand.Offset && TryNumber(input!, out var spacing))
+        {
+            if (spacing <= 0) return CommandResult.Failure(OffsetDistancePrompt);
+            OffsetDistance = spacing;
+            return CommandResult.Pending(OffsetPrompt);
+        }
         if (PlacingAngle && TryNumber(input!, out var radius)) return FinishAngle(context.Pointer, radius);
         if (CanMeasure && IsMeasurementText(input, Tool == DrawingCommand.Rectangle))
         {
@@ -89,6 +98,7 @@ public sealed partial class DrawingCommandEngine
         if (Tool == DrawingCommand.Split) return SplitAt(point);
         if (Tool == DrawingCommand.Trim) return TrimAt(point);
         if (Tool == DrawingCommand.Extend) return ExtendAt(point);
+        if (Tool == DrawingCommand.Offset) return OffsetAt(point, OffsetDistance);
         if (DrawingCommands.IsAngularDimension(Tool)) return ProcessAnglePoint(point);
         if (DrawingCommands.IsRadialDimension(Tool))
         {

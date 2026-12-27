@@ -349,6 +349,7 @@ public sealed partial class DrawingViewport
             "Split" => "M4,15 L8,12 M12,8 L16,5 M10,4 V8 M10,12 V16",
             "Trim" => "M4,4 V16 M16,4 V16 M7,7 L13,13 M13,7 L7,13",
             "Extend" => "M16,4 V16 M4,10 H13 M9,6 L13,10 L9,14",
+            "Offset" => "M3,12 L8,4 H16 M5,16 L10,8 H17",
             "Erase" => "M4,11 L11,4 L16,9 L10,15 H8 Z M7,8 L12,13 M10,15 H16",
             _ => null
         };
@@ -372,6 +373,7 @@ public sealed partial class DrawingViewport
             "Split" => _pathError is not null,
             "Trim" => _trimPreview is null,
             "Extend" => _extendPreview is null,
+            "Offset" => _offsetPreview is null,
             "Move" or "Copy" => Engine.TranslationSourceBounds is null,
             "Mirror" => Engine.MirrorSourceCenter is null,
             "Rotate" or "Scale" => !Engine.UsesPickedPivot && _pivot is null,

@@ -7,7 +7,7 @@ public enum DrawingCommand
 {
     Select, Line, Polyline, Circle, Arc, Rectangle, Text, Dimension, DimHorizontal, DimVertical, DimRadius, DimDiameter,
     DimAngular, DimAngular3P,
-    Move, Copy, Rotate, Scale, Mirror, Split, Trim, Extend,
+    Move, Copy, Rotate, Scale, Mirror, Split, Trim, Extend, Offset,
     Undo, Redo, Erase, Grid, Snap, Ortho, Polar, Osnap, Layer,
     Let, Calc, Vars, Point,
     Inspect, Measure, Check, Find, Validate, Set
@@ -23,7 +23,7 @@ public static class DrawingCommands
 
     public static IReadOnlyList<string> ModifyTools { get; } =
         Array.AsReadOnly<string>([.. Enum.GetNames<EntityTransformKind>(), nameof(DrawingCommand.Split),
-            nameof(DrawingCommand.Trim), nameof(DrawingCommand.Extend)]);
+            nameof(DrawingCommand.Trim), nameof(DrawingCommand.Extend), nameof(DrawingCommand.Offset)]);
 
     private static readonly Dictionary<string, DrawingCommand> Names = BuildNames();
 
@@ -56,6 +56,7 @@ public static class DrawingCommands
             ["spl"] = DrawingCommand.Split,
             ["tr"] = DrawingCommand.Trim,
             ["ex"] = DrawingCommand.Extend,
+            ["o"] = DrawingCommand.Offset,
             ["u"] = DrawingCommand.Undo,
             ["delete"] = DrawingCommand.Erase,
             ["e"] = DrawingCommand.Erase,
@@ -95,8 +96,11 @@ public static class DrawingCommands
     public static bool IsRadialDimension(DrawingCommand command) =>
         command is DrawingCommand.DimRadius or DrawingCommand.DimDiameter;
 
+    internal static bool IsPathTool(DrawingCommand command) =>
+        command is DrawingCommand.Split or DrawingCommand.Trim or DrawingCommand.Extend or DrawingCommand.Offset;
+
     internal static bool IsModify(DrawingCommand command) =>
-        command is DrawingCommand.Split or DrawingCommand.Trim or DrawingCommand.Extend || TransformKind(command) is not null;
+        IsPathTool(command) || TransformKind(command) is not null;
 
     internal static bool IsInspection(DrawingCommand command) =>
         command is DrawingCommand.Inspect or DrawingCommand.Measure or DrawingCommand.Check

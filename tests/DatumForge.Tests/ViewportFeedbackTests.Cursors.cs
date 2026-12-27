@@ -101,9 +101,15 @@ public sealed partial class ViewportFeedbackTests
                 continue;
             }
             if (!viewport.HasPointTarget) Press(window, PhysicalKey.Enter);
+            if (tool == "Offset")
+            {
+                Assert.True(viewport.SubmitCoordinate("10").Success);
+                window.MouseMove(new(224, 160));
+            }
             Assert.Equal("None", viewport.Cursor?.ToString());
             using var placed = CapturePixels(window);
-            Assert.Equal(symbol, BadgePixels(placed, (int)(240 * scale), (int)(216 * scale), scale));
+            var badgeY = tool == "Offset" ? 176 : 216;
+            Assert.Equal(symbol, BadgePixels(placed, (int)(240 * scale), (int)(badgeY * scale), scale));
             viewport.ActiveTool = "Select";
             viewport.ClearSelection();
         }

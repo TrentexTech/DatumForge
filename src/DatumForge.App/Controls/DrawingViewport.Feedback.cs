@@ -86,6 +86,9 @@ public sealed partial class DrawingViewport
                     ? $"Place  {DimensionGeometry.Label(radial, Drawing!.Units)}" : "Choose a point away from the center";
             }
             if (ActiveTool == "Split") return _pathError ?? Engine.SplitPrompt;
+            if (ActiveTool == "Offset") return CurrentOffsetDistance is { } spacing && spacing > 0
+                ? $"Offset  {Length(spacing)} · {(_offsetPreview is null ? _pathError : "Click to place copy")}"
+                : _pathError ?? Engine.OffsetPrompt;
             if (ActiveTool == "Trim") return _trimPreview is null ? _pathError : "Click to remove the red portion";
             if (ActiveTool == "Extend") return _extendPreview is { } extension
                 ? $"Extend {(extension.AtStart ? "start" : "end")} to {FormatPoint(extension.To)}" : _pathError;

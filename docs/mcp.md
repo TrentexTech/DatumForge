@@ -65,6 +65,8 @@ For [`TRIM`](editing.md#trim), pass the target ID as `entityId` and pick a point
 
 For [`EXTEND`](editing.md#extend), pass the line, arc or open polyline ID as `entityId`. Use `EXTEND START` or `EXTEND END` to reach the nearest visible boundary in that direction. Use `EXTEND END TO #002 #003` to limit the search to two objects. The target keeps its ID and drawing number.
 
+For [`OFFSET`](editing.md#offset), pass the source ID as `entityId` to `entity.modify`. For example, `OFFSET 5 20,1` appends a copy 5 units away on the side indicated by `20,1`. The source keeps its ID and the copy receives a new ID on the same layer.
+
 The save permission adds `drawing.save`, which takes the active `drawingId`. Apply or cancel property previews, finish pending commands, close dialogs and wait for saves to finish before changing drawings. If you switch tabs, refresh the active ID before continuing.
 
 ## Example construction

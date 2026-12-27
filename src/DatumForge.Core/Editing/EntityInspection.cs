@@ -86,7 +86,7 @@ internal static class EntityInspection
         return Closed(entity, DefaultTolerance) ? Math.Abs(SignedArea(Path(entity))) : null;
     }
 
-    private static double SignedArea(IReadOnlyList<CadPoint> path)
+    internal static double SignedArea(IReadOnlyList<CadPoint> path)
     {
         // Use the first vertex as the origin to keep small polygons accurate far from zero.
         var origin = path[0];

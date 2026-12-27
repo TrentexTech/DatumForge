@@ -1242,6 +1242,35 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task OffsetRibbonAcceptsTypedDistanceWithASelectedCircle() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        try
+        {
+            owner.SelectedRibbonTab = "Modify";
+            owner.RunScript("CIRCLE 0,0 50\nSELECT #001");
+            window.UpdateLayout();
+            Click(window, window.GetVisualDescendants().OfType<Button>().Single(b => b.CommandParameter as string == "Offset"));
+            Assert.Equal("Offset", owner.ActiveTool);
+            var viewport = window.GetVisualDescendants().OfType<DrawingViewport>().Single(p => p.IsEffectivelyVisible);
+            var center = viewport.TranslatePoint(new Rect(viewport.Bounds.Size).Center, window)!.Value;
+            window.MouseMove(center);
+            window.KeyTextInput("12");
+            Assert.Equal("12", owner.CoordinateInputText);
+            Press(window, PhysicalKey.Enter);
+            Assert.Equal(12, owner.Commands.OffsetDistance);
+            window.MouseDown(center, MouseButton.Left);
+            window.MouseUp(center, MouseButton.Left);
+            Assert.Equal(38, owner.ActiveDrawing!.Entities[1].Radius);
+            Assert.Equal("Select", owner.ActiveTool);
+            Assert.False(owner.HasSelection);
+            owner.UndoCommand.Execute(null);
+            Assert.Equal(50, Assert.Single(owner.ActiveDrawing.Entities).Radius);
+        }
+        finally { owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true); }
+    });
+
+    [Fact]
     public Task ExtendRibbonProjectsThePickAndPreviewsOnlyTheAddedSegment() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();

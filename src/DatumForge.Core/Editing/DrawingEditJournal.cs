@@ -12,9 +12,9 @@ public sealed partial class DrawingEditJournal
         (edit is not DeleteLayerEdit deletion || deletion.CanRedo(drawing));
     public void Clear(Guid drawingId) => _states.Remove(drawingId);
 
-    public void RecordEntityAdded(DrawingDocument drawing, DrawingEntity entity)
+    public void RecordEntityAdded(DrawingDocument drawing, DrawingEntity entity, string action = "Create")
     {
-        Push(drawing, new AddEntityEdit(Clone(entity)), drawing.Entities.LastOrDefault() == entity ? 1 : 0);
+        Push(drawing, new AddEntityEdit(Clone(entity), action), drawing.Entities.LastOrDefault() == entity ? 1 : 0);
     }
 
     public int Erase(DrawingDocument drawing, IEnumerable<Guid> entityIds)
@@ -344,9 +344,9 @@ public sealed partial class DrawingEditJournal
 
     private sealed record IndexedEntity(int Index, DrawingEntity Entity);
 
-    private sealed record AddEntityEdit(DrawingEntity Entity) : IDrawingEdit
+    private sealed record AddEntityEdit(DrawingEntity Entity, string Action) : IDrawingEdit
     {
-        public string Description => $"Create {Entity.Kind}";
+        public string Description => $"{Action} {Entity.Kind}";
         public void Undo(DrawingDocument drawing)
         {
             // A script can unwind thousands of consecutive appends in reverse order.

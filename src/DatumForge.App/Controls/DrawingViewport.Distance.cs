@@ -16,8 +16,13 @@ public sealed partial class DrawingViewport
     private string? _measurementError;
     private CadPoint? _rectanglePointer;
 
-    private string? MeasurementLabel => _grip?.Measurement ?? (_anchor is null ? null : ActiveTool switch
+    private double? CurrentOffsetDistance => !EditingMeasurement ? Engine.OffsetDistance :
+        DrawingCommandEngine.TryNumber(CommandText!, out var distance) ? distance : 0;
+
+    private string? MeasurementLabel => _grip?.Measurement ?? (ActiveTool switch
     {
+        "Offset" when !Engine.IsSelectingTargets => "Offset",
+        _ when _anchor is null => null,
         "Circle" => "Radius",
         _ when Engine.PlacingAngle => "Radius",
         "Rectangle" => EditingSecondField ? "Height" : "Width",
