@@ -44,6 +44,8 @@ Use [Modify → Extend](docs/editing.md#extend) to lengthen a selected line, arc
 
 Use [Modify → Offset](docs/editing.md#offset) to create a parallel or concentric copy. Select a path, type a distance and click the side where you want the copy.
 
+Use [Modify → Fillet](docs/editing.md#fillet) to round a corner between two lines. Type a radius and click inside the corner you want to keep.
+
 Use [variables and expressions](docs/editing.md#variables-and-expressions) to reuse dimensions. Enter `LET radius = 65`, then `CALC 2 * radius * SIN(36)` to check a regular pentagon's side length. To resize the [15-step construction](samples/regular-pentagon.dfscript), change `radius` at the top and update the “65 mm” caption in step 01.
 
 Use [named geometry and construction functions](docs/editing.md#named-geometry-and-construction-functions) to draw from points, lines and curves. Try `CIRCLE Rim = 0,0 65`, then `LINE CENTER(Rim) INTERSECTION(Rim,XAXIS,LEFT)` to draw the left radius.

@@ -10,6 +10,46 @@ public sealed partial class ViewportFeedbackTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
+    public Task FilletShowsTangentArcAndKeepsBothLinesUntilPlacement(bool enter) => InViewport((window, viewport) =>
+    {
+        var first = AddGripLine(viewport);
+        var second = new DrawingEntity { LayerId = first.LayerId, Points = [new(0, 0), new(0, 100)] };
+        var drawing = viewport.Drawing!;
+        drawing.Entities.Add(second);
+        viewport.Layout = new LayoutDefinition { SnapToObjects = true, SnapToGrid = true, GridSpacing = 25 };
+        viewport.ActiveTool = "Fillet";
+        Assert.Contains("first line", viewport.ToolHint);
+        Click(window, new(250, 200));
+        Assert.Contains("second line", viewport.ToolHint);
+        Click(window, new(300, 150));
+        Assert.Contains("radius", viewport.ToolHint);
+        window.KeyTextInput("40");
+        if (enter) Press(window, PhysicalKey.Enter);
+        window.MouseMove(new(350, 150));
+        AssertProhibition(window, new(350, 150), true);
+        // The readout must leave the arc midpoint at (288.3, 188.3) visible.
+        window.MouseMove(new(240, 140));
+        Assert.Contains("Click to round", viewport.ToolHint);
+        using var pixels = CapturePixels(window);
+        var pixel = pixels.GetPixel(288, 188);
+        Assert.True(pixel.Green > 180 && pixel.Red < 150, $"Missing tangent arc {pixel}");
+        Assert.Equal(2, drawing.Entities.Count);
+        Assert.Equal(new CadPoint(0, 0), first.Points[1]);
+        Assert.Equal(new CadPoint(0, 0), second.Points[0]);
+        Click(window, new(298, 198));
+        Assert.Equal("Select", viewport.ActiveTool);
+        Assert.Equal(3, drawing.Entities.Count);
+        Assert.Equal(new CadPoint(-40, 0), first.Points[1]);
+        Assert.Equal(new CadPoint(0, 40), second.Points[0]);
+        Assert.Equal(EntityKind.Arc, drawing.Entities[2].Kind);
+        Assert.True(viewport.SubmitCoordinate("undo").Success);
+        Assert.Equal(2, drawing.Entities.Count);
+        Assert.False(viewport.SubmitCoordinate("undo").Success);
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
     public Task OffsetPreviewsBothSidesBeforeOneClickAndIgnoresSnaps(bool enter) => InViewport((window, viewport) =>
     {
         var source = AddGripLine(viewport);

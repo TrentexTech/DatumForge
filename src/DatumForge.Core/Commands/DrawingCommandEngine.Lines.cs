@@ -14,7 +14,8 @@ public sealed partial class DrawingCommandEngine
             return arguments.Length == 0 ? new(true, true, expressions.Describe()) : CommandResult.Failure("VARS takes no arguments.");
         string? entityName = null;
         if (command is DrawingCommand.Line or DrawingCommand.Circle or DrawingCommand.Arc or DrawingCommand.Rectangle
-            or DrawingCommand.Polyline or DrawingCommand.Text or DrawingCommand.Offset || DrawingCommands.IsDimension(command))
+            or DrawingCommand.Polyline or DrawingCommand.Text or DrawingCommand.Offset or DrawingCommand.Fillet ||
+            DrawingCommands.IsDimension(command))
         {
             var split = arguments.IndexOf('=');
             if (split >= 0 && !arguments[..split].Trim().Any(char.IsWhiteSpace))
@@ -47,7 +48,12 @@ public sealed partial class DrawingCommandEngine
         // Keep partially entered interactive points intact on a bad line. Each form checks
         // its full argument count before the last input can commit to the shared journal.
         var operation = new DrawingCommandEngine(Drawing, Journal) { ArcOrder = ArcOrder, Expressions = expressions };
-        if (DrawingCommands.IsModify(command) ||
+        if (command == DrawingCommand.Fillet && args.Length == 4)
+        {
+            operation.SetSelection([expressions.Entity(args[0]).Id, expressions.Entity(args[1]).Id]);
+            args = args[2..];
+        }
+        else if (DrawingCommands.IsModify(command) ||
             (DrawingCommands.IsRadialDimension(command) || command == DrawingCommand.DimAngular) && args.Length == 1)
             operation.SetSelection(Selection);
         var activation = operation.Activate(command);
@@ -64,6 +70,7 @@ public sealed partial class DrawingCommandEngine
         if (Tool == DrawingCommand.Trim) return TrimArguments(args);
         if (Tool == DrawingCommand.Extend) return ExtendArguments(args);
         if (Tool == DrawingCommand.Offset) return OffsetArguments(args);
+        if (Tool == DrawingCommand.Fillet) return FilletArguments(args);
         if (DrawingCommands.IsRadialDimension(Tool)) return RadialDimensionArguments(args);
         if (DrawingCommands.IsAngularDimension(Tool)) return AngularDimensionArguments(args);
         if (DrawingCommands.IsDimension(Tool)) return DimensionArguments(args);

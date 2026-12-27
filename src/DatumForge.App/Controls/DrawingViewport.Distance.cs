@@ -16,12 +16,15 @@ public sealed partial class DrawingViewport
     private string? _measurementError;
     private CadPoint? _rectanglePointer;
 
-    private double? CurrentOffsetDistance => !EditingMeasurement ? Engine.OffsetDistance :
-        DrawingCommandEngine.TryNumber(CommandText!, out var distance) ? distance : 0;
+    private bool PickingSide => ActiveTool is "Offset" or "Fillet";
+    private double? SideMeasurement => EditingMeasurement
+        ? DrawingCommandEngine.TryNumber(CommandText!, out var distance) ? distance : 0
+        : ActiveTool == "Fillet" ? Engine.FilletRadius : Engine.OffsetDistance;
 
     private string? MeasurementLabel => _grip?.Measurement ?? (ActiveTool switch
     {
         "Offset" when !Engine.IsSelectingTargets => "Offset",
+        "Fillet" when !Engine.IsSelectingTargets => "Radius",
         _ when _anchor is null => null,
         "Circle" => "Radius",
         _ when Engine.PlacingAngle => "Radius",

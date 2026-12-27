@@ -411,6 +411,14 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Offset" />
                                     </StackPanel>
                                 </Button>
+                                <Button Classes="ribbon-command" MinWidth="54" Command="{Binding SelectToolCommand}" CommandParameter="Fillet"
+                                        Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Fillet}"
+                                        ToolTip.Tip="{Binding ToolTips[Fillet]}" AutomationProperties.Name="Fillet">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M3,21 V15 A12,12 0 0 1 15,3 H21 M3,8 V3 H8" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Fillet" />
+                                    </StackPanel>
+                                </Button>
                                 <Button Classes="ribbon-command" MinWidth="54" Command="{Binding SelectToolCommand}" CommandParameter="Erase"
                                         Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Erase}"
                                         IsEnabled="{Binding HasDrawing}" ToolTip.Tip="{Binding EraseToolTip}" AutomationProperties.HelpText="{Binding EraseToolTip.Description}"

@@ -100,15 +100,16 @@ public sealed partial class ViewportFeedbackTests
                 Assert.Contains(line, viewport.Drawing.Entities);
                 continue;
             }
+            if (tool == "Fillet") Click(window, new(250, 175));
             if (!viewport.HasPointTarget) Press(window, PhysicalKey.Enter);
-            if (tool == "Offset")
+            if (tool is "Offset" or "Fillet")
             {
                 Assert.True(viewport.SubmitCoordinate("10").Success);
                 window.MouseMove(new(224, 160));
             }
             Assert.Equal("None", viewport.Cursor?.ToString());
             using var placed = CapturePixels(window);
-            var badgeY = tool == "Offset" ? 176 : 216;
+            var badgeY = tool is "Offset" or "Fillet" ? 176 : 216;
             Assert.Equal(symbol, BadgePixels(placed, (int)(240 * scale), (int)(badgeY * scale), scale));
             viewport.ActiveTool = "Select";
             viewport.ClearSelection();

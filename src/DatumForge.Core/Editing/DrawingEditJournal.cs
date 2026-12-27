@@ -199,6 +199,33 @@ public sealed partial class DrawingEditJournal
         });
     }
 
+    internal DrawingEntity Fillet(DrawingDocument drawing, FilletPreview plan)
+    {
+        var before = drawing.Entities.Where(e => e.Id == plan.First.Id || e.Id == plan.Second.Id).Select(Clone).ToArray();
+        var lines = new TransformEntitiesEdit("Fillet", before, [plan.First, plan.Second]);
+        var edit = new FilletEdit(lines, new AddEntityEdit(plan.Arc.Clone(), "Create"));
+        edit.Redo(drawing);
+        Push(drawing, edit);
+        return drawing.Entities[^1];
+    }
+
+    private sealed record FilletEdit(TransformEntitiesEdit Lines, AddEntityEdit Arc) : IDrawingEdit
+    {
+        public string Description => "Fillet two lines";
+
+        public void Undo(DrawingDocument drawing)
+        {
+            Arc.Undo(drawing);
+            Lines.Undo(drawing);
+        }
+
+        public void Redo(DrawingDocument drawing)
+        {
+            Lines.Redo(drawing);
+            Arc.Redo(drawing);
+        }
+    }
+
     internal void ReplacePath(DrawingDocument drawing, string action, DrawingEntity source, DrawingEntity first, DrawingEntity? second)
     {
         var edit = new PathEdit(action, source.Clone(), first, second);

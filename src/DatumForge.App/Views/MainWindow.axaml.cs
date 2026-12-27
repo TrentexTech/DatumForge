@@ -242,8 +242,8 @@ public partial class MainWindow : Window
 
     private void RibbonTool_OnClick(object? sender, RoutedEventArgs e)
     {
-        // A preselected path takes a distance immediately, before the next canvas click.
-        if (e.Source is Button { CommandParameter: "Offset" }) ViewportModulesHost.Canvas?.Focus();
+        // A preselected path or pair can take a measurement before the next canvas click.
+        if (e.Source is Button { CommandParameter: "Offset" or "Fillet" }) ViewportModulesHost.Canvas?.Focus();
         if (_openRibbonTopic is null || e.Source is not Button button) return;
         if (button.Flyout is { } menu)
         {

@@ -183,6 +183,7 @@ public static class KeyBindingDefaults
     public const string Trim = "tool.trim";
     public const string Extend = "tool.extend";
     public const string Offset = "tool.offset";
+    public const string Fillet = "tool.fillet";
     public const string ToggleGrid = "view.toggle-grid";
     public const string ToggleOrtho = "view.toggle-ortho";
     public const string TogglePolar = "view.toggle-polar";
@@ -218,6 +219,7 @@ public static class KeyBindingDefaults
         [Trim] = string.Empty,
         [Extend] = string.Empty,
         [Offset] = string.Empty,
+        [Fillet] = string.Empty,
         [ToggleGrid] = "F7",
         [ToggleOrtho] = "F8",
         [TogglePolar] = "F10",

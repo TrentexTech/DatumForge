@@ -230,6 +230,8 @@ public sealed partial class DrawingCommandEngine
 
     private CommandResult Activate(DrawingCommand command, bool pickPivot = false)
     {
+        if (command == DrawingCommand.Fillet && FilletLines(Selection, out var problem) is null)
+            return CommandResult.Failure(problem);
         if (DrawingCommands.IsPathTool(command) &&
             PathProblem(SelectedPath, command) is { } error)
             return CommandResult.Failure(error);
@@ -268,6 +270,7 @@ public sealed partial class DrawingCommandEngine
             DrawingCommand.Trim => "Pick the portion to trim between visible intersections.",
             DrawingCommand.Extend => "Pick near the end to extend, or enter START or END.",
             DrawingCommand.Offset => OffsetPrompt,
+            DrawingCommand.Fillet => FilletPrompt,
             DrawingCommand.Rectangle => "Rectangle: pick the first corner, then type width and press Tab for height",
             DrawingCommand.Arc => ArcPrompt,
             _ when DrawingCommands.IsDimension(Tool) => $"{DimensionGeometry.Mode(DimensionAxis)} dimension · Pick two points, then place the dimension line.",

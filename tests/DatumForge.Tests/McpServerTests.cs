@@ -207,6 +207,12 @@ public sealed class McpServerTests
             Assert.Equal(count, owner.EntityCount);
             owner.UndoCommand.Execute(null);
             Assert.Empty(owner.ActiveDrawing.Entities);
+            args["script"] = "LINE 0,0 40,0\nLINE 0,0 0,40\nFILLET #001 #002 5 1,1";
+            await Call(client, token, "script.execute", args);
+            Assert.Equal(3, owner.EntityCount);
+            Assert.Equal(EntityKind.Arc, owner.ActiveDrawing.Entities[2].Kind);
+            await Call(client, token, "history.undo", Args());
+            Assert.Empty(owner.ActiveDrawing.Entities);
         });
 
     [Fact]

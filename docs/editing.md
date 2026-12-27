@@ -183,6 +183,7 @@ With nothing selected, choose a tool on **Modify**, use its shortcut or type its
 - **Move, Copy, Rotate, Scale, Mirror and Erase** let you build a selection. Click objects to add them, or drag a window or crossing box. Hold **Ctrl** or **Shift** to toggle objects. Press **Enter**, **Space** or right-click on the canvas to confirm. Erase removes the objects at confirmation. Other tools then ask for the first point, including a custom pivot if you chose one.
 - **Split, Trim and Extend** need one eligible object. Pick it once to start the preview. Your next click sets the split point, chooses the portion to trim or picks the end to extend.
 - **Offset** takes one object. Enter a distance, then click the side for the copy.
+- **Fillet** takes two lines. Once both are selected, enter a radius and pick the corner.
 - While picking objects, **Esc** cancels a box in progress. Otherwise it discards the pending selection and returns to Select. Selecting objects creates no undo step.
 
 The selection stage skips hidden, locked and unsupported objects. The command bar also accepts `SELECT ALL`, `SELECT LAST`, `SELECT NONE`, `SELECT #001` or `SELECT name` to replace the pending selection. For a transform or Erase, submit an empty line to confirm. Scripts still require complete commands with the selection established before the edit.
@@ -198,6 +199,7 @@ After selection, object snapping is evaluated before grid snapping for pointer i
 - **Trim** removes [the picked portion](#trim) up to the nearest intersections.
 - **Extend** lengthens [one end of an open path](#extend) to the next boundary.
 - **Offset** creates a [parallel or concentric copy](#offset) on the same layer.
+- **Fillet** joins [two lines with a tangent arc](#fillet).
 - **Erase** removes the selection immediately if you select first. **Delete** also erases an existing selection.
 
 Degenerate operations, such as a zero-distance move or a rotation reference at the pivot, do not create journal entries.
@@ -402,6 +404,24 @@ SELECT Rail
 OFFSET UpperRail = 5 20,1
 ```
 
+### Fillet
+
+Choose **Modify → Fillet** or enter `FILLET` (`F`). Pick two straight lines on visible, unlocked layers. You can also select one or both lines before starting the tool.
+
+Type a positive radius in drawing units. Move the pointer inside the corner you want to keep. The green preview shows the two retained portions and the tangent arc. Click to apply. You can also press **Enter** to keep the radius, then click or enter a point. **Esc** clears a pending radius.
+
+At a crossing, move between the four corners to see which ends will stay. The pick ignores snaps. For lines separated by a gap, imagine their intersection and pick between the two lines on the side where they are drawn. Fillet trims or extends each line to the arc. If the radius would consume a line, try a smaller value. Parallel lines and picks exactly on either line cannot define a corner.
+
+Both lines keep their IDs and layers. The arc is a separate object on the layer of the earlier line in drawing order. **Undo** restores both lines and removes the arc in one step.
+
+With two selected lines, use `FILLET radius cornerPoint`. You can also specify both lines by name or drawing number. This script rounds the corner at the origin with a 5-unit radius. The arc touches the lines at `5,0` and `0,5`.
+
+```text
+LINE Base = 0,0 40,0
+LINE Upright = 0,0 0,30
+FILLET Join = Base Upright 5 1,1
+```
+
 ## Type a radius or distance
 
 After you pick the first point, type a positive number directly on the canvas. The preview updates as you type. Press **Enter** or click to accept it.
@@ -503,6 +523,7 @@ Select objects on the canvas or enter `SELECT ALL`, `SELECT LAST`, `SELECT NONE`
 | `EXTEND START` | Continue from the first point to the nearest visible boundary. |
 | `EXTEND END TO #002 #003` | Continue from the last point until it reaches object 2 or 3. |
 | `OFFSET 5 20,1` | Copy the selected path 5 units toward the side containing `20,1`. |
+| `FILLET #001 #002 5 1,1` | Round the corner between lines 1 and 2 containing the point `1,1` with radius 5. |
 | `ERASE` | Remove the editable selection. Use `UNDO` or `REDO` to step through history. |
 
 ### Layers and drawing aids

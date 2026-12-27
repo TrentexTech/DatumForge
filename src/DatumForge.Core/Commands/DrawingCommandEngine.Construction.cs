@@ -10,7 +10,7 @@ public sealed partial class DrawingCommandEngine
     public bool NeedsEditableLayer => !IsSelectingTargets && Tool != DrawingCommand.Select && !DrawingCommands.IsModify(Tool)
         && Drawing is not null && Drawing.GetActiveLayer() is null;
     public CadPoint? Anchor { get; private set; }
-    public bool HasPendingInput => Anchor is not null || OffsetDistance is not null;
+    public bool HasPendingInput => Anchor is not null || OffsetDistance is not null || FilletRadius is not null;
     public CadPoint? ArcStart { get; private set; }
     public IReadOnlyList<CadPoint> Vertices => _polyline.Vertices;
     public bool IsAwaitingText => Tool == DrawingCommand.Text && Anchor is not null;
@@ -29,6 +29,7 @@ public sealed partial class DrawingCommandEngine
         _trimCache = null;
         _extendCache = null;
         OffsetDistance = null;
+        FilletRadius = null;
         _offsetCache = null;
     }
 
@@ -65,6 +66,12 @@ public sealed partial class DrawingCommandEngine
                 : CommandResult.Failure("A polyline needs at least two distinct vertices.");
 
         if (!string.IsNullOrWhiteSpace(input)) input = Expressions.ResolveInput(input, Tool == DrawingCommand.Rectangle && CanMeasure);
+        if (Tool == DrawingCommand.Fillet && TryNumber(input!, out var filletRadius))
+        {
+            if (filletRadius <= 0) return CommandResult.Failure(FilletRadiusPrompt);
+            FilletRadius = filletRadius;
+            return CommandResult.Pending(FilletPrompt);
+        }
         if (Tool == DrawingCommand.Offset && TryNumber(input!, out var spacing))
         {
             if (spacing <= 0) return CommandResult.Failure(OffsetDistancePrompt);
@@ -99,6 +106,7 @@ public sealed partial class DrawingCommandEngine
         if (Tool == DrawingCommand.Trim) return TrimAt(point);
         if (Tool == DrawingCommand.Extend) return ExtendAt(point);
         if (Tool == DrawingCommand.Offset) return OffsetAt(point, OffsetDistance);
+        if (Tool == DrawingCommand.Fillet) return FilletAt(point, FilletRadius);
         if (DrawingCommands.IsAngularDimension(Tool)) return ProcessAnglePoint(point);
         if (DrawingCommands.IsRadialDimension(Tool))
         {

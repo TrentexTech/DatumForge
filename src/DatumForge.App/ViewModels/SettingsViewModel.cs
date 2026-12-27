@@ -53,6 +53,7 @@ public static class ShortcutCatalog
         new(KeyBindingDefaults.Trim, "Trim tool", "Modify", "Trim"),
         new(KeyBindingDefaults.Extend, "Extend tool", "Modify", "Extend"),
         new(KeyBindingDefaults.Offset, "Offset tool", "Modify", "Offset"),
+        new(KeyBindingDefaults.Fillet, "Fillet tool", "Modify", "Fillet"),
         new(KeyBindingDefaults.ToggleGrid, "Toggle grid", "View"),
         new(KeyBindingDefaults.ToggleOrtho, "Toggle orthographic tracking", "View"),
         new(KeyBindingDefaults.TogglePolar, "Toggle polar tracking", "View"),

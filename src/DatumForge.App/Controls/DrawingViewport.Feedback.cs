@@ -86,7 +86,10 @@ public sealed partial class DrawingViewport
                     ? $"Place  {DimensionGeometry.Label(radial, Drawing!.Units)}" : "Choose a point away from the center";
             }
             if (ActiveTool == "Split") return _pathError ?? Engine.SplitPrompt;
-            if (ActiveTool == "Offset") return CurrentOffsetDistance is { } spacing && spacing > 0
+            if (ActiveTool == "Fillet") return SideMeasurement is { } filletRadius && filletRadius > 0
+                ? $"Radius  {Length(filletRadius)} · {(_filletPreview is null ? _pathError : "Click to round corner")}"
+                : _pathError ?? Engine.FilletPrompt;
+            if (ActiveTool == "Offset") return SideMeasurement is { } spacing && spacing > 0
                 ? $"Offset  {Length(spacing)} · {(_offsetPreview is null ? _pathError : "Click to place copy")}"
                 : _pathError ?? Engine.OffsetPrompt;
             if (ActiveTool == "Trim") return _trimPreview is null ? _pathError : "Click to remove the red portion";
@@ -285,12 +288,14 @@ public sealed partial class DrawingViewport
             Math.Max(measure?.Width ?? 0, reference?.Width ?? 0)) + 20;
         var height = 12 + headingHeight + (measure?.Height + 4 ?? 0) + (direction?.Height + 4 ?? 0) + (reference?.Height + 4 ?? 0);
 
-        var origin = _pivot is { } pivot ? ToScreen(pivot)
+        var origin = _filletPreview is { } fillet ? ToScreen(fillet.Arc.Points[1])
+            : _pivot is { } pivot ? ToScreen(pivot)
             : _anchor is { } anchor ? ToScreen(anchor) : point;
         var box = new Rect(
             ReadoutOffset(point.X, origin.X, width, Bounds.Width),
             ReadoutOffset(point.Y, origin.Y, height, Bounds.Height), width, height);
         bool CoversMarker(Rect rect) =>
+            (_filletPreview is { } corner && corner.Arc.Points.Any(p => rect.Inflate(8).Contains(ToScreen(p)))) ||
             ((_grip is not null || _pivot is not null || ActiveTool is "Move" or "Copy" or "Mirror") && (rect.Inflate(12).Contains(origin) ||
                 (_anchor is { } referencePoint && rect.Inflate(10).Contains(ToScreen(referencePoint))))) ||
             (_lastPointerPosition is { } mouse && rect.Inflate(8).Contains(mouse)) ||

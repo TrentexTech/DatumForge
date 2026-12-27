@@ -1242,6 +1242,39 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task FilletRibbonAcceptsRadiusWithTwoPreselectedLines() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        try
+        {
+            owner.SelectedRibbonTab = "Modify";
+            owner.RunScript("LINE 0,0 100,0\nLINE 0,0 0,100\nSELECT ALL");
+            window.UpdateLayout();
+            Click(window, window.GetVisualDescendants().OfType<Button>().Single(b => b.CommandParameter as string == "Fillet"));
+            Assert.Equal("Fillet", owner.ActiveTool);
+            var viewport = window.GetVisualDescendants().OfType<DrawingViewport>().Single(p => p.IsEffectivelyVisible);
+            var center = viewport.TranslatePoint(new Rect(viewport.Bounds.Size).Center, window)!.Value;
+            var cursor = center + new Vector(50, -50);
+            window.MouseMove(cursor);
+            window.KeyTextInput("15");
+            Press(window, PhysicalKey.Enter);
+            Assert.Equal(15, owner.Commands.FilletRadius);
+            Press(window, PhysicalKey.Escape);
+            Assert.Null(owner.Commands.FilletRadius);
+            Assert.Equal(2, owner.EntityCount);
+            window.KeyTextInput("20");
+            window.MouseDown(cursor, MouseButton.Left);
+            window.MouseUp(cursor, MouseButton.Left);
+            Assert.Equal(20, owner.ActiveDrawing!.Entities[2].Radius, 9);
+            Assert.Equal("Select", owner.ActiveTool);
+            Assert.False(owner.HasSelection);
+            owner.UndoCommand.Execute(null);
+            Assert.Equal(2, owner.EntityCount);
+        }
+        finally { owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true); }
+    });
+
+    [Fact]
     public Task OffsetRibbonAcceptsTypedDistanceWithASelectedCircle() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();

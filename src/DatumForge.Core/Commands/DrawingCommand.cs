@@ -7,7 +7,7 @@ public enum DrawingCommand
 {
     Select, Line, Polyline, Circle, Arc, Rectangle, Text, Dimension, DimHorizontal, DimVertical, DimRadius, DimDiameter,
     DimAngular, DimAngular3P,
-    Move, Copy, Rotate, Scale, Mirror, Split, Trim, Extend, Offset,
+    Move, Copy, Rotate, Scale, Mirror, Split, Trim, Extend, Offset, Fillet,
     Undo, Redo, Erase, Grid, Snap, Ortho, Polar, Osnap, Layer,
     Let, Calc, Vars, Point,
     Inspect, Measure, Check, Find, Validate, Set
@@ -23,7 +23,7 @@ public static class DrawingCommands
 
     public static IReadOnlyList<string> ModifyTools { get; } =
         Array.AsReadOnly<string>([.. Enum.GetNames<EntityTransformKind>(), nameof(DrawingCommand.Split),
-            nameof(DrawingCommand.Trim), nameof(DrawingCommand.Extend), nameof(DrawingCommand.Offset)]);
+            nameof(DrawingCommand.Trim), nameof(DrawingCommand.Extend), nameof(DrawingCommand.Offset), nameof(DrawingCommand.Fillet)]);
 
     private static readonly Dictionary<string, DrawingCommand> Names = BuildNames();
 
@@ -57,6 +57,7 @@ public static class DrawingCommands
             ["tr"] = DrawingCommand.Trim,
             ["ex"] = DrawingCommand.Extend,
             ["o"] = DrawingCommand.Offset,
+            ["f"] = DrawingCommand.Fillet,
             ["u"] = DrawingCommand.Undo,
             ["delete"] = DrawingCommand.Erase,
             ["e"] = DrawingCommand.Erase,
@@ -100,7 +101,7 @@ public static class DrawingCommands
         command is DrawingCommand.Split or DrawingCommand.Trim or DrawingCommand.Extend or DrawingCommand.Offset;
 
     internal static bool IsModify(DrawingCommand command) =>
-        IsPathTool(command) || TransformKind(command) is not null;
+        command == DrawingCommand.Fillet || IsPathTool(command) || TransformKind(command) is not null;
 
     internal static bool IsInspection(DrawingCommand command) =>
         command is DrawingCommand.Inspect or DrawingCommand.Measure or DrawingCommand.Check

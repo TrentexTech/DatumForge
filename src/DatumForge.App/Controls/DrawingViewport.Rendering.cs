@@ -82,7 +82,7 @@ public sealed partial class DrawingViewport
             DrawPolylinePreview(context);
         else if (_anchor is { } previewAnchor && _target is { Point: var previewPoint })
             DrawInteractionPreview(context, previewAnchor, previewPoint);
-        else if (ActiveTool is not ("Trim" or "Extend" or "Offset") && _target is { } first)
+        else if (!PickingSide && ActiveTool is not ("Trim" or "Extend") && _target is { } first)
             DrawAlignmentGuides(context, ToScreen(first.Point), false, 0.65);
 
         var origin = ToScreen(new CadPoint(0, 0));
@@ -198,6 +198,7 @@ public sealed partial class DrawingViewport
     // destination means the transform would be rejected by the edit journal.
     private IReadOnlyList<DrawingEntity>? TransformPreview()
     {
+        if (_filletPreview is { } corner) return [corner.First, corner.Second, corner.Arc];
         if (_anchor is null || _measurementError is not null || _target is not { } target) return null;
         return ActiveTool switch
         {
