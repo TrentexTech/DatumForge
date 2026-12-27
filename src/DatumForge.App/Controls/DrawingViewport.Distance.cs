@@ -37,14 +37,14 @@ public sealed partial class DrawingViewport
         "Array" => "Spacing",
         _ when Engine.DimensionEnd is not null => "Offset",
         "Line" or "Polyline" or "Mirror" => "Length",
-        "Dimension" or "DimHorizontal" or "DimVertical" or "Move" or "Copy" => "Distance",
+        "Dimension" or "DimHorizontal" or "DimVertical" or "Move" or "Copy" or "Stretch" => "Distance",
         "Rotate" => "Rotation",
         "Scale" when Engine.UsesPickedPivot => "Factor",
         _ => null
     });
 
     private bool CanEnterDirection => _grip is { IsRadius: false } || _anchor is not null && Engine.DimensionEnd is null &&
-        ActiveTool is "Line" or "Polyline" or "Dimension" or "DimHorizontal" or "DimVertical" or "Move" or "Copy" or "Array" or "Mirror";
+        ActiveTool is "Line" or "Polyline" or "Dimension" or "DimHorizontal" or "DimVertical" or "Move" or "Copy" or "Stretch" or "Array" or "Mirror";
 
     // Keep incomplete entries (e.g. "50<-" or "1e") editable without
     // intercepting commands, Cartesian coordinates or @relative coordinates.

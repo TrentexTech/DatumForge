@@ -119,7 +119,7 @@ public sealed class DrawingCommandEngineTests
         foreach (var input in new[] { null, "", "2", "Line,Arc", "line 1,2" })
             Assert.False(DrawingCommands.TryResolve(input, out _));
 
-        Assert.Equal(Enum.GetNames<EntityTransformKind>().Append("Array").Append("Split").Append("Trim").Append("Extend").Append("Offset")
+        Assert.Equal(Enum.GetNames<EntityTransformKind>().Append("Array").Append("Stretch").Append("Split").Append("Trim").Append("Extend").Append("Offset")
             .Append("Fillet").Append("Chamfer").Append("Join").Append("Explode"), DrawingCommands.ModifyTools);
         Assert.Equal(Enum.GetNames<EntityKind>().Concat(["DimHorizontal", "DimVertical", "DimRadius", "DimDiameter", "DimAngular", "DimAngular3P"]),
             DrawingCommands.DrawingTools.Skip(1));

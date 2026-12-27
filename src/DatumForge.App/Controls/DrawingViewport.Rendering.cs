@@ -43,6 +43,7 @@ public sealed partial class DrawingViewport
                 if (entity.Points.Count > 0 && MayBeVisible(entity, PreviewPen.Thickness))
                     DrawEntity(context, entity, PreviewPen, false);
         DrawSelectionWindow(context);
+        DrawStretchVertices(context);
         DrawSnapGuide(context);
 
         if (_offsetPreview is { } offset) DrawEntity(context, offset, RetainedPen, false);
@@ -97,7 +98,7 @@ public sealed partial class DrawingViewport
     private void DrawInteractionPreview(DrawingContext context, CadPoint anchor, CadPoint target)
     {
         if (ActiveTool is "Select" or "Text") return;
-        var isTransform = ActiveTool == "Array" || Enum.TryParse<EntityTransformKind>(ActiveTool, out _);
+        var isTransform = ActiveTool is "Array" or "Stretch" || Enum.TryParse<EntityTransformKind>(ActiveTool, out _);
         var pen = isTransform ? TransformPen : PreviewPen;
         if (ActiveTool is "DimAngular" or "DimAngular3P")
         {
@@ -144,7 +145,7 @@ public sealed partial class DrawingViewport
             case "Array" when Engine.Pattern.Mode == ArrayMode.Rectangular && first.X != second.X && first.Y != second.Y:
                 DrawFrame(context, TransformPen, new Rect(first, second).Normalize());
                 break;
-            case "Array" when _measurementError is null:
+            case "Array" or "Stretch" when _measurementError is null:
             case "Move" or "Copy" when _measurementError is null && Engine.TranslationSourceBounds is not null:
                 DrawSegment(context, TransformPen, first, second);
                 DrawTransformArrow(context, first, second, second);
@@ -203,6 +204,7 @@ public sealed partial class DrawingViewport
     private IReadOnlyList<DrawingEntity>? TransformPreview()
     {
         if (ActiveTool == "Array") return _arrayPreview;
+        if (ActiveTool == "Stretch") return _stretchPreview;
         if (_filletPreview is { } corner) return corner.Second is { } second
             ? [corner.First, second, corner.Arc] : [corner.First, corner.Arc];
         if (_chamferPreview is { } cut) return cut.Second is { } other

@@ -50,6 +50,7 @@ public static class ShortcutCatalog
         new(KeyBindingDefaults.Scale, "Scale tool", "Modify", "Scale"),
         new(KeyBindingDefaults.Mirror, "Mirror tool", "Modify", "Mirror"),
         new(KeyBindingDefaults.Array, "Array tool", "Modify", "Array"),
+        new(KeyBindingDefaults.Stretch, "Stretch tool", "Modify", "Stretch"),
         new(KeyBindingDefaults.Split, "Split tool", "Modify", "Split"),
         new(KeyBindingDefaults.Trim, "Trim tool", "Modify", "Trim"),
         new(KeyBindingDefaults.Extend, "Extend tool", "Modify", "Extend"),

@@ -64,6 +64,7 @@ public sealed partial class DrawingViewport : Control
     private FilletPreview? _filletPreview;
     private ChamferPreview? _chamferPreview;
     private IReadOnlyList<DrawingEntity>? _arrayPreview;
+    private IReadOnlyList<DrawingEntity>? _stretchPreview;
     private string? _pathError;
     private string? _constructionError;
     private CadPoint? _pivot => Engine.Pivot;
@@ -520,6 +521,7 @@ public sealed partial class DrawingViewport : Control
 
     private void UpdatePointerTarget(CadPoint? raw)
     {
+        _hoveredVertices = [];
         _target = null;
         _measurementError = null;
         _gripError = null;
@@ -571,6 +573,8 @@ public sealed partial class DrawingViewport : Control
             ? Engine.PreviewChamfer(bevel.Point, out _pathError, ChamferInput) : null;
         _arrayPreview = ActiveTool == "Array" && _measurementError is null && _target is { } placement
             ? Engine.PreviewArray(placement.Point, out _pathError) : null;
+        _stretchPreview = ActiveTool == "Stretch" && _measurementError is null && _target is { } destinationPoint
+            ? Engine.PreviewStretch(destinationPoint.Point, out _pathError) : null;
         _constructionError = _target is { } candidate && _grip is null && _measurementError is null
             ? Engine.ConstructionPointProblem(candidate.Point, candidate.DimensionSource, candidate.Distance) : null;
     }

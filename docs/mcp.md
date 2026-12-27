@@ -65,6 +65,8 @@ For [`TRIM`](editing.md#trim), pass the target ID as `entityId` and pick a point
 
 For [`EXTEND`](editing.md#extend), pass the line, arc or open polyline ID as `entityId`. Use `EXTEND START` or `EXTEND END` to reach the nearest visible boundary in that direction. Use `EXTEND END TO #002 #003` to limit the search to two objects. The target keeps its ID and drawing number.
 
+For [Stretch](editing.md#stretch), pass `STRETCH 39,-1 41,21 @10,0` to `entity.modify` to move the chosen object's vertices inside the box 10 units to the right. To stretch connected geometry together, use `script.execute` with `SELECT ALL` followed by the same command.
+
 For [Array](editing.md#array), pass an object ID to `entity.modify` with `ARRAY LINEAR 4 @20,0`, `ARRAY RECTANGULAR 4 3 20 10` or `ARRAY CIRCULAR 6 0,0`. Counts include the source. For multiple objects, use `script.execute` with a selection followed by the array command.
 
 For [`OFFSET`](editing.md#offset), pass the source ID as `entityId` to `entity.modify`. For example, `OFFSET 5 20,1` appends a copy 5 units away on the side indicated by `20,1`. The source keeps its ID and the copy receives a new ID on the same layer.

@@ -18,7 +18,7 @@ public sealed partial class DrawingCommandEngine
         (UsesPickedPivot || Tool is DrawingCommand.Circle or DrawingCommand.Rectangle
         or DrawingCommand.Line or DrawingCommand.Polyline or DrawingCommand.Mirror or DrawingCommand.Dimension
         or DrawingCommand.DimHorizontal or DrawingCommand.DimVertical
-        or DrawingCommand.Move or DrawingCommand.Copy or DrawingCommand.Array or DrawingCommand.Rotate);
+        or DrawingCommand.Move or DrawingCommand.Copy or DrawingCommand.Array or DrawingCommand.Stretch or DrawingCommand.Rotate);
 
     public static bool IsMeasurementText(string? text, bool rectangle)
     {

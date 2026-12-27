@@ -14,6 +14,7 @@ public sealed partial class DrawingCommandEngine
         DrawingCommand.Fillet or DrawingCommand.Chamfer => _selection.Count == 0
             ? "Pick a polyline, rectangle or the first line" : "Pick the second line",
         DrawingCommand.Extend => "Pick a line, arc or open polyline",
+        DrawingCommand.Stretch => $"Box or pick vertices · {_stretchGrips.Count} selected · Enter or right-click to continue",
         DrawingCommand.Join => $"Select connected lines or open polylines · {_selection.Count} selected · Enter or right-click to join",
         DrawingCommand.Explode => $"Select polylines or rectangles · {_selection.Count} selected · Enter or right-click to explode",
         _ when SingleTarget => "Pick one editable line, arc, polyline, circle or rectangle",
@@ -30,7 +31,7 @@ public sealed partial class DrawingCommandEngine
 
     private bool CanPickTarget(DrawingEntity entity, DrawingCommand command) =>
         OnEditableLayer(entity) &&
-        (command != DrawingCommand.Array || EntityInspection.Problem(entity) is null) &&
+        (command is not (DrawingCommand.Array or DrawingCommand.Stretch) || EntityInspection.Problem(entity) is null) &&
         (command != DrawingCommand.Join || PathAssembly.CanJoin(entity)) &&
         (command != DrawingCommand.Explode || PathAssembly.CanExplode(entity)) &&
         (!DrawingCommands.IsCornerTool(command) || SupportsCorner(entity)) &&
@@ -61,6 +62,12 @@ public sealed partial class DrawingCommandEngine
     {
         if (!IsSelectingTargets || Drawing is null) return CommandResult.Failure("Choose a modify tool first.");
         var matches = ids.ToHashSet();
+        if (Tool == DrawingCommand.Stretch)
+        {
+            var sources = StretchSources(matches);
+            if (matches.Count > 0 && sources.Length == 0) return CommandResult.Failure(TargetPrompt);
+            return UpdateStretchPoints(sources.SelectMany(StretchPlan.Handles), toggle, replace);
+        }
         var eligible = Drawing.Entities.Where(e => matches.Contains(e.Id) && CanPickTarget(e)).Select(e => e.Id).ToArray();
         if (matches.Count > 0 && eligible.Length == 0)
             return CommandResult.Failure($"Choose an editable object for {Tool}. {TargetPrompt}");

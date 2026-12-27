@@ -130,6 +130,9 @@ public sealed partial class DrawingViewport
             return drag.IsCrossing ? SelectionCursorKind.Crossing : SelectionCursorKind.Window;
         }
         if (HoveredGrip is { } hit) return hit.Cursor;
+        if (PickingStretch && _hoveredVertices.Length > 0)
+            return (_pointerModifiers & ToggleModifiers) == 0 ? SelectionCursorKind.Hover :
+                Engine.StretchGrips.Contains(_hoveredVertices[0]) ? SelectionCursorKind.Remove : SelectionCursorKind.Add;
         if (_hoveredEntity is not { } entity) return SelectionCursorKind.Idle;
         if ((_pointerModifiers & ToggleModifiers) != 0 && !Engine.IsSelectingSingleTarget)
             return Engine.Selection.Contains(entity.Id) ? SelectionCursorKind.Remove : SelectionCursorKind.Add;
@@ -343,6 +346,7 @@ public sealed partial class DrawingViewport
             "DimAngular3P" => "M10,5 L5,15 H15 M9,4 H11 V6 H9 Z M4,14 H6 V16 H4 Z M14,14 H16 V16 H14 Z",
             "Move" => "M4,10 H16 M10,4 V16 M6,7.5 L4,10 L6,12.5 M14,7.5 L16,10 L14,12.5 M7.5,6 L10,4 L12.5,6 M7.5,14 L10,16 L12.5,14",
             "Copy" => "M8,8 H16 V16 H8 Z M4,12 V4 H12",
+            "Stretch" => "M4,4 V16 M4,6 H9 M4,14 H9 M9,4 V16 M11,10 H17 M14,7 L17,10 L14,13",
             "Array" => "M4,4 H8 V8 H4 Z M12,4 H16 V8 H12 Z M4,12 H8 V16 H4 Z M12,12 H16 V16 H12 Z",
             "Rotate" => "M15,9 A5,5 0 1 0 14,13 M15,4 V9 H10",
             "Scale" => "M5,10 V5 H10 M10,15 H15 V10 M5,5 L15,15",

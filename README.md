@@ -37,6 +37,8 @@ Use [Annotate → Dimensions](docs/editing.md#linear-dimensions) to measure a di
 
 You can [choose a modify tool first](docs/editing.md#modify-tools). Try **Move**, click the objects you want to move, press **Enter**, then pick the base and destination points. **Split**, **Trim**, **Extend** and **Offset** advance as soon as you pick one eligible object. Selecting objects before choosing a tool still works.
 
+Use [Modify → Stretch](docs/editing.md#stretch) to move several vertices together. Drag a box around the vertices, press **Enter**, then pick a base point and a target. Shared endpoints inside the box move together.
+
 Use [Modify → Array](docs/editing.md#array) to repeat selected objects along a line, in a rectangular grid or around a center. Set the counts above the command bar and preview the copies on the canvas.
 
 Use [Modify → Split](docs/editing.md#split) to divide a selected object into two pieces. Pick one point on a line, arc or open polyline, or pick two points on a circle, rectangle or closed polyline. Both pieces stay on the original layer.

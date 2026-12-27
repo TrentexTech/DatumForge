@@ -88,6 +88,9 @@ public sealed partial class DrawingEditJournal
         return CommitTransform(drawing, entities, "Move", TranslatedCopies(entities, reference, target));
     }
 
+    internal void Stretch(DrawingDocument drawing, DrawingEntity[] sources, DrawingEntity[] changes) =>
+        CommitTransform(drawing, sources, "Stretch", changes);
+
     public int Copy(DrawingDocument drawing, IEnumerable<Guid> entityIds, CadPoint reference, CadPoint target)
     {
         var copies = TranslatedCopies(EditableEntities(drawing, entityIds).ToArray(), reference, target);

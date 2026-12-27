@@ -52,6 +52,8 @@ public sealed partial class DrawingCommandEngine
     {
         var next = ids.ToHashSet();
         if (_selection.SetEquals(next)) return;
+        if (Tool == DrawingCommand.Stretch) ReturnToSelect();
+        _crossingWindow = null;
         _selection = next;
         _firstChamferLine = null;
         if (DrawingCommands.IsModify(Tool)) Cancel();
@@ -98,6 +100,9 @@ public sealed partial class DrawingCommandEngine
     private void ReturnToSelect()
     {
         Cancel();
+        _stretchPlan = null;
+        _stretchGrips.Clear();
+        _crossingWindow = null;
         _firstChamferLine = null;
         IsSelectingTargets = false;
         Tool = DrawingCommand.Select;
@@ -260,6 +265,7 @@ public sealed partial class DrawingCommandEngine
 
     private CommandResult Activate(DrawingCommand command, bool pickPivot = false)
     {
+        if (command == DrawingCommand.Stretch) return BeginStretch();
         if (command == DrawingCommand.Array && ArraySelectionProblem() is { } arrayError)
             return CommandResult.Failure(arrayError);
         if (DrawingCommands.IsCornerTool(command) && !CornerTargetsValid(out var problem))
@@ -275,6 +281,7 @@ public sealed partial class DrawingCommandEngine
             return CommandResult.Failure($"Select one or more editable entities before choosing {command}");
         }
 
+        if (Tool == DrawingCommand.Stretch) ReturnToSelect();
         IsSelectingTargets = false;
         if (command != DrawingCommand.Chamfer) _firstChamferLine = null;
         Tool = command;

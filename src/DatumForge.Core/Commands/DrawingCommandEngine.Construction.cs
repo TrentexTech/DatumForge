@@ -118,6 +118,7 @@ public sealed partial class DrawingCommandEngine
         if (Tool == DrawingCommand.Fillet) return FilletAt(point, FilletRadius);
         if (Tool == DrawingCommand.Chamfer) return ChamferAt(point, ChamferSize);
         if (Tool == DrawingCommand.Array) return ArrayPoint(point);
+        if (Tool == DrawingCommand.Stretch) return StretchPoint(point);
         if (DrawingCommands.IsAngularDimension(Tool)) return ProcessAnglePoint(point);
         if (DrawingCommands.IsRadialDimension(Tool))
         {

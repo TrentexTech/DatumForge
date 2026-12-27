@@ -8,6 +8,56 @@ namespace DatumForge.Tests;
 public sealed partial class ViewportFeedbackTests
 {
     [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public Task StretchSelectsSharedVerticesAndPreviewsBeforeMovingThem(bool preselect, bool click) => InViewport((window, viewport) =>
+    {
+        var first = AddGripLine(viewport);
+        var second = new DrawingEntity { LayerId = first.LayerId, Points = [new(0, 0), new(0, 100)] };
+        var through = new DrawingEntity { LayerId = first.LayerId, Points = [new(-80, -8), new(80, -8)] };
+        viewport.Drawing!.Entities.AddRange([second, through]);
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, SnappingAidsEnabled = false };
+        if (!preselect) viewport.ActiveTool = "Stretch";
+        if (click)
+        {
+            window.MouseMove(new(302, 202));
+            Click(window, new(302, 202));
+        }
+        else
+        {
+            var start = preselect ? new Point(315, 185) : new Point(285, 185);
+            var end = preselect ? new Point(285, 215) : new Point(315, 215);
+            window.MouseDown(start, MouseButton.Left);
+            window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+            window.MouseUp(end, MouseButton.Left);
+        }
+        if (preselect) viewport.ActiveTool = "Stretch";
+        else
+        {
+            Assert.Contains("2 selected", viewport.ToolHint);
+            Press(window, PhysicalKey.Enter);
+        }
+        window.MouseMove(new(220, 280));
+        Assert.Equal("Pick base point", viewport.ToolHint);
+        Click(window, new(220, 280));
+        window.MouseMove(new(260, 240));
+        Assert.Equal(new CadPoint(0, 0), first.Points[1]);
+        using var preview = CapturePixels(window);
+        Assert.True(preview.GetPixel(270, 180) is { Red: < 150, Green: > 190, Blue: > 150 });
+        Click(window, new(260, 240));
+        Assert.Equal("Select", viewport.ActiveTool);
+        Assert.Equal(new CadPoint(40, 40), first.Points[1]);
+        Assert.Equal(first.Points[1], second.Points[0]);
+        Assert.Equal(new CadPoint(-100, 0), first.Points[0]);
+        Assert.Equal(new CadPoint(0, 100), second.Points[1]);
+        Assert.Equal(new CadPoint(-80, -8), through.Points[0]);
+        Assert.True(viewport.SubmitCoordinate("UNDO").Success);
+        Assert.Equal(new CadPoint(0, 0), first.Points[1]);
+        Assert.Equal(first.Points[1], second.Points[0]);
+    });
+
+    [Theory]
     [InlineData(EntityKind.Line)]
     [InlineData(EntityKind.Polyline)]
     [InlineData(EntityKind.Rectangle)]

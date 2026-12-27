@@ -180,6 +180,7 @@ public static class KeyBindingDefaults
     public const string Scale = "tool.scale";
     public const string Mirror = "tool.mirror";
     public const string Array = "tool.array";
+    public const string Stretch = "tool.stretch";
     public const string Split = "tool.split";
     public const string Trim = "tool.trim";
     public const string Extend = "tool.extend";
@@ -220,6 +221,7 @@ public static class KeyBindingDefaults
         [Scale] = string.Empty,
         [Mirror] = string.Empty,
         [Array] = string.Empty,
+        [Stretch] = string.Empty,
         [Split] = string.Empty,
         [Trim] = string.Empty,
         [Extend] = string.Empty,

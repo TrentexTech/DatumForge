@@ -46,6 +46,7 @@ public partial class MainViewModel
             ["Rotate"] = Tip(KeyBindingDefaults.Rotate, "Rotate", "Rotate around the selection center."),
             ["Scale"] = Tip(KeyBindingDefaults.Scale, "Scale", "Resize around the selection center."),
             ["Mirror"] = Tip(KeyBindingDefaults.Mirror, "Mirror", "Pick two points to define the mirror axis."),
+            ["Stretch"] = Tip(KeyBindingDefaults.Stretch, "Stretch", "Drag a box around vertices or click a shared endpoint. Press Enter, then pick the base and target points."),
             ["Array"] = Tip(KeyBindingDefaults.Array, "Array", "Repeat the selection in a line, grid or circle. Set the pattern and counts above the command bar, then pick the spacing or center."),
             ["Split"] = Tip(KeyBindingDefaults.Split, "Split", "Pick one point on an open object or two points on a closed shape."),
             ["Trim"] = Tip(KeyBindingDefaults.Trim, "Trim", "Remove part of an object up to visible intersections."),

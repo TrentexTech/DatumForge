@@ -13,9 +13,10 @@
 ## Editing core
 
 - single and additive selection, [interactive grips](editing.md#interactive-grips), locked-layer-aware erase — complete
-- [Tool-first selection](editing.md#modify-tools) for transforms, Array, Split, Trim, Extend, Offset, Fillet, Chamfer, Join, Explode and Erase — complete
+- [Tool-first selection](editing.md#modify-tools) for transforms, Stretch, Array, Split, Trim, Extend, Offset, Fillet, Chamfer, Join, Explode and Erase — complete
 - undo/redo transaction journal for create and erase operations — complete
 - move/copy/rotate/scale with two-point viewport input and undo/redo — complete
+- [Stretch](editing.md#stretch) vertices and shared endpoints with crossing selection, a live preview and undo/redo — complete
 - [Array](editing.md#array) for linear, rectangular and circular patterns with live preview and undo/redo — complete
 - [Split](editing.md#split) for open and closed geometry with two-piece previews and undo/redo — complete
 - [Trim](editing.md#trim) to visible intersections or specified cutters, with a live preview and undo/redo — complete

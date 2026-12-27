@@ -1458,6 +1458,42 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task StretchRibbonUsesCrossingPreselectionAndClearsItAfterCommit() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        try
+        {
+            owner.RunScript("LINE -60,0 0,0\nLINE 0,0 0,60\nLINE -60,-5 60,-5");
+            window.UpdateLayout();
+            var canvas = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+            var center = canvas.TranslatePoint(new Rect(canvas.Bounds.Size).Center, window)!.Value;
+            var start = center + new Vector(15, -15);
+            var end = center + new Vector(-15, 15);
+            window.MouseDown(start, MouseButton.Left);
+            window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+            window.MouseUp(end, MouseButton.Left);
+            Assert.Equal(3, owner.SelectedEntityCount);
+            Button ButtonFor(string name) => window.GetVisualDescendants().OfType<Button>()
+                .Single(b => b.CommandParameter as string == name);
+            Click(window, ButtonFor("Modify"));
+            Click(window, ButtonFor("Stretch"));
+            Assert.Equal("Stretch", owner.ActiveTool);
+            Assert.Equal(2, owner.SelectedEntityCount);
+            Assert.True(canvas.SubmitCoordinate("0,0").Success);
+            Assert.True(canvas.SubmitCoordinate("@10,0").Success);
+            Assert.False(owner.HasSelection);
+            Assert.Equal("Select", owner.ActiveTool);
+            var entities = owner.ActiveDrawing!.Entities;
+            Assert.Equal(new CadPoint(10, 0), entities[0].Points[1]);
+            Assert.Equal(new CadPoint(0, 60), entities[1].Points[1]);
+            Assert.Equal(new CadPoint(-60, -5), entities[2].Points[0]);
+            owner.UndoCommand.Execute(null);
+            Assert.Equal(new CadPoint(0, 0), entities[0].Points[1]);
+        }
+        finally { owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true); }
+    });
+
+    [Fact]
     public Task ArrayRibbonChangesPatternCountsAndPlacementWithoutEditingTheSources() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();

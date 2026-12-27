@@ -202,6 +202,7 @@ The cursor shows the tool's ribbon symbol while you pick objects. The crosshair 
 With nothing selected, choose a tool on **Modify**, use its shortcut or type its name or alias in the command bar.
 
 - **Move, Copy, Rotate, Scale, Mirror, Array, Join, Explode and Erase** let you build a selection. Click objects to add them, or drag a window or crossing box. Hold **Ctrl** or **Shift** to toggle objects. Press **Enter**, **Space** or right-click on the canvas to confirm. Join, Explode and Erase apply the edit at confirmation. The other tools then ask for the first point.
+- **Stretch** lets you select individual vertices or shared endpoints. Drag a box around them or click a vertex, then press **Enter** to choose the displacement.
 - **Split, Trim and Extend** need one eligible object. Pick it once to start the preview. Your next click sets the split point, chooses the portion to trim or picks the end to extend.
 - **Offset** takes one object. Enter a distance, then click the side for the copy.
 - **Fillet** takes one rectangle, one polyline or two lines. Enter a radius and pick the corner.
@@ -217,6 +218,7 @@ After selection, object snapping is evaluated before grid snapping for pointer i
 - **Rotate** uses the center of the editable selection. Click the arrow beside it for [Rotate around point](#rotate-around-point).
 - **Scale** uses the center of the editable selection. Click a reference point away from the center, then move the pointer to preview the new size. Click to apply or press **Esc** to cancel. To hold a different point fixed, click the arrow beside **Scale** and choose [Scale around point](#scale-around-point).
 - **Mirror** shows a live reflection across a [two-point axis](#mirror). Click once to start the axis and again to apply the reflection.
+- **Stretch** [moves selected vertices together](#stretch) while the other vertices stay fixed.
 - **Array** [repeats the selection along a line, in a grid or around a center](#array).
 - **Split** divides [one selected object](#split) into two pieces.
 - **Trim** removes [the picked portion](#trim) up to the nearest intersections.
@@ -268,6 +270,25 @@ Press **Esc** to pick a new pivot. If you have typed a factor, the first **Esc**
 3. Move the pointer to aim the axis. The solid gold line joins the two points and the dashed ends show how the axis extends across the drawing. The readout shows the distance and angle between the points.
 4. Check the green reflection against the dimmed blue original. A gold arrow shows where the selection center moves. For a left-to-right flip, aim straight up or down from the first point.
 5. Click the second point to apply the reflection. The selected objects move to the green positions. Circles keep their radius. Press **Esc** before the second click to cancel the preview or **Undo** after it to restore the original.
+
+### Stretch
+
+1. Choose **Modify → Stretch** or enter `STRETCH` (`S` or `STR`).
+2. Drag a box in either direction around the vertices to move. A line passing through the box with both ends outside stays fixed. Click a shared endpoint to select all editable vertices at that location. Click an edge away from its vertices to select the whole object.
+3. Check the square markers. Add more vertices or hold **Ctrl** or **Shift** to toggle them. Press **Enter**, **Space** or right-click to confirm.
+4. Pick a base point. Move the pointer to preview the stretch in green, then click the target or type a displacement such as `@20,0`. One **Undo** restores all affected objects.
+
+You can also drag a right-to-left crossing box in **Select** before choosing **Stretch**. The box determines which vertices move. Objects selected individually or by a left-to-right containment window move as a whole.
+
+Closed polylines stay closed. A rectangle stays a rectangle when its corners still form right angles. A skewed rectangle becomes a closed polyline. Arcs and dimensions follow their defining points. A circle moves by its center and text moves by its insertion point. Hidden and locked layers are skipped.
+
+In the command bar or a script, enter two opposite box corners followed by a displacement or a pair of base and target points. An existing selection limits the operation to those objects. This example widens a rectangle by 10 units and moves the attached line endpoint with it.
+
+```text
+RECT 0,0 40,20
+LINE 40,20 70,30
+STRETCH 39,-1 41,21 @10,0
+```
 
 ### Array
 
@@ -617,6 +638,7 @@ Select objects on the canvas or enter `SELECT ALL`, `SELECT LAST`, `SELECT NONE`
 | `ROTATE 90` | Rotate about the editable selection center. You can also give a reference point followed by degrees or a target point. |
 | `SCALE 2` | Double the size about the selection center. Two points instead specify reference and target distances from that center. |
 | `MIRROR 0,0 0,10` | Reflect across the line through the two axis points. |
+| `STRETCH 39,-1 41,21 @10,0` | Move all editable vertices inside the box 10 units to the right. |
 | `ARRAY LINEAR 4 @20,5` | Place four items with a step of 20 right and 5 up. Polar steps such as `@20<30` also work. |
 | `ARRAY RECTANGULAR 4 3 20 -10` | Make four columns and three rows spaced 20 right and 10 down. |
 | `ARRAY CIRCULAR 5 0,0 -180` | Place five items clockwise around the origin over a half turn. Omit the sweep for a full turn. |

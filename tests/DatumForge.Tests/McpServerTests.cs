@@ -280,6 +280,11 @@ public sealed class McpServerTests
             await Call(client, token, "entity.modify", args);
             Assert.Equal(3, original.Entities.Count);
             Assert.Equal(new CadPoint(12, 1), original.Entities[2].Points[0]);
+            args["command"] = "STRETCH 0,0 30,30 @1,2";
+            await Call(client, token, "entity.modify", args);
+            Assert.Equal(new CadPoint(3, 3), entity.Points[0]);
+            Assert.Equal(new CadPoint(12, 1), original.Entities[2].Points[0]);
+            await Call(client, token, "history.undo", new() { ["drawingId"] = id });
             await Call(client, token, "history.undo", new() { ["drawingId"] = id });
             Assert.Same(entity, Assert.Single(original.Entities));
             args["command"] = "SET LENGTH 2 * 5";

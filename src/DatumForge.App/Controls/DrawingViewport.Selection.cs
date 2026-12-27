@@ -10,6 +10,8 @@ public sealed partial class DrawingViewport
 {
     private const double PickRadius = 3;
     private bool IsSelectingObjects => ActiveTool == "Select" || Engine.IsSelectingTargets;
+    private bool PickingStretch => ActiveTool == "Stretch" && Engine.IsSelectingTargets;
+    private EntityGrip[] _hoveredVertices = [];
     private DrawingEntity? _hoveredEntity;
     private SelectionDrag? _selectionDrag;
     private const KeyModifiers ToggleModifiers = KeyModifiers.Control | KeyModifiers.Shift;
@@ -23,6 +25,7 @@ public sealed partial class DrawingViewport
         public IPointer Pointer { get; } = pointer;
         public SelectionCursorKind PressedCursor { get; } = pressedCursor;
         public HashSet<Guid> PreviewIds { get; } = [];
+        public EntityGrip[] PreviewVertices { get; set; } = [];
         public bool Toggle => (modifiers & ToggleModifiers) != 0;
         public bool IsWindow => ViewportSelectionBehavior.IsDrag(Current.X - Start.X, Current.Y - Start.Y);
         public bool IsCrossing => ViewportSelectionBehavior.IsCrossing(Start.X, Current.X);
@@ -34,9 +37,9 @@ public sealed partial class DrawingViewport
         if (Engine.Selection.Count != 0) NotifySelectionChanged([]);
     }
 
-    private void NotifySelectionChanged(IReadOnlyCollection<Guid> selected)
+    private void NotifySelectionChanged(IReadOnlyCollection<Guid> selected, CadSelectionBounds? crossing = null)
     {
-        Engine.SetSelection(selected);
+        Engine.SetViewportSelection(selected, crossing);
         SelectionChanged?.Invoke(this, new EntitySelectionChangedEventArgs(selected));
         if (_selectionDrag is null && _lastPointerPosition is not null && IsSelectingObjects) RefreshPointerFeedback();
         InvalidateVisual();
@@ -70,9 +73,20 @@ public sealed partial class DrawingViewport
         return hit;
     }
 
+    private EntityGrip[] HitStretchVertices(CadPoint point)
+    {
+        var radius = 6 / EffectiveZoom;
+        var candidates = Engine.StretchPointsIn(CadSelectionBounds.Around(point, radius), SpatialIndex);
+        if (candidates.Length == 0) return [];
+        var closest = candidates.MinBy(g => EntityGeometry.Distance(point, g.Position)).Position;
+        if (EntityGeometry.Distance(point, closest) > radius) return [];
+        return candidates.Where(g => EntityGeometry.Distance(g.Position, closest) <= 1e-8).ToArray();
+    }
+
     private void UpdateSelectionPreview(CadPoint point)
     {
-        var hovered = HitEntity(point);
+        _hoveredVertices = PickingStretch ? HitStretchVertices(point) : [];
+        var hovered = _hoveredVertices.Length > 0 ? null : HitEntity(point);
         if (_hoveredEntity == hovered) return;
         _hoveredEntity = hovered;
         InvalidateVisual();
@@ -81,6 +95,7 @@ public sealed partial class DrawingViewport
     private void BeginSelectionDrag(Point start, KeyModifiers modifiers, IPointer pointer)
     {
         _selectionDrag = new SelectionDrag(start, modifiers, pointer, ResolveSelectionCursor());
+        _hoveredVertices = [];
         _hoveredEntity = null;
         pointer.Capture(this);
         UpdateCursor();
@@ -95,13 +110,31 @@ public sealed partial class DrawingViewport
     {
         drag.Current = current;
         drag.PreviewIds.Clear();
-        if (drag.IsWindow) drag.PreviewIds.UnionWith(WindowMatches(drag));
+        if (PickingStretch)
+        {
+            drag.PreviewVertices = drag.IsWindow ? Engine.StretchPointsIn(
+                CadSelectionBounds.FromPoints(ToWorld(drag.Start), ToWorld(current)), SpatialIndex) : [];
+            drag.PreviewIds.UnionWith(drag.PreviewVertices.Select(g => g.EntityId));
+        }
+        else if (drag.IsWindow) drag.PreviewIds.UnionWith(WindowMatches(drag));
         InvalidateVisual();
     }
 
     private void CompleteSelectionDrag(SelectionDrag drag, Point end)
     {
         drag.Current = end;
+        if (PickingStretch)
+        {
+            var vertices = drag.IsWindow ? Engine.StretchPointsIn(
+                CadSelectionBounds.FromPoints(ToWorld(drag.Start), ToWorld(end)), SpatialIndex)
+                : HitStretchVertices(ToWorld(end));
+            if (drag.IsWindow || vertices.Length > 0)
+            {
+                EndSelectionDrag(drag);
+                if (vertices.Length > 0) ProcessResult(Engine.PickStretchPoints(vertices, drag.Toggle));
+                return;
+            }
+        }
         IReadOnlyList<Guid> matches = drag.IsWindow
             ? WindowMatches(drag)
             : HitEntity(ToWorld(end)) is { } hit ? [hit.Id] : [];
@@ -118,7 +151,8 @@ public sealed partial class DrawingViewport
             selected.SymmetricExceptWith(matches);
             NotifySelectionChanged(selected);
         }
-        else NotifySelectionChanged(matches);
+        else NotifySelectionChanged(matches, drag.IsWindow && drag.IsCrossing
+            ? CadSelectionBounds.FromPoints(ToWorld(drag.Start), ToWorld(drag.Current)) : null);
         EndSelectionDrag(drag);
     }
 
@@ -128,6 +162,19 @@ public sealed partial class DrawingViewport
         if (drag.Pointer.Captured == this) drag.Pointer.Capture(null);
         RefreshPointerFeedback();
         InvalidateVisual();
+    }
+
+    private void DrawStretchVertices(DrawingContext context)
+    {
+        if (ActiveTool != "Stretch" || _stretchPreview is { Count: > 0 }) return;
+        void Marker(EntityGrip grip, IBrush brush)
+        {
+            var p = ToScreen(grip.Position);
+            if (MarkerVisible(p, 5)) context.DrawRectangle(brush, GripPen, new Rect(p.X - 4, p.Y - 4, 8, 8));
+        }
+        foreach (var grip in Engine.StretchGrips) Marker(grip, Brushes.White);
+        if (!PickingStretch) return;
+        foreach (var grip in _selectionDrag?.PreviewVertices ?? _hoveredVertices) Marker(grip, SnapColor);
     }
 
     private void DrawSelectionWindow(DrawingContext context)
