@@ -32,7 +32,8 @@ public sealed partial class DrawingViewport
         "Chamfer" when !Engine.IsSelectingTargets => EditingSecondField ? "Distance 2" : "Distance 1",
         _ when _anchor is null => null,
         "Circle" => "Radius",
-        "Ellipse" => Engine.EllipseAxis is null ? "First radius" : "Second radius",
+        "EllipticalArc" when Engine.ArcEllipse is not null => Engine.EllipseStart.HasValue ? "Sweep" : "Start parameter",
+        "Ellipse" or "EllipticalArc" => Engine.EllipseAxis is null ? "First radius" : "Second radius",
         "Polygon" => Engine.Polygon.Mode switch
         {
             PolygonMode.Edge => "Edge length",
@@ -52,7 +53,7 @@ public sealed partial class DrawingViewport
 
     private bool CanEnterDirection => _grip is { IsRadius: false } || _anchor is not null && Engine.DimensionEnd is null &&
         (ActiveTool is "Line" or "Polyline" or "Polygon" or "Dimension" or "DimHorizontal" or "DimVertical" or "Move" or "Copy" or "Stretch" or "Array" or "Mirror" ||
-            ActiveTool == "Ellipse" && Engine.EllipseAxis is null);
+            ActiveTool is "Ellipse" or "EllipticalArc" && Engine.EllipseAxis is null);
 
     // Keep incomplete entries (e.g. "50<-" or "1e") editable without
     // intercepting commands, Cartesian coordinates or @relative coordinates.

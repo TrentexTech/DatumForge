@@ -5,17 +5,17 @@ namespace DatumForge.Core.Editing;
 internal static class PathAssembly
 {
     internal static bool CanJoin(DrawingEntity entity) =>
-        entity.Kind is EntityKind.Line or EntityKind.Polyline or EntityKind.Arc && EntityInspection.Problem(entity) is null &&
-        !EntitySplitter.Near(entity.Points[0], entity.Points[^1]);
+        entity.Kind is EntityKind.Line or EntityKind.Polyline or EntityKind.Arc or EntityKind.EllipticalArc && EntityInspection.Problem(entity) is null &&
+        !EntitySplitter.Near(EntityInspection.Path(entity)[0], EntityInspection.Path(entity)[^1]);
 
     internal static bool CanExplode(DrawingEntity entity) =>
-        entity.Kind is EntityKind.Polyline or EntityKind.Rectangle or EntityKind.Circle or EntityKind.Arc or EntityKind.Ellipse &&
+        entity.Kind is EntityKind.Polyline or EntityKind.Rectangle or EntityKind.Circle or EntityKind.Arc or EntityKind.Ellipse or EntityKind.EllipticalArc &&
         EntityInspection.Problem(entity) is null;
 
     private static IReadOnlyList<CadPoint> StraightPath(DrawingEntity entity)
     {
         if (CadEllipse.TryCreate(entity, out var ellipse))
-            return CurveSampling.Ellipse(ellipse, 0, Math.Tau, ellipse.Quadrant(0), ellipse.Quadrant(0));
+            return CurveSampling.Ellipse(ellipse, ellipse.StartAngle, ellipse.SweepAngle, ellipse.Start, ellipse.End);
         if (ObjectSnapper.TryGetCurve(entity, out var arc))
             return CurveSampling.Arc(arc, entity.Points[0], entity.Points[^1]);
         return EntityInspection.Path(entity);
@@ -56,7 +56,7 @@ internal static class PathAssembly
     internal static DrawingEntity? Join(DrawingEntity[] sources, out string error)
     {
         // Each source owns two endpoints. Even numbers enter at the start, odd at the end.
-        var ends = sources.SelectMany(e => new[] { e.Points[0], e.Points[^1] }).ToArray();
+        var ends = sources.Select(EntityInspection.Path).SelectMany(p => new[] { p[0], p[^1] }).ToArray();
         var mates = new int[ends.Length];
         Array.Fill(mates, -1);
         error = "Join needs one chain without branches or ambiguous endpoints.";
@@ -80,6 +80,32 @@ internal static class PathAssembly
         {
             Array.Reverse(order);
             for (var i = 0; i < order.Length; i++) order[i] ^= 1;
+        }
+        if (sources.All(e => e.Kind == EntityKind.EllipticalArc && e.Points.SequenceEqual(sources[0].Points) &&
+                e.Radius == sources[0].Radius) && CadEllipse.TryCreate(sources[0], out var ellipse))
+        {
+            error = "Join needs connected elliptical arcs without overlap.";
+            var sweep = 0d;
+            foreach (var index in order)
+            {
+                var step = sources[index / 2].EllipseSweep * (index % 2 == 0 ? 1 : -1);
+                if (Math.Sign(step) != Math.Sign(ellipse.SweepAngle)) return null;
+                sweep += step;
+            }
+            var joined = sources[0].Clone();
+            if (closed)
+            {
+                if (Math.Abs(Math.Abs(sweep) - Math.Tau) > 1e-7) return null;
+                joined.Kind = EntityKind.Ellipse;
+                joined.EllipseStart = joined.EllipseSweep = 0;
+            }
+            else
+            {
+                joined.EllipseStart = ellipse.Parameter(ends[order[0]]);
+                joined.EllipseSweep = sweep;
+                if (!CadEllipse.TryCreate(joined, out _)) return null;
+            }
+            return joined;
         }
         if (CommonCircle(sources, out var arcs))
             return JoinArcs(sources[0], order, ends, arcs, closed, out error);

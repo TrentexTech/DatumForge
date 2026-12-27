@@ -149,8 +149,10 @@ public sealed class SettingsViewModelBehaviorTests : IDisposable
         var settings = CreateViewModel();
         settings.Category = "Draw";
         settings.SearchText = "  arc  ";
-        var arc = Assert.Single(settings.Shortcuts, item => item.MatchesFilter);
-        Assert.Equal(KeyBindingDefaults.Arc, arc.Id);
+        var matches = settings.Shortcuts.Where(item => item.MatchesFilter).ToArray();
+        Assert.Equal(2, matches.Length);
+        Assert.Contains(matches, item => item.Id == KeyBindingDefaults.EllipticalArc);
+        var arc = Assert.Single(matches, item => item.Id == KeyBindingDefaults.Arc);
         arc.Gesture = "Ctrl+S";
         Assert.True(settings.HasValidationMessage);
         Assert.True(arc.HasError);

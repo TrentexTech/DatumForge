@@ -42,7 +42,7 @@ public sealed partial class SvgDrawingImporter
                 if (a <= 0 || b <= 0) return;
                 if (name == "circle" && matrix.Uniform)
                     Add(layer, new() { Kind = EntityKind.Circle, Points = [matrix.Map(center)], Radius = a * matrix.ScaleX });
-                else AddEllipse(layer, matrix, center, a, b);
+                else Add(layer, MappedEllipse(matrix, center, a, b, 0));
                 break;
             case "polygon":
             case "polyline":
@@ -62,13 +62,14 @@ public sealed partial class SvgDrawingImporter
         }
     }
 
-    private void AddEllipse(DrawingLayer layer, Matrix matrix, CadPoint center, double rx, double ry)
+    private static DrawingEntity MappedEllipse(Matrix matrix, CadPoint center, double rx, double ry, double rotation)
     {
         var origin = matrix.Map(center);
-        var ax = matrix.A * rx;
-        var ay = matrix.B * rx;
-        var bx = matrix.C * ry;
-        var by = matrix.D * ry;
+        var (sin, cos) = Math.SinCos(rotation);
+        var ax = (matrix.A * cos + matrix.C * sin) * rx;
+        var ay = (matrix.B * cos + matrix.D * sin) * rx;
+        var bx = (matrix.C * cos - matrix.A * sin) * ry;
+        var by = (matrix.D * cos - matrix.B * sin) * ry;
         var second = double.Hypot(bx, by);
         if (Math.Abs(ax * bx + ay * by) > 1e-12 * double.Hypot(ax, ay) * second)
         {
@@ -80,7 +81,7 @@ public sealed partial class SvgDrawingImporter
             ax = first * Math.Cos(angle);
             ay = first * Math.Sin(angle);
         }
-        Add(layer, new() { Kind = EntityKind.Ellipse, Points = [origin, new(origin.X + ax, origin.Y + ay)], Radius = second });
+        return new() { Kind = EntityKind.Ellipse, Points = [origin, new(origin.X + ax, origin.Y + ay)], Radius = second };
     }
 
     private void Text(XElement element, Style style, Matrix matrix, DrawingLayer layer)

@@ -321,7 +321,7 @@ public sealed partial class DrawingCommandEngine
             DrawingCommand.Chamfer => ChamferPrompt,
             DrawingCommand.Rectangle => "Rectangle: pick the first corner, then type width and press Tab for height",
             DrawingCommand.Arc => ArcPrompt,
-            DrawingCommand.Ellipse => EllipsePrompt,
+            DrawingCommand.Ellipse or DrawingCommand.EllipticalArc => EllipsePrompt,
             DrawingCommand.Polygon => PolygonPrompt,
             _ when DrawingCommands.IsDimension(Tool) => $"{DimensionGeometry.Mode(DimensionAxis)} dimension · Pick two points, then place the dimension line.",
             DrawingCommand.Text => "Text: choose an insertion point, then enter content in the command bar",

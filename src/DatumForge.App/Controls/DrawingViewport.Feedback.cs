@@ -36,7 +36,7 @@ public sealed partial class DrawingViewport
             {
                 _ when _grip is { IsRadius: true } => "Center",
                 _ when _grip is not null => "Reference",
-                "Circle" or "Ellipse" or "DimRadius" or "DimDiameter" => "Center",
+                "Circle" or "Ellipse" or "EllipticalArc" or "DimRadius" or "DimDiameter" => "Center",
                 "Polygon" => Engine.Polygon.Mode == PolygonMode.Edge ? "Edge start" : "Center",
                 "DimAngular" when Engine.PickingAngleLine => "First line",
                 "DimAngular" or "DimAngular3P" when Engine.FirstAnglePoint != anchor => "Vertex",
@@ -111,14 +111,14 @@ public sealed partial class DrawingViewport
                     Engine.EditingEllipse ? "Click to place approximate polyline" : "Click to place copy")}"
                 : _pathError ?? Engine.OffsetPrompt;
             if (ActiveTool == "Trim") return _trimPreview is null ? _pathError :
-                Engine.EditingEllipse ? "Trim to an approximate polyline" : "Click to remove the red portion";
+                Engine.EditingEllipse ? "Keep the remaining elliptical arc" : "Click to remove the red portion";
             if (ActiveTool == "Extend") return _extendPreview is { } extension
                 ? $"Extend {(extension.AtStart ? "start" : "end")} to {FormatPoint(extension.To)}" : _pathError;
             if (_anchor is not { } anchor)
                 return ActiveTool switch
                 {
                     "Circle" => "Pick center",
-                    "Ellipse" => Engine.EllipsePrompt,
+                    "Ellipse" or "EllipticalArc" => Engine.EllipsePrompt,
                     "Rectangle" => "Pick first corner",
                     "Text" => "Pick insertion point",
                     "Move" or "Copy" or "Stretch" => "Pick base point",
@@ -138,6 +138,13 @@ public sealed partial class DrawingViewport
             var dy = point.Y - anchor.Y;
             if (_target.Value is { AngleText: { } rotation, Distance: null })
                 return $"Rotation  {rotation}°";
+            if (Engine.ArcEllipse is { } oval)
+            {
+                if (_constructionError is not null) return _constructionError;
+                if (Engine.EllipseStart is null) return $"Start  {Degrees(oval.Parameter(point))} · {Engine.EllipsePrompt}";
+                return Engine.TryPendingEllipticalArc(point, _target.Value.Distance, out var portion)
+                    ? $"Sweep  {Degrees(portion.SweepAngle)} · {Engine.EllipsePrompt}" : Engine.EllipsePrompt;
+            }
             if (_target.Value.Distance is { } typedDistance)
             {
                 var input = CommandText!.Trim();
@@ -169,6 +176,7 @@ public sealed partial class DrawingViewport
             {
                 case "Polygon":
                     return $"{Engine.Polygon.Sides} sides    {MeasurementLabel}  {Length(distance)}    {Degrees(Math.Atan2(dy, dx))}";
+                case "EllipticalArc":
                 case "Ellipse":
                     if (_constructionError is not null) return _constructionError;
                     return Engine.TryPendingEllipse(point, null, out var ellipse)

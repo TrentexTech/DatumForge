@@ -18,7 +18,7 @@ public sealed partial class DrawingCommandEngine
             if (sources.Length < 2 || !sources.All(PathAssembly.CanJoin))
                 return CommandResult.Failure("Select at least two connected lines, arcs or open polylines to join.");
             if (PathAssembly.Join(sources, out var error) is not { } joined) return CommandResult.Failure(error);
-            var sampled = joined.Kind == EntityKind.Polyline && sources.Any(e => e.Kind == EntityKind.Arc);
+            var sampled = joined.Kind == EntityKind.Polyline && sources.Any(e => e.Kind is EntityKind.Arc or EntityKind.EllipticalArc);
 
             var replacements = sources.ToDictionary(e => e.Id, _ => Array.Empty<DrawingEntity>());
             replacements[joined.Id] = [joined];
@@ -32,7 +32,7 @@ public sealed partial class DrawingCommandEngine
         if (sources.Length == 0 || !sources.All(PathAssembly.CanExplode))
             return CommandResult.Failure("Choose polylines, rectangles, circles, arcs or ellipses to explode.");
         var pieces = new Dictionary<Guid, DrawingEntity[]>();
-        var approximate = sources.Any(e => e.Kind is EntityKind.Ellipse or EntityKind.Arc);
+        var approximate = sources.Any(e => e.Kind is EntityKind.Ellipse or EntityKind.EllipticalArc or EntityKind.Arc);
         foreach (var source in sources)
         {
             if (PathAssembly.Explode(source) is not { } parts)

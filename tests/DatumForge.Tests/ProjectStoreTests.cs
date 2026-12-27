@@ -215,6 +215,25 @@ public sealed class ProjectStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task EllipticalArcPreservesSignedSweepWhenUpgradingVersionEight()
+    {
+        var path = Path.Combine(_directory, "Arc.dfdraw");
+        Directory.CreateDirectory(_directory);
+        await File.WriteAllTextAsync(path, """{"formatVersion":8,"layers":[{}],"entities":[]}""");
+        var drawing = await _store.LoadDrawingAsync(path);
+        var engine = new Core.Commands.DrawingCommandEngine(drawing);
+        Assert.True(engine.Execute("EA 2,3 5 7 315 -270 45").Success);
+        await _store.SaveDrawingAsync(path, drawing);
+        var loaded = await _store.LoadDrawingAsync(path);
+        Assert.Equal(DrawingDocument.CurrentFormatVersion, loaded.FormatVersion);
+        Assert.True(CadEllipse.TryCreate(Assert.Single(loaded.Entities), out var arc));
+        Assert.Equal(7 * Math.PI / 4, arc.StartAngle, 10);
+        Assert.Equal(-1.5 * Math.PI, arc.SweepAngle, 10);
+        Assert.Equal(Math.PI / 4, arc.Angle, 10);
+        Assert.Equal(7, arc.RadiusY);
+    }
+
+    [Fact]
     public async Task EllipseAxesSurviveDrawingUpgradeAndReload()
     {
         var path = Path.Combine(_directory, "Ellipse.dfdraw");

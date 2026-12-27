@@ -156,6 +156,14 @@ public sealed partial class SvgDrawingExporter
                 return Polyline(closed ? p.Take(p.Count - 1) : p, closed);
             case EntityKind.Rectangle:
                 return Polyline(RectangleGeometry.Corners(p), true);
+            case EntityKind.EllipticalArc when CadEllipse.TryCreate(entity, out var oval):
+                _bounds = _bounds?.Union(oval.Bounds) ?? oval.Bounds;
+                var start = oval.Start;
+                var end = oval.End;
+                var data = $"M {N(start.X)} {N(-start.Y)} A {N(oval.RadiusX)} {N(oval.RadiusY)} " +
+                    $"{N(-oval.Angle * 180 / Math.PI)} {(Math.Abs(oval.SweepAngle) > Math.PI ? 1 : 0)} " +
+                    $"{(oval.SweepAngle < 0 ? 1 : 0)} {N(end.X)} {N(-end.Y)}";
+                return new XElement(Svg + "path", new XAttribute("d", data));
             case EntityKind.Ellipse when CadEllipse.TryCreate(entity, out var ellipse):
                 _bounds = _bounds?.Union(ellipse.Bounds) ?? ellipse.Bounds;
                 var cx = N(ellipse.Center.X);

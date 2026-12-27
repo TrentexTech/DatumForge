@@ -632,6 +632,12 @@ public sealed partial class DrawingViewport : Control
         // A grid cell needs both components. The ellipse already constrains its second axis.
         var cell = ActiveTool == "Array" && Engine.Pattern.Mode == ArrayMode.Rectangular;
         var target = ResolveSnappedPoint(point, forDistance, track && !cell && Engine.EllipseAxis is null);
+        if (Engine.ArcEllipse is { } oval && target.Point != oval.Center)
+        {
+            var projected = oval.PointAt(oval.Parameter(target.Point));
+            return EntityGeometry.Distance(projected, target.Point) < 1e-8
+                ? target with { Point = projected } : new(projected, "On ellipse");
+        }
         if (ActiveTool != "Split") return target;
         // A snap to a nearby object or an off-path grid point cannot move the cut off the selection.
         var aperture = 12 / EffectiveZoom;

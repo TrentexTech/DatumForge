@@ -2,7 +2,7 @@ using DatumForge.Core.Models;
 
 namespace DatumForge.Core.Editing;
 
-/// <summary>Circle and ellipse grips start at the center, followed by the four quadrants.</summary>
+/// <summary>Circle and ellipse grips start at the center, followed by quadrants or elliptical arc endpoints.</summary>
 public readonly record struct EntityGrip(Guid EntityId, int Index, CadPoint Position)
 {
     public static IEnumerable<EntityGrip> Handles(DrawingEntity entity)
@@ -12,7 +12,15 @@ public readonly record struct EntityGrip(Guid EntityId, int Index, CadPoint Posi
         if (CadEllipse.TryCreate(entity, out var ellipse))
         {
             yield return new(entity.Id, 0, ellipse.Center);
-            for (var i = 0; i < 4; i++) yield return new(entity.Id, i + 1, ellipse.Quadrant(i));
+            if (ellipse.IsArc)
+            {
+                yield return new(entity.Id, 1, ellipse.Start);
+                yield return new(entity.Id, 2, ellipse.End);
+            }
+            else
+            {
+                for (var i = 0; i < 4; i++) yield return new(entity.Id, i + 1, ellipse.Quadrant(i));
+            }
             yield break;
         }
         if (entity.Kind == EntityKind.Circle)
@@ -69,7 +77,20 @@ public sealed class GripEdit
                 if (copy.Radius == _source.Radius) return null;
                 if (p.Count == 2) p[1] = target;
                 break;
-            case EntityKind.Circle or EntityKind.Ellipse:
+            case EntityKind.EllipticalArc when i != 0 && CadEllipse.TryCreate(copy, out var arc):
+                var position = arc.Parameter(arc.Full.Nearest(target));
+                var start = i == 1 ? position : arc.StartAngle;
+                var end = i == 2 ? position : arc.StartAngle + arc.SweepAngle;
+                var sign = Math.Sign(arc.SweepAngle);
+                copy.EllipseStart = start;
+                copy.EllipseSweep = sign * ArcGeometry.NormalizePositive(sign * (end - start));
+                if (EntitySplitter.Near(arc.PointAt(start), arc.PointAt(end)))
+                {
+                    error = "Choose distinct elliptical arc endpoints.";
+                    return null;
+                }
+                break;
+            case EntityKind.Circle or EntityKind.Ellipse or EntityKind.EllipticalArc:
                 if (p.Count == 2) p[1] = new(target.X + (p[1].X - p[0].X), target.Y + (p[1].Y - p[0].Y));
                 p[0] = target;
                 break;

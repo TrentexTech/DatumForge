@@ -62,6 +62,7 @@ public sealed partial class DrawingViewport
         {
             var destination = ToScreen(extension.To);
             if (extension.AddedArc is { } arc) DrawArc(context, RetainedPen, arc);
+            else if (extension.AddedEllipse is { } addition) DrawEllipse(context, RetainedPen, addition);
             else DrawSegment(context, RetainedPen, ToScreen(extension.From), destination);
             if (MarkerVisible(destination, 6))
                 context.DrawEllipse(Brushes.Black, RetainedPen, destination, 4, 4);
@@ -134,8 +135,23 @@ public sealed partial class DrawingViewport
                     DrawPolyline(context, pen, vertices);
                 }
                 break;
+            case "EllipticalArc":
             case "Ellipse":
-                if (Engine.EllipseAxis is { } axis)
+                if (Engine.ArcEllipse is { } oval)
+                {
+                    DrawEllipse(context, TransformPen, oval);
+                    if (Engine.EllipseStart is { } start)
+                        DrawSegment(context, TransformPen, first, ToScreen(oval.PointAt(start)));
+                    if (target != oval.Center)
+                    {
+                        var projected = ToScreen(oval.PointAt(oval.Parameter(target)));
+                        DrawSegment(context, pen, first, projected);
+                        DrawAnchor(context, projected);
+                    }
+                    if (Engine.TryPendingEllipticalArc(target, _target?.Distance, out var part))
+                        DrawEllipse(context, RetainedPen, part);
+                }
+                else if (Engine.EllipseAxis is { } axis)
                 {
                     DrawSegment(context, pen, first, ToScreen(axis));
                     if (Engine.TryPendingEllipse(target, _target?.Distance, out var pending))
@@ -327,7 +343,29 @@ public sealed partial class DrawingViewport
         var scale = Layout?.Zoom ?? 1;
         var transform = Matrix.CreateRotation(-ellipse.Angle) * Matrix.CreateTranslation(center.X, center.Y);
         using (context.PushTransform(transform))
-            context.DrawEllipse(null, pen, default(Point), ellipse.RadiusX * scale, ellipse.RadiusY * scale);
+        {
+            var rx = ellipse.RadiusX * scale;
+            var ry = ellipse.RadiusY * scale;
+            if (!ellipse.IsArc)
+            {
+                context.DrawEllipse(null, pen, default(Point), rx, ry);
+                return;
+            }
+            Point LocalPoint(double t) => new(rx * Math.Cos(t), -ry * Math.Sin(t));
+            var geometry = new StreamGeometry();
+            using (var path = geometry.Open())
+            {
+                path.BeginFigure(LocalPoint(ellipse.StartAngle), false);
+                var direction = ellipse.SweepAngle > 0 ? SweepDirection.CounterClockwise : SweepDirection.Clockwise;
+                // Short spans avoid ambiguous opposite or coincident endpoints at screen precision.
+                var count = (int)Math.Ceiling(Math.Abs(ellipse.SweepAngle) / (Math.PI / 2));
+                for (var i = 1; i <= count; i++)
+                    path.ArcTo(LocalPoint(ellipse.StartAngle + ellipse.SweepAngle * i / count),
+                        new Size(rx, ry), 0, false, direction);
+                path.EndFigure(false);
+            }
+            context.DrawGeometry(null, pen, geometry);
+        }
     }
 
     private void DrawEntity(DrawingContext context, DrawingEntity entity, IPen pen, bool selected)
@@ -339,6 +377,7 @@ public sealed partial class DrawingViewport
                                      ArcGeometry.TryCreate(points[0], points[1], points[2], out var arc):
                 DrawArc(context, pen, arc);
                 break;
+            case EntityKind.EllipticalArc:
             case EntityKind.Ellipse:
                 if (CadEllipse.TryCreate(entity, out var ellipse)) DrawEllipse(context, pen, ellipse);
                 break;

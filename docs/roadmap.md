@@ -27,6 +27,7 @@
 - [Chamfer](editing.md#chamfer) a rectangle, polyline or pair of lines with one or two distances, live preview and undo/redo — complete
 - [Join and Explode](editing.md#join-and-explode) for straight and curved paths with undo/redo — complete
 - [Polygon](editing.md#polygon) with inscribed, circumscribed and edge construction, live previews and editable vertices — complete
+- [Elliptical arc](editing.md#elliptical-arc) with signed sweeps, native Split and Trim results, editable endpoints and SVG support — complete
 - [Ellipse](editing.md#ellipse) with rotation, editable radii, object snaps and SVG import and export — complete
 - [Linear dimensions](editing.md#linear-dimensions) with aligned, horizontal and vertical measurements, interactive placement and editable offsets — complete
 - [Radius and diameter dimensions](editing.md#radius-and-diameter-dimensions) with curve picking, live label placement and editable leaders — complete

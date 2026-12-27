@@ -3,13 +3,24 @@ using DatumForge.Core.Models;
 namespace DatumForge.Core.Editing;
 
 /// <summary>The portion added beyond one endpoint. An arc follows the outward direction.</summary>
-public sealed record ExtendPreview(bool AtStart, CadPoint From, CadPoint To, CadArc? AddedArc);
+public sealed record ExtendPreview(bool AtStart, CadPoint From, CadPoint To, CadArc? AddedArc)
+{
+    public CadEllipse? AddedEllipse { get; init; }
+}
 
 internal static class EntityExtender
 {
     // Use distance along the path so a folded polyline or major arc has a predictable halfway point.
     public static bool? PickStart(DrawingEntity source, CadPoint point)
     {
+        if (CadEllipse.TryCreate(source, out var ellipse))
+        {
+            if (EntitySplitter.Near(point, ellipse.Start)) return true;
+            if (EntitySplitter.Near(point, ellipse.End)) return false;
+            if (EntitySplitter.Locate(source, point, EntitySplitter.Tolerance) is not { } cut) return null;
+            return ellipse.TryArc(ellipse.StartAngle, Math.CopySign(cut.Position, ellipse.SweepAngle), out var part) &&
+                part.Length < ellipse.Length * (0.5 - 1e-12);
+        }
         var toStart = EntityInspection.Distance(point, source.Points[0]);
         var toEnd = EntityInspection.Distance(point, source.Points[^1]);
         if (Math.Min(toStart, toEnd) <= EntitySplitter.Tolerance) return toStart < toEnd;
@@ -35,6 +46,32 @@ internal static class EntityExtender
     {
         extended = null;
         error = "No boundary ahead of this endpoint.";
+        if (CadEllipse.TryCreate(source, out var oval))
+        {
+            var full = source.Clone();
+            full.Kind = EntityKind.Ellipse;
+            var endpointAngle = oval.StartAngle + (atStart ? 0 : oval.SweepAngle);
+            var sign = Math.Sign(oval.SweepAngle) * (atStart ? -1 : 1);
+            var from = atStart ? oval.Start : oval.End;
+            var distance = Math.Tau - Math.Abs(oval.SweepAngle);
+            CadEllipse? portion = null;
+            foreach (var cut in EntityTrimmer.Boundaries(full, boundaries))
+            {
+                if (EntitySplitter.Near(cut.Point, oval.Start) || EntitySplitter.Near(cut.Point, oval.End)) continue;
+                var gap = ArcGeometry.NormalizePositive(sign * (cut.Position - endpointAngle));
+                if (gap >= distance || !oval.TryArc(endpointAngle, sign * gap, out var part)) continue;
+                distance = gap;
+                portion = part;
+            }
+            if (portion is not { } additional) return null;
+            var longer = source.Clone();
+            if (atStart) longer.EllipseStart = ArcGeometry.NormalizePositive(endpointAngle + additional.SweepAngle);
+            longer.EllipseSweep += Math.CopySign(distance, oval.SweepAngle);
+            if (EntityInspection.Problem(longer) is not null) return null;
+            extended = longer;
+            error = "";
+            return new(atStart, from, additional.End, null) { AddedEllipse = additional };
+        }
         var points = source.Points;
         var endpoint = atStart ? points[0] : points[^1];
         var inner = atStart ? points[1] : points[^2];

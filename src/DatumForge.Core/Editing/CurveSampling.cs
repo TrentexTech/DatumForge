@@ -11,7 +11,7 @@ internal static class CurveSampling
     public static List<CadPoint> Ellipse(CadEllipse ellipse, double start, double sweep,
         CadPoint first, CadPoint last)
     {
-        var count = Math.Max(2, (int)Math.Ceiling(sweep / Math.Tau * Steps));
+        var count = Math.Max(2, (int)Math.Ceiling(Math.Abs(sweep) / Math.Tau * Steps));
         var points = new List<CadPoint>(count + 1) { first };
         for (var i = 1; i < count; i++) points.Add(ellipse.PointAt(start + sweep * i / count));
         points.Add(last);
@@ -33,6 +33,19 @@ internal static class CurveSampling
             if (Math.Abs(t * Steps / Math.Tau - Math.Round(t * Steps / Math.Tau)) > 1e-10) samples.Add(t);
         }
         var points = new List<CadPoint>(samples.Count + 1);
+        if (ellipse.IsArc)
+        {
+            points.Add(ellipse.PointAt(ellipse.StartAngle, offset));
+            foreach (var t in samples.Where(t => ellipse.Position(t) < Math.Abs(ellipse.SweepAngle)).OrderBy(ellipse.Position))
+            {
+                var point = ellipse.PointAt(t, offset);
+                if (!EntitySplitter.Near(point, points[^1])) points.Add(point);
+            }
+            var last = ellipse.PointAt(ellipse.StartAngle + ellipse.SweepAngle, offset);
+            if (points.Count > 1 && EntitySplitter.Near(last, points[^1])) points[^1] = last;
+            else points.Add(last);
+            return points;
+        }
         foreach (var t in samples) points.Add(ellipse.PointAt(t, offset));
         points.Add(points[0]);
         return points;

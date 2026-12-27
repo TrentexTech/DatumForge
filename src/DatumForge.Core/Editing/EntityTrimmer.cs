@@ -9,7 +9,7 @@ public sealed record TrimPreview(DrawingEntity Removed, DrawingEntity First, Dra
 internal static class EntityTrimmer
 {
     internal static bool Supports(EntityKind kind) =>
-        kind is EntityKind.Line or EntityKind.Polyline or EntityKind.Arc or EntityKind.Circle or EntityKind.Ellipse or EntityKind.Rectangle;
+        kind is EntityKind.Line or EntityKind.Polyline or EntityKind.Arc or EntityKind.Circle or EntityKind.Ellipse or EntityKind.EllipticalArc or EntityKind.Rectangle;
 
     internal static List<Cut> Boundaries(DrawingEntity target, IEnumerable<DrawingEntity> cutters)
     {

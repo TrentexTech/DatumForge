@@ -9,7 +9,7 @@ DatumForge is an open-source, cross-platform 2D CAD workspace built with C#, .NE
 
 - [Collapsible ribbon](docs/editing.md#ribbon) with file actions and drawing tools
 - multiple named drawings per project, with separate drawing tabs, layouts, layers and undo histories
-- interactive 2D viewport with a crosshair at the snap target, live coordinates and tool measurements, grid snapping, endpoint, midpoint, center, intersection, quadrant, perpendicular, tangent, extension, parallel and nearest object snaps, zoom-aware rendering, and line, polyline, [regular polygon](docs/editing.md#polygon), circle, [ellipse](docs/editing.md#ellipse), three-point arc, rectangle, model-space text, and linear, radius, diameter and angular dimension entities
+- interactive 2D viewport with a crosshair at the snap target, live coordinates and tool measurements, grid snapping, endpoint, midpoint, center, intersection, quadrant, perpendicular, tangent, extension, parallel and nearest object snaps, zoom-aware rendering, and line, polyline, [regular polygon](docs/editing.md#polygon), circle, [ellipse](docs/editing.md#ellipse), [elliptical arc](docs/editing.md#elliptical-arc), three-point arc, rectangle, model-space text, and linear, radius, diameter and angular dimension entities
 - direct radius and distance entry on the canvas, plus a command bar supporting absolute, relative Cartesian, and relative polar points
 - optional [local MCP access](docs/mcp.md) for assistants working with the running desktop, with separate editing and saving permissions
 - per-project layouts with an Excel-like bottom switcher and layout-specific display options
@@ -41,7 +41,7 @@ Use [Modify → Stretch](docs/editing.md#stretch) to move several vertices toget
 
 Use [Modify → Array](docs/editing.md#array) to repeat selected objects along a line, in a rectangular grid or around a center. Set the counts above the command bar and preview the copies on the canvas.
 
-Use [Modify → Split](docs/editing.md#split) to divide a selected object into two pieces. Pick one point on a line, arc or open polyline, or pick two points on a circle, ellipse, rectangle or closed polyline. Ellipse pieces become approximate polylines. Both pieces stay on the original layer.
+Use [Modify → Split](docs/editing.md#split) to divide a selected object into two pieces. Pick one point on a line, arc or open polyline, or pick two points on a circle, ellipse, rectangle or closed polyline. Ellipse pieces stay editable as elliptical arcs. Both pieces stay on the original layer.
 
 Use [Modify → Trim](docs/editing.md#trim) to remove a portion of one selected object up to its nearest intersections. Hover over the part to remove, check the red preview, then click. The green portions stay on the original layer.
 

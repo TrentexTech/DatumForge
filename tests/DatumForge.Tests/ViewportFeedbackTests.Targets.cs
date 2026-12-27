@@ -241,10 +241,10 @@ public sealed partial class ViewportFeedbackTests
         Click(window, new(300, 140));
         Click(window, new(420, 200));
         window.MouseMove(new(180, 200));
-        Assert.Contains("two approximate polylines", viewport.ToolHint);
+        Assert.Contains("two elliptical arcs", viewport.ToolHint);
         Click(window, new(180, 200));
         Assert.Equal(2, drawing.Entities.Count);
-        Assert.All(drawing.Entities, e => Assert.Equal(EntityKind.Polyline, e.Kind));
+        Assert.All(drawing.Entities, e => Assert.Equal(EntityKind.EllipticalArc, e.Kind));
     });
 
     [Fact]

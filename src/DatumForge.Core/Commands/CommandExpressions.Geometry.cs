@@ -91,6 +91,9 @@ internal sealed partial class CommandExpressions
             ("CIRCLE", [CadPoint center, double radius]) => Circle(center, radius),
             ("CENTER", [CadArc arc]) => arc.Center,
             ("CENTER", [CadEllipse ellipse]) => ellipse.Center,
+            ("START", [CadEllipse { IsArc: true } oval]) => oval.Start,
+            ("END", [CadEllipse { IsArc: true } oval]) => oval.End,
+            ("MIDPOINT", [CadEllipse { IsArc: true } oval]) => oval.Midpoint,
             ("RADIUS", [CadArc arc]) => arc.Radius,
             ("START", [ConstructionLine line]) => line.Start,
             ("END", [ConstructionLine line]) => line.End,
@@ -165,11 +168,14 @@ internal sealed partial class CommandExpressions
     {
         (ConstructionLine a, ConstructionLine b) => a.TryIntersect(b, out var point) ? [point] : [],
         (CadArc a, CadArc b) => CircularIntersections.Between(a, b),
+        (CadEllipse a, CadEllipse b) => EllipseIntersections.Between(a, b),
+        (CadArc a, CadEllipse b) => EllipseIntersections.Between(b, a),
+        (CadEllipse a, CadArc b) => EllipseIntersections.Between(a, b),
         (CadArc arc, ConstructionLine line) => CircularIntersections.WithSegment(arc, line.Start, line.End, line.Bounded),
         (ConstructionLine line, CadArc arc) => CircularIntersections.WithSegment(arc, line.Start, line.End, line.Bounded),
         (CadEllipse ellipse, ConstructionLine line) => ellipse.Intersections(line.Start, line.End, line.Bounded),
         (ConstructionLine line, CadEllipse ellipse) => ellipse.Intersections(line.Start, line.End, line.Bounded),
-        _ => throw new ExpressionError("INTERSECTION needs two lines, circles or arcs, or a line and an ellipse.")
+        _ => throw new ExpressionError("INTERSECTION needs two lines, circles, ellipses or arcs.")
     };
 
     private static CadPoint Choose(IEnumerable<CadPoint> solutions, List<object> args, string kind)

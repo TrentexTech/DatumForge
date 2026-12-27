@@ -99,7 +99,7 @@ public static class EntityRectangleSelector
         if (CadEllipse.TryCreate(entity, out var ellipse))
         {
             if (!ellipse.Bounds.Intersects(bounds)) return false;
-            if (bounds.Contains(ellipse.Quadrant(0))) return true;
+            if (bounds.Contains(ellipse.Start)) return true;
             var corners = bounds.Corners();
             for (var i = 0; i < 4; i++)
                 if (ellipse.Intersections(corners[i], corners[(i + 1) % 4]).Any()) return true;

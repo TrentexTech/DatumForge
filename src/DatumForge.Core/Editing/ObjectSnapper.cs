@@ -157,10 +157,18 @@ public static class ObjectSnapper
     {
         if (CadEllipse.TryCreate(entity, out var ellipse))
         {
+            if (ellipse.IsArc && modes.HasFlag(ObjectSnapMode.Endpoint))
+            {
+                yield return new(ellipse.Start, ObjectSnapKind.Endpoint, entity.Id, 0);
+                yield return new(ellipse.End, ObjectSnapKind.Endpoint, entity.Id, 0);
+            }
+            if (ellipse.IsArc && modes.HasFlag(ObjectSnapMode.Midpoint))
+                yield return new(ellipse.Midpoint, ObjectSnapKind.Midpoint, entity.Id, 0);
             if (modes.HasFlag(ObjectSnapMode.Center))
                 yield return new(ellipse.Center, ObjectSnapKind.Center, entity.Id, 0);
             if (modes.HasFlag(ObjectSnapMode.Quadrant))
-                for (var i = 0; i < 4; i++) yield return new(ellipse.Quadrant(i), ObjectSnapKind.Quadrant, entity.Id, 0);
+                for (var i = 0; i < 4; i++)
+                    if (ellipse.Covers(i * Math.PI / 2)) yield return new(ellipse.Quadrant(i), ObjectSnapKind.Quadrant, entity.Id, 0);
             if (modes.HasFlag(ObjectSnapMode.Nearest))
                 yield return new(ellipse.Nearest(pointer), ObjectSnapKind.Nearest, entity.Id, 0);
             if (reference is { } from)
@@ -169,7 +177,14 @@ public static class ObjectSnapper
                     foreach (var touch in ellipse.Tangencies(from))
                         yield return new(touch, ObjectSnapKind.Tangent, entity.Id, 0);
                 if (modes.HasFlag(ObjectSnapMode.Perpendicular))
-                    yield return new(ellipse.Nearest(from), ObjectSnapKind.Perpendicular, entity.Id, 0);
+                {
+                    if (ellipse.IsArc)
+                    {
+                        foreach (var foot in ellipse.Normals(from))
+                            yield return new(foot, ObjectSnapKind.Perpendicular, entity.Id, 0);
+                    }
+                    else yield return new(ellipse.Nearest(from), ObjectSnapKind.Perpendicular, entity.Id, 0);
+                }
             }
             yield break;
         }
@@ -305,7 +320,7 @@ public static class ObjectSnapper
             yield break;
         }
 
-        if (entity.Kind is EntityKind.Circle or EntityKind.Ellipse or EntityKind.Arc or EntityKind.Text || entity.Points.Count < 2) yield break;
+        if (entity.Kind is EntityKind.Circle or EntityKind.Ellipse or EntityKind.EllipticalArc or EntityKind.Arc or EntityKind.Text || entity.Points.Count < 2) yield break;
         if (entity.Kind == EntityKind.Dimension)
         {
             var path = DimensionGeometry.Path(entity);

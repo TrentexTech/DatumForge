@@ -12,7 +12,8 @@ internal static class EllipseIntersections
         {
             if (!arc.ContainsAngle(angle)) continue;
             var (sin, cos) = Math.SinCos(angle);
-            yield return new(arc.Center.X + arc.Radius * cos, arc.Center.Y + arc.Radius * sin);
+            var hit = new CadPoint(arc.Center.X + arc.Radius * cos, arc.Center.Y + arc.Radius * sin);
+            if (ellipse.OnSweep(hit)) yield return hit;
         }
     }
 
@@ -24,7 +25,10 @@ internal static class EllipseIntersections
         var x = new CadPoint(second.Cos * second.RadiusX, second.Sin * second.RadiusX);
         var y = new CadPoint(-second.Sin * second.RadiusY, second.Cos * second.RadiusY);
         foreach (var angle in Angles(first, second.Center, x, y))
-            yield return second.PointAt(angle);
+        {
+            var hit = second.PointAt(angle);
+            if (second.Covers(angle) && first.OnSweep(hit)) yield return hit;
+        }
     }
 
     private static IEnumerable<double> Angles(CadEllipse frame, CadPoint center, CadPoint xAxis, CadPoint yAxis)
@@ -68,7 +72,7 @@ internal static class EllipseIntersections
 
     // Derivative roots separate monotone intervals. Test the separators themselves
     // for tangencies, which would otherwise be missed by sign-change tests.
-    private static IEnumerable<double> Roots(double[] coefficients)
+    internal static IEnumerable<double> Roots(double[] coefficients)
     {
         var degree = coefficients.Length - 1;
         if (degree == 0) yield break;

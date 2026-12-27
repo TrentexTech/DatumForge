@@ -201,6 +201,11 @@ public sealed partial class DrawingEditJournal
                 if (entity.DimensionAxisDegrees is { } axis)
                     DimensionGeometry.SetAxis(entity, TextGeometry.MirroredRotation(axis, axisStart, axisEnd));
             }
+            if (entity.Kind == EntityKind.EllipticalArc)
+            {
+                entity.EllipseStart = ArcGeometry.NormalizePositive(-entity.EllipseStart);
+                entity.EllipseSweep = -entity.EllipseSweep;
+            }
             if (entity.Kind == EntityKind.Text)
                 entity.TextRotationDegrees = TextGeometry.MirroredRotation(
                     entity.TextRotationDegrees, axisStart, axisEnd);
@@ -323,6 +328,7 @@ public sealed partial class DrawingEditJournal
 
     internal static bool SameEntity(DrawingEntity a, DrawingEntity b) =>
         a.Id == b.Id && a.Kind == b.Kind && a.LayerId == b.LayerId && a.Radius == b.Radius &&
+        a.EllipseStart == b.EllipseStart && a.EllipseSweep == b.EllipseSweep &&
         a.Text == b.Text && a.TextHeight == b.TextHeight && a.TextRotationDegrees == b.TextRotationDegrees &&
         a.DimensionKind == b.DimensionKind && a.DimensionAxisDegrees == b.DimensionAxisDegrees && a.DimensionOffset == b.DimensionOffset &&
         a.Points.SequenceEqual(b.Points);
@@ -330,6 +336,7 @@ public sealed partial class DrawingEditJournal
     private static bool HasFiniteGeometry(DrawingEntity entity) =>
         double.IsFinite(entity.Radius) && double.IsFinite(entity.TextHeight) && double.IsFinite(entity.TextRotationDegrees)
         && entity.Points.All(point => double.IsFinite(point.X) && double.IsFinite(point.Y))
+        && (entity.Kind != EntityKind.EllipticalArc || CadEllipse.TryCreate(entity, out _))
         && (entity.Kind != EntityKind.Dimension || DimensionGeometry.TryCreate(entity, out _));
 
     private static void ApplySnapshot(DrawingEntity entity, DrawingEntity snapshot)
@@ -338,6 +345,8 @@ public sealed partial class DrawingEditJournal
         entity.LayerId = snapshot.LayerId;
         entity.Points = [.. snapshot.Points];
         entity.Radius = snapshot.Radius;
+        entity.EllipseStart = snapshot.EllipseStart;
+        entity.EllipseSweep = snapshot.EllipseSweep;
         entity.DimensionKind = snapshot.DimensionKind;
         entity.DimensionAxisDegrees = snapshot.DimensionAxisDegrees;
         entity.DimensionOffset = snapshot.DimensionOffset;

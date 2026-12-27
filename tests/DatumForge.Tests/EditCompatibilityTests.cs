@@ -23,6 +23,13 @@ public sealed class EditCompatibilityTests
         Assert.True(result.Success, result.Message);
     }
 
+    private static CadEllipse Arc(DrawingEntity entity)
+    {
+        Assert.Equal(EntityKind.EllipticalArc, entity.Kind);
+        Assert.True(CadEllipse.TryCreate(entity, out var arc));
+        return arc;
+    }
+
     private static void Near(CadPoint expected, CadPoint actual) =>
         Assert.True(EntityGeometry.Distance(expected, actual) < 1e-8, $"Expected {expected}, found {actual}");
 
@@ -46,13 +53,17 @@ public sealed class EditCompatibilityTests
         Assert.Equal(2, Entities.Count);
         Assert.Equal(preview.First.Points, source.Points);
         Assert.Equal(preview.Second.Points, Entities[1].Points);
-        Near(new(6, 2), source.Points[0]);
-        Near(new(1, 12), source.Points[source.Points.Count / 2]);
-        Assert.Equal(source.Points[^1], Entities[1].Points[0]);
-        Assert.Equal(source.Points[0], Entities[1].Points[^1]);
+        var left = Arc(source);
+        var right = Arc(Entities[1]);
+        Assert.Equal(Arc(preview.First), left);
+        Assert.Equal(Arc(preview.Second), right);
+        Near(new(6, 2), left.Start);
+        Near(new(1, 12), left.Midpoint);
+        Near(left.End, right.Start);
+        Near(left.Start, right.End);
         Assert.All(Entities, e =>
         {
-            Assert.Equal(EntityKind.Polyline, e.Kind);
+            Assert.Equal(EntityKind.EllipticalArc, e.Kind);
             Assert.Equal(original.LayerId, e.LayerId);
             Assert.Null(EntityGeometry.ValidationProblem(e));
         });
@@ -74,11 +85,11 @@ public sealed class EditCompatibilityTests
         var preview = _engine.PreviewTrim(new(0, 3), out var error);
         Assert.NotNull(preview);
         Assert.Empty(error);
-        Assert.All(preview.Removed.Points, point => Assert.True(point.Y >= 2.4 - 1e-9));
+        Assert.True(Arc(preview.Removed).Bounds.Bottom >= 2.4 - 1e-9);
         Assert.True(_engine.SubmitPoint(new(0, 3)).Completed);
         Assert.Equal(preview.First.Points, Entities[0].Points);
-        Near(new(-3, 2.4), Entities[0].Points[0]);
-        Near(new(3, 2.4), Entities[0].Points[^1]);
+        Near(new(-3, 2.4), Arc(Entities[0]).Start);
+        Near(new(3, 2.4), Arc(Entities[0]).End);
         Assert.Equal(EntityKind.Line, Entities[1].Kind);
     }
 
@@ -122,8 +133,8 @@ public sealed class EditCompatibilityTests
         Run("UNDO");
         Run("SELECT #002");
         Run("TRIM 0,3 BY #001");
-        Near(new(-x, y), Entities[1].Points[0]);
-        Near(new(x, y), Entities[1].Points[^1]);
+        Near(new(-x, y), Arc(Entities[1]).Start);
+        Near(new(x, y), Arc(Entities[1]).End);
     }
 
     [Fact]
@@ -135,8 +146,8 @@ public sealed class EditCompatibilityTests
         Assert.False(_engine.CanUndo);
         Run("TRIM 5,0 BY #002");
         var xy = 15 / Math.Sqrt(34);
-        Near(new(xy, xy), Entities[0].Points[0]);
-        Near(new(xy, -xy), Entities[0].Points[^1]);
+        Near(new(xy, xy), Arc(Entities[0]).Start);
+        Near(new(xy, -xy), Arc(Entities[0]).End);
     }
 
     [Fact]

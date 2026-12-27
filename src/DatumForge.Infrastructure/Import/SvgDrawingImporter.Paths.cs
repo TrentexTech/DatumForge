@@ -89,8 +89,10 @@ public sealed partial class SvgDrawingImporter
                         if (current != target && rx > 0 && ry > 0)
                         {
                             var ellipse = Ellipse.FromEndpoints(current, target, rx, ry, phi, large, sweep);
-                            if (ellipse.Rx == ellipse.Ry && matrix.Uniform &&
-                                CircularArc(ellipse, matrix, current, target) is { } arc)
+                            var arc = ellipse.Rx == ellipse.Ry && matrix.Uniform
+                                ? CircularArc(ellipse, matrix, current, target)
+                                : EllipticalArc(ellipse, matrix, current);
+                            if (arc is not null)
                             {
                                 Flush();
                                 Add(layer, arc);
@@ -163,6 +165,9 @@ public sealed partial class SvgDrawingImporter
                 y /= distance;
                 distance = 1;
             }
+            // Rotating antipodal endpoints can move the normalized half-chord a few ulps
+            // below one. Avoid magnifying that error into a spurious center displacement.
+            if (1 - distance <= 1e-15) distance = 1;
             var factor = (large == sweep ? -1 : 1) * Math.Sqrt(1 - distance * distance) / distance;
             var cx = y * factor;
             var cy = -x * factor;
@@ -173,6 +178,18 @@ public sealed partial class SvgDrawingImporter
             if (large) angle = Math.Tau - angle;
             return new(center, rx, ry, phi, start, sweep ? angle : -angle);
         }
+    }
+
+    private static DrawingEntity? EllipticalArc(Ellipse source, Matrix matrix, CadPoint from)
+    {
+        var entity = MappedEllipse(matrix, source.Center, source.Rx, source.Ry, source.Phi);
+        if (!CadEllipse.TryCreate(entity, out var oval)) return null;
+        // Principal-axis recovery can shift the parameter origin. An affine reflection
+        // reverses the traversal, while the magnitude of the parameter span stays fixed.
+        entity.Kind = EntityKind.EllipticalArc;
+        entity.EllipseStart = oval.Parameter(matrix.Map(from));
+        entity.EllipseSweep = matrix.A * matrix.D < matrix.B * matrix.C ? -source.Sweep : source.Sweep;
+        return CadEllipse.TryCreate(entity, out _) ? entity : null;
     }
 
     private static DrawingEntity? CircularArc(Ellipse ellipse, Matrix matrix, CadPoint from, CadPoint to)

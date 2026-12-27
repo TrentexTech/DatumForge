@@ -27,9 +27,10 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
     {
         foreach (var (index, entity) in drawing.Entities.Index())
         {
-            if (entity.Kind is not (EntityKind.Line or EntityKind.Polyline or EntityKind.Arc) || Closed(entity, tolerance))
+            if (entity.Kind is not (EntityKind.Line or EntityKind.Polyline or EntityKind.Arc or EntityKind.EllipticalArc) || Closed(entity, tolerance))
                 continue;
-            foreach (var point in new[] { entity.Points[0], entity.Points[^1] })
+            var path = Path(entity);
+            foreach (var point in new[] { path[0], path[^1] })
             {
                 var nearby = _index.Query(drawing, CadSelectionBounds.Around(point, tolerance));
                 if (!nearby.Any(other => other != entity && other.Kind is not (EntityKind.Dimension or EntityKind.Text) &&
@@ -44,10 +45,13 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
 
     private bool Duplicate(DrawingEntity first, DrawingEntity second)
     {
-        if (first.Kind == EntityKind.Ellipse || second.Kind == EntityKind.Ellipse)
+        if (first.Kind is EntityKind.Ellipse or EntityKind.EllipticalArc || second.Kind is EntityKind.Ellipse or EntityKind.EllipticalArc)
         {
             if (!CadEllipse.TryCreate(first, out var one) || !CadEllipse.TryCreate(second, out var two) ||
-                !Near(one.Center, two.Center)) return false;
+                !Near(one.Center, two.Center) || one.IsArc != two.IsArc) return false;
+            if (one.IsArc && (!Near(one.Midpoint, two.Midpoint) ||
+                !(Near(one.Start, two.Start) && Near(one.End, two.End) || Near(one.Start, two.End) && Near(one.End, two.Start))))
+                return false;
             if (Math.Abs(one.RadiusX - one.RadiusY) <= tolerance &&
                 Math.Abs(one.RadiusX - two.RadiusX) <= tolerance && Math.Abs(one.RadiusY - two.RadiusY) <= tolerance)
                 return true;
@@ -92,7 +96,7 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
 
     private bool Overlap(DrawingEntity first, DrawingEntity second)
     {
-        if (first.Kind == EntityKind.Ellipse || second.Kind == EntityKind.Ellipse) return false;
+        if (first.Kind is EntityKind.Ellipse or EntityKind.EllipticalArc || second.Kind is EntityKind.Ellipse or EntityKind.EllipticalArc) return false;
         if (first.Kind is EntityKind.Text or EntityKind.Dimension || second.Kind is EntityKind.Text or EntityKind.Dimension)
             return false;
         if (ObjectSnapper.TryGetCurve(first, out var a))

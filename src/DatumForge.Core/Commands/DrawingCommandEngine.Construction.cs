@@ -22,6 +22,8 @@ public sealed partial class DrawingCommandEngine
         Anchor = null;
         ArcStart = null;
         EllipseAxis = null;
+        ArcEllipse = null;
+        EllipseStart = null;
         DimensionEnd = null;
         _dimensionCurve = null;
         FirstAngleLine = _secondAngleLine = null;
@@ -193,7 +195,7 @@ public sealed partial class DrawingCommandEngine
             return CommandResult.Pending($"Text insertion point set to {FormatPoint(point)}; enter the text content.");
         }
         if (Tool == DrawingCommand.Arc) return ProcessArcPoint(point);
-        if (Tool == DrawingCommand.Ellipse) return EllipsePoint(point, distance);
+        if (Tool is DrawingCommand.Ellipse or DrawingCommand.EllipticalArc) return EllipsePoint(point, distance);
         if (Tool == DrawingCommand.Polygon) return PolygonPoint(point);
         if (Tool == DrawingCommand.Polyline)
         {
@@ -247,7 +249,7 @@ public sealed partial class DrawingCommandEngine
         if (Tool == DrawingCommand.Polygon)
             return Anchor is { } anchor ? Polygon.Build(anchor, point, out _) : Polygon.Problem;
         if (Anchor is not { } first) return null;
-        if (Tool == DrawingCommand.Ellipse) return EllipseProblem(point, distance, out _);
+        if (Tool is DrawingCommand.Ellipse or DrawingCommand.EllipticalArc) return EllipseProblem(point, distance, out _);
         if (DrawingCommands.IsAngularDimension(Tool) && !PlacingAngle)
             return AnglePointProblem(point, out _);
         if (DrawingCommands.IsDimension(Tool))
@@ -305,7 +307,8 @@ public sealed partial class DrawingCommandEngine
 
     private CommandResult AddEntity(EntityKind kind, List<CadPoint> points, double radius = 0, string? text = null,
         double textHeight = TextGeometry.DefaultHeight, double rotation = 0, double alignment = 0,
-        double dimensionOffset = 0, DimensionKind dimensionKind = DimensionKind.Linear)
+        double dimensionOffset = 0, DimensionKind dimensionKind = DimensionKind.Linear,
+        double ellipseStart = 0, double ellipseSweep = 0)
     {
         var layer = Drawing!.GetActiveLayer();
         if (layer is null) return CommandResult.Failure(NoLayerMessage);
@@ -315,6 +318,8 @@ public sealed partial class DrawingCommandEngine
             LayerId = layer.Id,
             Points = points,
             Radius = radius,
+            EllipseStart = ellipseStart,
+            EllipseSweep = ellipseSweep,
             DimensionKind = dimensionKind,
             DimensionAxisDegrees = kind == EntityKind.Dimension ? DimensionAxis : null,
             DimensionOffset = dimensionOffset,

@@ -110,6 +110,19 @@ public sealed class SvgImportTests
     }
 
     [Fact]
+    public void ShearedReflectedEllipticalArcKeepsItsEndpointsAndDirection()
+    {
+        var result = Read("<path transform='matrix(-1 0 .5 1 0 0)' d='M4 0 A4 2 0 0 1 0 2'/>");
+        Assert.Empty(result.Warnings);
+        Assert.True(CadEllipse.TryCreate(Assert.Single(result.Drawing.Entities), out var arc));
+        Assert.True(arc.IsArc);
+        Near(new(-4, 80), arc.Start);
+        Near(new(1, 78), arc.End);
+        Near(new(-3 / Math.Sqrt(2), 80 - Math.Sqrt(2)), arc.Midpoint);
+        Assert.Equal(Math.PI / 2, arc.SweepAngle, 9);
+    }
+
+    [Fact]
     public void ShearedCircleBecomesAnEditableEllipseThroughTheTransformedExtrema()
     {
         var result = Read("<circle r='4' transform='matrix(1 0 .5 1 0 0)'/>");
@@ -168,7 +181,7 @@ public sealed class SvgImportTests
     }
 
     [Fact]
-    public void UnsupportedCurvesHaveContinuousPolylineApproximations()
+    public void BezierRunsMeetNativeEllipticalArcsAndRoundedRectsRemainPolylines()
     {
         var result = Read("""
             <path d="M0 0 c10 20 20 20 30 0 s20 -20 30 0 Q65 10 70 0 t10 0 A10 6 30 0 0 90 10"/>
@@ -176,8 +189,8 @@ public sealed class SvgImportTests
             """);
         Assert.Contains(result.Warnings, w => w.Contains("polylines"));
         var resultPaths = result.Drawing.Entities;
-        Assert.Equal(2, resultPaths.Count);
-        Assert.All(resultPaths, p =>
+        Assert.Equal(3, resultPaths.Count);
+        Assert.All(new[] { resultPaths[0], resultPaths[2] }, p =>
         {
             Assert.Equal(EntityKind.Polyline, p.Kind);
             Assert.True(p.Points.Count > 10);
@@ -186,8 +199,11 @@ public sealed class SvgImportTests
         Assert.Equal(new CadPoint(0, 80), resultPaths[0].Points[0]);
         Assert.Contains(new CadPoint(30, 80), resultPaths[0].Points);
         Assert.Contains(new CadPoint(60, 80), resultPaths[0].Points);
-        Assert.Equal(new CadPoint(90, 70), resultPaths[0].Points[^1]);
-        foreach (var e in resultPaths.Skip(1)) Assert.Equal(e.Points[0], e.Points[^1]);
+        Assert.Equal(EntityKind.EllipticalArc, resultPaths[1].Kind);
+        Assert.True(CadEllipse.TryCreate(resultPaths[1], out var arc));
+        Near(resultPaths[0].Points[^1], arc.Start);
+        Near(new(90, 70), arc.End);
+        Assert.Equal(resultPaths[2].Points[0], resultPaths[2].Points[^1]);
     }
 
     [Fact]

@@ -15,7 +15,7 @@ public sealed partial class DrawingCommandEngine
     public const string DirectionCharacters = "0123456789.+-eE<°";
 
     public bool CanMeasure => PlacingAngle || Anchor is not null && !PickingPivotReference &&
-        (UsesPickedPivot || Tool is DrawingCommand.Circle or DrawingCommand.Ellipse or DrawingCommand.Polygon or DrawingCommand.Rectangle
+        (UsesPickedPivot || Tool is DrawingCommand.Circle or DrawingCommand.Ellipse or DrawingCommand.EllipticalArc or DrawingCommand.Polygon or DrawingCommand.Rectangle
         or DrawingCommand.Line or DrawingCommand.Polyline or DrawingCommand.Mirror or DrawingCommand.Dimension
         or DrawingCommand.DimHorizontal or DrawingCommand.DimVertical
         or DrawingCommand.Move or DrawingCommand.Copy or DrawingCommand.Array or DrawingCommand.Stretch or DrawingCommand.Rotate);
@@ -38,7 +38,15 @@ public sealed partial class DrawingCommandEngine
             return null;
         }
         if (Tool == DrawingCommand.Rectangle) return ResolveRectangle(input, context, out error, preview);
-        if (Tool == DrawingCommand.Ellipse && Anchor is { } center && EllipseAxis is { } axis)
+        if (ArcEllipse is { } oval)
+        {
+            error = EllipseStart.HasValue ? "Enter a nonzero sweep between -360° and 360°" : "Enter a start angle in degrees";
+            if (!TryNumber(input.TrimEnd('°'), out var degrees) ||
+                EllipseStart.HasValue && (degrees == 0 || Math.Abs(degrees) >= 360)) return null;
+            error = null;
+            return new(oval.PointAt((EllipseStart ?? 0) + degrees % 360 * Math.PI / 180), degrees);
+        }
+        if (Tool is DrawingCommand.Ellipse or DrawingCommand.EllipticalArc && Anchor is { } center && EllipseAxis is { } axis)
         {
             error = "Enter a positive second radius";
             if (!TryNumber(input, out var second) || second <= 0) return null;
@@ -47,7 +55,7 @@ public sealed partial class DrawingCommandEngine
             var tip = new CadPoint(center.X + signed * normal.X, center.Y + signed * normal.Y);
             return TypedEndpoint(center, tip, second, out error);
         }
-        if (Tool is DrawingCommand.Ellipse or DrawingCommand.Polygon && Anchor is { } origin && TryNumber(input, out _))
+        if (Tool is DrawingCommand.Ellipse or DrawingCommand.EllipticalArc or DrawingCommand.Polygon && Anchor is { } origin && TryNumber(input, out _))
             return ResolveDistance(origin, input, context.Aim ?? context.Pointer, out error, allowDefaultDirection: true);
         if (Tool == DrawingCommand.Scale && Pivot is { } pivot && Anchor is { } reference)
         {

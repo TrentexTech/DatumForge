@@ -119,6 +119,33 @@ public sealed partial class ViewportFeedbackTests
     });
 
     [Fact]
+    public Task EllipticalArcPreviewsAndRendersOnlyTheSignedSweep() => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { SnappingAidsEnabled = false, ShowGrid = false };
+        viewport.ActiveTool = "EllipticalArc";
+        Click(window, new(300, 200));
+        Click(window, new(400, 200));
+        Click(window, new(300, 140));
+        window.MouseMove(new(400, 200));
+        Assert.Contains("Start", viewport.ToolHint);
+        Click(window, new(400, 200));
+        window.MouseMove(new(300, 140));
+        Assert.Contains("90°", viewport.ToolHint);
+        window.KeyTextInput("-180");
+        Assert.Contains("-180°", viewport.ToolHint);
+        Assert.Empty(viewport.Drawing!.Entities);
+        Press(window, PhysicalKey.Enter);
+        var entity = Assert.Single(viewport.Drawing.Entities);
+        Assert.Equal(EntityKind.EllipticalArc, entity.Kind);
+        Assert.Equal(-Math.PI, entity.EllipseSweep, 10);
+        viewport.ActiveTool = "Select";
+        window.MouseMove(new(20, 20));
+        using var frame = CapturePixels(window);
+        Assert.True(frame.GetPixel(300, 260).Green > 100);
+        Assert.True(frame.GetPixel(300, 140).Green < 100);
+    });
+
+    [Fact]
     public Task EllipseAcceptsTypedFirstAxisAndAngleThenAProjectedPick() => InViewport((window, viewport) =>
     {
         viewport.Layout = new LayoutDefinition { SnappingAidsEnabled = false };

@@ -18,7 +18,7 @@ internal static class EntitySplitter
         {
             var nearest = ellipse.Nearest(input);
             return EntityInspection.Distance(input, nearest) <= tolerance
-                ? new(nearest, ellipse.Parameter(nearest)) : null;
+                ? new(nearest, ellipse.Position(ellipse.Parameter(nearest))) : null;
         }
         if (ObjectSnapper.TryGetCurve(entity, out var arc))
         {
@@ -59,8 +59,10 @@ internal static class EntitySplitter
 
     internal static bool Near(CadPoint a, CadPoint b) => EntityInspection.Distance(a, b) <= Tolerance;
 
-    internal static Cut Start(DrawingEntity source) => new(source.Points[0], 0);
-    internal static Cut End(DrawingEntity source) => new(source.Points[^1],
+    internal static Cut Start(DrawingEntity source) =>
+        new(CadEllipse.TryCreate(source, out var ellipse) ? ellipse.Start : source.Points[0], 0);
+    internal static Cut End(DrawingEntity source) => CadEllipse.TryCreate(source, out var ellipse)
+        ? new(ellipse.End, Math.Abs(ellipse.SweepAngle)) : new(source.Points[^1],
         ObjectSnapper.TryGetCurve(source, out var arc) ? Math.Abs(arc.SweepAngle) : source.Points.Count - 1);
 
     public static (DrawingEntity First, DrawingEntity Second)? Divide(DrawingEntity source, Cut cut, CadPoint? anchor)
@@ -89,8 +91,11 @@ internal static class EntitySplitter
         {
             var sweep = ArcGeometry.NormalizePositive(to.Position - from.Position);
             if (sweep == 0) return null;
-            piece.Kind = EntityKind.Polyline;
-            piece.Points = CurveSampling.Ellipse(ellipse, from.Position, sweep, from.Point, to.Point);
+            piece.Kind = EntityKind.EllipticalArc;
+            piece.Points = [.. source.Points];
+            piece.Radius = source.Radius;
+            piece.EllipseStart = ArcGeometry.NormalizePositive(ellipse.StartAngle + Math.CopySign(from.Position, ellipse.SweepAngle));
+            piece.EllipseSweep = Math.CopySign(sweep, ellipse.SweepAngle);
         }
         else if (ObjectSnapper.TryGetCurve(source, out var arc))
         {

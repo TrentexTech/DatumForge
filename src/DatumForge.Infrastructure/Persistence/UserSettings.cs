@@ -172,6 +172,7 @@ public static class KeyBindingDefaults
     public const string Polygon = "tool.polygon";
     public const string Circle = "tool.circle";
     public const string Ellipse = "tool.ellipse";
+    public const string EllipticalArc = "tool.ellipticalArc";
     public const string Arc = "tool.arc";
     public const string Rectangle = "tool.rectangle";
     public const string Text = "tool.text";
@@ -216,6 +217,7 @@ public static class KeyBindingDefaults
         [Polygon] = string.Empty,
         [Circle] = string.Empty,
         [Ellipse] = string.Empty,
+        [EllipticalArc] = string.Empty,
         [Arc] = string.Empty,
         [Rectangle] = string.Empty,
         [Text] = string.Empty,

@@ -3,13 +3,15 @@ using DatumForge.Core.Models;
 namespace DatumForge.Core.Editing;
 
 /// <summary>Local X follows the first radius. The perpendicular radius can be longer or shorter.</summary>
-public readonly record struct CadEllipse
+public readonly partial record struct CadEllipse
 {
     public CadPoint Center { get; }
     public double RadiusX { get; }
     public double RadiusY { get; }
     public double Cos { get; }
     public double Sin { get; }
+    public double StartAngle { get; private init; }
+    public double SweepAngle { get; private init; } = Math.Tau;
     public double Angle => Math.Atan2(Sin, Cos);
     public double Area => Math.PI * RadiusX * RadiusY;
 
@@ -25,8 +27,12 @@ public readonly record struct CadEllipse
     public static bool TryCreate(DrawingEntity entity, out CadEllipse ellipse)
     {
         ellipse = default;
-        return entity.Kind == EntityKind.Ellipse && entity.Points.Count == 2 &&
-            TryCreate(entity.Points[0], entity.Points[1], entity.Radius, out ellipse);
+        if (entity.Kind is not (EntityKind.Ellipse or EntityKind.EllipticalArc) || entity.Points.Count != 2 ||
+            !TryCreate(entity.Points[0], entity.Points[1], entity.Radius, out var full)) return false;
+        if (entity.Kind == EntityKind.EllipticalArc)
+            return full.TryArc(entity.EllipseStart, entity.EllipseSweep, out ellipse);
+        ellipse = full;
+        return true;
     }
 
     public static bool TryCreate(CadPoint center, CadPoint axis, double ry, out CadEllipse ellipse)
@@ -47,6 +53,7 @@ public readonly record struct CadEllipse
     {
         get
         {
+            if (IsArc) return ArcBounds();
             var dx = double.Hypot(RadiusX * Cos, RadiusY * Sin);
             var dy = double.Hypot(RadiusX * Sin, RadiusY * Cos);
             return new(Center.X - dx, Center.Y - dy, Center.X + dx, Center.Y + dy);
@@ -76,6 +83,7 @@ public readonly record struct CadEllipse
     // changes sign there, including for points inside a highly eccentric ellipse.
     public CadPoint Nearest(CadPoint point)
     {
+        if (IsArc) return NearestOnArc(point);
         var (x, y) = Local(point);
         if (x == 0 && y == 0) return Quadrant(RadiusX <= RadiusY ? 0 : 1);
         var scale = Math.Max(Math.Max(RadiusX, RadiusY), Math.Max(Math.Abs(x), Math.Abs(y)));
@@ -104,7 +112,7 @@ public readonly record struct CadEllipse
         return new(local.X / RadiusX, local.Y / RadiusY);
     }
 
-    internal double Parameter(CadPoint point)
+    public double Parameter(CadPoint point)
     {
         var unit = Unit(point);
         return ArcGeometry.NormalizePositive(Math.Atan2(unit.Y, unit.X));
@@ -116,7 +124,7 @@ public readonly record struct CadEllipse
         return double.Hypot(unit.X, unit.Y) < 1;
     }
 
-    internal CadPoint PointAt(double angle, double offset = 0)
+    public CadPoint PointAt(double angle, double offset = 0)
     {
         var (sin, cos) = double.SinCosPi(angle / Math.PI);
         var x = RadiusX * cos;
@@ -145,9 +153,15 @@ public readonly record struct CadEllipse
         if (Math.Abs(offset) > 1 + 1e-12) yield break;
         var half = Math.Abs(offset) >= 1 - 1e-14 ? 0 : Math.Sqrt(1 - offset * offset);
         if (!bounded || along - half >= -1e-10 && along - half <= length + 1e-10)
-            yield return World((offset * dy - half * dx) * RadiusX, (-offset * dx - half * dy) * RadiusY);
+        {
+            var hit = World((offset * dy - half * dx) * RadiusX, (-offset * dx - half * dy) * RadiusY);
+            if (OnSweep(hit)) yield return hit;
+        }
         if (half > 0 && (!bounded || along + half >= -1e-10 && along + half <= length + 1e-10))
-            yield return World((offset * dy + half * dx) * RadiusX, (-offset * dx + half * dy) * RadiusY);
+        {
+            var hit = World((offset * dy + half * dx) * RadiusX, (-offset * dx + half * dy) * RadiusY);
+            if (OnSweep(hit)) yield return hit;
+        }
     }
 
     public IEnumerable<CadPoint> Tangencies(CadPoint reference)
@@ -157,8 +171,8 @@ public readonly record struct CadEllipse
         if (distance <= 1) yield break;
         var angle = Math.Atan2(p.Y, p.X);
         var delta = Math.Acos(1 / distance);
-        yield return World(RadiusX * Math.Cos(angle + delta), RadiusY * Math.Sin(angle + delta));
-        yield return World(RadiusX * Math.Cos(angle - delta), RadiusY * Math.Sin(angle - delta));
+        if (Covers(angle + delta)) yield return PointAt(angle + delta);
+        if (Covers(angle - delta)) yield return PointAt(angle - delta);
     }
 
     // Complete elliptic integral of the second kind via the arithmetic-geometric mean.

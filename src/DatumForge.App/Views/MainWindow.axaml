@@ -237,6 +237,14 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Ellipse" />
                                     </StackPanel>
                                 </Button>
+                                <Button Classes="ribbon-command" MinWidth="84" Command="{Binding SelectToolCommand}" CommandParameter="EllipticalArc"
+                                        Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=EllipticalArc}"
+                                        ToolTip.Tip="{Binding ToolTips[EllipticalArc]}" AutomationProperties.Name="Elliptical arc">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M2,12 A10,6 0 1 1 12,18 M10,12 H14 M12,10 V14 M2,10.5 V13.5 M10.5,18 H13.5" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Elliptical arc" />
+                                    </StackPanel>
+                                </Button>
                                 <StackPanel Orientation="Horizontal">
                                     <Button x:Name="ArcTool" Classes="ribbon-command split" MinWidth="40" Command="{Binding SelectToolCommand}" CommandParameter="Arc"
                                             Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Arc}"

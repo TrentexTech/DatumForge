@@ -84,6 +84,8 @@ internal sealed class InspectionCommands(DrawingDocument drawing, IReadOnlySet<G
         else if (CadEllipse.TryCreate(entity, out var ellipse))
         {
             text += $" · Center {Point(ellipse.Center)} · Radii {Number(ellipse.RadiusX)}, {Number(ellipse.RadiusY)} · Angle {Number(ellipse.Angle * 180 / Math.PI)}°";
+            if (ellipse.IsArc)
+                text += $" · Start {Point(ellipse.Start)} · End {Point(ellipse.End)} · Sweep {Number(ellipse.SweepAngle * 180 / Math.PI)}°";
         }
         else if (AngularDimension.TryGetArc(entity, out var angle))
         {

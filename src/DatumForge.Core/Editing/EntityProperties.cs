@@ -47,12 +47,12 @@ public static class EntityProperties
     {
         if (EntityInspection.Problem(entity) is not null) return [];
         var result = new List<EntityMeasurement>();
-        if (entity.Kind is EntityKind.Circle or EntityKind.Ellipse or EntityKind.Rectangle or EntityKind.Arc or EntityKind.Polyline &&
+        if (entity.Kind is EntityKind.Circle or EntityKind.Ellipse or EntityKind.EllipticalArc or EntityKind.Rectangle or EntityKind.Arc or EntityKind.Polyline &&
             EntityInspection.Length(entity) is { } length)
             result.Add(new(entity.Kind switch
             {
                 EntityKind.Circle => "Circumference",
-                EntityKind.Arc => "Arc length",
+                EntityKind.Arc or EntityKind.EllipticalArc => "Arc length",
                 EntityKind.Rectangle or EntityKind.Ellipse => "Perimeter",
                 _ => "Length"
             }, length));
@@ -158,12 +158,19 @@ public static class EntityProperties
                 yield return new("LENGTH", "Length", length, n => p[1] = Polar(p[0], n, angle), true);
                 yield return new("ANGLE", "Angle (°)", angle, n => p[1] = Polar(p[0], length, n));
                 break;
-            case EntityKind.Ellipse when CadEllipse.TryCreate(entity, out var ellipse):
+            case EntityKind.Ellipse or EntityKind.EllipticalArc when CadEllipse.TryCreate(entity, out var ellipse):
                 foreach (var field in Position("Center", p[0], point => Translate(p, p[0], point))) yield return field;
                 var degrees = Angle(p[0], p[1]);
                 yield return new("RADIUSX", "First radius", ellipse.RadiusX, n => p[1] = Polar(p[0], n, degrees), true);
                 yield return new("RADIUSY", "Second radius", ellipse.RadiusY, n => entity.Radius = n, true);
                 yield return new("ANGLE", "Angle (°)", degrees, n => p[1] = Polar(p[0], ellipse.RadiusX, n));
+                if (ellipse.IsArc)
+                {
+                    yield return new("STARTANGLE", "Start parameter (°)", ellipse.StartAngle * 180 / Math.PI,
+                        n => entity.EllipseStart = ArcGeometry.NormalizePositive(n % 360 * Math.PI / 180));
+                    yield return new("SWEEP", "Sweep (°)", ellipse.SweepAngle * 180 / Math.PI,
+                        n => entity.EllipseSweep = n * Math.PI / 180);
+                }
                 break;
             case EntityKind.Circle:
                 foreach (var field in Position("Center", p[0], point => Translate(p, p[0], point))) yield return field;

@@ -15,6 +15,8 @@ internal static class EntityInspection
         if (p.Any(point => !double.IsFinite(point.X) || !double.IsFinite(point.Y))) return "Nonfinite coordinate";
         switch (entity.Kind)
         {
+            case EntityKind.EllipticalArc:
+                return CadEllipse.TryCreate(entity, out _) ? null : "Invalid elliptical arc axes, start or sweep";
             case EntityKind.Ellipse:
                 return CadEllipse.TryCreate(entity, out _) ? null : "Invalid ellipse center or radii";
             case EntityKind.Circle:
@@ -59,6 +61,8 @@ internal static class EntityInspection
     // Include the closing edge exactly once, including for legacy two-corner rectangles.
     public static IReadOnlyList<CadPoint> Path(DrawingEntity entity)
     {
+        if (entity.Kind == EntityKind.EllipticalArc && CadEllipse.TryCreate(entity, out var arc))
+            return [arc.Start, arc.End];
         if (entity.Kind != EntityKind.Rectangle) return entity.Points;
         var corners = RectangleGeometry.Corners(entity.Points);
         return [.. corners, corners[0]];
@@ -77,7 +81,7 @@ internal static class EntityInspection
     public static double? Length(DrawingEntity entity)
     {
         if (entity.Kind == EntityKind.Text) return null;
-        if (CadEllipse.TryCreate(entity, out var ellipse)) return ellipse.Perimeter;
+        if (CadEllipse.TryCreate(entity, out var ellipse)) return ellipse.Length;
         if (entity.Kind == EntityKind.Dimension) return DimensionGeometry.TryCreate(entity, out var dim) ? dim.Length : null;
         if (ObjectSnapper.TryGetCurve(entity, out var arc)) return arc.Radius * Math.Abs(arc.SweepAngle);
         return Lengths(Path(entity)).Sum();
@@ -85,7 +89,7 @@ internal static class EntityInspection
 
     public static double? Area(DrawingEntity entity)
     {
-        if (CadEllipse.TryCreate(entity, out var ellipse)) return ellipse.Area;
+        if (CadEllipse.TryCreate(entity, out var ellipse)) return ellipse.IsArc ? null : ellipse.Area;
         if (entity.Kind == EntityKind.Circle) return Math.PI * entity.Radius * entity.Radius;
         return Closed(entity, DefaultTolerance) ? Math.Abs(SignedArea(Path(entity))) : null;
     }

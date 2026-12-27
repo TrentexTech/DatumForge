@@ -60,7 +60,7 @@ public sealed partial class DrawingCommandEngine
         var kind = source.Kind;
         Journal.ReplacePath(Drawing!, "Trim", source, plan.First, plan.Second);
         ReturnToSelect();
-        return CommandResult.Edited(kind == EntityKind.Ellipse ? "Trimmed ellipse to an approximate polyline." : $"Trimmed {kind}.");
+        return CommandResult.Edited(kind == EntityKind.Ellipse ? "Trimmed ellipse to an elliptical arc." : $"Trimmed {kind}.");
     }
 
     private IEnumerable<DrawingEntity>? ResolveBoundaries(DrawingEntity source, DrawingEntity[]? specified)

@@ -116,6 +116,7 @@ public sealed partial class DrawingViewport
 
     private static SelectionCursorKind GripCursor(EntityKind kind, int index) => kind switch
     {
+        EntityKind.EllipticalArc when index == 0 => SelectionCursorKind.GripMove,
         EntityKind.Circle or EntityKind.Ellipse when index != 0 => SelectionCursorKind.GripRadius,
         EntityKind.Circle or EntityKind.Ellipse or EntityKind.Text => SelectionCursorKind.GripMove,
         EntityKind.Rectangle => SelectionCursorKind.GripCorner,
@@ -335,6 +336,7 @@ public sealed partial class DrawingViewport
             "Polyline" => "M4,14 L7,5 L13,15 L16,6",
             "Polygon" => "M10,3 L17,8 14,16 6,16 3,8 Z",
             "Circle" => "M4,10 A6,6 0 1 1 16,10 A6,6 0 1 1 4,10 Z M9,10 H11",
+            "EllipticalArc" => "M3,10 A7,4 0 1 1 10,14 M9,10 H11",
             "Ellipse" => "M3,10 A7,4 0 1 1 17,10 A7,4 0 1 1 3,10 Z M9,10 H11",
             "Arc" => "M4,13 A6,6 0 0 1 16,13",
             "Rectangle" => "M4,6 H16 V14 H4 Z",

@@ -28,8 +28,8 @@ Choose **File → Import SVG** and open a local `.svg` file. DatumForge adds the
 
 With no drawing open, import creates an unsaved standalone drawing. To keep artwork separate while another drawing is open, create a new drawing first. Saving uses the usual DatumForge format and leaves the source SVG unchanged.
 
-- Lines, circles, ellipses, circular arcs, rectangles, polylines, polygons and text become editable objects. Paths with both lines and circular arcs split into connected objects.
-- SVG fills become outlines. Elliptical path arcs, rounded rectangles and Bézier curves use polylines. Stroke styles map to the available layer styles. Different styles can create separate layers.
+- Lines, circles, ellipses, circular and elliptical arcs, rectangles, polylines, polygons and text become editable objects. Paths with both lines and arcs split into connected objects.
+- SVG fills become outlines. Rounded rectangles and Bézier curves use polylines. Stroke styles map to the available layer styles. Different styles can create separate layers.
 - Physical page sizes and the SVG viewBox set the scale. Pixel lengths use 96 pixels per inch. Import converts lengths to the active drawing’s units.
 - New DatumForge exports retain the model origin, units and editable dimension references. Older dimension graphics import as separate lines, curves and text.
 
@@ -146,6 +146,7 @@ The cyan crosshair shows a gold badge for the grip's action. A line ending in a 
 |---|---|---|
 | Line endpoint | The opposite endpoint stays fixed | New line length from the fixed endpoint |
 | Circle or ellipse center | The entire object moves | Distance to move |
+| Elliptical arc endpoint | Slide the endpoint along the ellipse and keep the other end fixed | Distance from the original endpoint |
 | Either end of an ellipse axis | The center, angle and other radius stay fixed | New radius for that axis |
 | Any of four circle quadrants | The center stays fixed | New radius |
 | Rectangle corner | The opposite corner and edge directions stay fixed, including on rotated rectangles | Distance to move the corner |
@@ -174,6 +175,7 @@ Use `SET property value` on the selection in the command bar, a script or MCP. H
 | Horizontal, vertical or rotated dimension | `STARTX`, `STARTY`, `ENDX`, `ENDY`, `LENGTH`, `OFFSET` | Length moves the second point along the measurement axis. Offset moves the dimension line while keeping both reference points fixed. |
 | Radius or diameter dimension | `CENTERX`, `CENTERY`, `LABELX`, `LABELY`, `ANGLE`, and either `RADIUS` or `DIAMETER` | Move the center and label together, reposition the label, rotate the leader or edit the annotation's measurement. |
 | Angular dimension | `VERTEXX`, `VERTEXY`, `RADIUS`, `STARTANGLE`, `ANGLE` | Move the vertex and rays together, resize the arc, rotate the annotation or change the counterclockwise sweep in degrees. |
+| Elliptical arc | `CENTERX`, `CENTERY`, `RADIUSX`, `RADIUSY`, `ANGLE`, `STARTANGLE`, `SWEEP` | Edit the ellipse and the local start and signed sweep in degrees. |
 | Ellipse | `CENTERX`, `CENTERY`, `RADIUSX`, `RADIUSY`, `ANGLE` | The angle sets the direction of the first radius. |
 | Circle | `CENTERX`, `CENTERY`, `RADIUS`, `DIAMETER` | Keep the radius grip on the rim. |
 | Arc | `CENTERX`, `CENTERY`, `RADIUS`, `STARTANGLE`, `SWEEP` | Positive sweeps go counterclockwise. Use a nonzero sweep of less than 360° in magnitude. |
@@ -358,6 +360,16 @@ For exact dimensions, enter `ELLIPSE 0,0 40 20 30`. This draws an 80 by 40 ellip
 
 Drag the center grip to move the ellipse or an axis grip to resize it. **Properties** shows both radii, rotation, perimeter and area.
 
+### Elliptical arc
+
+Choose **Insert → Elliptical arc** or type `EA`. Pick the center, the first axis tip and the perpendicular extent, just as for an ellipse. Pick a start direction and an end direction. The green preview follows the ellipse counterclockwise between the two picks. To go clockwise, type a negative sweep instead of picking the end.
+
+For an upper half ellipse, enter `EA 0,0 40 20 0 180`. Change `180` to `-180` for the lower half. Append `30` to rotate the entire shape by 30°.
+
+The full syntax is `ELLIPTICALARC center radiusX radiusY start sweep [rotation]`. Start and sweep are parameters in degrees. Imagine marking the angles on a circle before stretching it into the ellipse. The first axis tip is 0° and the perpendicular tip is 90°. At 45° the point is about 70.7% of the way along each radius. The sweep must be nonzero and smaller than 360° in magnitude.
+
+Drag the center grip to move the arc or either endpoint grip to change its span. Use **Properties** to resize either radius, rotate the axes, edit the start and sweep, or read the arc length.
+
 ### Arcs and polylines
 
 On the **Insert** ribbon, use the arrow beside **Arc** to choose a point order and start drawing. DatumForge remembers your choice for the **Arc** button, keyboard shortcut, and `arc` command.
@@ -457,7 +469,8 @@ The **Annotate → Text** tool first accepts an insertion point, then focuses th
 | Closed polyline, polygon or rectangle | Yes | Boundary | Yes | Corner | — | Lines |
 | Arc | Yes | Yes | Yes | — | Yes | Lines² |
 | Circle | Yes | Boundary | Yes | — | — | Two arcs |
-| Ellipse | Polylines² | Boundary | Polyline² | — | — | Lines² |
+| Ellipse | Elliptical arcs | Boundary | Polyline² | — | — | Lines² |
+| Elliptical arc | Yes | Yes | Polyline² | — | Yes | Lines² |
 
 ¹ A two-vertex polyline can pair with a line or another two-vertex polyline. Longer polylines use their own corners.
 
@@ -472,7 +485,8 @@ Select one object on a visible, unlocked layer and choose **Modify → Split** o
 | Line or arc | One point between the endpoints | Two lines or two arcs |
 | Open polyline | One interior point, including an existing vertex | Two open polylines |
 | Circle | Two distinct points on the rim | Two arcs, starting counterclockwise from the first pick |
-| Ellipse | Two distinct points on the rim | Two open polylines approximating the two portions |
+| Elliptical arc | One interior point | Two elliptical arcs on the same ellipse |
+| Ellipse | Two distinct points on the rim | Two editable elliptical arcs |
 | Rectangle or closed polyline | Two distinct points on the boundary | Two open polylines following the stored path |
 
 Move the cursor near the selected object. Split uses a snap on that object when available, otherwise it projects the pointer onto the path within 12 screen pixels. Green and gold show the two pieces before the final click. You can also enter exact coordinates in the command bar. For a closed shape, **Esc** cancels the first pick and lets you start again.
@@ -486,7 +500,7 @@ Select one line, arc, polyline, rectangle, ellipse or circle on an editable laye
 Trim projects the pointer onto the selected path within 12 screen pixels. It ignores grid and object snaps so you can choose either side of a nearby intersection. In the command bar, enter a point on the desired portion, away from the intersection itself.
 
 - On an open path, picking an end removes it up to the nearest intersection. Picking between intersections leaves two separate objects.
-- A closed path needs at least two distinct intersections. A circle becomes an arc. A rectangle or closed polyline becomes an open polyline. An ellipse becomes an open polyline approximating the retained portion.
+- A closed path needs at least two distinct intersections. A circle becomes an arc. A rectangle or closed polyline becomes an open polyline. An ellipse becomes an elliptical arc.
 - Other visible lines, arcs, circles, ellipses, rectangles and polylines act as cutting edges, including those on locked layers. Cutters remain unchanged. Trim uses their drawn extents. Hidden geometry, text, dimensions and coincident stretches do not supply cutting points.
 - A failed pick leaves the drawing unchanged. The first retained piece keeps its ID, layer and command name. A second piece gets a new ID immediately after it in drawing order. One **Undo** restores the original.
 
@@ -505,7 +519,7 @@ Select one line, arc or open polyline on an editable layer. Choose **Modify → 
 
 Extend picks within 12 screen pixels of the selected path, independently of grid and object snaps. The halfway point is measured along the path and belongs to the end half. For an exact choice, enter `START` or `END` while the tool is active.
 
-- A line continues straight. On a polyline only the first or last segment grows. An arc follows the same circle and direction and must stay short of a full turn.
+- A line continues straight. On a polyline only the first or last segment grows. An arc follows the same circle or ellipse and direction and must stay short of a full turn.
 - The first intersection ahead wins. Other visible lines, polylines, rectangles, arcs, ellipses and circles supply boundaries, including objects on locked layers. Only the drawn portions count. Hidden objects, coincident stretches and intersections at the current endpoint are skipped.
 - If no boundary lies ahead, the drawing stays unchanged. Try the other end or choose specific boundaries. A successful edit keeps the object's ID and layer and takes one Undo step.
 
@@ -526,7 +540,7 @@ Type a positive distance in drawing units. Move the pointer to either side to pr
 
 - For a line or open polyline, pick beside the nearest segment. Parallel segments meet at sharp corners.
 - For a rectangle or closed polyline, pick inside to shrink or outside to expand. A circle or arc keeps its center. Pick inside its radius for a smaller copy.
-- An ellipse produces a closed polyline. Its vertices follow the specified distance perpendicular to the curve. For an inward copy, use a distance smaller than the shorter radius squared divided by the longer radius. Larger distances can cause cusps or loops.
+- An ellipse produces a closed polyline and an elliptical arc produces an open one. Its vertices follow the specified distance perpendicular to the curve. For an inward copy, use a distance smaller than the shorter radius squared divided by the longer radius. Larger distances can cause cusps or loops.
 - The original stays in place. The copy gets a new ID on the original layer. **Undo** removes the copy in one step.
 - Self-intersecting paths, collapsed edges, crossed edges and nonpositive radii are rejected. Try a smaller distance or the other side.
 
@@ -598,7 +612,7 @@ Choose either tool on **Modify**, select the objects and press **Enter**. If the
 
 **Join** (`J`) combines two or more lines, arcs or open polylines. Pick them in any order. Their endpoints must form a single chain or loop. Join matches endpoints within `0.00000001` drawing units and rejects gaps, branches and duplicate segments. The result keeps the ID, layer and direction of the earliest selected object in drawing order.
 
-Connected arcs on the same circle form one arc or a full circle. Other chains produce a polyline, closed if the chain forms a loop. Mixed paths approximate each arc with straight segments. For example, joining a fillet to its two lines makes a single editable polyline.
+Connected arcs on the same circle form one arc or a full circle. Elliptical arcs with identical center, first axis tip and second radius can rejoin into an elliptical arc or full ellipse. Other chains produce a polyline, closed if the chain forms a loop. Mixed paths approximate each arc with straight segments. For example, joining a fillet to its two lines makes a single editable polyline.
 
 **Explode** (`X`) turns each selected polyline or rectangle into one line per edge, including the closing edge. A circle produces two semicircular arcs. An arc or ellipse produces individual straight segments, 720 for a full ellipse. The first piece keeps its source ID. All pieces stay on their original layer. Joining the four edges of a rectangle produces a closed polyline.
 
@@ -667,7 +681,7 @@ While the Text tool is waiting for content, the command bar accepts the entry li
 
 For a polyline, submit each vertex as a coordinate and then submit an empty command line to finish it.
 
-Commands include `select` (`sel`), `line` (`l`), `polyline` (`pl`), `polygon` (`pol`), `circle` (`c`), `ellipse` (`el`), `arc` (`a`), `rectangle` (`rect`), `text` (`t`), `dimension` (`dim`, `dimaligned`, `dal`), `dimhorizontal` (`dho`), `dimvertical` (`dve`), `dimradius` (`dra`), `dimdiameter` (`ddi`), `move` (`m`), `copy` (`co`), `rotate` (`ro`), `scale` (`sc`), `mirror` (`mi`), `split` (`spl`), `trim` (`tr`), `extend` (`ex`), `erase` (`e`), `undo` (`u`), `redo`, `grid`, `ortho`, `polar`, `snap`, and `osnap`.
+Commands include `select` (`sel`), `line` (`l`), `polyline` (`pl`), `polygon` (`pol`), `circle` (`c`), `ellipse` (`el`), `ellipticalarc` (`ea`), `arc` (`a`), `rectangle` (`rect`), `text` (`t`), `dimension` (`dim`, `dimaligned`, `dal`), `dimhorizontal` (`dho`), `dimvertical` (`dve`), `dimradius` (`dra`), `dimdiameter` (`ddi`), `move` (`m`), `copy` (`co`), `rotate` (`ro`), `scale` (`sc`), `mirror` (`mi`), `split` (`spl`), `trim` (`tr`), `extend` (`ex`), `erase` (`e`), `undo` (`u`), `redo`, `grid`, `ortho`, `polar`, `snap`, and `osnap`.
 
 ## Complete single-line commands
 
@@ -682,6 +696,7 @@ Enter one command per line. Use a decimal point for fractions, a comma between c
 | `LINE -65,0 65,0` | Draw a horizontal diameter. |
 | `L 5,0 30<90` | Draw a 30-unit line pointing up. |
 | `POLYGON 6 0,0 40 30` | Draw a regular hexagon with its first vertex 40 units from the origin at 30°. See [Polygon](#polygon) for the other modes. |
+| `EA 0,0 40 20 0 -90 30` | Draw a clockwise quarter of an ellipse rotated 30°. |
 | `ELLIPSE 0,0 40 20 30` | Supply center, first radius, second radius and optional angle in degrees. |
 | `CIRCLE 0,0 R65` | Supply a radius as `R65`, `65`, `RADIUS 65` or a point such as `0,65`. |
 | `RECT 10,20 80x40` | Extend right and up. Use `RECT 10,20 @-80,40` for another quadrant. |
@@ -800,7 +815,7 @@ CALC S
 
 `POINT` remembers a location without adding a mark or an undo step. Use a named point wherever a command accepts coordinates, including when a tool is waiting for a point. `CALC P` displays the coordinates. `LENGTH` is an alias for `LET`. Use `VARS` to see numbers, points and named objects in the current scope.
 
-To name an editable object, put `name =` before the usual arguments of `LINE`, `CIRCLE`, `ELLIPSE`, `ARC`, `RECT`, `PL`, `POLYGON`, `TEXT`, `DIM`, `DIMALIGNED`, `DIMHORIZONTAL`, `DIMVERTICAL`, `DIMRADIUS`, `DIMDIAMETER`, `DIMANGULAR` or `DIMANGULAR3P`. For example, `CIRCLE Rim = O 65` draws a circle. Use `SELECT Rim` before a move or copy. Hidden objects cannot be selected and locked layers keep their usual protection.
+To name an editable object, put `name =` before the usual arguments of `LINE`, `CIRCLE`, `ELLIPSE`, `ELLIPTICALARC`, `ARC`, `RECT`, `PL`, `POLYGON`, `TEXT`, `DIM`, `DIMALIGNED`, `DIMHORIZONTAL`, `DIMVERTICAL`, `DIMRADIUS`, `DIMDIAMETER`, `DIMANGULAR` or `DIMANGULAR3P`. For example, `CIRCLE Rim = O 65` draws a circle. Use `SELECT Rim` before a move or copy. Hidden objects cannot be selected and locked layers keep their usual protection.
 
 Numbers and points can each be reassigned within their own type. Choose a fresh name for each drawn object. The name follows that object through edits and undo. Erasing it makes the reference unavailable until the object is restored. A previously calculated point keeps its coordinates even if the source moves. Drawing files save the resulting objects. Save the script to keep the names and construction steps.
 
@@ -812,12 +827,12 @@ Numbers and points can each be reassigned within their own type. Choose a fresh 
 | `ANGLE(A,B)`, `ANGLE(A,O,B)` | Signed direction from A to B measured from positive X, or the smaller angle at O, in degrees. |
 | `MIDPOINT(A,B)`, `MIDPOINT(edge)` | The midpoint of two points, a line or an arc. |
 | `START(edge)`, `END(edge)` | Endpoints of a line or arc, or the first and last stored vertices of a polyline. |
-| `CENTER(curve)`, `RADIUS(curve)` | Center or radius of a circle or arc. `CENTER` also accepts an ellipse. |
+| `CENTER(curve)`, `RADIUS(curve)` | Center or radius of a circle or circular arc. `CENTER` also accepts an ellipse or elliptical arc. |
 | `ROTATE(P,O,90)`, `OFFSET(P,dx,dy)` | Rotate P counterclockwise about O or shift its coordinates. |
 | `LINE(A,B)`, `CIRCLE(O,r)`, `CIRCLE(O,A)` | An infinite helper line or a helper circle defined by radius or through point. These create no drawing objects. |
 | `PROJECTION(P,edge)` | Foot of the perpendicular from P to the infinite line through the edge. |
 | `PARALLEL(P,edge)`, `PERPENDICULAR(P,edge)` | A helper line through P. Add a third argument to get a point at that signed distance from P, along the edge direction or 90 degrees counterclockwise from it. |
-| `INTERSECTION(first,second,LEFT)` | A common point of lines, circles or arcs, or of a line and an ellipse. Drawn lines stop at their endpoints and arcs stop at their sweep limits. `XAXIS` and `YAXIS` extend indefinitely. |
+| `INTERSECTION(first,second,LEFT)` | A common point of lines, circles, ellipses or arcs. Drawn lines stop at their endpoints and arcs stop at their sweep limits. `XAXIS` and `YAXIS` extend indefinitely. |
 | `TANGENT(P,curve,TOP)` | Contact point of a tangent from an external point P to a circle, ellipse or arc. |
 
 Omit the last argument of `INTERSECTION` or `TANGENT` for a single solution. When there are two, choose `LEFT` or `RIGHT` by X, or `BOTTOM` or `TOP` by Y. If the two points tie on an axis, choose the other axis. Missing or ambiguous solutions stop the command.
@@ -951,6 +966,8 @@ Press **F10**, choose **Polar** under **Tracking**, or enter `polar` to constrai
 Use the arrow beside **Snapping aids** to choose individual object snap modes. Hidden layers are ignored. **Nearest** is off by default because it can capture any nearby visible edge. It acts as a fallback when no specialized snap is within range.
 
 To pick crossings between straight segments, circles and arcs, turn on **Object snap** and select **Intersection**. Both settings are on in new layouts. Move close to the crossing you want and look for the gold **×** and **Intersection** label. If two snap types are equally close, the intersection wins.
+
+For elliptical arcs, **Endpoint** finds the two ends and **Midpoint** finds the point halfway through the parameter sweep. Quadrants, intersections and tangent points are limited to the drawn portion.
 
 For ellipses, **Intersection** works with straight segments, arcs, circles and other ellipses. **Quadrant** finds the four axis tips, even on rotated ellipses. **Perpendicular** finds the nearest point to the reference.
 
