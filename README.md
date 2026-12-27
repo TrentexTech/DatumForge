@@ -15,6 +15,7 @@ DatumForge is an open-source, cross-platform 2D CAD workspace built with C#, .NE
 - per-project layouts with an Excel-like bottom switcher and layout-specific display options
 - a current layer per drawing, visibility and lock controls, undoable layer deletion and moves between layers, and a layer editor for names, colors, line types and line weights. The file model also stores opacity, printability and grouping
 - portable `.dfproj` project manifests and `.dfdraw` drawing documents
+- [SVG export](docs/editing.md#exporting-svg) of the active drawing at full scale, including text and dimensions
 - automatic project and drawing snapshots under `.datumforge/history`
 - per-user settings, window state, per-project viewport positions, and reopenable recent projects/drawings stored outside project files
 - explicit warning when a project-associated drawing is opened without its owning project

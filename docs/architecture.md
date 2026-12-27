@@ -17,6 +17,8 @@ DatumForge.Tests → App + Core + Infrastructure
 
 `Infrastructure` serializes versioned JSON documents, resolves drawing references only inside the project root, writes through a temporary file before replacement, and snapshots the previous revision before each save. It also owns the separate per-user settings store used for preferences, window state, and recent-file lists.
 
+`SvgDrawingExporter` in Infrastructure writes [SVG](editing.md#exporting-svg) from model coordinates. The desktop supplies Inter text widths before the background write. Other callers can use `Create(drawing)` without a UI and get the model’s estimated text widths. The exporter uses Core’s geometry validation, dimension measurements and line patterns.
+
 `App` uses MVVM for workspace state. The partial classes below group related code while keeping the same control and view model for Avalonia bindings.
 
 ## Local MCP integration

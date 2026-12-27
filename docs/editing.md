@@ -22,6 +22,14 @@ An asterisk beside a standalone drawing's name marks unsaved edits. Hover over t
 
 Click **×** on the tab to close it. Unmodified tabs close immediately. For modified drawings, choose **Save**, **Discard**, or **Cancel**. Cancelling **Save As** keeps the drawing open. After an unexpected exit, DatumForge automatically reopens available [recovery copies](user-data.md#temporary-drawings) as unsaved tabs.
 
+## Exporting SVG
+
+Choose **File → Export SVG**, select a local `.svg` file and confirm the filename. This exports the entire active drawing, including unsaved edits. You can export a temporary drawing before its first save. Export leaves the drawing’s file, revision and undo history unchanged.
+
+The SVG includes geometry on visible, printable layers, including locked layers. It preserves drawing order, layer colors, opacity, dash patterns and line weights. The page has a transparent background, so light layer colors may need a dark background in your viewer. Zoom, pan, selection, the grid and unfinished previews do not affect the output.
+
+The page uses millimeters at 1:1 scale with a small margin around the geometry. Circles and arcs remain curves. Text stays editable and uses Inter when available. Dimensions export as grouped lines, arrows, arcs and text with 3 mm labels.
+
 ## Project drawings
 
 Use the drawing tabs above the viewport to switch drawings. Switching clears the current selection and any unfinished point entry. Each drawing keeps its own layers, geometry and undo history. The layout tabs below the viewport belong to the selected drawing. Their **+** adds another view of that drawing. When you switch between open projects, DatumForge remembers the last drawing and layout you used in each.

@@ -42,7 +42,8 @@
 
 - external references with repairable relative paths
 - print layouts, viewports, associative dimensions, styles, and PDF output
-- import/export work beginning with open, documented formats such as DXF/SVG
+- [SVG export](editing.md#exporting-svg) for all current drawing entities — complete
+- SVG import and DXF interchange
 - drawing recovery and history browser
 
 ## Extensibility and production readiness

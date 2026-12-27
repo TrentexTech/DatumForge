@@ -19,11 +19,10 @@ public static class TextGeometry
         entity.TextRotationDegrees = NormalizeDegrees(entity.TextRotationDegrees);
     }
 
-    public static double Width(DrawingEntity entity)
-    {
-        var length = Math.Max(1, entity.Text?.Length ?? 0);
-        return Height(entity) * CharacterWidthFactor * length;
-    }
+    public static double Width(DrawingEntity entity) => Width(entity.Text, Height(entity));
+
+    public static double Width(string? text, double height) =>
+        height * CharacterWidthFactor * Math.Max(1, text?.Length ?? 0);
 
     public static CadPoint[] Corners(DrawingEntity entity)
     {

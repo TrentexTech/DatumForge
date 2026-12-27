@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using DatumForge.App.ViewModels;
@@ -49,6 +50,8 @@ public partial class MainWindow : Window
             RestoreWindowSettings();
             ApplyKeyBindings();
             ViewModel.RequestSavePathAsync = tab => new SaveDrawingDialog(ViewModel, tab).ShowDialog<string?>(this);
+            ViewModel.RequestSvgPathAsync = PickSvgPathAsync;
+            ViewModel.MeasureSvgTextInEms = MeasureSvgTextInEms;
             _recoveryTimer.Start();
             await ViewModel.RecoverTemporaryDrawingsAsync();
         };
@@ -445,6 +448,24 @@ public partial class MainWindow : Window
             if (choice == UnsavedChangesChoice.Save && !await ViewModel.SaveStandaloneDrawingAsync(tab)) return;
         }
         ViewModel.CloseStandaloneDrawing(tab, discard: choice == UnsavedChangesChoice.Discard);
+    }
+
+    private static double MeasureSvgTextInEms(string line) =>
+        new FormattedText(line, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+            new Typeface("Inter"), 100, Brushes.Black).WidthIncludingTrailingWhitespace / 100;
+
+    private async Task<string?> PickSvgPathAsync(string suggestedName)
+    {
+        using var file = await StorageProvider.SaveFilePickerAsync(new()
+        {
+            Title = "Export drawing as SVG",
+            SuggestedFileName = suggestedName,
+            DefaultExtension = "svg",
+            FileTypeChoices = [new FilePickerFileType("Scalable Vector Graphics") { Patterns = ["*.svg"], MimeTypes = ["image/svg+xml"] }],
+            ShowOverwritePrompt = true
+        });
+        if (file is null) return null;
+        return file.TryGetLocalPath() ?? throw new IOException("Choose a local SVG file.");
     }
 
     private async Task<string?> PickDrawingAsync(string title)

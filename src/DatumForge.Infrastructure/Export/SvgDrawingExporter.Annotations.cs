@@ -1,0 +1,140 @@
+using System.Xml.Linq;
+using DatumForge.Core.Editing;
+using DatumForge.Core.Models;
+
+namespace DatumForge.Infrastructure.Export;
+
+public sealed partial class SvgDrawingExporter
+{
+    private XElement Text(CadPoint origin, string content, double height, double rotation, bool dimension = false)
+    {
+        var lines = content.ReplaceLineEndings("\n").Split('\n');
+        var angle = TextGeometry.NormalizeDegrees(rotation);
+        var (sin, cos) = double.SinCosPi(angle / 180);
+        var text = new XElement(Svg + "text", new XAttribute("fill", "currentColor"), new XAttribute("stroke", "none"),
+            new XAttribute("font-size", N(height)), new XAttribute(XNamespace.Xml + "space", "preserve"));
+        if (angle != 0) text.SetAttributeValue("transform", $"rotate({N(-angle)} {N(origin.X)} {N(-origin.Y)})");
+
+        // Match the model's text box across font substitutions. Include space for accents and descenders.
+        for (var i = 0; i < lines.Length; i++)
+        {
+            var line = lines[i];
+            if (line.Length == 0) continue;
+            var baseline = ((lines.Length - 1 - i) * 1.2 + .2) * height;
+            var width = !dimension && _textWidths.TryGetValue(line, out var ems) && ems > 0 && double.IsFinite(ems)
+                ? ems * height : TextGeometry.Width(line, height);
+            var run = lines.Length == 1 ? text : new XElement(Svg + "tspan");
+            run.SetAttributeValue("x", N(origin.X));
+            run.SetAttributeValue("y", N(-origin.Y - baseline));
+            run.SetAttributeValue("textLength", N(width));
+            run.SetAttributeValue("lengthAdjust", "spacingAndGlyphs");
+            run.Value = line;
+            if (run != text) text.Add(run);
+            foreach (var x in new[] { -.1 * height, width + .1 * height })
+                foreach (var y in new[] { baseline - .35 * height, baseline + 1.1 * height })
+                    Include(new(origin.X + x * cos - y * sin, origin.Y + x * sin + y * cos));
+        }
+        return text;
+    }
+
+    // Dimension decorations are sized on paper, independently of zoom and drawing units.
+    private XElement Dimension(DrawingEntity entity, CadDimension dimension)
+    {
+        var group = new XElement(Svg + "g", new XAttribute("data-dimension", DimensionGeometry.Mode(entity)));
+        var mm = 1 / _mmPerUnit;
+        var length = Math.Min(2.5 * mm, dimension.Length / 3);
+        var first = dimension.Start;
+        var second = dimension.End;
+        var anchor = dimension.Midpoint;
+        CadPoint normal;
+
+        void Arrow(CadPoint tip, CadPoint direction)
+        {
+            var back = Offset(tip, direction, length);
+            var side = new CadPoint(-direction.Y, direction.X);
+            group.Add(Polyline([Offset(back, side, length * .4), tip, Offset(back, side, -length * .4)], false));
+        }
+
+        void Witness(CadPoint reference, CadPoint point, CadPoint perpendicular)
+        {
+            var gap = Projection(point, reference, perpendicular);
+            var sign = gap < 0 ? -1 : 1;
+            var start = Math.Abs(gap) > 2 * mm ? Offset(reference, perpendicular, sign * mm)
+                : Offset(point, perpendicular, -sign * 1.5 * mm);
+            group.Add(Line(start, Offset(point, perpendicular, sign * 1.5 * mm)));
+        }
+
+        if (dimension.AngleArc is { } arc)
+        {
+            static CadPoint Radial(double angle) => new(Math.Cos(angle), Math.Sin(angle));
+            void Arm(CadPoint end, CadPoint tip, double angle, int sign)
+            {
+                var radial = Radial(angle);
+                group.Add(Line(arc.Center, Offset(end, radial, 1.5 * mm)));
+                Arrow(tip, new(-sign * radial.Y, sign * radial.X));
+            }
+            group.Add(Arc(arc, arc.Start, arc.End));
+            Arm(first, arc.Start, arc.StartAngle, 1);
+            Arm(second, arc.End, arc.StartAngle + arc.SweepAngle, -1);
+            normal = Radial(arc.StartAngle + arc.SweepAngle / 2);
+        }
+        else
+        {
+            var direction = new CadPoint((second.X - first.X) / dimension.Length, (second.Y - first.Y) / dimension.Length);
+            normal = new(direction.Y, -direction.X);
+            group.Add(Line(first, second));
+            if (dimension.Kind == DimensionKind.Linear)
+            {
+                Witness(entity.Points[0], first, normal);
+                Witness(entity.Points[1], second, normal);
+                Arrow(first, direction);
+                Arrow(second, Reverse(direction));
+                var outward = Projection(first, entity.Points[0], normal) + Projection(second, entity.Points[1], normal);
+                if (outward < 0 || outward == 0 && PointsDownOrRight(normal)) normal = Reverse(normal);
+            }
+            else
+            {
+                if (dimension.Kind == DimensionKind.Diameter) Arrow(first, direction);
+                else
+                {
+                    group.Add(Line(new(first.X - mm, first.Y), new(first.X + mm, first.Y)));
+                    group.Add(Line(new(first.X, first.Y - mm), new(first.X, first.Y + mm)));
+                }
+                anchor = entity.Points[1];
+                var extension = Projection(anchor, second, direction);
+                Arrow(second, dimension.Kind == DimensionKind.Radius && extension > length ? direction : Reverse(direction));
+                if (extension >= 0)
+                {
+                    if (extension > 0) group.Add(Line(second, anchor));
+                    normal = new(direction.X < 0 ? -1 : 1, 0);
+                    var elbow = Offset(anchor, normal, 3 * mm);
+                    group.Add(Line(anchor, elbow));
+                    anchor = elbow;
+                }
+                else if (PointsDownOrRight(normal)) normal = Reverse(normal);
+            }
+        }
+
+        var label = string.IsNullOrWhiteSpace(entity.Text) ? DimensionGeometry.Label(dimension, _units) : entity.Text;
+        var height = 3 * mm;
+        var lines = label.ReplaceLineEndings("\n").Split('\n');
+        var width = lines.Max(line => TextGeometry.Width(line, height));
+        var blockHeight = height * (1 + 1.2 * (lines.Length - 1));
+        var clearance = (Math.Abs(normal.X) * width + Math.Abs(normal.Y) * blockHeight) / 2 + 1.5 * mm;
+        var center = Offset(anchor, normal, clearance);
+        var text = Text(new(center.X - width / 2, center.Y - blockHeight / 2), label, height, 0, dimension: true);
+        text.SetAttributeValue("font-weight", "600");
+        group.Add(text);
+        return group;
+    }
+
+    private static CadPoint Offset(CadPoint p, CadPoint direction, double distance) =>
+        new(p.X + direction.X * distance, p.Y + direction.Y * distance);
+
+    private static double Projection(CadPoint p, CadPoint origin, CadPoint direction) =>
+        (p.X - origin.X) * direction.X + (p.Y - origin.Y) * direction.Y;
+
+    private static CadPoint Reverse(CadPoint direction) => new(-direction.X, -direction.Y);
+    private static bool PointsDownOrRight(CadPoint direction) =>
+        direction.Y < 0 || Math.Abs(direction.Y) < 1e-9 && direction.X > 0;
+}

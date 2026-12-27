@@ -171,6 +171,14 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Import drawing" />
                                     </StackPanel>
                                 </Button>
+                                <Button Classes="ribbon-command" MinWidth="84" Command="{Binding ExportSvgCommand}"
+                                        ToolTip.Tip="Export the active drawing’s visible, printable layers as a full-scale SVG"
+                                        AutomationProperties.Name="Export SVG">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M3,2 H13 L19,8 V10 M13,2 V8 H19 M3,2 V22 H19 V20 M9,15 H23 M19,11 L23,15 L19,19" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Export SVG" />
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
                         </HeaderedContentControl>
                     </StackPanel>

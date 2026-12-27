@@ -8,6 +8,76 @@ public sealed class MainViewModelTests : IDisposable
 {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), $"DatumForge.ViewModelTests.{Guid.NewGuid():N}");
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ExportSvgUsesActiveModelWithoutSavingOrChangingTheView(bool standalone)
+    {
+        Directory.CreateDirectory(_directory);
+        using var owner = new MainViewModel(new ProjectStore(), new UserSettingsStore(Path.Combine(_directory, "settings")));
+        Assert.False(owner.ExportSvgCommand.CanExecute(null));
+        if (standalone) owner.NewTemporaryDrawing();
+        else await owner.CreateProjectAsync(Path.Combine(_directory, "project"), "Workshop");
+        Assert.True(owner.ExportSvgCommand.CanExecute(null));
+        var tab = owner.SelectedDrawingTab!;
+        var revision = tab.Document.Revision;
+        var path = Path.Combine(_directory, "Sheet.SVG");
+        var source = tab.SourcePath;
+        string? suggestion = null;
+        owner.RequestSvgPathAsync = name =>
+        {
+            suggestion = name;
+            return Task.FromResult<string?>(path);
+        };
+        await owner.ExportSvgCommand.ExecuteAsync(null);
+        Assert.Null(suggestion);
+        Assert.Contains("No geometry", owner.StatusText);
+        owner.RunScript("LINE 0,0 100,0\nCIRCLE 2000,0 10\nSELECT #001");
+        owner.SelectedLayout!.Zoom = 20;
+        owner.SelectedLayout.Pan = new(25, 30);
+        await owner.ExportSvgCommand.ExecuteAsync(null);
+        Assert.Equal(tab.Name + ".svg", suggestion);
+        Assert.Contains("Sheet.SVG", owner.StatusText);
+        var xml = System.Xml.Linq.XDocument.Load(path);
+        Assert.Single(xml.Descendants(), x => x.Name.LocalName == "line");
+        Assert.Single(xml.Descendants(), x => x.Name.LocalName == "circle");
+        Assert.Equal(source, tab.SourcePath);
+        Assert.Equal(standalone, tab.IsTemporary);
+        Assert.True(owner.HasUnsavedWork);
+        Assert.Equal(revision, tab.Document.Revision);
+        Assert.Equal(20, owner.SelectedLayout.Zoom);
+        Assert.Equal(new CadPoint(25, 30), owner.SelectedLayout.Pan);
+        Assert.True(owner.HasSelection);
+        owner.UndoCommand.Execute(null);
+        Assert.Empty(tab.Document.Entities);
+    }
+
+    [Fact]
+    public async Task ExportSvgHandlesCancellationTabChangesAndWrongExtensions()
+    {
+        using var owner = new MainViewModel(new ProjectStore(), new UserSettingsStore(_directory));
+        owner.NewTemporaryDrawing();
+        owner.RunScript("LINE 0,0 10,20");
+        var first = owner.SelectedDrawingTab;
+        var path = Path.Combine(_directory, "drawing.svg");
+        owner.RequestSvgPathAsync = _ => Task.FromResult<string?>(null);
+        await owner.ExportSvgCommand.ExecuteAsync(null);
+        Assert.Contains("cancelled", owner.StatusText);
+        owner.RequestSvgPathAsync = _ => Task.FromResult<string?>(path + ".dfdraw");
+        await owner.ExportSvgCommand.ExecuteAsync(null);
+        Assert.Contains("Could not export SVG", owner.StatusText);
+        Assert.False(File.Exists(path + ".dfdraw"));
+        owner.RequestSvgPathAsync = _ =>
+        {
+            owner.NewTemporaryDrawing();
+            return Task.FromResult<string?>(path);
+        };
+        await owner.ExportSvgCommand.ExecuteAsync(null);
+        Assert.Contains("cancelled", owner.StatusText);
+        Assert.False(File.Exists(path));
+        Assert.True(first!.IsDirty);
+    }
+
     [Fact]
     public async Task ProjectDrawingsKeepTheirOwnLayersLayoutsAndHistoryAcrossTabSwitches()
     {

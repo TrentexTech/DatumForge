@@ -2446,6 +2446,34 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task ExportSvgRibbonFollowsTheActiveDrawing() => InWorkspace((window, owner, _) =>
+    {
+        var export = window.GetVisualDescendants().OfType<Button>()
+            .Single(button => AutomationProperties.GetName(button) == "Export SVG");
+        Assert.True(owner.MeasureSvgTextInEms!("WWW") > owner.MeasureSvgTextInEms("iii"));
+        Assert.True(export.IsEffectivelyVisible);
+        Assert.True(export.IsEffectivelyEnabled);
+        owner.SelectedProjectTab = owner.ProjectTabs[0];
+        window.UpdateLayout();
+        Assert.False(export.IsEffectivelyEnabled);
+        owner.NewTemporaryDrawing();
+        owner.RunScript("RECT 0,0 10,8");
+        string? suggested = null;
+        owner.RequestSvgPathAsync = name =>
+        {
+            suggested = name;
+            return Task.FromResult<string?>(null);
+        };
+        window.UpdateLayout();
+        Assert.True(export.IsEffectivelyEnabled);
+        Click(window, export);
+        Assert.Equal(owner.ActiveDrawing!.Name + ".svg", suggested);
+        owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true);
+        window.UpdateLayout();
+        Assert.True(export.IsEffectivelyEnabled);
+    });
+
+    [Fact]
     public Task ImportDrawingRequiresAnActiveProject() => InWorkspace((window, owner, _) =>
     {
         var import = window.GetVisualDescendants().OfType<Button>()

@@ -2,6 +2,19 @@ namespace DatumForge.Core.Models;
 
 public enum CadLineType { Continuous, Dashed, Dotted, DashDot, Center }
 
+public static class LinePatterns
+{
+    // Alternating dash and gap lengths, measured in multiples of the stroke width.
+    public static IReadOnlyList<double> Dashes(CadLineType type) => type switch
+    {
+        CadLineType.Dashed => [8, 5],
+        CadLineType.Dotted => [1, 4],
+        CadLineType.DashDot => [8, 4, 1, 4],
+        CadLineType.Center => [12, 4, 2, 4],
+        _ => []
+    };
+}
+
 public sealed class DrawingLayer
 {
     public Guid Id { get; set; } = Guid.NewGuid();

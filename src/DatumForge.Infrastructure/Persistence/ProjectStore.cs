@@ -250,7 +250,7 @@ public sealed class ProjectStore
         if (actual > supported) throw new InvalidDataException($"This {kind} uses format version {actual}; this build supports up to {supported}.");
     }
 
-    private static string SafeFileName(string value)
+    public static string SafeFileName(string value)
     {
         var invalid = Path.GetInvalidFileNameChars();
         var result = new string(value.Trim().Select(character => invalid.Contains(character) ? '_' : character).ToArray());

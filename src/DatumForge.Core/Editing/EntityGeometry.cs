@@ -6,6 +6,8 @@ public enum EntityTransformKind { Move, Copy, Rotate, Scale, Mirror }
 
 public static class EntityGeometry
 {
+    public static string? ValidationProblem(DrawingEntity entity) => EntityInspection.Problem(entity);
+
     public static CadSelectionBounds? VisibleBounds(DrawingDocument drawing, IReadOnlySet<Guid>? selection = null)
     {
         var visible = drawing.Layers.Where(layer => layer.IsVisible).Select(layer => layer.Id).ToHashSet();

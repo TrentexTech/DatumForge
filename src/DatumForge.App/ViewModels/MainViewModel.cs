@@ -4,6 +4,7 @@ using CommunityToolkit.Mvvm.Input;
 using DatumForge.Core.Editing;
 using DatumForge.Core.Models;
 using DatumForge.Core.Services;
+using DatumForge.Infrastructure.Export;
 using DatumForge.Infrastructure.Persistence;
 
 namespace DatumForge.App.ViewModels;
@@ -98,6 +99,33 @@ public partial class MainViewModel : ViewModelBase
         layout.Zoom < .01 ? $"{layout.Zoom * 100:0.####}%" : $"{layout.Zoom:P0}";
     public string SaveToolTip => BuildShortcutToolTip("Save", KeyBindingDefaults.Save);
 
+    public Func<string, Task<string?>>? RequestSvgPathAsync { get; set; }
+    internal Func<string, double>? MeasureSvgTextInEms { get; set; }
+
+    [RelayCommand(CanExecute = nameof(HasDrawing))]
+    private async Task ExportSvgAsync()
+    {
+        if (ActiveDrawing is not { } drawing || RequestSvgPathAsync is null) return;
+        try
+        {
+            if (!SvgDrawingExporter.HasPrintableGeometry(drawing))
+            {
+                StatusText = "No geometry on visible, printable layers to export.";
+                return;
+            }
+            var name = ProjectStore.SafeFileName(drawing.Name) + SvgDrawingExporter.Extension;
+            var path = await RequestSvgPathAsync(name);
+            if (string.IsNullOrWhiteSpace(path) || ActiveDrawing != drawing)
+            {
+                StatusText = "SVG export cancelled.";
+                return;
+            }
+            await SvgDrawingExporter.SaveAsync(path, drawing, MeasureSvgTextInEms);
+            StatusText = $"Exported {drawing.Name} to {Path.GetFileName(path)}";
+        }
+        catch (Exception exception) { StatusText = $"Could not export SVG: {exception.Message}"; }
+    }
+
     partial void OnSelectedProjectTabChanged(ProjectTabViewModel? value)
     {
         RefreshWorkspace(value);
@@ -140,6 +168,7 @@ public partial class MainViewModel : ViewModelBase
         }
         OnPropertyChanged(nameof(CanAddLayout));
         OnPropertyChanged(nameof(ActiveDrawing));
+        ExportSvgCommand.NotifyCanExecuteChanged();
         OnPropertyChanged(nameof(EraseToolTip));
         OnPropertyChanged(nameof(UnitSymbol));
         UndoCommand.NotifyCanExecuteChanged();
