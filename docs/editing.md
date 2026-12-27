@@ -201,7 +201,7 @@ The cursor shows the tool's ribbon symbol while you pick objects. The crosshair 
 
 With nothing selected, choose a tool on **Modify**, use its shortcut or type its name or alias in the command bar.
 
-- **Move, Copy, Rotate, Scale, Mirror, Join, Explode and Erase** let you build a selection. Click objects to add them, or drag a window or crossing box. Hold **Ctrl** or **Shift** to toggle objects. Press **Enter**, **Space** or right-click on the canvas to confirm. Join, Explode and Erase apply the edit at confirmation. Transforms then ask for the first point, including a custom pivot if you chose one.
+- **Move, Copy, Rotate, Scale, Mirror, Array, Join, Explode and Erase** let you build a selection. Click objects to add them, or drag a window or crossing box. Hold **Ctrl** or **Shift** to toggle objects. Press **Enter**, **Space** or right-click on the canvas to confirm. Join, Explode and Erase apply the edit at confirmation. The other tools then ask for the first point.
 - **Split, Trim and Extend** need one eligible object. Pick it once to start the preview. Your next click sets the split point, chooses the portion to trim or picks the end to extend.
 - **Offset** takes one object. Enter a distance, then click the side for the copy.
 - **Fillet** takes one rectangle, one polyline or two lines. Enter a radius and pick the corner.
@@ -217,6 +217,7 @@ After selection, object snapping is evaluated before grid snapping for pointer i
 - **Rotate** uses the center of the editable selection. Click the arrow beside it for [Rotate around point](#rotate-around-point).
 - **Scale** uses the center of the editable selection. Click a reference point away from the center, then move the pointer to preview the new size. Click to apply or press **Esc** to cancel. To hold a different point fixed, click the arrow beside **Scale** and choose [Scale around point](#scale-around-point).
 - **Mirror** shows a live reflection across a [two-point axis](#mirror). Click once to start the axis and again to apply the reflection.
+- **Array** [repeats the selection along a line, in a grid or around a center](#array).
 - **Split** divides [one selected object](#split) into two pieces.
 - **Trim** removes [the picked portion](#trim) up to the nearest intersections.
 - **Extend** lengthens [one end of an open path](#extend) to the next boundary.
@@ -267,6 +268,28 @@ Press **Esc** to pick a new pivot. If you have typed a factor, the first **Esc**
 3. Move the pointer to aim the axis. The solid gold line joins the two points and the dashed ends show how the axis extends across the drawing. The readout shows the distance and angle between the points.
 4. Check the green reflection against the dimmed blue original. A gold arrow shows where the selection center moves. For a left-to-right flip, aim straight up or down from the first point.
 5. Click the second point to apply the reflection. The selected objects move to the green positions. Circles keep their radius. Press **Esc** before the second click to cancel the preview or **Undo** after it to restore the original.
+
+### Array
+
+Select one or more objects on visible, unlocked layers. Choose **Modify → Array** or enter `ARRAY` (`AR`). Choose a pattern above the command bar. **Counts include the original selection.** For example, four items create three new copies of each selected object.
+
+| Pattern | Placement |
+| --- | --- |
+| Linear | Set **Items**. Pick a base point and the corresponding point on the next item. You can also enter a displacement such as `@20,5` or a distance and angle such as `20<30` after the base point. |
+| Rectangular | Set **Columns** and **Rows**. Pick opposite corners of one grid cell. The X distance sets the column spacing and the Y distance sets the row spacing. Use negative values to go left or down. |
+| Circular | Set **Items** and **Sweep (°)**. Move the pointer to preview the pattern, then click the center. Positive angles turn counterclockwise and negative angles turn clockwise. Each copy rotates with the pattern. |
+
+A full circle spaces items evenly without repeating the start. A partial sweep includes both endpoints. For example, three items over 180° appear at 0°, 90° and 180°.
+
+The green preview shows the new objects. Each copy is independently editable and stays on its source layer. **Undo** removes the whole array in one step. A single array can add up to 10,000 objects and one million vertices.
+
+In scripts, select the source objects first. This example creates six equally spaced holes around the origin.
+
+```text
+CIRCLE 30,0 2
+SELECT LAST
+ARRAY CIRCULAR 6 0,0
+```
 
 ### Arcs and polylines
 
@@ -594,6 +617,9 @@ Select objects on the canvas or enter `SELECT ALL`, `SELECT LAST`, `SELECT NONE`
 | `ROTATE 90` | Rotate about the editable selection center. You can also give a reference point followed by degrees or a target point. |
 | `SCALE 2` | Double the size about the selection center. Two points instead specify reference and target distances from that center. |
 | `MIRROR 0,0 0,10` | Reflect across the line through the two axis points. |
+| `ARRAY LINEAR 4 @20,5` | Place four items with a step of 20 right and 5 up. Polar steps such as `@20<30` also work. |
+| `ARRAY RECTANGULAR 4 3 20 -10` | Make four columns and three rows spaced 20 right and 10 down. |
+| `ARRAY CIRCULAR 5 0,0 -180` | Place five items clockwise around the origin over a half turn. Omit the sweep for a full turn. |
 | `SPLIT 5,0` | Divide a selected line from `0,0` to `10,0` at its midpoint. |
 | `SPLIT 5,0 -5,0` | Divide a selected circle centered at `0,0` with radius 5 into two semicircles. |
 | `TRIM 10,0` | Remove the portion containing the pick, bounded by the nearest visible intersections or an endpoint. |

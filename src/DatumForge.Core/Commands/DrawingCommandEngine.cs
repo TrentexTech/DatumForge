@@ -65,7 +65,7 @@ public sealed partial class DrawingCommandEngine
 
     private void UpdateTransformSources()
     {
-        _transformSources = DrawingCommands.TransformKind(Tool) is not null && Drawing is not null
+        _transformSources = (DrawingCommands.TransformKind(Tool) is not null || Tool == DrawingCommand.Array) && Drawing is not null
             ? DrawingEditJournal.EditableEntities(Drawing, _selection).ToArray()
             : [];
         TranslationSourceBounds = Tool is DrawingCommand.Move or DrawingCommand.Copy
@@ -260,6 +260,8 @@ public sealed partial class DrawingCommandEngine
 
     private CommandResult Activate(DrawingCommand command, bool pickPivot = false)
     {
+        if (command == DrawingCommand.Array && ArraySelectionProblem() is { } arrayError)
+            return CommandResult.Failure(arrayError);
         if (DrawingCommands.IsCornerTool(command) && !CornerTargetsValid(out var problem))
             return CommandResult.Failure(problem);
         if (DrawingCommands.IsPathTool(command) &&
@@ -297,6 +299,7 @@ public sealed partial class DrawingCommandEngine
             DrawingCommand.Rotate => "Rotate: choose a reference point, then type degrees or pick a target",
             DrawingCommand.Scale => "Scale: choose reference and target points around the selection center",
             DrawingCommand.Mirror => "Mirror: choose two distinct points on the reflection axis",
+            DrawingCommand.Array => ArrayPrompt,
             DrawingCommand.Split => SplitPrompt,
             DrawingCommand.Trim => "Pick the portion to trim between visible intersections.",
             DrawingCommand.Extend => "Pick near the end to extend, or enter START or END.",

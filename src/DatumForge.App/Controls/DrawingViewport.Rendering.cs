@@ -97,7 +97,7 @@ public sealed partial class DrawingViewport
     private void DrawInteractionPreview(DrawingContext context, CadPoint anchor, CadPoint target)
     {
         if (ActiveTool is "Select" or "Text") return;
-        var isTransform = Enum.TryParse<EntityTransformKind>(ActiveTool, out _);
+        var isTransform = ActiveTool == "Array" || Enum.TryParse<EntityTransformKind>(ActiveTool, out _);
         var pen = isTransform ? TransformPen : PreviewPen;
         if (ActiveTool is "DimAngular" or "DimAngular3P")
         {
@@ -141,6 +141,10 @@ public sealed partial class DrawingViewport
             case "Line":
                 DrawSegment(context, pen, first, second);
                 break;
+            case "Array" when Engine.Pattern.Mode == ArrayMode.Rectangular && first.X != second.X && first.Y != second.Y:
+                DrawFrame(context, TransformPen, new Rect(first, second).Normalize());
+                break;
+            case "Array" when _measurementError is null:
             case "Move" or "Copy" when _measurementError is null && Engine.TranslationSourceBounds is not null:
                 DrawSegment(context, TransformPen, first, second);
                 DrawTransformArrow(context, first, second, second);
@@ -198,6 +202,7 @@ public sealed partial class DrawingViewport
     // destination means the transform would be rejected by the edit journal.
     private IReadOnlyList<DrawingEntity>? TransformPreview()
     {
+        if (ActiveTool == "Array") return _arrayPreview;
         if (_filletPreview is { } corner) return corner.Second is { } second
             ? [corner.First, second, corner.Arc] : [corner.First, corner.Arc];
         if (_chamferPreview is { } cut) return cut.Second is { } other
@@ -240,8 +245,8 @@ public sealed partial class DrawingViewport
             }
             if (selected && previewLayers?.Contains(entity.LayerId) == true)
             {
-                // Copy keeps the blue source in place. Other transforms leave a ghost.
-                using (context.PushOpacity(ActiveTool == "Copy" ? 1 : 0.35))
+                // Copy and Array leave the source in place.
+                using (context.PushOpacity(ActiveTool is "Copy" or "Array" ? 1 : 0.35))
                     DrawEntity(context, entity, TransformOriginalPen, false);
                 continue;
             }

@@ -276,6 +276,12 @@ public sealed class McpServerTests
             original.Layers[^1].IsLocked = false;
             await Call(client, token, "entity.modify", args);
             Assert.Equal(new CadPoint(2, 1), Assert.Single(original.Entities).Points[0]);
+            args["command"] = "ARRAY LINEAR 3 @5,0";
+            await Call(client, token, "entity.modify", args);
+            Assert.Equal(3, original.Entities.Count);
+            Assert.Equal(new CadPoint(12, 1), original.Entities[2].Points[0]);
+            await Call(client, token, "history.undo", new() { ["drawingId"] = id });
+            Assert.Same(entity, Assert.Single(original.Entities));
             args["command"] = "SET LENGTH 2 * 5";
             await Call(client, token, "entity.modify", args);
             Assert.Equal(8, entity.Points[1].X, 9);

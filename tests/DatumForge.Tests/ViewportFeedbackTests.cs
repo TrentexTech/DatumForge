@@ -69,6 +69,33 @@ public sealed partial class ViewportFeedbackTests
     }
 
     [Fact]
+    public Task ArrayPreviewsEveryGridCellWithOrthoOnAndClearsOnEscape() => InViewport((window, viewport) =>
+    {
+        var drawing = viewport.Drawing!;
+        var engine = new Core.Commands.DrawingCommandEngine(drawing);
+        viewport.CommandEngine = engine;
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, SnapToGrid = false, SnapToObjects = false, OrthographicTracking = true };
+        engine.Execute("LINE -240,120 -200,120");
+        engine.Execute("SELECT ALL");
+        engine.ConfigureArray(new(ArrayMode.Rectangular, 3, 2));
+        engine.Execute("ARRAY");
+        viewport.ActiveTool = "Array";
+        Click(window, new Point(300, 200));
+        window.MouseMove(new Point(370, 260));
+        using var preview = CapturePixels(window);
+        foreach (var (x, y) in new[] { (150, 80), (220, 80), (80, 140), (150, 140), (220, 140) })
+            Assert.True(preview.GetPixel(x, y) is { Red: < 150, Green: > 190, Blue: > 150 }, $"Missing copy at {x},{y}");
+        Assert.Single(drawing.Entities);
+        Assert.True(viewport.HandleEscape());
+        using var cancelled = CapturePixels(window);
+        Assert.True(cancelled.GetPixel(220, 140).Green < 150);
+        Click(window, new Point(300, 200));
+        Click(window, new Point(370, 260));
+        Assert.Equal(6, drawing.Entities.Count);
+        Assert.Equal(new CadPoint(-100, 60), drawing.Entities[^1].Points[0]);
+    });
+
+    [Fact]
     public Task ArcStrokeHasNoInteriorSeamsAtHighZoom() => InViewport((window, viewport) =>
     {
         var drawing = viewport.Drawing!;

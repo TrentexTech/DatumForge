@@ -65,6 +65,8 @@ For [`TRIM`](editing.md#trim), pass the target ID as `entityId` and pick a point
 
 For [`EXTEND`](editing.md#extend), pass the line, arc or open polyline ID as `entityId`. Use `EXTEND START` or `EXTEND END` to reach the nearest visible boundary in that direction. Use `EXTEND END TO #002 #003` to limit the search to two objects. The target keeps its ID and drawing number.
 
+For [Array](editing.md#array), pass an object ID to `entity.modify` with `ARRAY LINEAR 4 @20,0`, `ARRAY RECTANGULAR 4 3 20 10` or `ARRAY CIRCULAR 6 0,0`. Counts include the source. For multiple objects, use `script.execute` with a selection followed by the array command.
+
 For [`OFFSET`](editing.md#offset), pass the source ID as `entityId` to `entity.modify`. For example, `OFFSET 5 20,1` appends a copy 5 units away on the side indicated by `20,1`. The source keeps its ID and the copy receives a new ID on the same layer.
 
 For [`FILLET`](editing.md#fillet), use `script.execute`. Use `FILLET #001 5 40,30` to round the vertex nearest `40,30` on a rectangle or polyline. Use `FILLET #001 #002 5 1,1` to join two lines in the corner containing `1,1`. Both examples add a separate tangent arc of radius 5. A single undo restores the original geometry.

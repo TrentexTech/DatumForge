@@ -91,10 +91,15 @@ public sealed partial class DrawingEditJournal
     public int Copy(DrawingDocument drawing, IEnumerable<Guid> entityIds, CadPoint reference, CadPoint target)
     {
         var copies = TranslatedCopies(EditableEntities(drawing, entityIds).ToArray(), reference, target);
+        return AppendCopies(drawing, "Copy", copies);
+    }
+
+    internal int AppendCopies(DrawingDocument drawing, string action, DrawingEntity[] copies)
+    {
         if (copies.Length == 0) return 0;
         foreach (var copy in copies) copy.Id = Guid.NewGuid();
         drawing.Entities.AddRange(copies);
-        Push(drawing, new AddEntitiesEdit("Copy", copies.Select(Clone).ToArray()), copies.Length);
+        Push(drawing, new AddEntitiesEdit(action, copies.Select(Clone).ToArray()), copies.Length);
         return copies.Length;
     }
 
@@ -122,9 +127,11 @@ public sealed partial class DrawingEditJournal
         return CommitTransform(drawing, entities, "Rotate", after);
     }
 
-    internal static DrawingEntity[] RotatedCopies(DrawingEntity[] entities, CadPoint center, CadPoint reference, CadPoint target)
+    internal static DrawingEntity[] RotatedCopies(DrawingEntity[] entities, CadPoint center, CadPoint reference, CadPoint target) =>
+        RotatedCopies(entities, center, EntityGeometry.AngleBetween(center, reference, target));
+
+    internal static DrawingEntity[] RotatedCopies(DrawingEntity[] entities, CadPoint center, double angle)
     {
-        var angle = EntityGeometry.AngleBetween(center, reference, target);
         if (!double.IsFinite(angle) || Math.Abs(angle) < 1e-9) return [];
         var (sine, cosine) = Math.SinCos(angle);
         return TransformedCopies(entities, entity =>

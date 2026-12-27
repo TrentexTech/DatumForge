@@ -7,7 +7,7 @@ public enum DrawingCommand
 {
     Select, Line, Polyline, Circle, Arc, Rectangle, Text, Dimension, DimHorizontal, DimVertical, DimRadius, DimDiameter,
     DimAngular, DimAngular3P,
-    Move, Copy, Rotate, Scale, Mirror, Split, Trim, Extend, Offset, Fillet, Chamfer, Join, Explode,
+    Move, Copy, Rotate, Scale, Mirror, Array, Split, Trim, Extend, Offset, Fillet, Chamfer, Join, Explode,
     Undo, Redo, Erase, Grid, Snap, Ortho, Polar, Osnap, Layer,
     Let, Calc, Vars, Point,
     Inspect, Measure, Check, Find, Validate, Set
@@ -22,7 +22,7 @@ public static class DrawingCommands
             nameof(DrawingCommand.DimAngular), nameof(DrawingCommand.DimAngular3P)]);
 
     public static IReadOnlyList<string> ModifyTools { get; } =
-        Array.AsReadOnly<string>([.. Enum.GetNames<EntityTransformKind>(), nameof(DrawingCommand.Split),
+        Array.AsReadOnly<string>([.. Enum.GetNames<EntityTransformKind>(), nameof(DrawingCommand.Array), nameof(DrawingCommand.Split),
             nameof(DrawingCommand.Trim), nameof(DrawingCommand.Extend), nameof(DrawingCommand.Offset),
             nameof(DrawingCommand.Fillet), nameof(DrawingCommand.Chamfer), nameof(DrawingCommand.Join),
             nameof(DrawingCommand.Explode)]);
@@ -55,6 +55,7 @@ public static class DrawingCommands
             ["ro"] = DrawingCommand.Rotate,
             ["sc"] = DrawingCommand.Scale,
             ["mi"] = DrawingCommand.Mirror,
+            ["ar"] = DrawingCommand.Array,
             ["spl"] = DrawingCommand.Split,
             ["tr"] = DrawingCommand.Trim,
             ["ex"] = DrawingCommand.Extend,
@@ -112,7 +113,8 @@ public static class DrawingCommands
     internal static bool UsesSelectionOnly(DrawingCommand command) => command == DrawingCommand.Erase || IsPathConversion(command);
 
     internal static bool IsModify(DrawingCommand command) =>
-        IsCornerTool(command) || IsPathTool(command) || IsPathConversion(command) || TransformKind(command) is not null;
+        command == DrawingCommand.Array || IsCornerTool(command) || IsPathTool(command) || IsPathConversion(command) ||
+        TransformKind(command) is not null;
 
     internal static bool IsInspection(DrawingCommand command) =>
         command is DrawingCommand.Inspect or DrawingCommand.Measure or DrawingCommand.Check

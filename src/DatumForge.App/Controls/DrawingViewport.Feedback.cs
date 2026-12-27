@@ -42,7 +42,7 @@ public sealed partial class DrawingViewport
                 "Rectangle" => "Corner",
                 "Polyline" => $"Vertex {Engine.Vertices.Count}",
                 "Text" => "Insertion",
-                "Move" or "Copy" => "Base",
+                "Move" or "Copy" or "Array" => "Base",
                 "Rotate" or "Scale" => "Reference",
                 "Mirror" => "Axis start",
                 "Split" => "First cut",
@@ -74,6 +74,8 @@ public sealed partial class DrawingViewport
                 return $"{CommandText}   ·   {_measurementError}";
             }
             if (_target is not { Point: var point }) return null;
+            if (ActiveTool == "Array" && (_pathError is not null || _anchor is null))
+                return _pathError ?? Engine.ArrayPrompt;
             if (ActiveTool is "DimAngular" or "DimAngular3P")
             {
                 if (!Engine.PlacingAngle) return _constructionError ?? Engine.AngularPrompt;
@@ -186,7 +188,7 @@ public sealed partial class DrawingViewport
                         : "Choose points away from pivot";
                 case "Rotate" or "Scale":
                     return "Select editable geometry";
-                case "Move" or "Copy":
+                case "Move" or "Copy" or "Array":
                     return Math.Abs(dx) < 1e-9 && Math.Abs(dy) < 1e-9
                         ? "Pick a target away from the base point"
                         : $"{ActiveTool}    ΔX  {Length(dx)}    ΔY  {Length(dy)}";
@@ -214,7 +216,7 @@ public sealed partial class DrawingViewport
         if (Engine.FirstAnglePoint is { } ray && ray != _anchor) DrawAnchor(context, ToScreen(ray));
         if (_anchor is { } anchor)
         {
-            if (ActiveTool is "Move" or "Copy" or "Mirror") DrawFixedPoint(context, ToScreen(anchor));
+            if (ActiveTool is "Move" or "Copy" or "Array" or "Mirror") DrawFixedPoint(context, ToScreen(anchor));
             else DrawAnchor(context, ToScreen(anchor));
         }
     }
@@ -312,7 +314,7 @@ public sealed partial class DrawingViewport
             (_chamferPreview is { } cut && (rect.Inflate(8).Contains(origin) ||
                 cut.Bevel.Points.Any(p => rect.Inflate(8).Contains(ToScreen(p))))) ||
             (_filletPreview is { } corner && corner.Arc.Points.Any(p => rect.Inflate(8).Contains(ToScreen(p)))) ||
-            ((_grip is not null || _pivot is not null || ActiveTool is "Move" or "Copy" or "Mirror") && (rect.Inflate(12).Contains(origin) ||
+            ((_grip is not null || _pivot is not null || ActiveTool is "Move" or "Copy" or "Array" or "Mirror") && (rect.Inflate(12).Contains(origin) ||
                 (_anchor is { } referencePoint && rect.Inflate(10).Contains(ToScreen(referencePoint))))) ||
             (_lastPointerPosition is { } mouse && rect.Inflate(8).Contains(mouse)) ||
             (aim is { } marker && rect.Inflate(10).Contains(marker));

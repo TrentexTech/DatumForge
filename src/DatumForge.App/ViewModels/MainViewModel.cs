@@ -51,7 +51,7 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] public partial string? WarningMessage { get; set; }
     [ObservableProperty] public partial string ProjectSummary { get; set; } = "No project open";
     [ObservableProperty] public partial int EntityCount { get; set; }
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSelection))]
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSelection), nameof(ArraySummary))]
     public partial int SelectedEntityCount { get; set; }
     public bool HasSelection => SelectedEntityCount > 0;
     [ObservableProperty] public partial int ViewportRevision { get; set; }

@@ -79,11 +79,11 @@ internal sealed partial class McpWorkspace
         Edit(token, drawingId, () =>
         {
             if (!Single(command, out var kind) || kind is not (DrawingCommand.Move or DrawingCommand.Copy or
-                DrawingCommand.Rotate or DrawingCommand.Scale or DrawingCommand.Mirror or DrawingCommand.Split or
+                DrawingCommand.Rotate or DrawingCommand.Scale or DrawingCommand.Mirror or DrawingCommand.Array or DrawingCommand.Split or
                 DrawingCommand.Trim or DrawingCommand.Extend or DrawingCommand.Offset or DrawingCommand.Explode or
                 DrawingCommand.Erase or DrawingCommand.Set) ||
                 kind == DrawingCommand.Explode && !DrawingCommands.TryResolve(command, out _))
-                return Error("Supply one transform, SPLIT, TRIM, EXTEND, OFFSET, EXPLODE, SET or ERASE.");
+                return Error("Supply one transform, ARRAY, SPLIT, TRIM, EXTEND, OFFSET, EXPLODE, SET or ERASE.");
             var index = Drawing.Entities.FindIndex(e => e.Id == entityId);
             if (index < 0) return Error("The requested entity is missing.");
             return Script($"SELECT #{index + 1}\n{command}");

@@ -34,6 +34,7 @@ public sealed partial class DrawingViewport
         "Circle" => "Radius",
         _ when Engine.PlacingAngle => "Radius",
         "Rectangle" => EditingSecondField ? "Height" : "Width",
+        "Array" => "Spacing",
         _ when Engine.DimensionEnd is not null => "Offset",
         "Line" or "Polyline" or "Mirror" => "Length",
         "Dimension" or "DimHorizontal" or "DimVertical" or "Move" or "Copy" => "Distance",
@@ -43,7 +44,7 @@ public sealed partial class DrawingViewport
     });
 
     private bool CanEnterDirection => _grip is { IsRadius: false } || _anchor is not null && Engine.DimensionEnd is null &&
-        ActiveTool is "Line" or "Polyline" or "Dimension" or "DimHorizontal" or "DimVertical" or "Move" or "Copy" or "Mirror";
+        ActiveTool is "Line" or "Polyline" or "Dimension" or "DimHorizontal" or "DimVertical" or "Move" or "Copy" or "Array" or "Mirror";
 
     // Keep incomplete entries (e.g. "50<-" or "1e") editable without
     // intercepting commands, Cartesian coordinates or @relative coordinates.

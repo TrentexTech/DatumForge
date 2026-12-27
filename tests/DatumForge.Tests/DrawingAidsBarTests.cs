@@ -1458,6 +1458,59 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task ArrayRibbonChangesPatternCountsAndPlacementWithoutEditingTheSources() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        try
+        {
+            owner.RunScript("LINE 10,0 20,0\nSELECT ALL");
+            var drawing = owner.ActiveDrawing!;
+            window.UpdateLayout();
+            var canvas = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+            Button ButtonFor(string name) => window.GetVisualDescendants().OfType<Button>()
+                .Single(b => b.CommandParameter as string == name);
+            Click(window, ButtonFor("Modify"));
+            Click(window, ButtonFor("Array"));
+            window.UpdateLayout();
+            var options = window.FindControl<Border>("ArrayOptions")!;
+            var picker = window.FindControl<ComboBox>("PatternPicker")!;
+            var count = window.FindControl<TextBox>("ArrayCountInput")!;
+            var rows = window.FindControl<TextBox>("ArrayRowsInput")!;
+            var sweep = window.FindControl<TextBox>("ArraySweepInput")!;
+            Assert.True(options.IsEffectivelyVisible);
+            Assert.Equal(ArrayMode.Linear, picker.SelectedItem);
+            Assert.False(sweep.IsVisible);
+            Assert.False(rows.IsVisible);
+            picker.SelectedItem = ArrayMode.Rectangular;
+            count.Text = "3";
+            rows.Text = "2";
+            Assert.True(rows.IsVisible);
+            Assert.Equal(new ArrayPattern(ArrayMode.Rectangular, 3, 2), owner.Commands.Pattern);
+            Assert.True(canvas.SubmitCoordinate("0,0").Success);
+            Assert.True(canvas.SubmitCoordinate("@20,-10").Success);
+            Assert.Equal(6, drawing.Entities.Count);
+            Assert.Equal(new CadPoint(50, -10), drawing.Entities[^1].Points[0]);
+            Assert.False(options.IsVisible);
+            owner.UndoCommand.Execute(null);
+            Assert.Single(drawing.Entities);
+            owner.Commands.Execute("SELECT ALL");
+            Click(window, ButtonFor("Array"));
+            picker.SelectedItem = ArrayMode.Circular;
+            Assert.True(sweep.IsVisible);
+            Assert.False(rows.IsVisible);
+            sweep.Text = "0";
+            Assert.False(canvas.SubmitCoordinate("0,0").Success);
+            Assert.Single(drawing.Entities);
+            sweep.Text = "-180";
+            Assert.True(canvas.SubmitCoordinate("0,0").Success);
+            Assert.Equal(3, drawing.Entities.Count);
+            Assert.Equal(-10, drawing.Entities[1].Points[0].Y, 8);
+            Assert.Equal("Select", owner.ActiveTool);
+        }
+        finally { owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true); }
+    });
+
+    [Fact]
     public Task JoinAndExplodeRibbonCommandsSupportPreselectionAndConfirmation() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();

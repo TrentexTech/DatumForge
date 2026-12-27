@@ -81,6 +81,7 @@ public sealed partial class DrawingCommandEngine
 
     private CommandResult RunArguments(string[] args)
     {
+        if (Tool == DrawingCommand.Array) return ArrayArguments(args);
         if (Tool == DrawingCommand.Split) return SplitArguments(args);
         if (Tool == DrawingCommand.Trim) return TrimArguments(args);
         if (Tool == DrawingCommand.Extend) return ExtendArguments(args);

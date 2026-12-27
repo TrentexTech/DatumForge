@@ -63,6 +63,7 @@ public sealed partial class DrawingViewport : Control
     private DrawingEntity? _offsetPreview;
     private FilletPreview? _filletPreview;
     private ChamferPreview? _chamferPreview;
+    private IReadOnlyList<DrawingEntity>? _arrayPreview;
     private string? _pathError;
     private string? _constructionError;
     private CadPoint? _pivot => Engine.Pivot;
@@ -568,6 +569,8 @@ public sealed partial class DrawingViewport : Control
             ? Engine.PreviewFillet(corner.Point, out _pathError, SideMeasurement) : null;
         _chamferPreview = ActiveTool == "Chamfer" && _target is { } bevel
             ? Engine.PreviewChamfer(bevel.Point, out _pathError, ChamferInput) : null;
+        _arrayPreview = ActiveTool == "Array" && _measurementError is null && _target is { } placement
+            ? Engine.PreviewArray(placement.Point, out _pathError) : null;
         _constructionError = _target is { } candidate && _grip is null && _measurementError is null
             ? Engine.ConstructionPointProblem(candidate.Point, candidate.DimensionSource, candidate.Distance) : null;
     }
@@ -606,7 +609,9 @@ public sealed partial class DrawingViewport : Control
             return Engine.ProjectTrimPoint(point, 12 / EffectiveZoom) is { } pick
                 ? new(pick, "Trim", ObjectSnapKind.Nearest)
                 : new(point, "Off object");
-        var target = ResolveSnappedPoint(point, forDistance, track);
+        // A grid cell needs both components even when orthographic tracking is on.
+        var cell = ActiveTool == "Array" && Engine.Pattern.Mode == ArrayMode.Rectangular;
+        var target = ResolveSnappedPoint(point, forDistance, track && !cell);
         if (ActiveTool != "Split") return target;
         // A snap to a nearby object or an off-path grid point cannot move the cut off the selection.
         var aperture = 12 / EffectiveZoom;

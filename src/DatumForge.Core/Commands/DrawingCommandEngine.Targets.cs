@@ -30,6 +30,7 @@ public sealed partial class DrawingCommandEngine
 
     private bool CanPickTarget(DrawingEntity entity, DrawingCommand command) =>
         OnEditableLayer(entity) &&
+        (command != DrawingCommand.Array || EntityInspection.Problem(entity) is null) &&
         (command != DrawingCommand.Join || PathAssembly.CanJoin(entity)) &&
         (command != DrawingCommand.Explode || PathAssembly.CanExplode(entity)) &&
         (!DrawingCommands.IsCornerTool(command) || SupportsCorner(entity)) &&
