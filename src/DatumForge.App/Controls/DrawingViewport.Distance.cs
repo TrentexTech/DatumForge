@@ -32,6 +32,7 @@ public sealed partial class DrawingViewport
         "Chamfer" when !Engine.IsSelectingTargets => EditingSecondField ? "Distance 2" : "Distance 1",
         _ when _anchor is null => null,
         "Circle" => "Radius",
+        "Ellipse" => Engine.EllipseAxis is null ? "First radius" : "Second radius",
         _ when Engine.PlacingAngle => "Radius",
         "Rectangle" => EditingSecondField ? "Height" : "Width",
         "Array" => "Spacing",
@@ -44,7 +45,8 @@ public sealed partial class DrawingViewport
     });
 
     private bool CanEnterDirection => _grip is { IsRadius: false } || _anchor is not null && Engine.DimensionEnd is null &&
-        ActiveTool is "Line" or "Polyline" or "Dimension" or "DimHorizontal" or "DimVertical" or "Move" or "Copy" or "Stretch" or "Array" or "Mirror";
+        (ActiveTool is "Line" or "Polyline" or "Dimension" or "DimHorizontal" or "DimVertical" or "Move" or "Copy" or "Stretch" or "Array" or "Mirror" ||
+            ActiveTool == "Ellipse" && Engine.EllipseAxis is null);
 
     // Keep incomplete entries (e.g. "50<-" or "1e") editable without
     // intercepting commands, Cartesian coordinates or @relative coordinates.
@@ -122,7 +124,8 @@ public sealed partial class DrawingViewport
             ? Engine.ResolveGripMeasurement(grip, input, context, out error, preview: true)
             : Engine.ResolveMeasurement(input, context, out error, preview: true);
         if (target is not { } value) return null;
-        DirectionSnap? direction = !Engine.PlacingAngle && Engine.DimensionEnd is null && value.Distance is not null && value.AngleText is null &&
+        DirectionSnap? direction = !Engine.PlacingAngle && Engine.DimensionEnd is null && Engine.EllipseAxis is null &&
+            value.Distance is not null && value.AngleText is null &&
             aim is { Mode: not "Free" } source && source.Point != _anchor
             ? new DirectionSnap(source.Point, source.Mode, source.ObjectKind)
             : null;

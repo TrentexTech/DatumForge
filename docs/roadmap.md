@@ -25,6 +25,7 @@
 - [Fillet](editing.md#fillet) a rectangle or polyline corner or join two lines with a tangent arc, live preview and undo/redo — complete
 - [Chamfer](editing.md#chamfer) a rectangle, polyline or pair of lines with one or two distances, live preview and undo/redo — complete
 - [Join and Explode](editing.md#join-and-explode) for connected straight paths and rectangle edges, with undo/redo — complete
+- [Ellipse](editing.md#ellipse) with rotation, editable radii, object snaps and SVG import and export — complete
 - [Linear dimensions](editing.md#linear-dimensions) with aligned, horizontal and vertical measurements, interactive placement and editable offsets — complete
 - [Radius and diameter dimensions](editing.md#radius-and-diameter-dimensions) with curve picking, live label placement and editable leaders — complete
 - [Angular dimensions](editing.md#angular-dimensions) from two lines or three points, with live arc placement and reflex angles — complete

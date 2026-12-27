@@ -84,7 +84,10 @@ public static class ObjectSnapper
                                   Math.Max(segment.Start.Y, segment.End.Y) >= pointer.Y - tolerance)
                 .ToArray();
             var curves = NearbyCurves(entities, pointer, tolerance).ToArray();
-            candidates = candidates.Concat(Intersections(segments, curves)
+            var ellipseHits = entities.Where(e => e.Kind == EntityKind.Ellipse)
+                .SelectMany(e => CadEllipse.TryCreate(e, out var ellipse)
+                    ? segments.SelectMany(s => ellipse.Intersections(s.Start, s.End)) : []);
+            candidates = candidates.Concat(Intersections(segments, curves).Concat(ellipseHits)
                 .Select(point => new ObjectSnapResult(point, ObjectSnapKind.Intersection, null, 0)));
         }
 
@@ -140,6 +143,24 @@ public static class ObjectSnapper
         CadPoint pointer,
         CadPoint? reference)
     {
+        if (CadEllipse.TryCreate(entity, out var ellipse))
+        {
+            if (modes.HasFlag(ObjectSnapMode.Center))
+                yield return new(ellipse.Center, ObjectSnapKind.Center, entity.Id, 0);
+            if (modes.HasFlag(ObjectSnapMode.Quadrant))
+                for (var i = 0; i < 4; i++) yield return new(ellipse.Quadrant(i), ObjectSnapKind.Quadrant, entity.Id, 0);
+            if (modes.HasFlag(ObjectSnapMode.Nearest))
+                yield return new(ellipse.Nearest(pointer), ObjectSnapKind.Nearest, entity.Id, 0);
+            if (reference is { } from)
+            {
+                if (modes.HasFlag(ObjectSnapMode.Tangent))
+                    foreach (var touch in ellipse.Tangencies(from))
+                        yield return new(touch, ObjectSnapKind.Tangent, entity.Id, 0);
+                if (modes.HasFlag(ObjectSnapMode.Perpendicular))
+                    yield return new(ellipse.Nearest(from), ObjectSnapKind.Perpendicular, entity.Id, 0);
+            }
+            yield break;
+        }
         if (modes.HasFlag(ObjectSnapMode.Endpoint))
         {
             foreach (var point in Endpoints(entity))
@@ -206,6 +227,7 @@ public static class ObjectSnapper
 
     internal static CadPoint? NearestPoint(DrawingEntity entity, CadPoint pointer)
     {
+        if (CadEllipse.TryCreate(entity, out var ellipse)) return ellipse.Nearest(pointer);
         if (entity.Kind == EntityKind.Circle && entity.Points.Count > 0)
         {
             var center = entity.Points[0];
@@ -271,7 +293,7 @@ public static class ObjectSnapper
             yield break;
         }
 
-        if (entity.Kind is EntityKind.Circle or EntityKind.Arc or EntityKind.Text || entity.Points.Count < 2) yield break;
+        if (entity.Kind is EntityKind.Circle or EntityKind.Ellipse or EntityKind.Arc or EntityKind.Text || entity.Points.Count < 2) yield break;
         if (entity.Kind == EntityKind.Dimension)
         {
             var path = DimensionGeometry.Path(entity);

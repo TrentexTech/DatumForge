@@ -253,7 +253,7 @@ public sealed class AngularDimensionTests
             var angle = Geometry(Run("DAN3 10,0 0,0 0,10 -3,-4").CreatedEntity!);
             await store.SaveDrawingAsync(path, legacy);
             var saved = await store.LoadDrawingAsync(path);
-            Assert.Equal(7, saved.FormatVersion);
+            Assert.Equal(DrawingDocument.CurrentFormatVersion, saved.FormatVersion);
             Assert.Equal(DimensionKind.Diameter, saved.Entities[0].DimensionKind);
             Assert.True(DimensionGeometry.TryCreate(saved.Entities[0], out var diameter));
             Assert.Equal("Ø4 mm", DimensionGeometry.Label(diameter, saved.Units));

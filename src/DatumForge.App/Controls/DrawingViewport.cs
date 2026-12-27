@@ -613,9 +613,9 @@ public sealed partial class DrawingViewport : Control
             return Engine.ProjectTrimPoint(point, 12 / EffectiveZoom) is { } pick
                 ? new(pick, "Trim", ObjectSnapKind.Nearest)
                 : new(point, "Off object");
-        // A grid cell needs both components even when orthographic tracking is on.
+        // A grid cell needs both components. The ellipse already constrains its second axis.
         var cell = ActiveTool == "Array" && Engine.Pattern.Mode == ArrayMode.Rectangular;
-        var target = ResolveSnappedPoint(point, forDistance, track && !cell);
+        var target = ResolveSnappedPoint(point, forDistance, track && !cell && Engine.EllipseAxis is null);
         if (ActiveTool != "Split") return target;
         // A snap to a nearby object or an off-path grid point cannot move the cut off the selection.
         var aperture = 12 / EffectiveZoom;

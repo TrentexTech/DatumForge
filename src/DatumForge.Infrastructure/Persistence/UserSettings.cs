@@ -164,6 +164,7 @@ public static class KeyBindingDefaults
     public const string Line = "tool.line";
     public const string Polyline = "tool.polyline";
     public const string Circle = "tool.circle";
+    public const string Ellipse = "tool.ellipse";
     public const string Arc = "tool.arc";
     public const string Rectangle = "tool.rectangle";
     public const string Text = "tool.text";
@@ -205,6 +206,7 @@ public static class KeyBindingDefaults
         [Line] = string.Empty,
         [Polyline] = string.Empty,
         [Circle] = string.Empty,
+        [Ellipse] = string.Empty,
         [Arc] = string.Empty,
         [Rectangle] = string.Empty,
         [Text] = string.Empty,

@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace DatumForge.Core.Models;
 
-public enum EntityKind { Line, Polyline, Circle, Arc, Rectangle, Text, Dimension }
+public enum EntityKind { Line, Polyline, Circle, Arc, Rectangle, Text, Dimension, Ellipse }
 public enum DimensionKind { Linear, Radius, Diameter, Angular }
 
 public sealed class DrawingEntity
@@ -10,6 +10,7 @@ public sealed class DrawingEntity
     public Guid Id { get; set; } = Guid.NewGuid();
     public EntityKind Kind { get; set; }
     public Guid LayerId { get; set; }
+    // Ellipses store the center and first axis tip here, and the perpendicular radius in Radius.
     public List<CadPoint> Points { get; set; } = [];
     public double Radius { get; set; }
     public string? Text { get; set; }

@@ -15,6 +15,8 @@ internal static class EntityInspection
         if (p.Any(point => !double.IsFinite(point.X) || !double.IsFinite(point.Y))) return "Nonfinite coordinate";
         switch (entity.Kind)
         {
+            case EntityKind.Ellipse:
+                return CadEllipse.TryCreate(entity, out _) ? null : "Invalid ellipse center or radii";
             case EntityKind.Circle:
                 return p.Count is 1 or 2 && double.IsFinite(entity.Radius) && entity.Radius > 0
                     ? null : "Invalid circle center or radius";
@@ -63,7 +65,7 @@ internal static class EntityInspection
     }
 
     public static bool Closed(DrawingEntity entity, double tolerance) =>
-        entity.Kind is EntityKind.Rectangle or EntityKind.Circle ||
+        entity.Kind is EntityKind.Rectangle or EntityKind.Circle or EntityKind.Ellipse ||
         entity.Kind == EntityKind.Polyline && entity.Points.Count >= 4 &&
         Distance(entity.Points[0], entity.Points[^1]) <= tolerance;
 
@@ -75,6 +77,7 @@ internal static class EntityInspection
     public static double? Length(DrawingEntity entity)
     {
         if (entity.Kind == EntityKind.Text) return null;
+        if (CadEllipse.TryCreate(entity, out var ellipse)) return ellipse.Perimeter;
         if (entity.Kind == EntityKind.Dimension) return DimensionGeometry.TryCreate(entity, out var dim) ? dim.Length : null;
         if (ObjectSnapper.TryGetCurve(entity, out var arc)) return arc.Radius * Math.Abs(arc.SweepAngle);
         return Lengths(Path(entity)).Sum();
@@ -82,6 +85,7 @@ internal static class EntityInspection
 
     public static double? Area(DrawingEntity entity)
     {
+        if (CadEllipse.TryCreate(entity, out var ellipse)) return ellipse.Area;
         if (entity.Kind == EntityKind.Circle) return Math.PI * entity.Radius * entity.Radius;
         return Closed(entity, DefaultTolerance) ? Math.Abs(SignedArea(Path(entity))) : null;
     }

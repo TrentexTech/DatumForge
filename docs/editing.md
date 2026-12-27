@@ -28,8 +28,8 @@ Choose **File → Import SVG** and open a local `.svg` file. DatumForge adds the
 
 With no drawing open, import creates an unsaved standalone drawing. To keep artwork separate while another drawing is open, create a new drawing first. Saving uses the usual DatumForge format and leaves the source SVG unchanged.
 
-- Lines, circles, circular arcs, rectangles, polylines, polygons and text become editable objects. Paths with both lines and circular arcs split into connected objects.
-- SVG fills become outlines. Ellipses, rounded rectangles and Bézier curves use polylines. Stroke styles map to the available layer styles. Different styles can create separate layers.
+- Lines, circles, ellipses, circular arcs, rectangles, polylines, polygons and text become editable objects. Paths with both lines and circular arcs split into connected objects.
+- SVG fills become outlines. Elliptical path arcs, rounded rectangles and Bézier curves use polylines. Stroke styles map to the available layer styles. Different styles can create separate layers.
 - Physical page sizes and the SVG viewBox set the scale. Pixel lengths use 96 pixels per inch. Import converts lengths to the active drawing’s units.
 - New DatumForge exports retain the model origin, units and editable dimension references. Older dimension graphics import as separate lines, curves and text.
 
@@ -41,7 +41,7 @@ Choose **File → Export SVG**, select a local `.svg` file and confirm the filen
 
 The SVG includes geometry on visible, printable layers, including locked layers. It preserves drawing order, layer colors, opacity, dash patterns and line weights. The page has a transparent background, so light layer colors may need a dark background in your viewer. Zoom, pan, selection, the grid and unfinished previews do not affect the output.
 
-The page uses millimeters at 1:1 scale with a small margin around the geometry. Circles and arcs remain curves. Text stays editable and uses Inter when available. Dimensions export as grouped lines, arrows, arcs and text with 3 mm labels.
+The page uses millimeters at 1:1 scale with a small margin around the geometry. Circles, ellipses and arcs remain curves. Text stays editable and uses Inter when available. Dimensions export as grouped lines, arrows, arcs and text with 3 mm labels.
 
 ## Project drawings
 
@@ -123,7 +123,8 @@ The cyan crosshair shows a gold badge for the grip's action. A line ending in a 
 | Grip | What changes | Numeric input |
 |---|---|---|
 | Line endpoint | The opposite endpoint stays fixed | New line length from the fixed endpoint |
-| Circle center | The entire circle moves | Distance to move |
+| Circle or ellipse center | The entire object moves | Distance to move |
+| Either end of an ellipse axis | The center, angle and other radius stay fixed | New radius for that axis |
 | Any of four circle quadrants | The center stays fixed | New radius |
 | Rectangle corner | The opposite corner and edge directions stay fixed, including on rotated rectangles | Distance to move the corner |
 | Polyline vertex | The adjoining segments follow the vertex. A closed polyline stays closed | Distance to move the vertex |
@@ -151,6 +152,7 @@ Use `SET property value` on the selection in the command bar, a script or MCP. H
 | Horizontal, vertical or rotated dimension | `STARTX`, `STARTY`, `ENDX`, `ENDY`, `LENGTH`, `OFFSET` | Length moves the second point along the measurement axis. Offset moves the dimension line while keeping both reference points fixed. |
 | Radius or diameter dimension | `CENTERX`, `CENTERY`, `LABELX`, `LABELY`, `ANGLE`, and either `RADIUS` or `DIAMETER` | Move the center and label together, reposition the label, rotate the leader or edit the annotation's measurement. |
 | Angular dimension | `VERTEXX`, `VERTEXY`, `RADIUS`, `STARTANGLE`, `ANGLE` | Move the vertex and rays together, resize the arc, rotate the annotation or change the counterclockwise sweep in degrees. |
+| Ellipse | `CENTERX`, `CENTERY`, `RADIUSX`, `RADIUSY`, `ANGLE` | The angle sets the direction of the first radius. |
 | Circle | `CENTERX`, `CENTERY`, `RADIUS`, `DIAMETER` | Keep the radius grip on the rim. |
 | Arc | `CENTERX`, `CENTERY`, `RADIUS`, `STARTANGLE`, `SWEEP` | Positive sweeps go counterclockwise. Use a nonzero sweep of less than 360° in magnitude. |
 | Rectangle | `ORIGINX`, `ORIGINY`, `WIDTH`, `HEIGHT`, `ANGLE` | Resize or rotate about the first stored corner, preserving mirrored orientation. |
@@ -183,7 +185,7 @@ When selecting objects, aim with the white dot at the center of the crosshair. T
 
 When a command asks you to select objects, the cursor follows that command's eligibility rules. **Split**, **Trim**, **Extend** and **Offset** take one target immediately, so they omit the plus and minus symbols.
 
-While drawing, a pale blue symbol beside the crosshair shows the active tool. Line, Polyline, Circle, Arc and Rectangle show the shape being drawn. **T** marks text insertion. Dimension symbols show the measurement direction, **R** for radius, **Ø** for diameter or an angle. Three squares distinguish the three-point angle. The symbol follows the target and flips inward near the edge of the drawing area.
+While drawing, a pale blue symbol beside the crosshair shows the active tool. Line, Polyline, Circle, Ellipse, Arc and Rectangle show the shape being drawn. **T** marks text insertion. Dimension symbols show the measurement direction, **R** for radius, **Ø** for diameter or an angle. Three squares distinguish the three-point angle. The symbol follows the target and flips inward near the edge of the drawing area.
 
 A **red circle with a slash** replaces the tool or grip symbol when the current point would be rejected. The crosshair, snap marker and live readout stay visible. For example, a line cannot end where it starts, and **Extend** needs a boundary ahead of the chosen end. Move to a valid point, correct the measurement or make a layer editable to restore the usual symbol.
 
@@ -280,7 +282,7 @@ Press **Esc** to pick a new pivot. If you have typed a factor, the first **Esc**
 
 You can also drag a right-to-left crossing box in **Select** before choosing **Stretch**. The box determines which vertices move. Objects selected individually or by a left-to-right containment window move as a whole.
 
-Closed polylines stay closed. A rectangle stays a rectangle when its corners still form right angles. A skewed rectangle becomes a closed polyline. Arcs and dimensions follow their defining points. A circle moves by its center and text moves by its insertion point. Hidden and locked layers are skipped.
+Closed polylines stay closed. A rectangle stays a rectangle when its corners still form right angles. A skewed rectangle becomes a closed polyline. Arcs and dimensions follow their defining points. A circle or ellipse moves by its center and text moves by its insertion point. Hidden and locked layers are skipped.
 
 In the command bar or a script, enter two opposite box corners followed by a displacement or a pair of base and target points. An existing selection limits the operation to those objects. This example widens a rectangle by 10 units and moves the attached line endpoint with it.
 
@@ -311,6 +313,14 @@ CIRCLE 30,0 2
 SELECT LAST
 ARRAY CIRCULAR 6 0,0
 ```
+
+### Ellipse
+
+Choose **Insert → Ellipse** or enter `EL`. Pick the center, then the tip of the first axis. Move the pointer to preview the ellipse and click to set the second radius. Only the perpendicular distance from the first axis counts. Either radius can be longer.
+
+For exact dimensions, enter `ELLIPSE 0,0 40 20 30`. This draws an 80 by 40 ellipse centered at the origin and rotated 30° counterclockwise. Omit the angle for a horizontal first axis. You can also use three points, such as `EL 0,0 40,0 10,20`.
+
+Drag the center grip to move the ellipse or an axis grip to resize it. **Properties** shows both radii, rotation, perimeter and area.
 
 ### Arcs and polylines
 
@@ -549,6 +559,7 @@ EXPLODE Outline
 
 After you pick the first point, type a positive number directly on the canvas. The preview updates as you type. Press **Enter** or click to accept it.
 
+- **Ellipse** — Click the center, type the first radius and optionally press **Tab** to enter an angle. Press **Enter**, type the second radius and press **Enter** again.
 - **Circle** — Click the center, type `12.5`, and press **Enter** for a radius of 12.5 drawing units. You can leave the pointer at the center.
 - **Line** and the three linear dimension tools — Click the start, point in the desired direction, type `80`, and press **Enter**. You can still change direction while the length is fixed.
 - **Polyline** — Enter a length for each segment. Press **Enter** again with no number pending to finish.
@@ -595,7 +606,7 @@ While the Text tool is waiting for content, the command bar accepts the entry li
 
 For a polyline, submit each vertex as a coordinate and then submit an empty command line to finish it.
 
-Commands include `select` (`sel`), `line` (`l`), `polyline` (`pl`), `circle` (`c`), `arc` (`a`), `rectangle` (`rect`), `text` (`t`), `dimension` (`dim`, `dimaligned`, `dal`), `dimhorizontal` (`dho`), `dimvertical` (`dve`), `dimradius` (`dra`), `dimdiameter` (`ddi`), `move` (`m`), `copy` (`co`), `rotate` (`ro`), `scale` (`sc`), `mirror` (`mi`), `split` (`spl`), `trim` (`tr`), `extend` (`ex`), `erase` (`e`), `undo` (`u`), `redo`, `grid`, `ortho`, `polar`, `snap`, and `osnap`.
+Commands include `select` (`sel`), `line` (`l`), `polyline` (`pl`), `circle` (`c`), `ellipse` (`el`), `arc` (`a`), `rectangle` (`rect`), `text` (`t`), `dimension` (`dim`, `dimaligned`, `dal`), `dimhorizontal` (`dho`), `dimvertical` (`dve`), `dimradius` (`dra`), `dimdiameter` (`ddi`), `move` (`m`), `copy` (`co`), `rotate` (`ro`), `scale` (`sc`), `mirror` (`mi`), `split` (`spl`), `trim` (`tr`), `extend` (`ex`), `erase` (`e`), `undo` (`u`), `redo`, `grid`, `ortho`, `polar`, `snap`, and `osnap`.
 
 ## Complete single-line commands
 
@@ -609,6 +620,7 @@ Enter one command per line. Use a decimal point for fractions, a comma between c
 | --- | --- |
 | `LINE -65,0 65,0` | Draw a horizontal diameter. |
 | `L 5,0 30<90` | Draw a 30-unit line pointing up. |
+| `ELLIPSE 0,0 40 20 30` | Supply center, first radius, second radius and optional angle in degrees. |
 | `CIRCLE 0,0 R65` | Supply a radius as `R65`, `65`, `RADIUS 65` or a point such as `0,65`. |
 | `RECT 10,20 80x40` | Extend right and up. Use `RECT 10,20 @-80,40` for another quadrant. |
 | `PL 0,0 40,0 20,30 CLOSE` | Join three vertices and return to the start. Omit `CLOSE` for an open polyline. |
@@ -726,7 +738,7 @@ CALC S
 
 `POINT` remembers a location without adding a mark or an undo step. Use a named point wherever a command accepts coordinates, including when a tool is waiting for a point. `CALC P` displays the coordinates. `LENGTH` is an alias for `LET`. Use `VARS` to see numbers, points and named objects in the current scope.
 
-To name an editable object, put `name =` before the usual arguments of `LINE`, `CIRCLE`, `ARC`, `RECT`, `PL`, `TEXT`, `DIM`, `DIMALIGNED`, `DIMHORIZONTAL`, `DIMVERTICAL`, `DIMRADIUS`, `DIMDIAMETER`, `DIMANGULAR` or `DIMANGULAR3P`. For example, `CIRCLE Rim = O 65` draws a circle. Use `SELECT Rim` before a move or copy. Hidden objects cannot be selected and locked layers keep their usual protection.
+To name an editable object, put `name =` before the usual arguments of `LINE`, `CIRCLE`, `ELLIPSE`, `ARC`, `RECT`, `PL`, `TEXT`, `DIM`, `DIMALIGNED`, `DIMHORIZONTAL`, `DIMVERTICAL`, `DIMRADIUS`, `DIMDIAMETER`, `DIMANGULAR` or `DIMANGULAR3P`. For example, `CIRCLE Rim = O 65` draws a circle. Use `SELECT Rim` before a move or copy. Hidden objects cannot be selected and locked layers keep their usual protection.
 
 Numbers and points can each be reassigned within their own type. Choose a fresh name for each drawn object. The name follows that object through edits and undo. Erasing it makes the reference unavailable until the object is restored. A previously calculated point keeps its coordinates even if the source moves. Drawing files save the resulting objects. Save the script to keep the names and construction steps.
 
@@ -738,13 +750,13 @@ Numbers and points can each be reassigned within their own type. Choose a fresh 
 | `ANGLE(A,B)`, `ANGLE(A,O,B)` | Signed direction from A to B measured from positive X, or the smaller angle at O, in degrees. |
 | `MIDPOINT(A,B)`, `MIDPOINT(edge)` | The midpoint of two points, a line or an arc. |
 | `START(edge)`, `END(edge)` | Endpoints of a line or arc, or the first and last stored vertices of a polyline. |
-| `CENTER(curve)`, `RADIUS(curve)` | Center or radius of a circle or arc. |
+| `CENTER(curve)`, `RADIUS(curve)` | Center or radius of a circle or arc. `CENTER` also accepts an ellipse. |
 | `ROTATE(P,O,90)`, `OFFSET(P,dx,dy)` | Rotate P counterclockwise about O or shift its coordinates. |
 | `LINE(A,B)`, `CIRCLE(O,r)`, `CIRCLE(O,A)` | An infinite helper line or a helper circle defined by radius or through point. These create no drawing objects. |
 | `PROJECTION(P,edge)` | Foot of the perpendicular from P to the infinite line through the edge. |
 | `PARALLEL(P,edge)`, `PERPENDICULAR(P,edge)` | A helper line through P. Add a third argument to get a point at that signed distance from P, along the edge direction or 90 degrees counterclockwise from it. |
-| `INTERSECTION(first,second,LEFT)` | A common point of lines, circles or arcs. Drawn lines stop at their endpoints and arcs stop at their sweep limits. `XAXIS` and `YAXIS` extend indefinitely. |
-| `TANGENT(P,curve,TOP)` | Contact point of a tangent from an external point P to a circle or arc. |
+| `INTERSECTION(first,second,LEFT)` | A common point of lines, circles or arcs, or of a line and an ellipse. Drawn lines stop at their endpoints and arcs stop at their sweep limits. `XAXIS` and `YAXIS` extend indefinitely. |
+| `TANGENT(P,curve,TOP)` | Contact point of a tangent from an external point P to a circle, ellipse or arc. |
 
 Omit the last argument of `INTERSECTION` or `TANGENT` for a single solution. When there are two, choose `LEFT` or `RIGHT` by X, or `BOTTOM` or `TOP` by Y. If the two points tie on an axis, choose the other axis. Missing or ambiguous solutions stop the command.
 
@@ -780,10 +792,10 @@ MEASURE AREA Square
 | `MEASURE DISTANCE A P` | Distance between named points, coordinates or point expressions. |
 | `MEASURE ANGLE A B`, `MEASURE ANGLE A O B` | Signed direction or the smaller angle at O, in degrees. |
 | `MEASURE ANGLE #003` | Sweep of an angular dimension in degrees, including reflex angles. |
-| `MEASURE LENGTH #002` | Total path length, circle circumference, arc length or dimension length. Angular dimensions report arc length. |
+| `MEASURE LENGTH #002` | Total path length, circle circumference, ellipse perimeter, arc length or dimension length. Angular dimensions report arc length. |
 | `MEASURE RADIUS Rim` | Radius of a circle, arc, radial dimension or angular dimension arc. |
 | `MEASURE DIAMETER Rim` | Diameter of a circle, an arc's parent circle or a radial dimension. |
-| `MEASURE AREA Square` | Area of a circle, rectangle or simple closed polyline. |
+| `MEASURE AREA Square` | Area of a circle, ellipse, rectangle or simple closed polyline. |
 
 ### Checks that stop a script
 
@@ -791,7 +803,7 @@ A failed `CHECK` or `VALIDATE` stops execution at its line. The default **One un
 
 | Input | Requirement |
 | --- | --- |
-| `CHECK CLOSED Square` | A circle, rectangle or polyline with at least three edges and matching first and last points. |
+| `CHECK CLOSED Square` | A circle, ellipse, rectangle or polyline with at least three edges and matching first and last points. |
 | `CHECK EQUAL_LENGTH Square` | All edges have equal lengths, including the closing edge. |
 | `CHECK EQUAL_LENGTH EdgeA EdgeB` | Two or more objects have equal total lengths. |
 | `CHECK ANGLES Square 90` | Every interior angle of a simple closed polygon matches the given angle. |
@@ -878,6 +890,8 @@ Use the arrow beside **Snapping aids** to choose individual object snap modes. H
 
 To pick crossings between straight segments, circles and arcs, turn on **Object snap** and select **Intersection**. Both settings are on in new layouts. Move close to the crossing you want and look for the gold **×** and **Intersection** label. If two snap types are equally close, the intersection wins.
 
+For ellipses, **Intersection** works with straight segments. **Quadrant** finds the four axis tips, even on rotated ellipses. **Perpendicular** finds the nearest point to the reference.
+
 The cursor also recognizes tangent contacts and self-crossings of polylines. It uses the drawn extents of segments and arcs. Ordinary polyline corners remain endpoint snaps. Overlapping segments and coincident circles have no unique crossing to pick.
 
 The gold marker matches the icon in the menu. Look for a square at endpoints, a diamond at midpoints, a circle at centers, a plus sign at quadrants and two horizontal bars for **Nearest**. A nearby object snap takes priority over grid snapping and tracking.
@@ -887,7 +901,7 @@ The gold marker matches the icon in the menu. Look for a square at endpoints, a 
 Turn on **Object snap** and select **Perpendicular** or **Tangent**. Both modes are off by default. Pick a starting point first. For a polyline, the last vertex becomes the reference for each new segment.
 
 - **Perpendicular** shows a right-angle marker where the line from your reference meets a straight segment at 90°. The foot must be on the segment. On circles and arcs, move near either point where the line through the reference and the center crosses the curve. A reference at the center gives no unique direction.
-- **Tangent** shows a circle touching a straight line. Start outside a circle or arc and move near one of the two possible contact points. The closer contact wins. A reference inside or on the circle gives no tangent segment.
+- **Tangent** shows a circle touching a straight line. Start outside a circle, ellipse or arc and move near one of the two possible contact points. The closer contact wins. A reference inside or on the circle gives no tangent segment.
 
 Only contacts on the drawn part of an arc are eligible. If a contact coincides with a midpoint or quadrant, the directional marker takes priority. Click to finish a line at the contact, or type a length to use that direction while keeping the entered length. The gold marker shows the contact and the green crosshair shows the resulting endpoint.
 

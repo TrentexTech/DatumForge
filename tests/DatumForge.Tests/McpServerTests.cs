@@ -265,6 +265,11 @@ public sealed class McpServerTests
             layer["weight"] = .3;
             await Call(client, token, "layer.create", layer);
             Assert.Equal("MCP layer", original.GetActiveLayer()!.Name);
+            args["command"] = "EL 0,0 8 3 30";
+            await Call(client, token, "entity.create", args);
+            Assert.Equal(EntityKind.Ellipse, Assert.Single(original.Entities).Kind);
+            await Call(client, token, "history.undo", new() { ["drawingId"] = id });
+            args["command"] = "LINE 0,0 3,4";
             await Call(client, token, "entity.create", args);
             var entity = Assert.Single(original.Entities);
             args["command"] = "LINE 1,1 2,2\nERASE";

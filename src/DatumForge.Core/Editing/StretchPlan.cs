@@ -16,7 +16,7 @@ internal sealed class StretchPlan
     }
 
     public static IEnumerable<EntityGrip> Handles(DrawingEntity entity) =>
-        entity.Kind == EntityKind.Circle ? EntityGrip.Handles(entity).Take(1) : EntityGrip.Handles(entity);
+        entity.Kind is EntityKind.Circle or EntityKind.Ellipse ? EntityGrip.Handles(entity).Take(1) : EntityGrip.Handles(entity);
 
     public bool Matches(DrawingEntity[] sources) => sources.Length == _originals.Length &&
         sources.Zip(_originals).All(pair => DrawingEditJournal.SameEntity(pair.First, pair.Second));
@@ -38,7 +38,7 @@ internal sealed class StretchPlan
             var closed = copy.Kind == EntityKind.Polyline && EntityProperties.VertexCount(copy) < points.Count;
             foreach (var index in _indices[i]) points[index] = Move(points[index]);
             if (closed) points[^1] = points[0];
-            if (copy.Kind == EntityKind.Circle && points.Count == 2) points[1] = Move(points[1]);
+            if (copy.Kind is EntityKind.Circle or EntityKind.Ellipse && points.Count == 2) points[1] = Move(points[1]);
 
             // A skewed rectangle must keep its four actual corners, including the stationary ones.
             if (copy.Kind == EntityKind.Rectangle && EntityInspection.Problem(copy) is not null)

@@ -40,15 +40,9 @@ public sealed partial class SvgDrawingImporter
                 var a = name == "circle" ? V("r") : V("rx");
                 var b = name == "circle" ? a : V("ry");
                 if (a <= 0 || b <= 0) return;
-                if (a == b && matrix.Uniform)
+                if (name == "circle" && matrix.Uniform)
                     Add(layer, new() { Kind = EntityKind.Circle, Points = [matrix.Map(center)], Radius = a * matrix.ScaleX });
-                else
-                {
-                    var outline = new List<CadPoint>();
-                    SampleEllipse(outline, matrix, center, a, b, 0, 0, Math.Tau);
-                    outline[^1] = outline[0];
-                    Polyline(layer, outline, true);
-                }
+                else AddEllipse(layer, matrix, center, a, b);
                 break;
             case "polygon":
             case "polyline":
@@ -66,6 +60,27 @@ public sealed partial class SvgDrawingImporter
                 Text(element, style, matrix, layer);
                 break;
         }
+    }
+
+    private void AddEllipse(DrawingLayer layer, Matrix matrix, CadPoint center, double rx, double ry)
+    {
+        var origin = matrix.Map(center);
+        var ax = matrix.A * rx;
+        var ay = matrix.B * rx;
+        var bx = matrix.C * ry;
+        var by = matrix.D * ry;
+        var second = double.Hypot(bx, by);
+        if (Math.Abs(ax * bx + ay * by) > 1e-12 * double.Hypot(ax, ay) * second)
+        {
+            // Shear makes the transformed radius vectors oblique. Recover the principal
+            // axes from the eigenvectors of M Mᵀ and the two singular values of M.
+            var angle = 0.5 * Math.Atan2(2 * (ax * ay + bx * by), ax * ax + bx * bx - ay * ay - by * by);
+            var first = (double.Hypot(ax + by, ay - bx) + double.Hypot(ax - by, ay + bx)) / 2;
+            second = Math.Abs(ax * by - ay * bx) / first;
+            ax = first * Math.Cos(angle);
+            ay = first * Math.Sin(angle);
+        }
+        Add(layer, new() { Kind = EntityKind.Ellipse, Points = [origin, new(origin.X + ax, origin.Y + ay)], Radius = second });
     }
 
     private void Text(XElement element, Style style, Matrix matrix, DrawingLayer layer)

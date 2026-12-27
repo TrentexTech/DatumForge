@@ -44,6 +44,16 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
 
     private bool Duplicate(DrawingEntity first, DrawingEntity second)
     {
+        if (first.Kind == EntityKind.Ellipse || second.Kind == EntityKind.Ellipse)
+        {
+            if (!CadEllipse.TryCreate(first, out var one) || !CadEllipse.TryCreate(second, out var two) ||
+                !Near(one.Center, two.Center)) return false;
+            if (Math.Abs(one.RadiusX - one.RadiusY) <= tolerance &&
+                Math.Abs(one.RadiusX - two.RadiusX) <= tolerance && Math.Abs(one.RadiusY - two.RadiusY) <= tolerance)
+                return true;
+            return Enumerable.Range(0, 4).Any(i => Near(one.Quadrant(0), two.Quadrant(i)) &&
+                Near(one.Quadrant(1), two.Quadrant((i + 1) % 4)));
+        }
         if (first.Kind == EntityKind.Text || second.Kind == EntityKind.Text)
             return first.Kind == second.Kind && Near(first.Points[0], second.Points[0]) && first.Text == second.Text &&
                 Math.Abs(TextGeometry.Height(first) - TextGeometry.Height(second)) <= tolerance &&
@@ -82,6 +92,7 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
 
     private bool Overlap(DrawingEntity first, DrawingEntity second)
     {
+        if (first.Kind == EntityKind.Ellipse || second.Kind == EntityKind.Ellipse) return false;
         if (first.Kind is EntityKind.Text or EntityKind.Dimension || second.Kind is EntityKind.Text or EntityKind.Dimension)
             return false;
         if (ObjectSnapper.TryGetCurve(first, out var a))

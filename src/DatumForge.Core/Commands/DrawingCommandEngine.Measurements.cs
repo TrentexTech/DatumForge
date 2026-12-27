@@ -15,7 +15,7 @@ public sealed partial class DrawingCommandEngine
     public const string DirectionCharacters = "0123456789.+-eE<°";
 
     public bool CanMeasure => PlacingAngle || Anchor is not null && !PickingPivotReference &&
-        (UsesPickedPivot || Tool is DrawingCommand.Circle or DrawingCommand.Rectangle
+        (UsesPickedPivot || Tool is DrawingCommand.Circle or DrawingCommand.Ellipse or DrawingCommand.Rectangle
         or DrawingCommand.Line or DrawingCommand.Polyline or DrawingCommand.Mirror or DrawingCommand.Dimension
         or DrawingCommand.DimHorizontal or DrawingCommand.DimVertical
         or DrawingCommand.Move or DrawingCommand.Copy or DrawingCommand.Array or DrawingCommand.Stretch or DrawingCommand.Rotate);
@@ -38,6 +38,20 @@ public sealed partial class DrawingCommandEngine
             return null;
         }
         if (Tool == DrawingCommand.Rectangle) return ResolveRectangle(input, context, out error, preview);
+        if (Tool == DrawingCommand.Ellipse && Anchor is { } center)
+        {
+            if (EllipseAxis is { } axis)
+            {
+                error = "Enter a positive second radius";
+                if (!TryNumber(input, out var second) || second <= 0) return null;
+                var extent = PerpendicularExtent(center, axis, context.Pointer ?? center, out var normal);
+                var signed = extent < 0 ? -second : second;
+                var tip = new CadPoint(center.X + signed * normal.X, center.Y + signed * normal.Y);
+                return TypedEndpoint(center, tip, second, out error);
+            }
+            if (TryNumber(input, out _))
+                return ResolveDistance(center, input, context.Aim ?? context.Pointer, out error, allowDefaultDirection: true);
+        }
         if (Tool == DrawingCommand.Scale && Pivot is { } pivot && Anchor is { } reference)
         {
             error = "Enter a positive scale factor";

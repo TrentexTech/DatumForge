@@ -46,6 +46,7 @@ public static class EntityHitTester
     {
         return entity.Kind switch
         {
+            EntityKind.Ellipse when CadEllipse.TryCreate(entity, out var ellipse) => Distance(ellipse.Nearest(point), point),
             EntityKind.Circle => Math.Abs(Distance(entity.Points[0], point) - entity.Radius),
             EntityKind.Arc when entity.Points.Count > 2 &&
                                 ArcGeometry.TryCreate(entity.Points[0], entity.Points[1], entity.Points[2], out var arc) =>

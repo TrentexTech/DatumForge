@@ -156,6 +156,13 @@ public sealed partial class SvgDrawingExporter
                 return Polyline(closed ? p.Take(p.Count - 1) : p, closed);
             case EntityKind.Rectangle:
                 return Polyline(RectangleGeometry.Corners(p), true);
+            case EntityKind.Ellipse when CadEllipse.TryCreate(entity, out var ellipse):
+                _bounds = _bounds?.Union(ellipse.Bounds) ?? ellipse.Bounds;
+                var cx = N(ellipse.Center.X);
+                var cy = N(-ellipse.Center.Y);
+                return new XElement(Svg + "ellipse", new XAttribute("cx", cx), new XAttribute("cy", cy),
+                    new XAttribute("rx", N(ellipse.RadiusX)), new XAttribute("ry", N(ellipse.RadiusY)),
+                    new XAttribute("transform", $"rotate({N(-ellipse.Angle * 180 / Math.PI)} {cx} {cy})"));
             case EntityKind.Circle:
                 var circle = CadSelectionBounds.Around(p[0], entity.Radius);
                 _bounds = _bounds?.Union(circle) ?? circle;

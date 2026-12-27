@@ -69,6 +69,53 @@ public sealed partial class ViewportFeedbackTests
     }
 
     [Fact]
+    public Task EllipseAcceptsTypedFirstAxisAndAngleThenAProjectedPick() => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { SnappingAidsEnabled = false };
+        viewport.ActiveTool = "Ellipse";
+        Click(window, new Point(300, 200));
+        window.KeyTextInput("60");
+        Press(window, PhysicalKey.Tab);
+        window.KeyTextInput("45");
+        Press(window, PhysicalKey.Enter);
+        Assert.Empty(viewport.Drawing!.Entities);
+        Click(window, new Point(300, 100));
+        Assert.True(CadEllipse.TryCreate(Assert.Single(viewport.Drawing.Entities), out var ellipse));
+        Assert.Equal(60, ellipse.RadiusX, 9);
+        Assert.Equal(Math.PI / 4, ellipse.Angle, 9);
+        Assert.Equal(50 * Math.Sqrt(2), ellipse.RadiusY, 9);
+    });
+
+    [Fact]
+    public Task EllipsePreviewsPerpendicularExtentWithOrthoOnAndAcceptsTypedRadius() => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, SnapToGrid = false, SnapToObjects = false, OrthographicTracking = true };
+        viewport.ActiveTool = "Ellipse";
+        Click(window, new Point(300, 200));
+        Click(window, new Point(300, 120));
+        window.MouseMove(new Point(340, 140));
+        using var preview = CapturePixels(window);
+        Assert.Empty(viewport.Drawing!.Entities);
+        Assert.Equal("First radius  80 in    Second radius  40 in", viewport.ToolHint);
+        // Follow the lower left of the dashed curve, away from guides and labels.
+        Assert.Contains(Enumerable.Range(205, 40), degrees =>
+        {
+            var (sin, cos) = double.SinCosPi(degrees / 180d);
+            return preview.GetPixel((int)(300 + 40 * cos), (int)(200 - 80 * sin)).Green > 110;
+        });
+        window.KeyTextInput("50");
+        Press(window, PhysicalKey.Enter);
+        Assert.True(CadEllipse.TryCreate(Assert.Single(viewport.Drawing.Entities), out var ellipse));
+        Assert.Equal(80, ellipse.RadiusX);
+        Assert.Equal(50, ellipse.RadiusY);
+        viewport.ActiveTool = "Select";
+        window.MouseMove(new Point(20, 20));
+        using var finished = CapturePixels(window);
+        Assert.True(finished.GetPixel(250, 200).Green > 100);
+        Assert.True(finished.GetPixel(300, 145).Green < 100);
+    });
+
+    [Fact]
     public Task ArrayPreviewsEveryGridCellWithOrthoOnAndClearsOnEscape() => InViewport((window, viewport) =>
     {
         var drawing = viewport.Drawing!;

@@ -75,6 +75,8 @@ public static class EntityRectangleSelector
 
     private static bool IsContained(DrawingEntity entity, CadSelectionBounds bounds)
     {
+        if (CadEllipse.TryCreate(entity, out var ellipse))
+            return ellipse.Bounds.Corners().All(p => bounds.Contains(p));
         if (entity.Points.Count == 0) return false;
         if (entity.Kind == EntityKind.Circle)
         {
@@ -94,6 +96,15 @@ public static class EntityRectangleSelector
 
     private static bool Intersects(DrawingEntity entity, CadSelectionBounds bounds)
     {
+        if (CadEllipse.TryCreate(entity, out var ellipse))
+        {
+            if (!ellipse.Bounds.Intersects(bounds)) return false;
+            if (bounds.Contains(ellipse.Quadrant(0))) return true;
+            var corners = bounds.Corners();
+            for (var i = 0; i < 4; i++)
+                if (ellipse.Intersections(corners[i], corners[(i + 1) % 4]).Any()) return true;
+            return false;
+        }
         if (entity.Points.Count == 0) return false;
         if (entity.Kind == EntityKind.Circle) return CircleIntersects(bounds, entity.Points[0], Math.Abs(entity.Radius));
         if (TryGetArc(entity, out var arc)) return ArcIntersects(bounds, arc);

@@ -68,7 +68,7 @@ internal sealed partial class McpWorkspace
         Edit(token, drawingId, () =>
         {
             if (!Single(command, out var kind) || kind is not (DrawingCommand.Line or DrawingCommand.Arc or
-                DrawingCommand.Polyline or DrawingCommand.Circle or DrawingCommand.Rectangle or DrawingCommand.Text) &&
+                DrawingCommand.Polyline or DrawingCommand.Circle or DrawingCommand.Ellipse or DrawingCommand.Rectangle or DrawingCommand.Text) &&
                 !DrawingCommands.IsDimension(kind))
                 return Error("Supply a single complete drawing command.");
             var result = Script(command);

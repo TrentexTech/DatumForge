@@ -36,7 +36,7 @@ public sealed partial class DrawingViewport
             {
                 _ when _grip is { IsRadius: true } => "Center",
                 _ when _grip is not null => "Reference",
-                "Circle" or "DimRadius" or "DimDiameter" => "Center",
+                "Circle" or "Ellipse" or "DimRadius" or "DimDiameter" => "Center",
                 "DimAngular" when Engine.PickingAngleLine => "First line",
                 "DimAngular" or "DimAngular3P" when Engine.FirstAnglePoint != anchor => "Vertex",
                 "Rectangle" => "Corner",
@@ -113,6 +113,7 @@ public sealed partial class DrawingViewport
                 return ActiveTool switch
                 {
                     "Circle" => "Pick center",
+                    "Ellipse" => Engine.EllipsePrompt,
                     "Rectangle" => "Pick first corner",
                     "Text" => "Pick insertion point",
                     "Move" or "Copy" or "Stretch" => "Pick base point",
@@ -146,7 +147,8 @@ public sealed partial class DrawingViewport
                         : $"Enter angle  {input[(separator + 1)..]}…";
                     return $"{MeasurementLabel}  {length}    {angleHint}";
                 }
-                var direction = ActiveTool == "Circle" || _grip?.IsRadius == true ? "" : $"    {Degrees(Math.Atan2(dy, dx))}";
+                var direction = ActiveTool == "Circle" || Engine.EllipseAxis is not null || _grip?.IsRadius == true
+                    ? "" : $"    {Degrees(Math.Atan2(dy, dx))}";
                 return $"{MeasurementLabel}  {input} {DimensionGeometry.UnitSymbol(Drawing!.Units)}{direction}";
             }
             var distance = EntityGeometry.Distance(anchor, point);
@@ -160,6 +162,11 @@ public sealed partial class DrawingViewport
             }
             switch (ActiveTool)
             {
+                case "Ellipse":
+                    if (_constructionError is not null) return _constructionError;
+                    return Engine.TryPendingEllipse(point, null, out var ellipse)
+                        ? $"First radius  {Length(ellipse.RadiusX)}    Second radius  {Length(ellipse.RadiusY)}"
+                        : $"First radius  {Length(distance)}    {Degrees(Math.Atan2(dy, dx))}";
                 case "Circle":
                     return $"Radius  {Length(distance)}";
                 case "Rectangle":
@@ -213,6 +220,7 @@ public sealed partial class DrawingViewport
     {
         if (_pivot is { } pivot) DrawPivotGuides(context, pivot);
         if (_arcStart is { } start) DrawAnchor(context, ToScreen(start));
+        if (Engine.EllipseAxis is { } axis) DrawAnchor(context, ToScreen(axis));
         if (Engine.DimensionEnd is { } end) DrawAnchor(context, ToScreen(end));
         if (Engine.FirstAnglePoint is { } ray && ray != _anchor) DrawAnchor(context, ToScreen(ray));
         if (_anchor is { } anchor)

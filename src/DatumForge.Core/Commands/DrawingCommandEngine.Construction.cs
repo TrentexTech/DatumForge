@@ -21,6 +21,7 @@ public sealed partial class DrawingCommandEngine
         if (UsesPickedPivot) Pivot = null;
         Anchor = null;
         ArcStart = null;
+        EllipseAxis = null;
         DimensionEnd = null;
         _dimensionCurve = null;
         FirstAngleLine = _secondAngleLine = null;
@@ -168,6 +169,7 @@ public sealed partial class DrawingCommandEngine
             return CommandResult.Pending($"Text insertion point set to {FormatPoint(point)}; enter the text content.");
         }
         if (Tool == DrawingCommand.Arc) return ProcessArcPoint(point);
+        if (Tool == DrawingCommand.Ellipse) return EllipsePoint(point, distance);
         if (Tool == DrawingCommand.Polyline)
         {
             if (!_polyline.TryAddVertex(point))
@@ -219,6 +221,7 @@ public sealed partial class DrawingCommandEngine
         if (DrawingCommands.IsRadialDimension(Tool) && _dimensionCurve is null)
             return dimensionSource is null || !CanDimensionCurve(dimensionSource) ? RadialPrompt : null;
         if (Anchor is not { } first) return null;
+        if (Tool == DrawingCommand.Ellipse) return EllipseProblem(point, distance, out _);
         if (DrawingCommands.IsAngularDimension(Tool) && !PlacingAngle)
             return AnglePointProblem(point, out _);
         if (DrawingCommands.IsDimension(Tool))

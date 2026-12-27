@@ -2,13 +2,19 @@ using DatumForge.Core.Models;
 
 namespace DatumForge.Core.Editing;
 
-/// <summary>One editable handle. Circle index zero is the center, followed by the four quadrants.</summary>
+/// <summary>Circle and ellipse grips start at the center, followed by the four quadrants.</summary>
 public readonly record struct EntityGrip(Guid EntityId, int Index, CadPoint Position)
 {
     public static IEnumerable<EntityGrip> Handles(DrawingEntity entity)
     {
         var points = entity.Points;
         if (points.Count == 0) yield break;
+        if (CadEllipse.TryCreate(entity, out var ellipse))
+        {
+            yield return new(entity.Id, 0, ellipse.Center);
+            for (var i = 0; i < 4; i++) yield return new(entity.Id, i + 1, ellipse.Quadrant(i));
+            yield break;
+        }
         if (entity.Kind == EntityKind.Circle)
         {
             var c = points[0];
@@ -31,7 +37,7 @@ public sealed class GripEdit
 {
     private readonly DrawingEntity _source;
     public EntityGrip Grip { get; }
-    public bool IsRadius => _source.Kind == EntityKind.Circle && Grip.Index != 0;
+    public bool IsRadius => _source.Kind is EntityKind.Circle or EntityKind.Ellipse && Grip.Index != 0;
     public string Measurement => IsRadius ? "Radius" : _source.Kind == EntityKind.Line ? "Length" : "Distance";
     public CadPoint Reference => IsRadius ? _source.Points[0] :
         _source.Kind == EntityKind.Line ? _source.Points[1 - Grip.Index] : Grip.Position;
@@ -53,12 +59,17 @@ public sealed class GripEdit
         var p = copy.Points;
         switch (copy.Kind)
         {
+            case EntityKind.Ellipse when IsRadius && CadEllipse.TryCreate(copy, out var ellipse):
+                var radius = exactRadius ?? EntityInspection.Distance(p[0], target);
+                if (i is 1 or 3) p[1] = ellipse.World(radius, 0);
+                else copy.Radius = radius;
+                break;
             case EntityKind.Circle when IsRadius:
                 copy.Radius = exactRadius ?? EntityInspection.Distance(p[0], target);
                 if (copy.Radius == _source.Radius) return null;
                 if (p.Count == 2) p[1] = target;
                 break;
-            case EntityKind.Circle:
+            case EntityKind.Circle or EntityKind.Ellipse:
                 if (p.Count == 2) p[1] = new(target.X + (p[1].X - p[0].X), target.Y + (p[1].Y - p[0].Y));
                 p[0] = target;
                 break;

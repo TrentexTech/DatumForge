@@ -127,6 +127,20 @@ public sealed partial class DrawingViewport
                     DrawSegment(context, pen, first, second);
                 }
                 break;
+            case "Ellipse":
+                if (Engine.EllipseAxis is { } axis)
+                {
+                    DrawSegment(context, pen, first, ToScreen(axis));
+                    if (Engine.TryPendingEllipse(target, _target?.Distance, out var pending))
+                    {
+                        DrawEllipse(context, pen, pending);
+                        var tip = pending.Quadrant(pending.Local(target).Y < 0 ? 3 : 1);
+                        DrawSegment(context, pen, first, ToScreen(tip));
+                        DrawSegment(context, pen, ToScreen(tip), second);
+                    }
+                }
+                else DrawSegment(context, pen, first, second);
+                break;
             case "Circle":
                 var radius = (_target?.Distance ?? EntityGeometry.Distance(anchor, target)) * (Layout?.Zoom ?? 1);
                 DrawSegment(context, pen, first, second);
@@ -300,6 +314,15 @@ public sealed partial class DrawingViewport
         return new Pen(brush, LayerStrokeWidth(layer), dashStyle: LayerStroke.Dashes(layer.LineType));
     }
 
+    private void DrawEllipse(DrawingContext context, IPen pen, CadEllipse ellipse)
+    {
+        var center = ToScreen(ellipse.Center);
+        var scale = Layout?.Zoom ?? 1;
+        var transform = Matrix.CreateRotation(-ellipse.Angle) * Matrix.CreateTranslation(center.X, center.Y);
+        using (context.PushTransform(transform))
+            context.DrawEllipse(null, pen, default(Point), ellipse.RadiusX * scale, ellipse.RadiusY * scale);
+    }
+
     private void DrawEntity(DrawingContext context, DrawingEntity entity, IPen pen, bool selected)
     {
         IReadOnlyList<CadPoint> points = entity.Points;
@@ -308,6 +331,9 @@ public sealed partial class DrawingViewport
             case EntityKind.Arc when points.Count > 2 &&
                                      ArcGeometry.TryCreate(points[0], points[1], points[2], out var arc):
                 DrawArc(context, pen, arc);
+                break;
+            case EntityKind.Ellipse:
+                if (CadEllipse.TryCreate(entity, out var ellipse)) DrawEllipse(context, pen, ellipse);
                 break;
             case EntityKind.Circle:
                 DrawCurve(context, pen, ToScreen(points[0]), entity.Radius * (Layout?.Zoom ?? 1));

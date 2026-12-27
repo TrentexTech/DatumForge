@@ -70,6 +70,13 @@ public static class EntityGeometry
 
     internal static IEnumerable<CadPoint> BoundsPoints(DrawingEntity entity)
     {
+        if (CadEllipse.TryCreate(entity, out var ellipse))
+        {
+            var box = ellipse.Bounds;
+            yield return new(box.Left, box.Bottom);
+            yield return new(box.Right, box.Top);
+            yield break;
+        }
         if (entity.Kind == EntityKind.Circle && entity.Points.Count > 0)
         {
             var center = entity.Points[0];

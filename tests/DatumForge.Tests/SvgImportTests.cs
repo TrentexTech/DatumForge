@@ -84,9 +84,40 @@ public sealed class SvgImportTests
         var circle = Assert.Single(SvgDrawingImporter.Parse(svg).Drawing.Entities);
         Near(new(70, 70), circle.Points[0]);
         var outline = Assert.Single(SvgDrawingImporter.Parse(svg.Replace("<svg ", "<svg preserveAspectRatio='none' ")).Drawing.Entities);
-        Assert.Equal(EntityKind.Polyline, outline.Kind);
-        Assert.Equal(outline.Points[0], outline.Points[^1]);
-        Near(new(60, 70), outline.Points[0]);
+        Assert.True(CadEllipse.TryCreate(outline, out var ellipse));
+        Near(new(40, 70), ellipse.Center);
+        Near(new(60, 70), ellipse.Quadrant(0));
+        Assert.Equal(10, ellipse.RadiusY);
+    }
+
+    [Fact]
+    public void RotatedEllipseRetainsBothAxesAndCenterAcrossSvgRoundTrip()
+    {
+        var result = Read("<ellipse cx='20' cy='30' rx='4' ry='9' transform='rotate(30 20 30)'/>");
+        Assert.Empty(result.Warnings);
+        Assert.True(CadEllipse.TryCreate(Assert.Single(result.Drawing.Entities), out var ellipse));
+        Near(new(20, 50), ellipse.Center);
+        Near(new(20 + 2 * Math.Sqrt(3), 48), ellipse.Quadrant(0));
+        Assert.Equal(9, ellipse.RadiusY, 10);
+        var svg = SvgDrawingExporter.Create(result.Drawing).ToString();
+        Assert.Contains("<ellipse", svg);
+        var imported = SvgDrawingImporter.Parse(svg);
+        Assert.Empty(imported.Warnings);
+        Assert.True(CadEllipse.TryCreate(Assert.Single(imported.Drawing.Entities), out var copy));
+        Near(ellipse.Center, copy.Center);
+        Near(ellipse.Quadrant(0), copy.Quadrant(0));
+        Near(ellipse.Quadrant(1), copy.Quadrant(1));
+    }
+
+    [Fact]
+    public void ShearedCircleBecomesAnEditableEllipseThroughTheTransformedExtrema()
+    {
+        var result = Read("<circle r='4' transform='matrix(1 0 .5 1 0 0)'/>");
+        Assert.True(CadEllipse.TryCreate(Assert.Single(result.Drawing.Entities), out var ellipse));
+        Near(new(0, 80), ellipse.Center);
+        Near(new(4, 80), ellipse.Nearest(new(4, 80)));
+        Near(new(2, 76), ellipse.Nearest(new(2, 76)));
+        Assert.Equal(16 * Math.PI, ellipse.Area, 9);
     }
 
     [Fact]
@@ -142,11 +173,10 @@ public sealed class SvgImportTests
         var result = Read("""
             <path d="M0 0 c10 20 20 20 30 0 s20 -20 30 0 Q65 10 70 0 t10 0 A10 6 30 0 0 90 10"/>
             <rect x="10" y="10" width="30" height="15" rx="4"/>
-            <ellipse cx="60" cy="30" rx="10" ry="15"/>
             """);
         Assert.Contains(result.Warnings, w => w.Contains("polylines"));
         var resultPaths = result.Drawing.Entities;
-        Assert.Equal(3, resultPaths.Count);
+        Assert.Equal(2, resultPaths.Count);
         Assert.All(resultPaths, p =>
         {
             Assert.Equal(EntityKind.Polyline, p.Kind);

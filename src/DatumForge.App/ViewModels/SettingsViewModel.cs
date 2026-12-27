@@ -34,6 +34,7 @@ public static class ShortcutCatalog
         new(KeyBindingDefaults.Line, "Line tool", "Draw", "Line"),
         new(KeyBindingDefaults.Polyline, "Polyline tool", "Draw", "Polyline"),
         new(KeyBindingDefaults.Circle, "Circle tool", "Draw", "Circle"),
+        new(KeyBindingDefaults.Ellipse, "Ellipse tool", "Draw", "Ellipse"),
         new(KeyBindingDefaults.Arc, "Arc tool", "Draw", "Arc"),
         new(KeyBindingDefaults.Rectangle, "Rectangle tool", "Draw", "Rectangle"),
         new(KeyBindingDefaults.Text, "Text tool", "Annotate", "Text"),

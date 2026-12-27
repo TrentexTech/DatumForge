@@ -64,6 +64,7 @@ internal sealed partial class CommandExpressions
         // Journal replay can replace instances, so look up the current geometry by ID.
         var entity = Entity(name);
         if (ObjectSnapper.TryGetCurve(entity, out var curve)) return curve;
+        if (CadEllipse.TryCreate(entity, out var ellipse)) return ellipse;
         if (entity.Kind == EntityKind.Line && entity.Points.Count == 2)
             return new ConstructionLine(entity.Points[0], entity.Points[1], true);
         if (entity.Points.Count == 0) throw new ExpressionError($"Entity '{name}' has no geometry.");
@@ -89,6 +90,7 @@ internal sealed partial class CommandExpressions
             ("CIRCLE", [CadPoint center, CadPoint through]) => Circle(center, Distance(center, through)),
             ("CIRCLE", [CadPoint center, double radius]) => Circle(center, radius),
             ("CENTER", [CadArc arc]) => arc.Center,
+            ("CENTER", [CadEllipse ellipse]) => ellipse.Center,
             ("RADIUS", [CadArc arc]) => arc.Radius,
             ("START", [ConstructionLine line]) => line.Start,
             ("END", [ConstructionLine line]) => line.End,
@@ -105,6 +107,8 @@ internal sealed partial class CommandExpressions
                 Choose(Intersections(first, second), args, "intersection"),
             ("TANGENT", [CadPoint p, CadArc curve, ..]) =>
                 Choose(DirectionalSnaps.OnCurve(curve, p, ObjectSnapMode.Tangent).Select(hit => hit.Point), args, "tangent"),
+            ("TANGENT", [CadPoint p, CadEllipse ellipse, ..]) =>
+                Choose(ellipse.Tangencies(p), args, "tangent"),
             _ => throw new ExpressionError($"Unknown function or invalid arguments for '{name}'.")
         };
         if (value is double scalar && !double.IsFinite(scalar) ||
@@ -163,7 +167,9 @@ internal sealed partial class CommandExpressions
         (CadArc a, CadArc b) => CircularIntersections.Between(a, b),
         (CadArc arc, ConstructionLine line) => CircularIntersections.WithSegment(arc, line.Start, line.End, line.Bounded),
         (ConstructionLine line, CadArc arc) => CircularIntersections.WithSegment(arc, line.Start, line.End, line.Bounded),
-        _ => throw new ExpressionError("INTERSECTION needs two lines, circles or arcs.")
+        (CadEllipse ellipse, ConstructionLine line) => ellipse.Intersections(line.Start, line.End, line.Bounded),
+        (ConstructionLine line, CadEllipse ellipse) => ellipse.Intersections(line.Start, line.End, line.Bounded),
+        _ => throw new ExpressionError("INTERSECTION needs two lines, circles or arcs, or a line and an ellipse.")
     };
 
     private static CadPoint Choose(IEnumerable<CadPoint> solutions, List<object> args, string kind)

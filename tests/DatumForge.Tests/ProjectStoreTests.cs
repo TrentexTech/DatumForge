@@ -215,6 +215,29 @@ public sealed class ProjectStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task EllipseAxesSurviveDrawingUpgradeAndReload()
+    {
+        var path = Path.Combine(_directory, "Ellipse.dfdraw");
+        Directory.CreateDirectory(_directory);
+        await File.WriteAllTextAsync(path, """{"formatVersion":7,"layers":[{}],"entities":[]}""");
+        var drawing = await _store.LoadDrawingAsync(path);
+        drawing.Entities.Add(new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Ellipse,
+            Points = [new(1, 2), new(4, 6)],
+            Radius = 2
+        });
+        await _store.SaveDrawingAsync(path, drawing);
+        var loaded = await _store.LoadDrawingAsync(path);
+        Assert.Equal(DrawingDocument.CurrentFormatVersion, loaded.FormatVersion);
+        Assert.True(CadEllipse.TryCreate(Assert.Single(loaded.Entities), out var ellipse));
+        Assert.Equal(new CadPoint(1, 2), ellipse.Center);
+        Assert.Equal(new CadPoint(4, 6), ellipse.Quadrant(0));
+        Assert.Equal(2, ellipse.RadiusY);
+    }
+
+    [Fact]
     public async Task StandaloneDrawingCanBeSavedDirectly()
     {
         var path = Path.Combine(_directory, "Standalone.dfdraw");

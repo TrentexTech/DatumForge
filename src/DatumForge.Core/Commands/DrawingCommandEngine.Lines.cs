@@ -13,7 +13,7 @@ public sealed partial class DrawingCommandEngine
         if (command == DrawingCommand.Vars)
             return arguments.Length == 0 ? new(true, true, expressions.Describe()) : CommandResult.Failure("VARS takes no arguments.");
         string? entityName = null;
-        if (command is DrawingCommand.Line or DrawingCommand.Circle or DrawingCommand.Arc or DrawingCommand.Rectangle
+        if (command is DrawingCommand.Line or DrawingCommand.Circle or DrawingCommand.Ellipse or DrawingCommand.Arc or DrawingCommand.Rectangle
             or DrawingCommand.Polyline or DrawingCommand.Text or DrawingCommand.Offset or DrawingCommand.Join ||
             DrawingCommands.IsCornerTool(command) ||
             DrawingCommands.IsDimension(command))
@@ -94,6 +94,7 @@ public sealed partial class DrawingCommandEngine
         if (DrawingCommands.IsDimension(Tool)) return DimensionArguments(args);
         if (Tool == DrawingCommand.Text) return TextCommand(args);
         if (Tool == DrawingCommand.Arc) return ArcCommand(args);
+        if (Tool == DrawingCommand.Ellipse) return EllipseArguments(args);
         if (Tool == DrawingCommand.Polyline) return PolylineCommand(args);
         if (Tool == DrawingCommand.Circle)
         {
