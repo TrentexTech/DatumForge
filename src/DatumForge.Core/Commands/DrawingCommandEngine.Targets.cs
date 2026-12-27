@@ -12,18 +12,18 @@ public sealed partial class DrawingCommandEngine
     public string TargetPrompt => Tool switch
     {
         DrawingCommand.Fillet or DrawingCommand.Chamfer => _selection.Count == 0
-            ? "Pick a polyline, rectangle or the first line" : "Pick the second line",
+            ? "Pick a polyline, rectangle or the first line segment" : "Pick the second line segment",
         DrawingCommand.Extend => "Pick a line, arc or open polyline",
         DrawingCommand.Stretch => $"Box or pick vertices · {_stretchGrips.Count} selected · Enter or right-click to continue",
-        DrawingCommand.Join => $"Select connected lines or open polylines · {_selection.Count} selected · Enter or right-click to join",
-        DrawingCommand.Explode => $"Select polylines or rectangles · {_selection.Count} selected · Enter or right-click to explode",
-        _ when SingleTarget => "Pick one editable line, arc, polyline, circle or rectangle",
+        DrawingCommand.Join => $"Select connected lines, arcs or open polylines · {_selection.Count} selected · Enter or right-click to join",
+        DrawingCommand.Explode => $"Select polylines, rectangles, circles, arcs or ellipses · {_selection.Count} selected · Enter or right-click to explode",
+        _ when SingleTarget => "Pick one editable line, arc, polyline, circle, ellipse or rectangle",
         _ => $"Select objects · {_selection.Count} selected · Enter or right-click to {(Tool == DrawingCommand.Erase ? "erase" : "continue")}"
     };
 
     // Both hover and selection use this filter, including for overlapping objects.
     public bool CanPickTarget(DrawingEntity entity) =>
-        (!DrawingCommands.IsCornerTool(Tool) || !IsSelectingTargets || _selection.Count == 0 || entity.Kind == EntityKind.Line) &&
+        (!DrawingCommands.IsCornerTool(Tool) || !IsSelectingTargets || _selection.Count == 0 || IsSingleSegment(entity)) &&
         CanPickTarget(entity, Tool);
 
     private bool OnEditableLayer(DrawingEntity entity) =>
@@ -39,7 +39,7 @@ public sealed partial class DrawingCommandEngine
 
     private CommandResult StartTool(DrawingCommand command, bool pickPivot = false)
     {
-        var cornerLine = DrawingCommands.IsCornerTool(command) && SelectedPath is { Kind: EntityKind.Line } line ? line : null;
+        var cornerLine = DrawingCommands.IsCornerTool(command) && SelectedPath is { } line && IsSingleSegment(line) ? line : null;
         if (cornerLine is not null && !CanPickTarget(cornerLine, command))
             return CommandResult.Failure(CornerTargetsPrompt);
         var firstJoinPath = command == DrawingCommand.Join && SelectedPath is { } path && CanPickTarget(path, command);

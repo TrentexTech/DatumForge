@@ -207,7 +207,7 @@ With nothing selected, choose a tool on **Modify**, use its shortcut or type its
 - **Stretch** lets you select individual vertices or shared endpoints. Drag a box around them or click a vertex, then press **Enter** to choose the displacement.
 - **Split, Trim and Extend** need one eligible object. Pick it once to start the preview. Your next click sets the split point, chooses the portion to trim or picks the end to extend.
 - **Offset** takes one object. Enter a distance, then click the side for the copy.
-- **Fillet** takes one rectangle, one polyline or two lines. Enter a radius and pick the corner.
+- **Fillet** takes one rectangle, one polyline corner or two straight segments. A two-vertex polyline counts as one segment. Enter a radius and pick the corner.
 - **Chamfer** takes the same targets as Fillet. Enter one or two distances and pick the corner.
 - While picking objects, **Esc** cancels a box in progress. Otherwise it discards the pending selection and returns to Select. Selecting objects creates no undo step.
 
@@ -228,8 +228,8 @@ After selection, object snapping is evaluated before grid snapping for pointer i
 - **Offset** creates a [parallel or concentric copy](#offset) on the same layer.
 - **Fillet** [rounds a corner with a tangent arc](#fillet).
 - **Chamfer** [cuts a straight bevel across a corner](#chamfer).
-- **Join** [combines connected paths into one polyline](#join-and-explode).
-- **Explode** [separates a polyline or rectangle into lines](#join-and-explode).
+- **Join** [combines connected paths into a polyline, arc or circle](#join-and-explode).
+- **Explode** [separates paths into lines and circles into arcs](#join-and-explode).
 - **Erase** removes the selection immediately if you select first. **Delete** also erases an existing selection.
 
 Degenerate operations, such as a zero-distance move or a rotation reference at the pivot, do not create journal entries.
@@ -424,6 +424,21 @@ These examples produce 45°, 135° and 270°. Select the arc, a ray or the label
 
 The **Annotate → Text** tool first accepts an insertion point, then focuses the command bar for literal text content. Press **Enter** to create the text or **Escape** to cancel. Content that matches a command name, such as `line`, remains text while an insertion point is active. Text has model-space height and rotation, participates in click/window/crossing selection across its visible bounds, and follows move, copy, rotate, scale, mirror, undo, and redo operations.
 
+### Edit compatibility
+
+| Object | Split and Trim | Extend | Offset | Fillet and Chamfer | Join | Explode |
+| --- | --- | --- | --- | --- | --- | --- |
+| Line | Yes | Yes | Yes | Pair | Yes | — |
+| Open polyline | Yes | Yes | Yes | Corner or pair¹ | Yes | Lines |
+| Closed polyline, polygon or rectangle | Yes | Boundary | Yes | Corner | — | Lines |
+| Arc | Yes | Yes | Yes | — | Yes | Lines² |
+| Circle | Yes | Boundary | Yes | — | — | Two arcs |
+| Ellipse | Polylines² | Boundary | Polyline² | — | — | Lines² |
+
+¹ A two-vertex polyline can pair with a line or another two-vertex polyline. Longer polylines use their own corners.
+
+² The drawing stores these results as straight segments. The editor keeps the cut points and samples at intervals of at most 0.5° of curve parameter. Using an ellipse as a cutting edge or extension boundary leaves it intact. **Undo** restores the original geometry in one step.
+
 ### Split
 
 Select one object on a visible, unlocked layer and choose **Modify → Split** or enter `SPLIT` (`SPL`). You can assign a keyboard shortcut in Settings.
@@ -433,6 +448,7 @@ Select one object on a visible, unlocked layer and choose **Modify → Split** o
 | Line or arc | One point between the endpoints | Two lines or two arcs |
 | Open polyline | One interior point, including an existing vertex | Two open polylines |
 | Circle | Two distinct points on the rim | Two arcs, starting counterclockwise from the first pick |
+| Ellipse | Two distinct points on the rim | Two open polylines approximating the two portions |
 | Rectangle or closed polyline | Two distinct points on the boundary | Two open polylines following the stored path |
 
 Move the cursor near the selected object. Split uses a snap on that object when available, otherwise it projects the pointer onto the path within 12 screen pixels. Green and gold show the two pieces before the final click. You can also enter exact coordinates in the command bar. For a closed shape, **Esc** cancels the first pick and lets you start again.
@@ -441,13 +457,13 @@ Both pieces stay on the original layer, with no gap. The first keeps the origina
 
 ### Trim
 
-Select one line, arc, polyline, rectangle or circle on an editable layer. Choose **Modify → Trim** or enter `TRIM` (`TR`). Move over the portion to remove. Red shows what will be removed and green shows what will remain. Click to apply or press **Esc** to return to Select. You can assign a shortcut in Settings.
+Select one line, arc, polyline, rectangle, ellipse or circle on an editable layer. Choose **Modify → Trim** or enter `TRIM` (`TR`). Move over the portion to remove. Red shows what will be removed and green shows what will remain. Click to apply or press **Esc** to return to Select. You can assign a shortcut in Settings.
 
 Trim projects the pointer onto the selected path within 12 screen pixels. It ignores grid and object snaps so you can choose either side of a nearby intersection. In the command bar, enter a point on the desired portion, away from the intersection itself.
 
 - On an open path, picking an end removes it up to the nearest intersection. Picking between intersections leaves two separate objects.
-- A closed path needs at least two distinct intersections. A circle becomes an arc. A rectangle or closed polyline becomes an open polyline.
-- Other visible lines, arcs, circles, rectangles and polylines act as cutting edges, including those on locked layers. Cutters remain unchanged. Trim uses their drawn extents. Hidden geometry, text, dimensions and coincident stretches do not supply cutting points.
+- A closed path needs at least two distinct intersections. A circle becomes an arc. A rectangle or closed polyline becomes an open polyline. An ellipse becomes an open polyline approximating the retained portion.
+- Other visible lines, arcs, circles, ellipses, rectangles and polylines act as cutting edges, including those on locked layers. Cutters remain unchanged. Trim uses their drawn extents. Hidden geometry, text, dimensions and coincident stretches do not supply cutting points.
 - A failed pick leaves the drawing unchanged. The first retained piece keeps its ID, layer and command name. A second piece gets a new ID immediately after it in drawing order. One **Undo** restores the original.
 
 Use `TRIM point BY cutter [cutter ...]` to limit the cutting edges to named objects or current drawing numbers. For example, this script removes the middle ten units of a line.
@@ -466,7 +482,7 @@ Select one line, arc or open polyline on an editable layer. Choose **Modify → 
 Extend picks within 12 screen pixels of the selected path, independently of grid and object snaps. The halfway point is measured along the path and belongs to the end half. For an exact choice, enter `START` or `END` while the tool is active.
 
 - A line continues straight. On a polyline only the first or last segment grows. An arc follows the same circle and direction and must stay short of a full turn.
-- The first intersection ahead wins. Other visible lines, polylines, rectangles, arcs and circles supply boundaries, including objects on locked layers. Only the drawn portions count. Hidden objects, coincident stretches and intersections at the current endpoint are skipped.
+- The first intersection ahead wins. Other visible lines, polylines, rectangles, arcs, ellipses and circles supply boundaries, including objects on locked layers. Only the drawn portions count. Hidden objects, coincident stretches and intersections at the current endpoint are skipped.
 - If no boundary lies ahead, the drawing stays unchanged. Try the other end or choose specific boundaries. A successful edit keeps the object's ID and layer and takes one Undo step.
 
 To restrict the search, follow the pick with `TO` and one or more names or drawing numbers. `BY` also works. This script extends the line to the near side of the circle at `15,0`.
@@ -480,12 +496,13 @@ EXTEND END TO Rim
 
 ### Offset
 
-Choose **Modify → Offset** or enter `OFFSET` (`O`). Pick one line, polyline, rectangle, circle or arc on a visible, unlocked layer. You can also select the object first.
+Choose **Modify → Offset** or enter `OFFSET` (`O`). Pick one line, polyline, rectangle, circle, ellipse or arc on a visible, unlocked layer. You can also select the object first.
 
 Type a positive distance in drawing units. Move the pointer to either side to preview the copy in green. Click to place it. You can also press **Enter** to keep the distance while choosing a side, then click or enter a point in the command bar. **Esc** clears a pending distance. The side pick ignores grid and object snaps.
 
 - For a line or open polyline, pick beside the nearest segment. Parallel segments meet at sharp corners.
 - For a rectangle or closed polyline, pick inside to shrink or outside to expand. A circle or arc keeps its center. Pick inside its radius for a smaller copy.
+- An ellipse produces a closed polyline. Its vertices follow the specified distance perpendicular to the curve. For an inward copy, use a distance smaller than the shorter radius squared divided by the longer radius. Larger distances can cause cusps or loops.
 - The original stays in place. The copy gets a new ID on the original layer. **Undo** removes the copy in one step.
 - Self-intersecting paths, collapsed edges, crossed edges and nonpositive radii are rejected. Try a smaller distance or the other side.
 
@@ -555,9 +572,11 @@ CHAMFER Bevel = Base Upright 5x3 81,1
 
 Choose either tool on **Modify**, select the objects and press **Enter**. If the required objects are already selected, the edit happens immediately. Each operation takes one undo step.
 
-**Join** (`J`) combines two or more lines or open polylines. Pick them in any order. Their endpoints must form a single chain or loop. Join matches endpoints within `0.00000001` drawing units and rejects gaps, branches and duplicate segments. The resulting polyline keeps the ID, layer and direction of the earliest selected object in drawing order. A loop becomes a closed polyline.
+**Join** (`J`) combines two or more lines, arcs or open polylines. Pick them in any order. Their endpoints must form a single chain or loop. Join matches endpoints within `0.00000001` drawing units and rejects gaps, branches and duplicate segments. The result keeps the ID, layer and direction of the earliest selected object in drawing order.
 
-**Explode** (`X`) turns each selected polyline or rectangle into one line per edge, including the closing edge. Each first line keeps its source ID. All edges stay on their original layer. Joining the four edges of a rectangle produces a closed polyline.
+Connected arcs on the same circle form one arc or a full circle. Other chains produce a polyline, closed if the chain forms a loop. Mixed paths approximate each arc with straight segments. For example, joining a fillet to its two lines makes a single editable polyline.
+
+**Explode** (`X`) turns each selected polyline or rectangle into one line per edge, including the closing edge. A circle produces two semicircular arcs. An arc or ellipse produces individual straight segments, 720 for a full ellipse. The first piece keeps its source ID. All pieces stay on their original layer. Joining the four edges of a rectangle produces a closed polyline.
 
 You can supply object names or drawing numbers directly, or use `JOIN` and `EXPLODE` with the current selection. This example joins three edges, then separates them again.
 
@@ -905,7 +924,7 @@ Use the arrow beside **Snapping aids** to choose individual object snap modes. H
 
 To pick crossings between straight segments, circles and arcs, turn on **Object snap** and select **Intersection**. Both settings are on in new layouts. Move close to the crossing you want and look for the gold **×** and **Intersection** label. If two snap types are equally close, the intersection wins.
 
-For ellipses, **Intersection** works with straight segments. **Quadrant** finds the four axis tips, even on rotated ellipses. **Perpendicular** finds the nearest point to the reference.
+For ellipses, **Intersection** works with straight segments, arcs, circles and other ellipses. **Quadrant** finds the four axis tips, even on rotated ellipses. **Perpendicular** finds the nearest point to the reference.
 
 The cursor also recognizes tangent contacts and self-crossings of polylines. It uses the drawn extents of segments and arcs. Ordinary polyline corners remain endpoint snaps. Overlapping segments and coincident circles have no unique crossing to pick.
 

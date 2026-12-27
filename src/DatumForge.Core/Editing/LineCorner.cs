@@ -66,7 +66,7 @@ internal readonly record struct LineCorner(DrawingEntity First, DrawingEntity Se
         var fixedPoint = source.Points[keepEnd ? 1 : 0];
         var copy = source.Clone();
         copy.Points[keepEnd ? 0 : 1] = endpoint;
-        copy.Radius = EntityInspection.Distance(fixedPoint, endpoint);
+        if (copy.Kind == EntityKind.Line) copy.Radius = EntityInspection.Distance(fixedPoint, endpoint);
         return EntityInspection.Problem(copy) is null ? copy : null;
     }
 }

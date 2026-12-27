@@ -16,23 +16,33 @@ public sealed partial class DrawingCommandEngine
         if (command == DrawingCommand.Join)
         {
             if (sources.Length < 2 || !sources.All(PathAssembly.CanJoin))
-                return CommandResult.Failure("Select at least two lines or open polylines to join.");
+                return CommandResult.Failure("Select at least two connected lines, arcs or open polylines to join.");
             if (PathAssembly.Join(sources, out var error) is not { } joined) return CommandResult.Failure(error);
+            var sampled = joined.Kind == EntityKind.Polyline && sources.Any(e => e.Kind == EntityKind.Arc);
 
             var replacements = sources.ToDictionary(e => e.Id, _ => Array.Empty<DrawingEntity>());
             replacements[joined.Id] = [joined];
             Journal.ReplacePaths(Drawing, "Join", replacements);
             if (entityName is not null) expressions.Bind(entityName, joined);
             ReturnToSelect();
-            return CommandResult.Edited($"Joined {sources.Length} objects into one polyline.");
+            return CommandResult.Edited($"Joined {sources.Length} objects into one {joined.Kind.ToString().ToLowerInvariant()}." +
+                (sampled ? " Curved portions use straight segments." : ""));
         }
 
         if (sources.Length == 0 || !sources.All(PathAssembly.CanExplode))
-            return CommandResult.Failure("Select one or more polylines or rectangles to explode.");
-        var pieces = sources.ToDictionary(e => e.Id, PathAssembly.Explode);
-        var count = pieces.Values.Sum(lines => lines.Length);
+            return CommandResult.Failure("Choose polylines, rectangles, circles, arcs or ellipses to explode.");
+        var pieces = new Dictionary<Guid, DrawingEntity[]>();
+        var approximate = sources.Any(e => e.Kind is EntityKind.Ellipse or EntityKind.Arc);
+        foreach (var source in sources)
+        {
+            if (PathAssembly.Explode(source) is not { } parts)
+                return CommandResult.Failure("One of the selected objects is too small to explode accurately.");
+            pieces.Add(source.Id, parts);
+        }
+        var count = pieces.Values.Sum(parts => parts.Length);
         Journal.ReplacePaths(Drawing, "Explode", pieces);
         ReturnToSelect();
-        return CommandResult.Edited($"Exploded into {count} {(count == 1 ? "line" : "lines")}.");
+        return CommandResult.Edited($"Exploded into {count} {(count == 1 ? "piece" : "pieces")}." +
+            (approximate ? " Arcs and ellipses use straight segments." : ""));
     }
 }

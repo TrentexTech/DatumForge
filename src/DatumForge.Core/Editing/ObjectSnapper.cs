@@ -84,10 +84,11 @@ public static class ObjectSnapper
                                   Math.Max(segment.Start.Y, segment.End.Y) >= pointer.Y - tolerance)
                 .ToArray();
             var curves = NearbyCurves(entities, pointer, tolerance).ToArray();
-            var ellipseHits = entities.Where(e => e.Kind == EntityKind.Ellipse)
-                .SelectMany(e => CadEllipse.TryCreate(e, out var ellipse)
-                    ? segments.SelectMany(s => ellipse.Intersections(s.Start, s.End)) : []);
-            candidates = candidates.Concat(Intersections(segments, curves).Concat(ellipseHits)
+            var ellipses = new List<CadEllipse>();
+            foreach (var entity in entities)
+                if (CadEllipse.TryCreate(entity, out var ellipse) && Distance(ellipse.Nearest(pointer), pointer) <= tolerance)
+                    ellipses.Add(ellipse);
+            candidates = candidates.Concat(Intersections(segments, curves, ellipses)
                 .Select(point => new ObjectSnapResult(point, ObjectSnapKind.Intersection, null, 0)));
         }
 
@@ -111,8 +112,19 @@ public static class ObjectSnapper
         }
     }
 
-    private static IEnumerable<CadPoint> Intersections(Segment[] segments, CadArc[] curves)
+    private static IEnumerable<CadPoint> Intersections(Segment[] segments, CadArc[] curves, List<CadEllipse> ellipses)
     {
+        for (var i = 0; i < ellipses.Count; i++)
+        {
+            var ellipse = ellipses[i];
+            foreach (var segment in segments)
+                foreach (var point in ellipse.Intersections(segment.Start, segment.End)) yield return point;
+            foreach (var curve in curves)
+                foreach (var point in EllipseIntersections.Between(ellipse, curve)) yield return point;
+            for (var j = i + 1; j < ellipses.Count; j++)
+                foreach (var point in EllipseIntersections.Between(ellipse, ellipses[j])) yield return point;
+        }
+
         for (var i = 0; i < segments.Length; i++)
         {
             var first = segments[i];

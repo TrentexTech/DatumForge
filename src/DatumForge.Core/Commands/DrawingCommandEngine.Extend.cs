@@ -67,7 +67,7 @@ public sealed partial class DrawingCommandEngine
         if (point is { } pick) atStart = EntityExtender.PickStart(source, pick);
         if (atStart is null) return CommandResult.Failure("Pick a point on the selected object, or enter START or END.");
         if (ResolveBoundaries(source, specified) is not { } boundaries)
-            return CommandResult.Failure("Use other visible lines, polylines, arcs, circles or rectangles as boundaries.");
+            return CommandResult.Failure("Use other visible lines, polylines, arcs, circles, ellipses or rectangles as boundaries.");
 
         // Resolve against live geometry even if a preview was displayed earlier.
         var plan = EntityExtender.Plan(source, atStart.Value, boundaries, out var extended, out var problem);

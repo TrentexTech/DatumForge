@@ -10,6 +10,11 @@ internal static class EntityOffset
     // Positive means radially outward on curves and left of traversal on straight paths.
     public static int Side(DrawingEntity source, CadPoint pick)
     {
+        if (CadEllipse.TryCreate(source, out var ellipse))
+        {
+            if (EntityInspection.Distance(ellipse.Nearest(pick), pick) <= Tolerance) return 0;
+            return ellipse.Contains(pick) ? -1 : 1;
+        }
         if (ObjectSnapper.TryGetCurve(source, out var arc))
         {
             var gap = EntityInspection.Distance(arc.Center, pick) - arc.Radius;
@@ -46,7 +51,20 @@ internal static class EntityOffset
     {
         error = "The offset cannot be represented accurately.";
         var copy = new DrawingEntity { Kind = source.Kind, LayerId = source.LayerId };
-        if (ObjectSnapper.TryGetCurve(source, out var arc))
+        if (CadEllipse.TryCreate(source, out var ellipse))
+        {
+            var minor = Math.Min(ellipse.RadiusX, ellipse.RadiusY);
+            var major = Math.Max(ellipse.RadiusX, ellipse.RadiusY);
+            if (-signedDistance >= minor * (minor / major))
+            {
+                error = "An inward ellipse offset must be smaller than its minimum radius of curvature.";
+                return null;
+            }
+            if (ellipse.PointAt(0, signedDistance) == ellipse.Quadrant(0)) return null;
+            copy.Kind = EntityKind.Polyline;
+            copy.Points = CurveSampling.Offset(ellipse, signedDistance);
+        }
+        else if (ObjectSnapper.TryGetCurve(source, out var arc))
         {
             var radius = arc.Radius + signedDistance;
             if (radius <= 0)

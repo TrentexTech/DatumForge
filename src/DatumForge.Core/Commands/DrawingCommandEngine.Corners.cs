@@ -6,20 +6,23 @@ namespace DatumForge.Core.Commands;
 public sealed partial class DrawingCommandEngine
 {
     private const string FilletRadiusPrompt = "Enter a positive fillet radius.";
-    private const string CornerTargetsPrompt = "Choose one editable polyline or rectangle, or two distinct lines.";
+    private const string CornerTargetsPrompt = "Choose a polyline corner, a rectangle or two straight segments.";
     public double? FilletRadius { get; private set; }
     public string FilletPrompt => FilletRadius is { } radius
         ? $"Radius {CommandExpressions.Format(radius)} · " + (Selection.Count == 1
             ? "Pick the vertex to round." : "Pick inside the corner to keep.")
         : FilletRadiusPrompt;
 
+    private static bool IsSingleSegment(DrawingEntity entity) =>
+        entity.Kind is EntityKind.Line or EntityKind.Polyline && entity.Points.Count == 2;
+
     private static bool SupportsCorner(DrawingEntity entity) =>
-        (entity.Kind == EntityKind.Line || PathCorner.Supports(entity)) && EntityInspection.Problem(entity) is null;
+        (IsSingleSegment(entity) || PathCorner.Supports(entity)) && EntityInspection.Problem(entity) is null;
 
     private DrawingEntity? CornerPath(out string error)
     {
         error = CornerTargetsPrompt;
-        return SelectedPath is { } source && source.Kind != EntityKind.Line &&
+        return SelectedPath is { } source && !IsSingleSegment(source) &&
             OnEditableLayer(source) && SupportsCorner(source) ? source : null;
     }
 
@@ -45,7 +48,7 @@ public sealed partial class DrawingCommandEngine
         }
         var first = entities[i];
         var second = entities[j];
-        if (first.Id == second.Id || first.Kind != EntityKind.Line || second.Kind != EntityKind.Line ||
+        if (first.Id == second.Id || !IsSingleSegment(first) || !IsSingleSegment(second) ||
             !OnEditableLayer(first) || !SupportsCorner(first) ||
             !OnEditableLayer(second) || !SupportsCorner(second)) return null;
         if (Tool == DrawingCommand.Chamfer && second.Id == _firstChamferLine) (first, second) = (second, first);
@@ -63,10 +66,10 @@ public sealed partial class DrawingCommandEngine
         if (next.Count > 2) return CommandResult.Failure(CornerTargetsPrompt);
         if (next.Count == 2 && CornerLines(next, out var error) is null) return CommandResult.Failure(error);
         var firstLine = Tool == DrawingCommand.Chamfer && next.Count == 2 &&
-            SelectedPath is { } first && next.Contains(first.Id) ? first.Id : (Guid?)null;
+            SelectedPath is { } first && IsSingleSegment(first) && next.Contains(first.Id) ? first.Id : (Guid?)null;
         SetSelection(next);
         _firstChamferLine = firstLine;
-        IsSelectingTargets = next.Count == 0 || SelectedPath is { Kind: EntityKind.Line };
+        IsSelectingTargets = next.Count == 0 || SelectedPath is { } segment && IsSingleSegment(segment);
         var prompt = IsSelectingTargets ? TargetPrompt : Tool == DrawingCommand.Chamfer ? ChamferPrompt : FilletPrompt;
         return new(true, !IsSelectingTargets, prompt, CommandEffect.Selection);
     }

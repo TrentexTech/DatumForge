@@ -214,6 +214,40 @@ public sealed partial class ViewportFeedbackTests
     });
 
     [Fact]
+    public Task EllipseEditCompatibilityShowsConversionBeforeOffsetAndSupportsUndo() => InViewport((window, viewport) =>
+    {
+        var drawing = viewport.Drawing!;
+        var source = new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Ellipse,
+            Points = [new(0, 0), new(120, 0)],
+            Radius = 60
+        };
+        drawing.Entities.Add(source);
+        viewport.Layout = new LayoutDefinition { SnappingAidsEnabled = false, ShowGrid = false };
+        viewport.ActiveTool = "Offset";
+        Click(window, new(300, 140));
+        window.KeyTextInput("10");
+        window.MouseMove(new(300, 130));
+        Assert.Contains("approximate polyline", viewport.ToolHint);
+        Assert.Single(drawing.Entities);
+        Click(window, new(300, 130));
+        Assert.Equal(EntityKind.Polyline, drawing.Entities[1].Kind);
+        Assert.Equal(new CadPoint(130, 0), drawing.Entities[1].Points[0]);
+        Assert.True(viewport.SubmitCoordinate("undo").Success);
+        Assert.Same(source, Assert.Single(drawing.Entities));
+        viewport.ActiveTool = "Split";
+        Click(window, new(300, 140));
+        Click(window, new(420, 200));
+        window.MouseMove(new(180, 200));
+        Assert.Contains("two approximate polylines", viewport.ToolHint);
+        Click(window, new(180, 200));
+        Assert.Equal(2, drawing.Entities.Count);
+        Assert.All(drawing.Entities, e => Assert.Equal(EntityKind.Polyline, e.Kind));
+    });
+
+    [Fact]
     public Task EscapeClearsFixedOffsetWithoutAddingHistory() => InViewport((window, viewport) =>
     {
         var source = AddGripLine(viewport);

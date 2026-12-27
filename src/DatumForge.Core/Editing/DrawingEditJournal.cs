@@ -213,12 +213,11 @@ public sealed partial class DrawingEditJournal
         DrawingEntity? second, DrawingEntity join)
     {
         // A pair of lines keeps both IDs. A single path keeps its ID on the first portion.
-        var secondLine = second is { Kind: EntityKind.Line } ? second : null;
-        var before = drawing.Entities.Where(e => e.Id == first.Id || e.Id == secondLine?.Id).Select(Clone).ToArray();
-        var changes = new TransformEntitiesEdit(action, before, secondLine is null ? [first] : [first, secondLine]);
-        var additions = new AddEntitiesEdit("Create", second is { Kind: EntityKind.Polyline } tail
-            ? [tail, join] : [join]);
-        var edit = new CornerEdit(changes, additions, secondLine is null ? $"{action} {before[0].Kind}" : $"{action} two lines");
+        var before = drawing.Entities.Where(e => e.Id == first.Id || e.Id == second?.Id).Select(Clone).ToArray();
+        var pair = before.Length == 2;
+        var changes = new TransformEntitiesEdit(action, before, pair ? [first, second!] : [first]);
+        var additions = new AddEntitiesEdit("Create", !pair && second is not null ? [second, join] : [join]);
+        var edit = new CornerEdit(changes, additions, pair ? $"{action} two lines" : $"{action} {before[0].Kind}");
         edit.Redo(drawing);
         Push(drawing, edit);
         return drawing.Entities[^1];

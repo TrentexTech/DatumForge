@@ -14,6 +14,12 @@ internal static class EntitySplitter
 
     public static Cut? Locate(DrawingEntity entity, CadPoint input, double tolerance)
     {
+        if (CadEllipse.TryCreate(entity, out var ellipse))
+        {
+            var nearest = ellipse.Nearest(input);
+            return EntityInspection.Distance(input, nearest) <= tolerance
+                ? new(nearest, ellipse.Parameter(nearest)) : null;
+        }
         if (ObjectSnapper.TryGetCurve(entity, out var arc))
         {
             var dx = input.X - arc.Center.X;
@@ -79,7 +85,14 @@ internal static class EntitySplitter
     {
         if (Near(from.Point, to.Point) || !Closed(source) && from.Position >= to.Position) return null;
         var piece = new DrawingEntity { Id = source.Id, Kind = source.Kind, LayerId = source.LayerId };
-        if (ObjectSnapper.TryGetCurve(source, out var arc))
+        if (CadEllipse.TryCreate(source, out var ellipse))
+        {
+            var sweep = ArcGeometry.NormalizePositive(to.Position - from.Position);
+            if (sweep == 0) return null;
+            piece.Kind = EntityKind.Polyline;
+            piece.Points = CurveSampling.Ellipse(ellipse, from.Position, sweep, from.Point, to.Point);
+        }
+        else if (ObjectSnapper.TryGetCurve(source, out var arc))
         {
             var start = arc.StartAngle + Math.CopySign(from.Position, arc.SweepAngle);
             var extent = to.Position - from.Position;

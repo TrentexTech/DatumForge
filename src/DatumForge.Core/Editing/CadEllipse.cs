@@ -104,6 +104,31 @@ public readonly record struct CadEllipse
         return new(local.X / RadiusX, local.Y / RadiusY);
     }
 
+    internal double Parameter(CadPoint point)
+    {
+        var unit = Unit(point);
+        return ArcGeometry.NormalizePositive(Math.Atan2(unit.Y, unit.X));
+    }
+
+    internal bool Contains(CadPoint point)
+    {
+        var unit = Unit(point);
+        return double.Hypot(unit.X, unit.Y) < 1;
+    }
+
+    internal CadPoint PointAt(double angle, double offset = 0)
+    {
+        var (sin, cos) = double.SinCosPi(angle / Math.PI);
+        var x = RadiusX * cos;
+        var y = RadiusY * sin;
+        if (offset == 0) return World(x, y);
+        // A parallel curve follows the unit normal, not a ray from the center.
+        var nx = RadiusY * cos;
+        var ny = RadiusX * sin;
+        var length = double.Hypot(nx, ny);
+        return World(x + offset * (nx / length), y + offset * (ny / length));
+    }
+
     public IEnumerable<CadPoint> Intersections(CadPoint start, CadPoint end, bool bounded = true)
     {
         // In normalized coordinates the ellipse is a unit circle.
@@ -118,7 +143,7 @@ public readonly record struct CadEllipse
         var offset = a.X * dy - a.Y * dx;
         var along = -(a.X * dx + a.Y * dy);
         if (Math.Abs(offset) > 1 + 1e-12) yield break;
-        var half = Math.Sqrt(Math.Max(0, 1 - offset * offset));
+        var half = Math.Abs(offset) >= 1 - 1e-14 ? 0 : Math.Sqrt(1 - offset * offset);
         if (!bounded || along - half >= -1e-10 && along - half <= length + 1e-10)
             yield return World((offset * dy - half * dx) * RadiusX, (-offset * dx - half * dy) * RadiusY);
         if (half > 0 && (!bounded || along + half >= -1e-10 && along + half <= length + 1e-10))

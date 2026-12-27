@@ -21,10 +21,10 @@
 - [Split](editing.md#split) for open and closed geometry with two-piece previews and undo/redo — complete
 - [Trim](editing.md#trim) to visible intersections or specified cutters, with a live preview and undo/redo — complete
 - [Extend](editing.md#extend) lines, arcs and open polylines to visible or specified boundaries, with a live preview and undo/redo — complete
-- [Offset](editing.md#offset) lines, polylines, rectangles, circles and arcs with a live preview and undo/redo — complete
+- [Offset](editing.md#offset) lines, polylines, rectangles, circles, arcs and ellipses with a live preview and undo/redo — complete
 - [Fillet](editing.md#fillet) a rectangle or polyline corner or join two lines with a tangent arc, live preview and undo/redo — complete
 - [Chamfer](editing.md#chamfer) a rectangle, polyline or pair of lines with one or two distances, live preview and undo/redo — complete
-- [Join and Explode](editing.md#join-and-explode) for connected straight paths and rectangle edges, with undo/redo — complete
+- [Join and Explode](editing.md#join-and-explode) for straight and curved paths with undo/redo — complete
 - [Polygon](editing.md#polygon) with inscribed, circumscribed and edge construction, live previews and editable vertices — complete
 - [Ellipse](editing.md#ellipse) with rotation, editable radii, object snaps and SVG import and export — complete
 - [Linear dimensions](editing.md#linear-dimensions) with aligned, horizontal and vertical measurements, interactive placement and editable offsets — complete

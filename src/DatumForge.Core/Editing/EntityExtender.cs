@@ -52,6 +52,13 @@ internal static class EntityExtender
         {
             if (other.Id == source.Id || !EntityTrimmer.Supports(other.Kind) || EntityInspection.Problem(other) is not null)
                 continue;
+            if (CadEllipse.TryCreate(other, out var ellipse))
+            {
+                var hits = curved ? EllipseIntersections.Between(ellipse, circle)
+                    : ellipse.Intersections(inner, endpoint, bounded: false);
+                foreach (var hit in hits) Consider(hit);
+                continue;
+            }
             if (ObjectSnapper.TryGetCurve(other, out var boundary))
             {
                 var hits = curved ? CircularIntersections.Between(circle, boundary)

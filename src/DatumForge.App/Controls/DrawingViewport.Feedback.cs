@@ -107,9 +107,11 @@ public sealed partial class DrawingViewport
                 ? $"Radius  {Length(filletRadius)} · {(_filletPreview is null ? _pathError : "Click to round corner")}"
                 : _pathError ?? Engine.FilletPrompt;
             if (ActiveTool == "Offset") return SideMeasurement is { } spacing && spacing > 0
-                ? $"Offset  {Length(spacing)} · {(_offsetPreview is null ? _pathError : "Click to place copy")}"
+                ? $"Offset  {Length(spacing)} · {(_offsetPreview is null ? _pathError :
+                    Engine.EditingEllipse ? "Click to place approximate polyline" : "Click to place copy")}"
                 : _pathError ?? Engine.OffsetPrompt;
-            if (ActiveTool == "Trim") return _trimPreview is null ? _pathError : "Click to remove the red portion";
+            if (ActiveTool == "Trim") return _trimPreview is null ? _pathError :
+                Engine.EditingEllipse ? "Trim to an approximate polyline" : "Click to remove the red portion";
             if (ActiveTool == "Extend") return _extendPreview is { } extension
                 ? $"Extend {(extension.AtStart ? "start" : "end")} to {FormatPoint(extension.To)}" : _pathError;
             if (_anchor is not { } anchor)

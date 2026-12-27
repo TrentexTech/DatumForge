@@ -41,7 +41,7 @@ Use [Modify → Stretch](docs/editing.md#stretch) to move several vertices toget
 
 Use [Modify → Array](docs/editing.md#array) to repeat selected objects along a line, in a rectangular grid or around a center. Set the counts above the command bar and preview the copies on the canvas.
 
-Use [Modify → Split](docs/editing.md#split) to divide a selected object into two pieces. Pick one point on a line, arc or open polyline, or pick two points on a circle, rectangle or closed polyline. Both pieces stay on the original layer.
+Use [Modify → Split](docs/editing.md#split) to divide a selected object into two pieces. Pick one point on a line, arc or open polyline, or pick two points on a circle, ellipse, rectangle or closed polyline. Ellipse pieces become approximate polylines. Both pieces stay on the original layer.
 
 Use [Modify → Trim](docs/editing.md#trim) to remove a portion of one selected object up to its nearest intersections. Hover over the part to remove, check the red preview, then click. The green portions stay on the original layer.
 
@@ -53,7 +53,7 @@ Use [Modify → Fillet](docs/editing.md#fillet) to round a corner of a rectangle
 
 Use [Modify → Chamfer](docs/editing.md#chamfer) to bevel a rectangle, polyline or pair of lines. Type `5` for equal distances or `5x3` for different distances, then click the corner.
 
-Use [Join and Explode](docs/editing.md#join-and-explode) on the Modify ribbon to combine connected lines and open polylines, or turn polylines and rectangles into individual lines.
+Use [Join and Explode](docs/editing.md#join-and-explode) on the Modify ribbon to combine connected lines, arcs and open polylines, split circles into semicircles, or break paths into lines. Mixed paths approximate arcs with straight segments.
 
 Use [variables and expressions](docs/editing.md#variables-and-expressions) to reuse dimensions. Enter `LET radius = 65`, then `CALC 2 * radius * SIN(36)` to check a regular pentagon's side length. To resize the [15-step construction](samples/regular-pentagon.dfscript), change `radius` at the top and update the “65 mm” caption in step 01.
 

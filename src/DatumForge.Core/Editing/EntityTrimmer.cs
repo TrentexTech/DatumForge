@@ -9,21 +9,32 @@ public sealed record TrimPreview(DrawingEntity Removed, DrawingEntity First, Dra
 internal static class EntityTrimmer
 {
     internal static bool Supports(EntityKind kind) =>
-        kind is EntityKind.Line or EntityKind.Polyline or EntityKind.Arc or EntityKind.Circle or EntityKind.Rectangle;
+        kind is EntityKind.Line or EntityKind.Polyline or EntityKind.Arc or EntityKind.Circle or EntityKind.Ellipse or EntityKind.Rectangle;
 
     internal static List<Cut> Boundaries(DrawingEntity target, IEnumerable<DrawingEntity> cutters)
     {
         var cuts = new List<Cut>();
         var curved = ObjectSnapper.TryGetCurve(target, out var arc);
+        var elliptical = CadEllipse.TryCreate(target, out var ellipse);
         var path = EntityInspection.Path(target);
         var closed = Closed(target);
 
         foreach (var cutter in cutters)
         {
             if (cutter.Id == target.Id || !Supports(cutter.Kind) || EntityInspection.Problem(cutter) is not null) continue;
+            if (CadEllipse.TryCreate(cutter, out var oval))
+            {
+                if (elliptical) AddCurveHits(EllipseIntersections.Between(ellipse, oval));
+                else if (curved) AddCurveHits(EllipseIntersections.Between(oval, arc));
+                else
+                    for (var i = 0; i + 1 < path.Count; i++)
+                        foreach (var hit in oval.Intersections(path[i], path[i + 1])) AddSegmentHit(i, hit);
+                continue;
+            }
             if (ObjectSnapper.TryGetCurve(cutter, out var curve))
             {
-                if (curved) AddCurveHits(CircularIntersections.Between(arc, curve));
+                if (elliptical) AddCurveHits(EllipseIntersections.Between(ellipse, curve));
+                else if (curved) AddCurveHits(CircularIntersections.Between(arc, curve));
                 else
                     for (var i = 0; i + 1 < path.Count; i++)
                         foreach (var hit in CircularIntersections.WithSegment(curve, path[i], path[i + 1]))
@@ -35,7 +46,8 @@ internal static class EntityTrimmer
             for (var j = 1; j < edges.Count; j++)
             {
                 var edge = new ConstructionLine(edges[j - 1], edges[j], true);
-                if (curved) AddCurveHits(CircularIntersections.WithSegment(arc, edge.Start, edge.End));
+                if (elliptical) AddCurveHits(ellipse.Intersections(edge.Start, edge.End));
+                else if (curved) AddCurveHits(CircularIntersections.WithSegment(arc, edge.Start, edge.End));
                 else
                     for (var i = 0; i + 1 < path.Count; i++)
                         if (new ConstructionLine(path[i], path[i + 1], true).TryIntersect(edge, out var hit))

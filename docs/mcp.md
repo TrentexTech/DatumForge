@@ -75,7 +75,7 @@ For [`FILLET`](editing.md#fillet), use `script.execute`. Use `FILLET #001 5 40,3
 
 For [`CHAMFER`](editing.md#chamfer), use `script.execute`. Use `CHAMFER #001 5 40,30` to bevel the nearest rectangle or polyline vertex in place. Use `CHAMFER #001 #002 5x3 1,1` to trim or extend two lines and join them with a separate bevel line.
 
-For [Join and Explode](editing.md#join-and-explode), use `script.execute` with commands such as `JOIN #001 #003 #002` or `EXPLODE #001 #002`. For one polyline or rectangle, `entity.modify` also accepts `EXPLODE` with the source ID in `entityId`. Omit object references from the command in this form.
+For [Join and Explode](editing.md#join-and-explode), use `script.execute` with commands such as `JOIN #001 #003 #002` or `EXPLODE #001 #002`. For one polyline, rectangle, circle, arc or ellipse, `entity.modify` also accepts `EXPLODE` with the source ID in `entityId`. Omit object references from the command in this form. See [Edit compatibility](editing.md#edit-compatibility) for conversions between curves, lines and polylines.
 
 The save permission adds `drawing.save`, which takes the active `drawingId`. Apply or cancel property previews, finish pending commands, close dialogs and wait for saves to finish before changing drawings. If you switch tabs, refresh the active ID before continuing.
 

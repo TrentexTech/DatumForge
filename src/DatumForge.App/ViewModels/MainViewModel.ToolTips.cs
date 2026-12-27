@@ -50,14 +50,14 @@ public partial class MainViewModel
             ["Mirror"] = Tip(KeyBindingDefaults.Mirror, "Mirror", "Pick two points to define the mirror axis."),
             ["Stretch"] = Tip(KeyBindingDefaults.Stretch, "Stretch", "Drag a box around vertices or click a shared endpoint. Press Enter, then pick the base and target points."),
             ["Array"] = Tip(KeyBindingDefaults.Array, "Array", "Repeat the selection in a line, grid or circle. Set the pattern and counts above the command bar, then pick the spacing or center."),
-            ["Split"] = Tip(KeyBindingDefaults.Split, "Split", "Pick one point on an open object or two points on a closed shape."),
-            ["Trim"] = Tip(KeyBindingDefaults.Trim, "Trim", "Remove part of an object up to visible intersections."),
+            ["Split"] = Tip(KeyBindingDefaults.Split, "Split", "Pick one point on an open path or two on a closed shape. Ellipse pieces become approximate polylines."),
+            ["Trim"] = Tip(KeyBindingDefaults.Trim, "Trim", "Remove part of an object up to visible intersections. A trimmed ellipse becomes an approximate polyline."),
             ["Extend"] = Tip(KeyBindingDefaults.Extend, "Extend", "Extend the picked end of a line, arc or open polyline to the next visible boundary."),
-            ["Offset"] = Tip(KeyBindingDefaults.Offset, "Offset", "Enter a distance and pick a side to create a parallel or concentric copy."),
+            ["Offset"] = Tip(KeyBindingDefaults.Offset, "Offset", "Enter a distance and pick a side. An ellipse produces an approximate parallel polyline."),
             ["Fillet"] = Tip(KeyBindingDefaults.Fillet, "Fillet", "Choose a polyline, rectangle or two lines, enter a radius and pick the corner to round."),
             ["Chamfer"] = Tip(KeyBindingDefaults.Chamfer, "Chamfer", "Choose a polyline, rectangle or two lines. Enter one distance or press Tab for a second, then pick the corner to bevel."),
-            ["Join"] = Tip(KeyBindingDefaults.Join, "Join", "Combine connected lines and open polylines into one polyline. Press Enter to confirm the selection."),
-            ["Explode"] = Tip(KeyBindingDefaults.Explode, "Explode", "Split polylines and rectangles into individual lines. Press Enter to confirm the selection."),
+            ["Join"] = Tip(KeyBindingDefaults.Join, "Join", "Connect lines, polylines and arcs. Arcs on one circle stay circular. Mixed paths approximate arcs with straight segments."),
+            ["Explode"] = Tip(KeyBindingDefaults.Explode, "Explode", "Split circles into two arcs and paths into lines. Arcs and ellipses become approximate line segments."),
             ["Erase"] = Tip(KeyBindingDefaults.Erase, "Erase", "Remove selected objects from the drawing.")
         };
     }

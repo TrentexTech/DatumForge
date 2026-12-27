@@ -5,15 +5,38 @@ namespace DatumForge.Core.Editing;
 internal static class PathAssembly
 {
     internal static bool CanJoin(DrawingEntity entity) =>
-        entity.Kind is EntityKind.Line or EntityKind.Polyline && EntityInspection.Problem(entity) is null &&
+        entity.Kind is EntityKind.Line or EntityKind.Polyline or EntityKind.Arc && EntityInspection.Problem(entity) is null &&
         !EntitySplitter.Near(entity.Points[0], entity.Points[^1]);
 
     internal static bool CanExplode(DrawingEntity entity) =>
-        entity.Kind is EntityKind.Polyline or EntityKind.Rectangle && EntityInspection.Problem(entity) is null;
+        entity.Kind is EntityKind.Polyline or EntityKind.Rectangle or EntityKind.Circle or EntityKind.Arc or EntityKind.Ellipse &&
+        EntityInspection.Problem(entity) is null;
 
-    internal static DrawingEntity[] Explode(DrawingEntity entity)
+    private static IReadOnlyList<CadPoint> StraightPath(DrawingEntity entity)
     {
-        var path = EntityInspection.Path(entity);
+        if (CadEllipse.TryCreate(entity, out var ellipse))
+            return CurveSampling.Ellipse(ellipse, 0, Math.Tau, ellipse.Quadrant(0), ellipse.Quadrant(0));
+        if (ObjectSnapper.TryGetCurve(entity, out var arc))
+            return CurveSampling.Arc(arc, entity.Points[0], entity.Points[^1]);
+        return EntityInspection.Path(entity);
+    }
+
+    internal static DrawingEntity[]? Explode(DrawingEntity entity)
+    {
+        if (entity.Kind == EntityKind.Circle)
+        {
+            var center = entity.Points[0];
+            var right = new CadPoint(center.X + entity.Radius, center.Y);
+            var left = new CadPoint(center.X - entity.Radius, center.Y);
+            var circle = new CadArc(center, entity.Radius, 0, Math.Tau);
+            var top = new DrawingEntity { Id = entity.Id, LayerId = entity.LayerId };
+            var bottom = new DrawingEntity { LayerId = entity.LayerId };
+            if (!EntitySplitter.SetArc(top, circle, right, left, 0, Math.PI) ||
+                !EntitySplitter.SetArc(bottom, circle, left, right, Math.PI, Math.PI)) return null;
+            return [top, bottom];
+        }
+
+        var path = StraightPath(entity);
         var lines = new DrawingEntity[path.Count - 1];
         for (var i = 0; i < lines.Length; i++)
         {
@@ -24,6 +47,7 @@ internal static class PathAssembly
                 Points = [path[i], path[i + 1]],
                 Radius = EntityInspection.Distance(path[i], path[i + 1])
             };
+            if (EntityInspection.Problem(lines[i]) is not null) return null;
         }
         lines[0].Id = entity.Id;
         return lines;
@@ -42,22 +66,31 @@ internal static class PathAssembly
         var start = Array.IndexOf(mates, -1);
         var closed = start < 0;
         if (closed) start = 0;
-        var points = new List<CadPoint>();
+        var order = new int[sources.Length];
         var entry = start;
-        var reverse = false;
-        for (var count = 0; count < sources.Length; count++)
+        for (var i = 0; i < order.Length; i++)
         {
-            if (entry < 0 || count > 0 && entry == start) return null;
-            var path = sources[entry / 2].Points;
-            var forward = entry % 2 == 0;
-            if (entry == 1) reverse = true;
-            for (var i = count == 0 ? 0 : 1; i < path.Count; i++)
-                points.Add(forward ? path[i] : path[path.Count - 1 - i]);
+            if (entry < 0 || i > 0 && entry == start) return null;
+            order[i] = entry;
             entry = mates[entry ^ 1];
         }
 
         // Preserve the direction of the earliest source in drawing order.
-        if (reverse) points.Reverse();
+        if (order.Contains(1))
+        {
+            Array.Reverse(order);
+            for (var i = 0; i < order.Length; i++) order[i] ^= 1;
+        }
+        if (CommonCircle(sources, out var arcs))
+            return JoinArcs(sources[0], order, ends, arcs, closed, out error);
+
+        var points = new List<CadPoint>();
+        foreach (var index in order)
+        {
+            var path = StraightPath(sources[index / 2]);
+            for (var i = points.Count == 0 ? 0 : 1; i < path.Count; i++)
+                points.Add(index % 2 == 0 ? path[i] : path[path.Count - 1 - i]);
+        }
         if (closed) points[^1] = points[0];
         var result = new DrawingEntity
         {
@@ -73,6 +106,45 @@ internal static class PathAssembly
             if (!segments.Add((points[i - 1], points[i])) || segments.Contains((points[i], points[i - 1])))
                 return null;
         return result;
+    }
+
+    private static bool CommonCircle(DrawingEntity[] sources, out CadArc[] arcs)
+    {
+        arcs = [];
+        if (sources.Any(e => e.Kind != EntityKind.Arc)) return false;
+        arcs = new CadArc[sources.Length];
+        for (var i = 0; i < sources.Length; i++)
+            if (!ObjectSnapper.TryGetCurve(sources[i], out arcs[i]) ||
+                !EntitySplitter.Near(arcs[0].Center, arcs[i].Center) ||
+                Math.Abs(arcs[0].Radius - arcs[i].Radius) > EntitySplitter.Tolerance) return false;
+        return true;
+    }
+
+    private static DrawingEntity? JoinArcs(DrawingEntity source, int[] order, CadPoint[] ends, CadArc[] arcs,
+        bool closed, out string error)
+    {
+        error = "Join needs connected arcs without overlap.";
+        var sweep = 0d;
+        foreach (var index in order)
+        {
+            var step = arcs[index / 2].SweepAngle * (index % 2 == 0 ? 1 : -1);
+            if (Math.Sign(step) != Math.Sign(arcs[0].SweepAngle)) return null;
+            sweep += step;
+        }
+        var result = source.Clone();
+        var circle = arcs[0];
+        var from = ends[order[0]];
+        if (closed)
+        {
+            if (Math.Abs(Math.Abs(sweep) - Math.Tau) > 1e-7) return null;
+            result.Kind = EntityKind.Circle;
+            result.Points = [circle.Center, from];
+            result.Radius = circle.Radius;
+            return result;
+        }
+        var startAngle = Math.Atan2(from.Y - circle.Center.Y, from.X - circle.Center.X);
+        return Math.Abs(sweep) < Math.Tau &&
+            EntitySplitter.SetArc(result, circle, from, ends[order[^1] ^ 1], startAngle, sweep) ? result : null;
     }
 
     private static bool MatchEndpoints(CadPoint[] ends, int[] mates)

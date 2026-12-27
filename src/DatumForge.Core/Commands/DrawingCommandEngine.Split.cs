@@ -27,14 +27,16 @@ public sealed partial class DrawingCommandEngine
              source.Points.Count > 1 && source.Points[0] == source.Points[^1]))
             return "Extend needs a line, arc or open polyline.";
         if (!EntityTrimmer.Supports(source.Kind))
-            return $"{command} supports lines, polylines, arcs, circles and rectangles.";
+            return $"{command} supports lines, polylines, arcs, circles, ellipses and rectangles.";
         if (Drawing!.Layers.Find(l => l.Id == source.LayerId) is not { IsVisible: true, IsLocked: false })
             return "Choose an object on a visible, unlocked layer.";
         return EntityInspection.Problem(source);
     }
 
-    public string SplitPrompt => Anchor is not null ? "Pick second split point" :
-        SelectedPath is { } source && EntitySplitter.Closed(source) ? "Pick first split point" : "Pick split point";
+    public bool EditingEllipse => SelectedPath?.Kind == EntityKind.Ellipse;
+    public string SplitPrompt => (Anchor is not null ? "Pick second split point" :
+        SelectedPath is { } source && EntitySplitter.Closed(source) ? "Pick first split point" : "Pick split point") +
+        (EditingEllipse ? " · Creates two approximate polylines" : "");
 
     // Only pointer input has a screen-space pick aperture. Commands require points on the path.
     public CadPoint? ProjectSplitPoint(CadPoint point, double tolerance = EntitySplitter.Tolerance) =>
@@ -94,6 +96,7 @@ public sealed partial class DrawingCommandEngine
         var kind = source.Kind;
         Journal.ReplacePath(Drawing!, "Split", source, pieces.First, pieces.Second);
         ReturnToSelect();
-        return CommandResult.Edited($"Split {kind} into two pieces.");
+        return CommandResult.Edited(kind == EntityKind.Ellipse ? "Split ellipse into two approximate polylines." :
+            $"Split {kind} into two pieces.");
     }
 }
