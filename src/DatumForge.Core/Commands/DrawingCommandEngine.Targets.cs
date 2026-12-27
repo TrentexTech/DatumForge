@@ -14,6 +14,8 @@ public sealed partial class DrawingCommandEngine
         DrawingCommand.Fillet or DrawingCommand.Chamfer => _selection.Count == 0
             ? "Pick a polyline, rectangle or the first line" : "Pick the second line",
         DrawingCommand.Extend => "Pick a line, arc or open polyline",
+        DrawingCommand.Join => $"Select connected lines or open polylines · {_selection.Count} selected · Enter or right-click to join",
+        DrawingCommand.Explode => $"Select polylines or rectangles · {_selection.Count} selected · Enter or right-click to explode",
         _ when SingleTarget => "Pick one editable line, arc, polyline, circle or rectangle",
         _ => $"Select objects · {_selection.Count} selected · Enter or right-click to {(Tool == DrawingCommand.Erase ? "erase" : "continue")}"
     };
@@ -28,6 +30,8 @@ public sealed partial class DrawingCommandEngine
 
     private bool CanPickTarget(DrawingEntity entity, DrawingCommand command) =>
         OnEditableLayer(entity) &&
+        (command != DrawingCommand.Join || PathAssembly.CanJoin(entity)) &&
+        (command != DrawingCommand.Explode || PathAssembly.CanExplode(entity)) &&
         (!DrawingCommands.IsCornerTool(command) || SupportsCorner(entity)) &&
         (!DrawingCommands.IsPathTool(command) || PathProblem(entity, command) is null);
 
@@ -36,7 +40,8 @@ public sealed partial class DrawingCommandEngine
         var cornerLine = DrawingCommands.IsCornerTool(command) && SelectedPath is { Kind: EntityKind.Line } line ? line : null;
         if (cornerLine is not null && !CanPickTarget(cornerLine, command))
             return CommandResult.Failure(CornerTargetsPrompt);
-        if (Drawing is not null && (cornerLine is not null || _selection.Count == 0 &&
+        var firstJoinPath = command == DrawingCommand.Join && SelectedPath is { } path && CanPickTarget(path, command);
+        if (Drawing is not null && (cornerLine is not null || firstJoinPath || _selection.Count == 0 &&
             (DrawingCommands.IsModify(command) || command == DrawingCommand.Erase)))
         {
             ReturnToSelect();
@@ -45,7 +50,7 @@ public sealed partial class DrawingCommandEngine
             IsSelectingTargets = true;
             return new(true, false, TargetPrompt, CommandEffect.Tool);
         }
-        return command == DrawingCommand.Erase ? Edit(command) : Activate(command, pickPivot);
+        return DrawingCommands.UsesSelectionOnly(command) ? Edit(command) : Activate(command, pickPivot);
     }
 
     public CommandResult PickTargets(IEnumerable<Guid> ids, bool toggle = false) =>
@@ -74,7 +79,7 @@ public sealed partial class DrawingCommandEngine
         if (_selection.Count == 0 || Drawing is null) return CommandResult.Failure(TargetPrompt);
         if (Drawing.Entities.Count(e => _selection.Contains(e.Id) && CanPickTarget(e)) != _selection.Count)
             return CommandResult.Failure("Selection changed. Cancel and select editable objects again.");
-        return Tool == DrawingCommand.Erase ? Edit(Tool) : Activate(Tool, UsesPickedPivot);
+        return DrawingCommands.UsesSelectionOnly(Tool) ? Edit(Tool) : Activate(Tool, UsesPickedPivot);
     }
 
     public CommandResult CancelTargetSelection()

@@ -70,6 +70,7 @@ public sealed partial class ViewportFeedbackTests
         var cursors = new HashSet<Cursor>();
         foreach (var tool in DrawingCommands.ModifyTools.Append("Erase"))
         {
+            line.Kind = tool == "Explode" ? EntityKind.Polyline : EntityKind.Line;
             viewport.ActiveTool = tool;
             window.MouseMove(new(224, 200));
             Assert.Equal(SelectionCursor.Hover, viewport.ResolveSelectionCursor());
@@ -92,7 +93,7 @@ public sealed partial class ViewportFeedbackTests
             symbols.Add(symbol);
 
             Click(window, new(224, 200));
-            if (tool == "Erase")
+            if (tool is "Erase" or "Join" or "Explode")
             {
                 Assert.False(viewport.HasPointTarget);
                 Assert.True(viewport.HandleEscape());

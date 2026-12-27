@@ -53,7 +53,7 @@ For entity and selection queries, `offset` starts at zero and `limit` defaults t
 | `drawing.create` | Create and activate an untitled standalone drawing. Returns its `drawingId`. |
 | `drawing.activate` | Switch to a unique open `drawingId`. |
 | `entity.create` | Supply `drawingId` and one complete drawing `command`, such as `LINE 0,0 30,40`. [Linear dimensions](editing.md#linear-dimensions) take two points and an optional placement or offset. [Radius and diameter dimensions](editing.md#radius-and-diameter-dimensions) take a curve number and optional label point, such as `DRA #001 30,40` or `DDI #002`. [Angular dimensions](editing.md#angular-dimensions) take two lines or three points and an optional arc placement point or radius, such as `DAN #001 #002 30,10` or `DAN3 10,0 0,0 0,10 5`. |
-| `entity.modify` | Supply `drawingId`, `entityId` and one transform, [split](editing.md#split), [trim](editing.md#trim), erase or [property command](editing.md#entity-properties), such as `MOVE @10,0`, `SPLIT 5,0` or `SET RADIUS 25 * 3`. The selection changes. |
+| `entity.modify` | Supply `drawingId`, `entityId` and one transform, [split](editing.md#split), [trim](editing.md#trim), [extend](editing.md#extend), [offset](editing.md#offset), [explode](editing.md#join-and-explode), erase or [property command](editing.md#entity-properties), such as `MOVE @10,0`, `SPLIT 5,0` or `SET RADIUS 25 * 3`. The selection changes. |
 | `layer.create` | Supply `drawingId` and `name`, with optional `color`, `weight` in millimeters and `lineType`. Makes the layer current. |
 | `script.execute` | Supply `drawingId` and a multiline `script`. A successful edit takes one undo step. A failure reports the line and rolls back the transaction. |
 | `viewport.fit` | Fit visible objects in the active `drawingId` to the viewport within the desktop zoom range. |
@@ -70,6 +70,8 @@ For [`OFFSET`](editing.md#offset), pass the source ID as `entityId` to `entity.m
 For [`FILLET`](editing.md#fillet), use `script.execute`. Use `FILLET #001 5 40,30` to round the vertex nearest `40,30` on a rectangle or polyline. Use `FILLET #001 #002 5 1,1` to join two lines in the corner containing `1,1`. Both examples add a separate tangent arc of radius 5. A single undo restores the original geometry.
 
 For [`CHAMFER`](editing.md#chamfer), use `script.execute`. Use `CHAMFER #001 5 40,30` to bevel the nearest rectangle or polyline vertex in place. Use `CHAMFER #001 #002 5x3 1,1` to trim or extend two lines and join them with a separate bevel line.
+
+For [Join and Explode](editing.md#join-and-explode), use `script.execute` with commands such as `JOIN #001 #003 #002` or `EXPLODE #001 #002`. For one polyline or rectangle, `entity.modify` also accepts `EXPLODE` with the source ID in `entityId`. Omit object references from the command in this form.
 
 The save permission adds `drawing.save`, which takes the active `drawingId`. Apply or cancel property previews, finish pending commands, close dialogs and wait for saves to finish before changing drawings. If you switch tabs, refresh the active ID before continuing.
 

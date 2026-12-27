@@ -314,6 +314,7 @@ public sealed partial class DrawingCommandEngine
 
     private CommandResult Edit(DrawingCommand command)
     {
+        if (DrawingCommands.IsPathConversion(command)) return ConvertPaths(command, Selection, Expressions);
         if (command == DrawingCommand.Erase)
         {
             if (Drawing is null || !CanErase) return CommandResult.Failure("Select editable entities before erasing");

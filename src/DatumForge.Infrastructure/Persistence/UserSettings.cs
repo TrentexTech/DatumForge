@@ -185,6 +185,8 @@ public static class KeyBindingDefaults
     public const string Offset = "tool.offset";
     public const string Fillet = "tool.fillet";
     public const string Chamfer = "tool.chamfer";
+    public const string Join = "tool.join";
+    public const string Explode = "tool.explode";
     public const string ToggleGrid = "view.toggle-grid";
     public const string ToggleOrtho = "view.toggle-ortho";
     public const string TogglePolar = "view.toggle-polar";
@@ -222,6 +224,8 @@ public static class KeyBindingDefaults
         [Offset] = string.Empty,
         [Fillet] = string.Empty,
         [Chamfer] = string.Empty,
+        [Join] = string.Empty,
+        [Explode] = string.Empty,
         [ToggleGrid] = "F7",
         [ToggleOrtho] = "F8",
         [TogglePolar] = "F10",

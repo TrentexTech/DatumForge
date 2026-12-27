@@ -1458,6 +1458,36 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task JoinAndExplodeRibbonCommandsSupportPreselectionAndConfirmation() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        try
+        {
+            owner.RunScript("LINE -50,0 0,0\nLINE 0,0 50,0\nSELECT ALL");
+            var drawing = owner.ActiveDrawing!;
+            window.UpdateLayout();
+            Button ButtonFor(string name) => window.GetVisualDescendants().OfType<Button>()
+                .Single(b => b.CommandParameter as string == name);
+            Click(window, ButtonFor("Modify"));
+            Click(window, ButtonFor("Join"));
+            Assert.Equal(EntityKind.Polyline, Assert.Single(drawing.Entities).Kind);
+            Assert.False(owner.HasSelection);
+            Click(window, ButtonFor("Explode"));
+            Assert.True(owner.Commands.IsSelectingTargets);
+            Click(window, window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible));
+            Assert.Equal(1, owner.SelectedEntityCount);
+            Assert.Single(drawing.Entities);
+            Press(window, PhysicalKey.Enter);
+            Assert.Equal("Select", owner.ActiveTool);
+            Assert.Equal(2, drawing.Entities.Count);
+            Assert.All(drawing.Entities, e => Assert.Equal(EntityKind.Line, e.Kind));
+            owner.UndoCommand.Execute(null);
+            Assert.Equal(EntityKind.Polyline, Assert.Single(drawing.Entities).Kind);
+        }
+        finally { owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true); }
+    });
+
+    [Fact]
     public Task ToolFirstRibbonUpdatesSelectionAndOnlyErasesOnConfirmation() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();

@@ -14,7 +14,8 @@ public sealed partial class DrawingCommandEngine
             return arguments.Length == 0 ? new(true, true, expressions.Describe()) : CommandResult.Failure("VARS takes no arguments.");
         string? entityName = null;
         if (command is DrawingCommand.Line or DrawingCommand.Circle or DrawingCommand.Arc or DrawingCommand.Rectangle
-            or DrawingCommand.Polyline or DrawingCommand.Text or DrawingCommand.Offset || DrawingCommands.IsCornerTool(command) ||
+            or DrawingCommand.Polyline or DrawingCommand.Text or DrawingCommand.Offset or DrawingCommand.Join ||
+            DrawingCommands.IsCornerTool(command) ||
             DrawingCommands.IsDimension(command))
         {
             var split = arguments.IndexOf('=');
@@ -35,6 +36,12 @@ public sealed partial class DrawingCommandEngine
         if (DrawingCommands.IsInspection(command))
             return new InspectionCommands(Drawing, Selection, expressions).Run(command, args);
         if (command == DrawingCommand.Select) return SelectEntities(args, expressions);
+        if (DrawingCommands.IsPathConversion(command))
+        {
+            var ids = args.Select(name => expressions.Entity(name).Id).ToHashSet();
+            if (ids.Count != args.Length) return CommandResult.Failure("Specify each object only once.");
+            return ConvertPaths(command, ids, expressions, entityName);
+        }
         if (command == DrawingCommand.Layer) return LayerCommand(args, expressions);
         if (command == DrawingCommand.Set)
         {

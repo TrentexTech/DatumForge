@@ -152,9 +152,9 @@ public sealed partial class DrawingCommandEngine
             return Publish(CommandResult.Failure($"Unknown command '{input.Split((char[]?)null, 2)[0]}'."));
         if (mode == ScriptExecutionMode.Atomic && command is DrawingCommand.Undo or DrawingCommand.Redo)
             return Publish(CommandResult.Failure("UNDO and REDO require line-by-line mode."));
+        if (arguments.Length == 0 && DrawingCommands.UsesSelectionOnly(command)) return Publish(Edit(command));
         if (arguments.Length == 0 && DrawingCommands.IsTool(command) && command != DrawingCommand.Select)
             return Publish(CommandResult.Failure($"Supply all arguments for {command} on one line."));
-        if (command == DrawingCommand.Erase && arguments.Length == 0) return Publish(Edit(command));
 
         return ExecuteCommand(command, arguments, expressions);
     }

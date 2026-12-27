@@ -13,7 +13,7 @@
 ## Editing core
 
 - single and additive selection, [interactive grips](editing.md#interactive-grips), locked-layer-aware erase — complete
-- [Tool-first selection](editing.md#modify-tools) for transforms, Split, Trim, Extend, Offset, Fillet, Chamfer and Erase — complete
+- [Tool-first selection](editing.md#modify-tools) for transforms, Split, Trim, Extend, Offset, Fillet, Chamfer, Join, Explode and Erase — complete
 - undo/redo transaction journal for create and erase operations — complete
 - move/copy/rotate/scale with two-point viewport input and undo/redo — complete
 - [Split](editing.md#split) for open and closed geometry with two-piece previews and undo/redo — complete
@@ -22,6 +22,7 @@
 - [Offset](editing.md#offset) lines, polylines, rectangles, circles and arcs with a live preview and undo/redo — complete
 - [Fillet](editing.md#fillet) a rectangle or polyline corner or join two lines with a tangent arc, live preview and undo/redo — complete
 - [Chamfer](editing.md#chamfer) a rectangle, polyline or pair of lines with one or two distances, live preview and undo/redo — complete
+- [Join and Explode](editing.md#join-and-explode) for connected straight paths and rectangle edges, with undo/redo — complete
 - [Linear dimensions](editing.md#linear-dimensions) with aligned, horizontal and vertical measurements, interactive placement and editable offsets — complete
 - [Radius and diameter dimensions](editing.md#radius-and-diameter-dimensions) with curve picking, live label placement and editable leaders — complete
 - [Angular dimensions](editing.md#angular-dimensions) from two lines or three points, with live arc placement and reflex angles — complete

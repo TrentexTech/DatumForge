@@ -49,6 +49,8 @@ Use [Modify → Fillet](docs/editing.md#fillet) to round a corner of a rectangle
 
 Use [Modify → Chamfer](docs/editing.md#chamfer) to bevel a rectangle, polyline or pair of lines. Type `5` for equal distances or `5x3` for different distances, then click the corner.
 
+Use [Join and Explode](docs/editing.md#join-and-explode) on the Modify ribbon to combine connected lines and open polylines, or turn polylines and rectangles into individual lines.
+
 Use [variables and expressions](docs/editing.md#variables-and-expressions) to reuse dimensions. Enter `LET radius = 65`, then `CALC 2 * radius * SIN(36)` to check a regular pentagon's side length. To resize the [15-step construction](samples/regular-pentagon.dfscript), change `radius` at the top and update the “65 mm” caption in step 01.
 
 Use [named geometry and construction functions](docs/editing.md#named-geometry-and-construction-functions) to draw from points, lines and curves. Try `CIRCLE Rim = 0,0 65`, then `LINE CENTER(Rim) INTERSECTION(Rim,XAXIS,LEFT)` to draw the left radius.

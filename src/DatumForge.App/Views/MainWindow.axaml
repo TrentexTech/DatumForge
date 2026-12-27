@@ -443,6 +443,22 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Chamfer" />
                                     </StackPanel>
                                 </Button>
+                                <Button Classes="ribbon-command" MinWidth="54" Command="{Binding SelectToolCommand}" CommandParameter="Join"
+                                        Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Join}"
+                                        ToolTip.Tip="{Binding ToolTips[Join]}" AutomationProperties.Name="Join">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M2,19 L12,9 L22,19 M9,6 H15 V12 H9 Z" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Join" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="ribbon-command" MinWidth="54" Command="{Binding SelectToolCommand}" CommandParameter="Explode"
+                                        Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Explode}"
+                                        ToolTip.Tip="{Binding ToolTips[Explode]}" AutomationProperties.Name="Explode">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M3,9 V3 H9 M15,3 H21 V9 M21,15 V21 H15 M9,21 H3 V15 M9,9 L15,15 M9,15 L15,9" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Explode" />
+                                    </StackPanel>
+                                </Button>
                                 <Button Classes="ribbon-command" MinWidth="54" Command="{Binding SelectToolCommand}" CommandParameter="Erase"
                                         Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Erase}"
                                         IsEnabled="{Binding HasDrawing}" ToolTip.Tip="{Binding EraseToolTip}" AutomationProperties.HelpText="{Binding EraseToolTip.Description}"

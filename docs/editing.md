@@ -197,18 +197,18 @@ Lines and polyline segments show length and direction, rectangles show width and
 
 Choose a modify tool before or after selecting the objects. If you have already selected the required objects, the tool starts immediately.
 
-The cursor shows the tool's ribbon symbol while you pick objects. The crosshair turns mint over an eligible object. Selection modifiers and window or crossing drags temporarily replace the symbol with the selection action. Once selection is complete, the tool symbol follows the placement or cut point. **Erase** ends when you confirm the selection.
+The cursor shows the tool's ribbon symbol while you pick objects. The crosshair turns mint over an eligible object. Selection modifiers and window or crossing drags temporarily replace the symbol with the selection action. For tools that need a placement or cut point, the symbol then follows that point.
 
 With nothing selected, choose a tool on **Modify**, use its shortcut or type its name or alias in the command bar.
 
-- **Move, Copy, Rotate, Scale, Mirror and Erase** let you build a selection. Click objects to add them, or drag a window or crossing box. Hold **Ctrl** or **Shift** to toggle objects. Press **Enter**, **Space** or right-click on the canvas to confirm. Erase removes the objects at confirmation. Other tools then ask for the first point, including a custom pivot if you chose one.
+- **Move, Copy, Rotate, Scale, Mirror, Join, Explode and Erase** let you build a selection. Click objects to add them, or drag a window or crossing box. Hold **Ctrl** or **Shift** to toggle objects. Press **Enter**, **Space** or right-click on the canvas to confirm. Join, Explode and Erase apply the edit at confirmation. Transforms then ask for the first point, including a custom pivot if you chose one.
 - **Split, Trim and Extend** need one eligible object. Pick it once to start the preview. Your next click sets the split point, chooses the portion to trim or picks the end to extend.
 - **Offset** takes one object. Enter a distance, then click the side for the copy.
 - **Fillet** takes one rectangle, one polyline or two lines. Enter a radius and pick the corner.
 - **Chamfer** takes the same targets as Fillet. Enter one or two distances and pick the corner.
 - While picking objects, **Esc** cancels a box in progress. Otherwise it discards the pending selection and returns to Select. Selecting objects creates no undo step.
 
-The selection stage skips hidden, locked and unsupported objects. The command bar also accepts `SELECT ALL`, `SELECT LAST`, `SELECT NONE`, `SELECT #001` or `SELECT name` to replace the pending selection. For a transform or Erase, submit an empty line to confirm. Scripts still require complete commands with the selection established before the edit.
+The selection stage skips hidden, locked and unsupported objects. The command bar also accepts `SELECT ALL`, `SELECT LAST`, `SELECT NONE`, `SELECT #001` or `SELECT name` to replace the pending selection. For a transform, Join, Explode or Erase, submit an empty line to confirm. Scripts require complete commands with targets selected in advance or specified on the command line.
 
 After selection, object snapping is evaluated before grid snapping for pointer input.
 
@@ -223,6 +223,8 @@ After selection, object snapping is evaluated before grid snapping for pointer i
 - **Offset** creates a [parallel or concentric copy](#offset) on the same layer.
 - **Fillet** [rounds a corner with a tangent arc](#fillet).
 - **Chamfer** [cuts a straight bevel across a corner](#chamfer).
+- **Join** [combines connected paths into one polyline](#join-and-explode).
+- **Explode** [separates a polyline or rectangle into lines](#join-and-explode).
 - **Erase** removes the selection immediately if you select first. **Delete** also erases an existing selection.
 
 Degenerate operations, such as a zero-distance move or a rotation reference at the pivot, do not create journal entries.
@@ -481,6 +483,24 @@ LINE Upright = 80,0 80,30
 CHAMFER Bevel = Base Upright 5x3 81,1
 ```
 
+### Join and Explode
+
+Choose either tool on **Modify**, select the objects and press **Enter**. If the required objects are already selected, the edit happens immediately. Each operation takes one undo step.
+
+**Join** (`J`) combines two or more lines or open polylines. Pick them in any order. Their endpoints must form a single chain or loop. Join matches endpoints within `0.00000001` drawing units and rejects gaps, branches and duplicate segments. The resulting polyline keeps the ID, layer and direction of the earliest selected object in drawing order. A loop becomes a closed polyline.
+
+**Explode** (`X`) turns each selected polyline or rectangle into one line per edge, including the closing edge. Each first line keeps its source ID. All edges stay on their original layer. Joining the four edges of a rectangle produces a closed polyline.
+
+You can supply object names or drawing numbers directly, or use `JOIN` and `EXPLODE` with the current selection. This example joins three edges, then separates them again.
+
+```text
+LINE Base = 0,0 40,0
+LINE Side = 40,30 40,0
+LINE Top = 40,30 0,30
+JOIN Outline = Top Base Side
+EXPLODE Outline
+```
+
 ## Type a radius or distance
 
 After you pick the first point, type a positive number directly on the canvas. The preview updates as you type. Press **Enter** or click to accept it.
@@ -585,6 +605,8 @@ Select objects on the canvas or enter `SELECT ALL`, `SELECT LAST`, `SELECT NONE`
 | `FILLET #001 #002 5 1,1` | Round the corner between lines 1 and 2 containing the point `1,1` with radius 5. |
 | `FILLET #001 5 40,30` | Round the vertex nearest `40,30` on rectangle or polyline 1 with radius 5. |
 | `CHAMFER #001 #002 5x3 1,1` | Bevel the corner containing `1,1` at 5 units on line 1 and 3 units on line 2. |
+| `JOIN #001 #002` | Combine connected lines or open polylines. |
+| `EXPLODE #001` | Turn a rectangle or polyline into separate lines. |
 | `CHA #001 5 40,30` | Cut 5 units back on both edges at the rectangle or polyline vertex nearest `40,30`. |
 | `ERASE` | Remove the editable selection. Use `UNDO` or `REDO` to step through history. |
 

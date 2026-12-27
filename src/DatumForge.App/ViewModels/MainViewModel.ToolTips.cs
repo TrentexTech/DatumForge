@@ -52,6 +52,8 @@ public partial class MainViewModel
             ["Offset"] = Tip(KeyBindingDefaults.Offset, "Offset", "Enter a distance and pick a side to create a parallel or concentric copy."),
             ["Fillet"] = Tip(KeyBindingDefaults.Fillet, "Fillet", "Choose a polyline, rectangle or two lines, enter a radius and pick the corner to round."),
             ["Chamfer"] = Tip(KeyBindingDefaults.Chamfer, "Chamfer", "Choose a polyline, rectangle or two lines. Enter one distance or press Tab for a second, then pick the corner to bevel."),
+            ["Join"] = Tip(KeyBindingDefaults.Join, "Join", "Combine connected lines and open polylines into one polyline. Press Enter to confirm the selection."),
+            ["Explode"] = Tip(KeyBindingDefaults.Explode, "Explode", "Split polylines and rectangles into individual lines. Press Enter to confirm the selection."),
             ["Erase"] = Tip(KeyBindingDefaults.Erase, "Erase", "Remove selected objects from the drawing.")
         };
     }

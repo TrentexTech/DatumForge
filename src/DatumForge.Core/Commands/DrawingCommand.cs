@@ -7,7 +7,7 @@ public enum DrawingCommand
 {
     Select, Line, Polyline, Circle, Arc, Rectangle, Text, Dimension, DimHorizontal, DimVertical, DimRadius, DimDiameter,
     DimAngular, DimAngular3P,
-    Move, Copy, Rotate, Scale, Mirror, Split, Trim, Extend, Offset, Fillet, Chamfer,
+    Move, Copy, Rotate, Scale, Mirror, Split, Trim, Extend, Offset, Fillet, Chamfer, Join, Explode,
     Undo, Redo, Erase, Grid, Snap, Ortho, Polar, Osnap, Layer,
     Let, Calc, Vars, Point,
     Inspect, Measure, Check, Find, Validate, Set
@@ -24,7 +24,8 @@ public static class DrawingCommands
     public static IReadOnlyList<string> ModifyTools { get; } =
         Array.AsReadOnly<string>([.. Enum.GetNames<EntityTransformKind>(), nameof(DrawingCommand.Split),
             nameof(DrawingCommand.Trim), nameof(DrawingCommand.Extend), nameof(DrawingCommand.Offset),
-            nameof(DrawingCommand.Fillet), nameof(DrawingCommand.Chamfer)]);
+            nameof(DrawingCommand.Fillet), nameof(DrawingCommand.Chamfer), nameof(DrawingCommand.Join),
+            nameof(DrawingCommand.Explode)]);
 
     private static readonly Dictionary<string, DrawingCommand> Names = BuildNames();
 
@@ -60,6 +61,8 @@ public static class DrawingCommands
             ["o"] = DrawingCommand.Offset,
             ["f"] = DrawingCommand.Fillet,
             ["cha"] = DrawingCommand.Chamfer,
+            ["j"] = DrawingCommand.Join,
+            ["x"] = DrawingCommand.Explode,
             ["u"] = DrawingCommand.Undo,
             ["delete"] = DrawingCommand.Erase,
             ["e"] = DrawingCommand.Erase,
@@ -104,8 +107,12 @@ public static class DrawingCommands
 
     internal static bool IsCornerTool(DrawingCommand command) => command is DrawingCommand.Fillet or DrawingCommand.Chamfer;
 
+    internal static bool IsPathConversion(DrawingCommand command) => command is DrawingCommand.Join or DrawingCommand.Explode;
+
+    internal static bool UsesSelectionOnly(DrawingCommand command) => command == DrawingCommand.Erase || IsPathConversion(command);
+
     internal static bool IsModify(DrawingCommand command) =>
-        IsCornerTool(command) || IsPathTool(command) || TransformKind(command) is not null;
+        IsCornerTool(command) || IsPathTool(command) || IsPathConversion(command) || TransformKind(command) is not null;
 
     internal static bool IsInspection(DrawingCommand command) =>
         command is DrawingCommand.Inspect or DrawingCommand.Measure or DrawingCommand.Check

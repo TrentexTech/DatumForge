@@ -465,8 +465,10 @@ public sealed partial class DrawingViewport : Control
         ResetInteraction(previousTool);
         if (CommandEngine is null)
         {
-            if (ActiveTool == "Erase" && _localEngine.Tool != DrawingCommand.Erase)
-                ProcessResult(_localEngine.Execute(DrawingCommand.Erase));
+            if (ActiveTool is "Erase" or "Join" or "Explode" && DrawingCommands.TryResolve(ActiveTool, out var edit))
+            {
+                if (_localEngine.Tool != edit) ProcessResult(_localEngine.Execute(edit));
+            }
             else if (DrawingCommands.TryResolveTool(ActiveTool, out var command))
                 _localEngine.Execute(command);
         }
