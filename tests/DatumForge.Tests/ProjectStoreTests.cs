@@ -234,6 +234,27 @@ public sealed class ProjectStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task ClosedSplineFitPointsSurviveDrawingUpgradeAndReload()
+    {
+        var path = Path.Combine(_directory, "Spline.dfdraw");
+        Directory.CreateDirectory(_directory);
+        await File.WriteAllTextAsync(path, """{"formatVersion":9,"layers":[{}],"entities":[]}""");
+        var drawing = await _store.LoadDrawingAsync(path);
+        drawing.Entities.Add(new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Spline,
+            Points = [new(1, 2), new(4, 6), new(8, 2), new(1, 2)]
+        });
+        await _store.SaveDrawingAsync(path, drawing);
+        var loaded = await _store.LoadDrawingAsync(path);
+        Assert.Equal(DrawingDocument.CurrentFormatVersion, loaded.FormatVersion);
+        var spline = Assert.Single(loaded.Entities);
+        Assert.Equal(EntityKind.Spline, spline.Kind);
+        Assert.Equal(drawing.Entities[0].Points, spline.Points);
+    }
+
+    [Fact]
     public async Task EllipseAxesSurviveDrawingUpgradeAndReload()
     {
         var path = Path.Combine(_directory, "Ellipse.dfdraw");

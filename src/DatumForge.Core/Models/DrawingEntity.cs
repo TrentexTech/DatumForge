@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace DatumForge.Core.Models;
 
-public enum EntityKind { Line, Polyline, Circle, Arc, Rectangle, Text, Dimension, Ellipse, EllipticalArc }
+public enum EntityKind { Line, Polyline, Circle, Arc, Rectangle, Text, Dimension, Ellipse, EllipticalArc, Spline }
 public enum DimensionKind { Linear, Radius, Diameter, Angular }
 
 public sealed class DrawingEntity

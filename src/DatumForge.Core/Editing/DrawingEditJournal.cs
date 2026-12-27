@@ -336,6 +336,7 @@ public sealed partial class DrawingEditJournal
     private static bool HasFiniteGeometry(DrawingEntity entity) =>
         double.IsFinite(entity.Radius) && double.IsFinite(entity.TextHeight) && double.IsFinite(entity.TextRotationDegrees)
         && entity.Points.All(point => double.IsFinite(point.X) && double.IsFinite(point.Y))
+        && (entity.Kind != EntityKind.Spline || SplineGeometry.Problem(entity.Points) is null)
         && (entity.Kind != EntityKind.EllipticalArc || CadEllipse.TryCreate(entity, out _))
         && (entity.Kind != EntityKind.Dimension || DimensionGeometry.TryCreate(entity, out _));
 

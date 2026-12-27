@@ -54,7 +54,10 @@ public sealed partial class SvgDrawingImporter
                 Polyline(layer, points, name == "polygon", rectangle);
                 break;
             case "path":
-                PathData((string?)element.Attribute("d") ?? "", matrix, layer);
+                var data = (string?)element.Attribute("d") ?? "";
+                if ((string?)element.Attribute("data-kind") == "Spline" && ReadSpline(data, matrix) is { } spline)
+                    Add(layer, spline);
+                else PathData(data, matrix, layer);
                 break;
             case "text":
                 Text(element, style, matrix, layer);

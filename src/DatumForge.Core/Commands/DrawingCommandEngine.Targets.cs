@@ -15,8 +15,8 @@ public sealed partial class DrawingCommandEngine
             ? "Pick a polyline, rectangle or the first line segment" : "Pick the second line segment",
         DrawingCommand.Extend => "Pick a line, arc or open polyline",
         DrawingCommand.Stretch => $"Box or pick vertices · {_stretchGrips.Count} selected · Enter or right-click to continue",
-        DrawingCommand.Join => $"Select connected lines, arcs or open polylines · {_selection.Count} selected · Enter or right-click to join",
-        DrawingCommand.Explode => $"Select polylines, rectangles, circles, arcs or ellipses · {_selection.Count} selected · Enter or right-click to explode",
+        DrawingCommand.Join => $"Select connected lines, arcs, open polylines or open splines · {_selection.Count} selected · Enter or right-click to join",
+        DrawingCommand.Explode => $"Select polylines, splines, rectangles, circles, arcs or ellipses · {_selection.Count} selected · Enter or right-click to explode",
         _ when SingleTarget => "Pick one editable line, arc, polyline, circle, ellipse or rectangle",
         _ => $"Select objects · {_selection.Count} selected · Enter or right-click to {(Tool == DrawingCommand.Erase ? "erase" : "continue")}"
     };

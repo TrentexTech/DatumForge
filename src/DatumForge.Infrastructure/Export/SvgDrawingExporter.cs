@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text;
 using System.Xml.Linq;
 using DatumForge.Core.Editing;
 using DatumForge.Core.Models;
@@ -151,6 +152,8 @@ public sealed partial class SvgDrawingExporter
         {
             case EntityKind.Line:
                 return Line(p[0], p[1]);
+            case EntityKind.Spline:
+                return Spline(p);
             case EntityKind.Polyline:
                 var closed = p.Count >= 4 && p[0] == p[^1];
                 return Polyline(closed ? p.Take(p.Count - 1) : p, closed);
@@ -195,6 +198,20 @@ public sealed partial class SvgDrawingExporter
         Include(b);
         return new XElement(Svg + "line", new XAttribute("x1", N(a.X)), new XAttribute("y1", N(-a.Y)),
             new XAttribute("x2", N(b.X)), new XAttribute("y2", N(-b.Y)));
+    }
+
+    private XElement Spline(IReadOnlyList<CadPoint> points)
+    {
+        static string Pair(CadPoint p) => $"{N(p.X)} {N(-p.Y)}";
+        var data = new StringBuilder($"M {Pair(points[0])}");
+        foreach (var span in SplineGeometry.Spans(points))
+        {
+            var bounds = span.Bounds;
+            _bounds = _bounds?.Union(bounds) ?? bounds;
+            data.Append($" C {Pair(span.First)} {Pair(span.Second)} {Pair(span.End)}");
+        }
+        if (SplineGeometry.Closed(points)) data.Append(" Z");
+        return new XElement(Svg + "path", new XAttribute("data-kind", "Spline"), new XAttribute("d", data));
     }
 
     private XElement Polyline(IEnumerable<CadPoint> points, bool closed)

@@ -333,6 +333,7 @@ public sealed partial class DrawingViewport
         var path = tool switch
         {
             "Line" => "M5,13 H7 V15 H5 Z M7,13 L13,7 M13,5 H15 V7 H13 Z",
+            "Spline" => "M3,13 C6,-3 14,23 17,7",
             "Polyline" => "M4,14 L7,5 L13,15 L16,6",
             "Polygon" => "M10,3 L17,8 14,16 6,16 3,8 Z",
             "Circle" => "M4,10 A6,6 0 1 1 16,10 A6,6 0 1 1 4,10 Z M9,10 H11",

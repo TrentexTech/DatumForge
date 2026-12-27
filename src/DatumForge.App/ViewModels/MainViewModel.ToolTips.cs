@@ -29,6 +29,7 @@ public partial class MainViewModel
         return new()
         {
             ["Line"] = Tip(KeyBindingDefaults.Line, "Line", "Pick a start point and an end point."),
+            ["Spline"] = Tip(KeyBindingDefaults.Spline, "Spline", "Pick three or more fit points. Backspace removes the last point, Enter finishes and Ctrl+Enter closes the curve."),
             ["Polyline"] = Tip(KeyBindingDefaults.Polyline, "Polyline", "Pick vertices on the canvas. Backspace removes the last vertex, Enter finishes and Ctrl+Enter closes the shape."),
             ["CommandBar"] = Tip(KeyBindingDefaults.CommandBar, "Command bar", "Up and Down recall recent entries. Enter submits, Shift+Enter adds a line. Paste several commands to run a script."),
             ["Circle"] = Tip(KeyBindingDefaults.Circle, "Circle", "Pick the center, then pick a point or enter a radius."),
@@ -58,8 +59,8 @@ public partial class MainViewModel
             ["Offset"] = Tip(KeyBindingDefaults.Offset, "Offset", "Enter a distance and pick a side. An ellipse produces an approximate parallel polyline."),
             ["Fillet"] = Tip(KeyBindingDefaults.Fillet, "Fillet", "Choose a polyline, rectangle or two lines, enter a radius and pick the corner to round."),
             ["Chamfer"] = Tip(KeyBindingDefaults.Chamfer, "Chamfer", "Choose a polyline, rectangle or two lines. Enter one distance or press Tab for a second, then pick the corner to bevel."),
-            ["Join"] = Tip(KeyBindingDefaults.Join, "Join", "Connect lines, polylines and arcs. Arcs on one circle stay circular. Mixed paths approximate arcs with straight segments."),
-            ["Explode"] = Tip(KeyBindingDefaults.Explode, "Explode", "Split circles into two arcs and paths into lines. Arcs and ellipses become approximate line segments."),
+            ["Join"] = Tip(KeyBindingDefaults.Join, "Join", "Connect lines, arcs, open polylines and open splines. Mixed paths approximate curves with straight segments."),
+            ["Explode"] = Tip(KeyBindingDefaults.Explode, "Explode", "Split circles into two arcs and paths into lines. Arcs, ellipses and splines become approximate line segments."),
             ["Erase"] = Tip(KeyBindingDefaults.Erase, "Erase", "Remove selected objects from the drawing.")
         };
     }

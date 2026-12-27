@@ -11,6 +11,8 @@ internal static class EntityTrimmer
     internal static bool Supports(EntityKind kind) =>
         kind is EntityKind.Line or EntityKind.Polyline or EntityKind.Arc or EntityKind.Circle or EntityKind.Ellipse or EntityKind.EllipticalArc or EntityKind.Rectangle;
 
+    internal static bool CanBound(EntityKind kind) => kind == EntityKind.Spline || Supports(kind);
+
     internal static List<Cut> Boundaries(DrawingEntity target, IEnumerable<DrawingEntity> cutters)
     {
         var cuts = new List<Cut>();
@@ -21,7 +23,19 @@ internal static class EntityTrimmer
 
         foreach (var cutter in cutters)
         {
-            if (cutter.Id == target.Id || !Supports(cutter.Kind) || EntityInspection.Problem(cutter) is not null) continue;
+            if (cutter.Id == target.Id || !CanBound(cutter.Kind) || EntityInspection.Problem(cutter) is not null) continue;
+            if (cutter.Kind == EntityKind.Spline)
+            {
+                foreach (var span in SplineGeometry.Spans(cutter.Points))
+                {
+                    if (elliptical) AddCurveHits(span.Intersections(ellipse));
+                    else if (curved) AddCurveHits(span.Intersections(arc));
+                    else
+                        for (var i = 0; i + 1 < path.Count; i++)
+                            foreach (var hit in span.Intersections(path[i], path[i + 1])) AddSegmentHit(i, hit);
+                }
+                continue;
+            }
             if (CadEllipse.TryCreate(cutter, out var oval))
             {
                 if (elliptical) AddCurveHits(EllipseIntersections.Between(ellipse, oval));

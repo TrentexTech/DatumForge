@@ -35,7 +35,7 @@ internal sealed class StretchPlan
             var copy = _originals[i].Clone();
             RectangleGeometry.Normalize(copy);
             var points = copy.Points;
-            var closed = copy.Kind == EntityKind.Polyline && EntityProperties.VertexCount(copy) < points.Count;
+            var closed = copy.Kind is EntityKind.Polyline or EntityKind.Spline && EntityProperties.VertexCount(copy) < points.Count;
             foreach (var index in _indices[i]) points[index] = Move(points[index]);
             if (closed) points[^1] = points[0];
             if (copy.Kind is EntityKind.Circle or EntityKind.Ellipse or EntityKind.EllipticalArc && points.Count == 2) points[1] = Move(points[1]);

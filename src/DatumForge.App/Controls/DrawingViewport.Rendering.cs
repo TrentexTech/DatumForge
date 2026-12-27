@@ -80,7 +80,7 @@ public sealed partial class DrawingViewport
         }
         else if (_target?.DimensionSource is { } source)
             DrawEntity(context, source, RetainedPen, false);
-        else if (ActiveTool == "Polyline" && Engine.Vertices.Count > 0)
+        else if (ActiveTool is "Polyline" or "Spline" && Engine.Vertices.Count > 0)
             DrawPolylinePreview(context);
         else if (_anchor is { } previewAnchor && _target is { Point: var previewPoint })
             DrawInteractionPreview(context, previewAnchor, previewPoint);
@@ -207,6 +207,18 @@ public sealed partial class DrawingViewport
     private void DrawPolylinePreview(DrawingContext context)
     {
         var vertices = Engine.Vertices;
+        if (ActiveTool == "Spline")
+        {
+            DrawAlignmentGuides(context, ToScreen(vertices[^1]), false, 0.4);
+            if (_target is { Point: var next } && next != vertices[^1])
+            {
+                DrawAlignmentGuides(context, ToScreen(next), false, 0.75);
+                DrawSpline(context, PreviewPen, [.. vertices, next]);
+            }
+            else DrawSpline(context, PreviewPen, vertices);
+            foreach (var point in vertices) DrawAnchor(context, ToScreen(point));
+            return;
+        }
         DrawPolyline(context, PreviewPen, vertices);
         var anchor = ToScreen(vertices[^1]);
         DrawAlignmentGuides(context, anchor, false, 0.4);
@@ -388,6 +400,9 @@ public sealed partial class DrawingViewport
                 points = CadRectangleGeometry.Corners(points);
                 DrawPolyline(context, pen, points, closed: true);
                 break;
+            case EntityKind.Spline:
+                DrawSpline(context, pen, points);
+                break;
             case EntityKind.Polyline:
                 DrawPolyline(context, pen, points);
                 break;
@@ -415,6 +430,20 @@ public sealed partial class DrawingViewport
             context.DrawRectangle(hot ? SnapColor : Brushes.White, GripPen,
                 new Rect(point.X - size, point.Y - size, size * 2, size * 2));
         }
+    }
+
+    private void DrawSpline(DrawingContext context, IPen pen, IReadOnlyList<CadPoint> points)
+    {
+        if (points.Count < 2) return;
+        var geometry = new StreamGeometry();
+        using (var path = geometry.Open())
+        {
+            path.BeginFigure(ToScreen(points[0]), false);
+            foreach (var span in SplineGeometry.Spans(points))
+                path.CubicBezierTo(ToScreen(span.First), ToScreen(span.Second), ToScreen(span.End));
+            path.EndFigure(SplineGeometry.Closed(points));
+        }
+        context.DrawGeometry(null, pen, geometry);
     }
 
     private void DrawPolyline(DrawingContext context, IPen pen, IReadOnlyList<CadPoint> points, bool closed = false)

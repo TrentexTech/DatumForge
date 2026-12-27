@@ -118,7 +118,7 @@ public sealed partial class DrawingCommandEngine
     {
         if (input is not null && input.AsSpan().IndexOfAny('\r', '\n') >= 0)
             return Publish(CommandResult.Failure("Enter one command per line."));
-        if (Tool == DrawingCommand.Polyline && input?.Trim() is { } option && !Expressions.IsPoint(option))
+        if (CollectingVertices && input?.Trim() is { } option && !Expressions.IsPoint(option))
         {
             if (Is(option, "BACK")) return RemoveLastPolylineVertex();
             if (Is(option, "CLOSE")) return ClosePolyline();

@@ -5,15 +5,16 @@ namespace DatumForge.Core.Editing;
 internal static class PathAssembly
 {
     internal static bool CanJoin(DrawingEntity entity) =>
-        entity.Kind is EntityKind.Line or EntityKind.Polyline or EntityKind.Arc or EntityKind.EllipticalArc && EntityInspection.Problem(entity) is null &&
+        entity.Kind is EntityKind.Line or EntityKind.Polyline or EntityKind.Spline or EntityKind.Arc or EntityKind.EllipticalArc && EntityInspection.Problem(entity) is null &&
         !EntitySplitter.Near(EntityInspection.Path(entity)[0], EntityInspection.Path(entity)[^1]);
 
     internal static bool CanExplode(DrawingEntity entity) =>
-        entity.Kind is EntityKind.Polyline or EntityKind.Rectangle or EntityKind.Circle or EntityKind.Arc or EntityKind.Ellipse or EntityKind.EllipticalArc &&
+        entity.Kind is EntityKind.Polyline or EntityKind.Spline or EntityKind.Rectangle or EntityKind.Circle or EntityKind.Arc or EntityKind.Ellipse or EntityKind.EllipticalArc &&
         EntityInspection.Problem(entity) is null;
 
     private static IReadOnlyList<CadPoint> StraightPath(DrawingEntity entity)
     {
+        if (entity.Kind == EntityKind.Spline) return SplineGeometry.Flatten(entity.Points);
         if (CadEllipse.TryCreate(entity, out var ellipse))
             return CurveSampling.Ellipse(ellipse, ellipse.StartAngle, ellipse.SweepAngle, ellipse.Start, ellipse.End);
         if (ObjectSnapper.TryGetCurve(entity, out var arc))

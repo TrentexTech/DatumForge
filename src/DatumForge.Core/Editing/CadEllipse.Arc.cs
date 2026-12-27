@@ -53,7 +53,7 @@ public readonly partial record struct CadEllipse
         for (var sign = 1; sign >= -1; sign -= 2)
         {
             double[] coefficients = [-sign * v, 2 * (d + sign * u), 0, 2 * (sign * u - d), sign * v];
-            foreach (var root in EllipseIntersections.Roots(coefficients))
+            foreach (var root in PolynomialRoots.InInterval(coefficients))
             {
                 var angle = 2 * Math.Atan(root) + (sign < 0 ? Math.PI : 0);
                 if (Covers(angle)) yield return PointAt(angle);
@@ -79,17 +79,6 @@ public readonly partial record struct CadEllipse
             var rx = RadiusX;
             var ry = RadiusY;
             double Speed(double t) => double.Hypot(rx * Math.Sin(t), ry * Math.Cos(t));
-            double Integrate(double left, double right, double a, double m, double b, int depth)
-            {
-                var center = (left + right) / 2;
-                var p = Speed((left + center) / 2);
-                var q = Speed((center + right) / 2);
-                var fine = (a + 4 * p + 2 * m + 4 * q + b) / 12;
-                var coarse = (a + 4 * m + b) / 6;
-                if (depth == 0 || Math.Abs(fine - coarse) <= 1e-10 * fine)
-                    return (right - left) * (fine + (fine - coarse) / 15);
-                return Integrate(left, center, a, p, m, depth - 1) + Integrate(center, right, m, q, b, depth - 1);
-            }
             // Start with short intervals so periodic samples cannot hide variation.
             var count = (int)Math.Ceiling(Math.Abs(SweepAngle) / (Math.PI / 4));
             var length = 0d;
@@ -97,7 +86,7 @@ public readonly partial record struct CadEllipse
             {
                 var left = StartAngle + SweepAngle * i / count;
                 var right = StartAngle + SweepAngle * (i + 1) / count;
-                length += Integrate(left, right, Speed(left), Speed((left + right) / 2), Speed(right), 16);
+                length += CurveLength.Integrate(Speed, left, right);
             }
             return Math.Abs(length);
         }

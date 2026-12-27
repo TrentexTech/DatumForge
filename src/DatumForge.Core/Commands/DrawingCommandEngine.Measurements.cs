@@ -16,7 +16,7 @@ public sealed partial class DrawingCommandEngine
 
     public bool CanMeasure => PlacingAngle || Anchor is not null && !PickingPivotReference &&
         (UsesPickedPivot || Tool is DrawingCommand.Circle or DrawingCommand.Ellipse or DrawingCommand.EllipticalArc or DrawingCommand.Polygon or DrawingCommand.Rectangle
-        or DrawingCommand.Line or DrawingCommand.Polyline or DrawingCommand.Mirror or DrawingCommand.Dimension
+        or DrawingCommand.Line or DrawingCommand.Polyline or DrawingCommand.Spline or DrawingCommand.Mirror or DrawingCommand.Dimension
         or DrawingCommand.DimHorizontal or DrawingCommand.DimVertical
         or DrawingCommand.Move or DrawingCommand.Copy or DrawingCommand.Array or DrawingCommand.Stretch or DrawingCommand.Rotate);
 

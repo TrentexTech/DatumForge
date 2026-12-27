@@ -5,7 +5,7 @@ namespace DatumForge.Core.Commands;
 
 public enum DrawingCommand
 {
-    Select, Line, Polyline, Polygon, Circle, Ellipse, EllipticalArc, Arc, Rectangle, Text, Dimension, DimHorizontal, DimVertical, DimRadius, DimDiameter,
+    Select, Line, Polyline, Spline, Polygon, Circle, Ellipse, EllipticalArc, Arc, Rectangle, Text, Dimension, DimHorizontal, DimVertical, DimRadius, DimDiameter,
     DimAngular, DimAngular3P,
     Move, Copy, Rotate, Scale, Mirror, Array, Stretch, Split, Trim, Extend, Offset, Fillet, Chamfer, Join, Explode,
     Undo, Redo, Erase, Grid, Snap, Ortho, Polar, Osnap, Layer,
@@ -38,6 +38,7 @@ public static class DrawingCommands
             ["sel"] = DrawingCommand.Select,
             ["l"] = DrawingCommand.Line,
             ["pl"] = DrawingCommand.Polyline,
+            ["sp"] = DrawingCommand.Spline,
             ["pol"] = DrawingCommand.Polygon,
             ["c"] = DrawingCommand.Circle,
             ["el"] = DrawingCommand.Ellipse,
@@ -97,7 +98,7 @@ public static class DrawingCommands
         TryResolve(input, out tool) && IsTool(tool);
 
     internal static bool IsTool(DrawingCommand command) =>
-        command is DrawingCommand.Select or DrawingCommand.Line or DrawingCommand.Polyline or DrawingCommand.Circle or DrawingCommand.Ellipse
+        command is DrawingCommand.Select or DrawingCommand.Line or DrawingCommand.Polyline or DrawingCommand.Spline or DrawingCommand.Circle or DrawingCommand.Ellipse
             or DrawingCommand.EllipticalArc
             or DrawingCommand.Arc or DrawingCommand.Rectangle or DrawingCommand.Polygon or DrawingCommand.Text
             || IsDimension(command) || IsModify(command);

@@ -70,6 +70,12 @@ public static class EntityGeometry
 
     internal static IEnumerable<CadPoint> BoundsPoints(DrawingEntity entity)
     {
+        if (entity.Kind == EntityKind.Spline)
+        {
+            foreach (var span in SplineGeometry.Spans(entity.Points))
+                foreach (var corner in span.Bounds.Corners()) yield return corner;
+            yield break;
+        }
         if (CadEllipse.TryCreate(entity, out var ellipse))
         {
             var box = ellipse.Bounds;

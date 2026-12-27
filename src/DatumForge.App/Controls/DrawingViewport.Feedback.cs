@@ -41,6 +41,7 @@ public sealed partial class DrawingViewport
                 "DimAngular" when Engine.PickingAngleLine => "First line",
                 "DimAngular" or "DimAngular3P" when Engine.FirstAnglePoint != anchor => "Vertex",
                 "Rectangle" => "Corner",
+                "Spline" => $"Fit point {Engine.Vertices.Count}",
                 "Polyline" => $"Vertex {Engine.Vertices.Count}",
                 "Text" => "Insertion",
                 "Move" or "Copy" or "Stretch" or "Array" => "Base",
@@ -118,6 +119,7 @@ public sealed partial class DrawingViewport
                 return ActiveTool switch
                 {
                     "Circle" => "Pick center",
+                    "Spline" => "Pick first fit point",
                     "Ellipse" or "EllipticalArc" => Engine.EllipsePrompt,
                     "Rectangle" => "Pick first corner",
                     "Text" => "Pick insertion point",
@@ -221,6 +223,10 @@ public sealed partial class DrawingViewport
                     return dx == 0 ? "Choose a different X" : $"Width  {Length(Math.Abs(dx))}";
                 case "DimVertical":
                     return dy == 0 ? "Choose a different Y" : $"Height  {Length(Math.Abs(dy))}";
+                case "Spline":
+                    return Engine.Vertices.Count >= 3
+                        ? "Next fit point · Enter to finish · Ctrl+Enter to close"
+                        : $"Fit point {Engine.Vertices.Count + 1} of 3 minimum · Chord  {Length(distance)}";
                 case "Polyline" when distance == 0 && Engine.Vertices.Count > 1:
                     return "Next vertex or Enter to finish";
                 case "Mirror":

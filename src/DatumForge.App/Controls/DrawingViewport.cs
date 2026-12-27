@@ -195,7 +195,7 @@ public sealed partial class DrawingViewport : Control
             return;
         }
 
-        if (ActiveTool == "Polyline" && properties.IsRightButtonPressed)
+        if (ActiveTool is "Polyline" or "Spline" && properties.IsRightButtonPressed)
         {
             FinishPolyline();
             e.Handled = true;
@@ -210,7 +210,7 @@ public sealed partial class DrawingViewport : Control
             e.Handled = true;
             return;
         }
-        if (ActiveTool == "Polyline" && e.ClickCount > 1)
+        if (ActiveTool is "Polyline" or "Spline" && e.ClickCount > 1)
         {
             FinishPolyline();
             e.Handled = true;
@@ -395,7 +395,7 @@ public sealed partial class DrawingViewport : Control
             e.Handled = true;
             return;
         }
-        if (ActiveTool == "Polyline" && Engine.Vertices.Count > 0 && string.IsNullOrWhiteSpace(CommandText))
+        if (ActiveTool is "Polyline" or "Spline" && Engine.Vertices.Count > 0 && string.IsNullOrWhiteSpace(CommandText))
         {
             if (e.Key == Key.Back && e.KeyModifiers == KeyModifiers.None)
             {

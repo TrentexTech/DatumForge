@@ -7,6 +7,43 @@ public sealed partial class SvgDrawingImporter
 {
     private double CurveTolerance => .02 / _drawing.Units.MillimetersPerUnit();
 
+    // Preserve editable fit points only if they reproduce the actual transformed SVG cubics.
+    // Other editors can change the curve or apply a nonuniform scale while retaining data-kind.
+    private static DrawingEntity? ReadSpline(string data, Matrix matrix)
+    {
+        var input = new Scanner(data);
+        CadPoint ReadPoint() => matrix.Map(new(input.Number(), input.Number()));
+        if (input.Command() != 'M') return null;
+        var points = new List<CadPoint> { ReadPoint() };
+        var controls = new List<(CadPoint First, CadPoint Second)>();
+        var closed = false;
+        while (input.More)
+        {
+            var command = input.Command();
+            if (command == 'Z')
+            {
+                closed = true;
+                break;
+            }
+            if (command != 'C') return null;
+            if (points.Count >= MaxPoints) throw new InvalidDataException("SVG exceeds the geometry limit.");
+            controls.Add((ReadPoint(), ReadPoint()));
+            points.Add(ReadPoint());
+        }
+        if (input.More || closed != SplineGeometry.Closed(points)) return null;
+        var spline = new DrawingEntity { Kind = EntityKind.Spline, Points = points };
+        if (EntityGeometry.ValidationProblem(spline) is not null) return null;
+        var index = 0;
+        foreach (var span in SplineGeometry.Spans(points))
+        {
+            var pair = controls[index++];
+            var tolerance = 1e-9 * EntityGeometry.Distance(span.Start, span.End);
+            if (EntityGeometry.Distance(pair.First, span.First) > tolerance ||
+                EntityGeometry.Distance(pair.Second, span.Second) > tolerance) return null;
+        }
+        return spline;
+    }
+
     private void PathData(string data, Matrix matrix, DrawingLayer layer)
     {
         var input = new Scanner(data);

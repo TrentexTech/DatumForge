@@ -110,6 +110,8 @@ internal sealed partial class CommandExpressions
                 Choose(Intersections(first, second), args, "intersection"),
             ("TANGENT", [CadPoint p, CadArc curve, ..]) =>
                 Choose(DirectionalSnaps.OnCurve(curve, p, ObjectSnapMode.Tangent).Select(hit => hit.Point), args, "tangent"),
+            ("TANGENT", [CadPoint p, DrawingEntity { Kind: EntityKind.Spline } spline, ..]) =>
+                Choose(SplineGeometry.Spans(spline.Points).SelectMany(span => span.ContactPoints(p, tangent: true)).Distinct(), args, "tangent"),
             ("TANGENT", [CadPoint p, CadEllipse ellipse, ..]) =>
                 Choose(ellipse.Tangencies(p), args, "tangent"),
             _ => throw new ExpressionError($"Unknown function or invalid arguments for '{name}'.")
@@ -166,6 +168,15 @@ internal sealed partial class CommandExpressions
 
     private static IEnumerable<CadPoint> Intersections(object first, object second) => (first, second) switch
     {
+        (DrawingEntity { Kind: EntityKind.Spline } spline, _) => SplineGeometry.Spans(spline.Points)
+            .SelectMany(span => second switch
+            {
+                ConstructionLine line => span.Intersections(line.Start, line.End, line.Bounded),
+                CadArc arc => span.Intersections(arc),
+                CadEllipse ellipse => span.Intersections(ellipse),
+                _ => throw new ExpressionError("Intersect a spline with a line, circle, ellipse or arc.")
+            }).Distinct(),
+        (_, DrawingEntity { Kind: EntityKind.Spline }) => Intersections(second, first),
         (ConstructionLine a, ConstructionLine b) => a.TryIntersect(b, out var point) ? [point] : [],
         (CadArc a, CadArc b) => CircularIntersections.Between(a, b),
         (CadEllipse a, CadEllipse b) => EllipseIntersections.Between(a, b),
@@ -186,10 +197,12 @@ internal sealed partial class CommandExpressions
         var points = solutions.ToArray();
         if (points.Length == 0) throw new ExpressionError($"No unique {kind} exists.");
         if (points.Length == 1) return points[0];
-        if (side is null) throw new ExpressionError($"Two {kind} points. Choose LEFT, RIGHT, TOP or BOTTOM.");
-        var delta = side is "LEFT" or "RIGHT" ? points[1].X - points[0].X : points[1].Y - points[0].Y;
-        if (Math.Abs(delta) <= Distance(points[0], points[1]) * 1e-14)
-            throw new ExpressionError($"Both {kind} points tie for {side}. Choose the other axis.");
-        return (side is "LEFT" or "BOTTOM") == (delta < 0) ? points[1] : points[0];
+        if (side is null) throw new ExpressionError($"{points.Length} {kind} points. Choose LEFT, RIGHT, TOP or BOTTOM.");
+        double Coordinate(CadPoint point) => side is "LEFT" or "RIGHT" ? point.X : point.Y;
+        var ordered = side is "LEFT" or "BOTTOM" ? points.OrderBy(Coordinate) : points.OrderByDescending(Coordinate);
+        var best = ordered.Take(2).ToArray();
+        if (Math.Abs(Coordinate(best[0]) - Coordinate(best[1])) <= Distance(best[0], best[1]) * 1e-14)
+            throw new ExpressionError($"Multiple {kind} points tie for {side}. Choose the other axis.");
+        return best[0];
     }
 }

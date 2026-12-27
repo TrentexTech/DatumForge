@@ -14,7 +14,7 @@ public sealed partial class DrawingCommandEngine
             return arguments.Length == 0 ? new(true, true, expressions.Describe()) : CommandResult.Failure("VARS takes no arguments.");
         string? entityName = null;
         if (command is DrawingCommand.Line or DrawingCommand.Circle or DrawingCommand.Ellipse or DrawingCommand.EllipticalArc or DrawingCommand.Arc or DrawingCommand.Rectangle
-            or DrawingCommand.Polyline or DrawingCommand.Polygon or DrawingCommand.Text or DrawingCommand.Offset or DrawingCommand.Join ||
+            or DrawingCommand.Polyline or DrawingCommand.Spline or DrawingCommand.Polygon or DrawingCommand.Text or DrawingCommand.Offset or DrawingCommand.Join ||
             DrawingCommands.IsCornerTool(command) ||
             DrawingCommands.IsDimension(command))
         {
@@ -96,7 +96,7 @@ public sealed partial class DrawingCommandEngine
         if (Tool == DrawingCommand.Arc) return ArcCommand(args);
         if (Tool is DrawingCommand.Ellipse or DrawingCommand.EllipticalArc) return EllipseArguments(args);
         if (Tool == DrawingCommand.Polygon) return PolygonArguments(args);
-        if (Tool == DrawingCommand.Polyline) return PolylineCommand(args);
+        if (CollectingVertices) return VertexPathCommand(args);
         if (Tool == DrawingCommand.Circle)
         {
             if (args.Length == 2 && Wrapped(args[0], "CENTER", out var center) && Wrapped(args[1], "THROUGH", out var through))
@@ -161,10 +161,12 @@ public sealed partial class DrawingCommandEngine
         return Transform(EntityTransformKind.Scale, Selection, reference, new(center.X + factor, center.Y));
     }
 
-    private CommandResult PolylineCommand(string[] args)
+    private CommandResult VertexPathCommand(string[] args)
     {
         var close = Is(args[^1], "close");
         var count = args.Length - (close ? 1 : 0);
+        if (Tool == DrawingCommand.Spline && count < 3)
+            return CommandResult.Failure("Use SPLINE p1 p2 p3 ... [CLOSE].");
         if (count < (close ? 3 : 2))
             return CommandResult.Failure("Use POLYLINE p1 p2 ... [CLOSE] with at least three vertices for CLOSE.");
         for (var i = 0; i < count; i++)
@@ -173,7 +175,7 @@ public sealed partial class DrawingCommandEngine
             var result = SubmitInput(args[i], default);
             if (!result.Success) return CommandResult.Failure($"Vertex {i + 1}: {result.Message}");
         }
-        return close ? FinishClosedPolyline() : SubmitInput("", default);
+        return close ? FinishClosedPath() : SubmitInput("", default);
     }
 
     private CommandResult ArcCommand(string[] args)

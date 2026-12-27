@@ -27,7 +27,7 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
     {
         foreach (var (index, entity) in drawing.Entities.Index())
         {
-            if (entity.Kind is not (EntityKind.Line or EntityKind.Polyline or EntityKind.Arc or EntityKind.EllipticalArc) || Closed(entity, tolerance))
+            if (entity.Kind is not (EntityKind.Line or EntityKind.Polyline or EntityKind.Spline or EntityKind.Arc or EntityKind.EllipticalArc) || Closed(entity, tolerance))
                 continue;
             var path = Path(entity);
             foreach (var point in new[] { path[0], path[^1] })
@@ -45,6 +45,7 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
 
     private bool Duplicate(DrawingEntity first, DrawingEntity second)
     {
+        if ((first.Kind == EntityKind.Spline) != (second.Kind == EntityKind.Spline)) return false;
         if (first.Kind is EntityKind.Ellipse or EntityKind.EllipticalArc || second.Kind is EntityKind.Ellipse or EntityKind.EllipticalArc)
         {
             if (!CadEllipse.TryCreate(first, out var one) || !CadEllipse.TryCreate(second, out var two) ||
@@ -96,6 +97,7 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
 
     private bool Overlap(DrawingEntity first, DrawingEntity second)
     {
+        if (first.Kind == EntityKind.Spline || second.Kind == EntityKind.Spline) return false;
         if (first.Kind is EntityKind.Ellipse or EntityKind.EllipticalArc || second.Kind is EntityKind.Ellipse or EntityKind.EllipticalArc) return false;
         if (first.Kind is EntityKind.Text or EntityKind.Dimension || second.Kind is EntityKind.Text or EntityKind.Dimension)
             return false;

@@ -5,6 +5,7 @@ namespace DatumForge.Core.Commands;
 
 public sealed partial class DrawingCommandEngine
 {
+    private bool CollectingVertices => Tool is DrawingCommand.Polyline or DrawingCommand.Spline;
     private readonly PolylineConstruction _polyline = new();
     public const string NoLayerMessage = "Drawing needs a visible, unlocked layer.";
     public bool NeedsEditableLayer => !IsSelectingTargets && Tool != DrawingCommand.Select && !DrawingCommands.IsModify(Tool)
@@ -40,22 +41,32 @@ public sealed partial class DrawingCommandEngine
 
     public CommandResult RemoveLastPolylineVertex()
     {
-        if (Tool != DrawingCommand.Polyline || !_polyline.TryRemoveLast())
-            return Publish(CommandResult.Failure("No pending polyline vertex to remove."));
+        if (!CollectingVertices || !_polyline.TryRemoveLast())
+            return Publish(CommandResult.Failure("No pending point to remove."));
         Anchor = _polyline.IsActive ? Vertices[^1] : null;
-        return Publish(CommandResult.Pending(PolylinePrompt));
+        return Publish(CommandResult.Pending(VertexPathPrompt));
     }
 
-    private string PolylinePrompt => Anchor is not { } point ? "Polyline · Pick the first vertex" :
-        $"Vertex {Vertices.Count} at {FormatPoint(point)} · Backspace to remove" +
-        (Vertices.Count >= 2 ? " · Enter to finish" : " · Pick the next vertex") +
-        (Vertices.Count >= 3 ? " · Ctrl+Enter to close" : "");
-
-    public CommandResult ClosePolyline() => Publish(FinishClosedPolyline());
-
-    private CommandResult FinishClosedPolyline()
+    private string VertexPathPrompt
     {
-        if (Tool != DrawingCommand.Polyline || Vertices.Distinct().Take(3).Count() < 3)
+        get
+        {
+            var spline = Tool == DrawingCommand.Spline;
+            if (Anchor is not { } point) return spline ? "Spline · Pick the first fit point" : "Polyline · Pick the first vertex";
+            var label = spline ? "Fit point" : "Vertex";
+            return $"{label} {Vertices.Count} at {FormatPoint(point)} · Backspace to remove" +
+                (Vertices.Count >= (spline ? 3 : 2) ? " · Enter to finish" : spline ? " · Pick the next fit point" : " · Pick the next vertex") +
+                (Vertices.Count >= 3 ? " · Ctrl+Enter to close" : "");
+        }
+    }
+
+    public CommandResult ClosePolyline() => Publish(FinishClosedPath());
+
+    private CommandResult FinishClosedPath()
+    {
+        if (Tool == DrawingCommand.Spline && SplineGeometry.Problem(Vertices) is { } problem)
+            return CommandResult.Failure(problem);
+        if (!CollectingVertices || Vertices.Distinct().Take(3).Count() < 3)
             return CommandResult.Failure("A closed polyline needs three distinct vertices.");
         if (NeedsEditableLayer) return CommandResult.Failure(NoLayerMessage);
         _polyline.TryAddVertex(Vertices[0]);
@@ -89,6 +100,10 @@ public sealed partial class DrawingCommandEngine
             if (_dimensionCurve is null && input?.Trim() is { } name && Expressions.IsEntity(name))
                 return BeginRadialDimension(Expressions.Entity(name));
         }
+        if (Tool == DrawingCommand.Spline && string.IsNullOrWhiteSpace(input))
+            return SplineGeometry.Problem(Vertices) is { } problem
+                ? CommandResult.Failure(problem)
+                : AddEntity(EntityKind.Spline, [.. Vertices]);
         if (Tool == DrawingCommand.Polyline && string.IsNullOrWhiteSpace(input))
             return _polyline.TryComplete(out var vertices)
                 ? AddEntity(EntityKind.Polyline, vertices)
@@ -197,12 +212,14 @@ public sealed partial class DrawingCommandEngine
         if (Tool == DrawingCommand.Arc) return ProcessArcPoint(point);
         if (Tool is DrawingCommand.Ellipse or DrawingCommand.EllipticalArc) return EllipsePoint(point, distance);
         if (Tool == DrawingCommand.Polygon) return PolygonPoint(point);
-        if (Tool == DrawingCommand.Polyline)
+        if (CollectingVertices)
         {
             if (!_polyline.TryAddVertex(point))
-                return CommandResult.Failure("Choose a point different from the previous polyline vertex.");
+                return CommandResult.Failure(Tool == DrawingCommand.Spline
+                    ? "Choose a point different from the previous fit point."
+                    : "Choose a point different from the previous polyline vertex.");
             Anchor = point;
-            return CommandResult.Pending(PolylinePrompt);
+            return CommandResult.Pending(VertexPathPrompt);
         }
 
         if (Anchor is not { } first)
@@ -264,6 +281,7 @@ public sealed partial class DrawingCommandEngine
             DrawingCommand.Arc when ArcStart is null && point == first => "Choose a point different from the arc start.",
             DrawingCommand.Arc when ArcStart is not null && !TryPendingArc(point, out _, out _) =>
                 "An arc needs three distinct, non-collinear points.",
+            DrawingCommand.Spline when point == first => "Choose a point different from the previous fit point.",
             DrawingCommand.Polyline when point == first => "Choose a point different from the previous polyline vertex.",
             DrawingCommand.Line or DrawingCommand.Circle or DrawingCommand.Rectangle =>
                 ShapeProblem(point, distance ?? EntityGeometry.Distance(first, point)),

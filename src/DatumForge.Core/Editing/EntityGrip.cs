@@ -35,7 +35,7 @@ public readonly record struct EntityGrip(Guid EntityId, int Index, CadPoint Posi
             yield break;
         }
         if (entity.Kind == EntityKind.Rectangle) points = [.. RectangleGeometry.Corners(points)];
-        var count = entity.Kind == EntityKind.Polyline ? EntityProperties.VertexCount(entity) : points.Count;
+        var count = entity.Kind is EntityKind.Polyline or EntityKind.Spline ? EntityProperties.VertexCount(entity) : points.Count;
         for (var i = 0; i < count; i++) yield return new(entity.Id, i, points[i]);
     }
 }
@@ -99,7 +99,7 @@ public sealed class GripEdit
                 ResizeCorner(copy.Points, i, target);
                 break;
             default:
-                if (copy.Kind == EntityKind.Polyline && i == 0 && EntityProperties.VertexCount(copy) < p.Count)
+                if (copy.Kind is EntityKind.Polyline or EntityKind.Spline && i == 0 && EntityProperties.VertexCount(copy) < p.Count)
                     p[^1] = target;
                 p[i] = target;
                 break;

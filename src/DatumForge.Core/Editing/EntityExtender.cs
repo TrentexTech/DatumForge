@@ -87,8 +87,17 @@ internal static class EntityExtender
 
         foreach (var other in boundaries)
         {
-            if (other.Id == source.Id || !EntityTrimmer.Supports(other.Kind) || EntityInspection.Problem(other) is not null)
+            if (other.Id == source.Id || !EntityTrimmer.CanBound(other.Kind) || EntityInspection.Problem(other) is not null)
                 continue;
+            if (other.Kind == EntityKind.Spline)
+            {
+                foreach (var span in SplineGeometry.Spans(other.Points))
+                {
+                    var hits = curved ? span.Intersections(circle) : span.Intersections(inner, endpoint, bounded: false);
+                    foreach (var hit in hits) Consider(hit);
+                }
+                continue;
+            }
             if (CadEllipse.TryCreate(other, out var ellipse))
             {
                 var hits = curved ? EllipseIntersections.Between(ellipse, circle)

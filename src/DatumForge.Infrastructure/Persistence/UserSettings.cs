@@ -169,6 +169,7 @@ public static class KeyBindingDefaults
     public const string Select = "tool.select";
     public const string Line = "tool.line";
     public const string Polyline = "tool.polyline";
+    public const string Spline = "tool.spline";
     public const string Polygon = "tool.polygon";
     public const string Circle = "tool.circle";
     public const string Ellipse = "tool.ellipse";
@@ -214,6 +215,7 @@ public static class KeyBindingDefaults
         [Select] = string.Empty,
         [Line] = string.Empty,
         [Polyline] = string.Empty,
+        [Spline] = string.Empty,
         [Polygon] = string.Empty,
         [Circle] = string.Empty,
         [Ellipse] = string.Empty,

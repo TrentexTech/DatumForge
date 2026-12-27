@@ -51,6 +51,50 @@ public sealed partial class ViewportFeedbackTests
     }
 
     [Fact]
+    public Task SplineClosesThroughKeyboardAndAcceptsChordLength() => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { SnappingAidsEnabled = false, ShowGrid = false };
+        viewport.ActiveTool = "Spline";
+        Click(window, new(300, 200));
+        window.MouseMove(new(450, 200));
+        window.KeyTextInput("50");
+        Press(window, PhysicalKey.Enter);
+        Click(window, new(350, 100));
+        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.Control);
+        window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.Control);
+        var curve = Assert.Single(viewport.Drawing!.Entities);
+        Assert.True(SplineGeometry.Closed(curve.Points));
+        Assert.Equal(new CadPoint(50, 0), curve.Points[1]);
+        Assert.Equal(3, EntityGrip.Handles(curve).Count());
+    });
+
+    [Fact]
+    public Task SplinePreviewsAndDrawsTheCurveThroughPickedPoints() => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { SnappingAidsEnabled = false, ShowGrid = false };
+        viewport.ActiveTool = "Spline";
+        Click(window, new(150, 75));
+        Click(window, new(150, 275));
+        Click(window, new(330, 275));
+        Press(window, PhysicalKey.Backspace);
+        Click(window, new(350, 275));
+        window.MouseMove(new(350, 75));
+        Assert.Contains("Enter to finish", viewport.ToolHint);
+        // The middle span bows 25 pixels below its horizontal chord.
+        using var preview = CapturePixels(window);
+        Assert.Contains(Enumerable.Range(240, 20), x => preview.GetPixel(x, 300).Green > 100);
+        Assert.Empty(viewport.Drawing!.Entities);
+        Click(window, new(350, 75));
+        Press(window, PhysicalKey.Enter);
+        var curve = Assert.Single(viewport.Drawing.Entities);
+        Assert.Equal(EntityKind.Spline, curve.Kind);
+        Assert.Equal(4, curve.Points.Count);
+        using var rendered = CapturePixels(window);
+        Assert.Contains(Enumerable.Range(240, 20), x => rendered.GetPixel(x, 300).Green > 100);
+        Assert.DoesNotContain(Enumerable.Range(240, 20), x => rendered.GetPixel(x, 275).Green > 100);
+    });
+
+    [Fact]
     public Task RepeatToolAndPolylineKeysRespectMeasurementInput() => InViewport((window, viewport) =>
     {
         viewport.ActiveTool = "Polyline";

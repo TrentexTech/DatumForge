@@ -52,7 +52,7 @@ public sealed partial class DrawingCommandEngine
             return CommandResult.Failure("Pick a point on the selected object.");
 
         if (ResolveBoundaries(source, specified) is not { } cutters)
-            return CommandResult.Failure("Use other visible lines, polylines, arcs, circles, ellipses or rectangles as cutters.");
+            return CommandResult.Failure("Use other visible lines, polylines, splines, arcs, circles, ellipses or rectangles as cutters.");
         var boundaries = EntityTrimmer.Boundaries(source, cutters);
         var plan = EntityTrimmer.Plan(source, boundaries, pick, out var problem);
         if (plan is null) return CommandResult.Failure(problem);
@@ -67,7 +67,7 @@ public sealed partial class DrawingCommandEngine
     {
         var visible = Drawing!.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();
         if (specified is null) return Drawing.Entities.Where(e => visible.Contains(e.LayerId));
-        return specified.All(e => e != source && visible.Contains(e.LayerId) && EntityTrimmer.Supports(e.Kind) &&
+        return specified.All(e => e != source && visible.Contains(e.LayerId) && EntityTrimmer.CanBound(e.Kind) &&
             EntityInspection.Problem(e) is null) ? specified : null;
     }
 }

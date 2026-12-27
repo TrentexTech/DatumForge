@@ -9,7 +9,7 @@ DatumForge is an open-source, cross-platform 2D CAD workspace built with C#, .NE
 
 - [Collapsible ribbon](docs/editing.md#ribbon) with file actions and drawing tools
 - multiple named drawings per project, with separate drawing tabs, layouts, layers and undo histories
-- interactive 2D viewport with a crosshair at the snap target, live coordinates and tool measurements, grid snapping, endpoint, midpoint, center, intersection, quadrant, perpendicular, tangent, extension, parallel and nearest object snaps, zoom-aware rendering, and line, polyline, [regular polygon](docs/editing.md#polygon), circle, [ellipse](docs/editing.md#ellipse), [elliptical arc](docs/editing.md#elliptical-arc), three-point arc, rectangle, model-space text, and linear, radius, diameter and angular dimension entities
+- interactive 2D viewport with a crosshair at the snap target, live coordinates and tool measurements, grid snapping, endpoint, midpoint, center, intersection, quadrant, perpendicular, tangent, extension, parallel and nearest object snaps, zoom-aware rendering, and line, polyline, [fit-point spline](docs/editing.md#spline), [regular polygon](docs/editing.md#polygon), circle, [ellipse](docs/editing.md#ellipse), [elliptical arc](docs/editing.md#elliptical-arc), three-point arc, rectangle, model-space text, and linear, radius, diameter and angular dimension entities
 - direct radius and distance entry on the canvas, plus a command bar supporting absolute, relative Cartesian, and relative polar points
 - optional [local MCP access](docs/mcp.md) for assistants working with the running desktop, with separate editing and saving permissions
 - per-project layouts with an Excel-like bottom switcher and layout-specific display options
@@ -36,6 +36,8 @@ Select the circle to edit its [entity properties](docs/editing.md#entity-propert
 Use [Annotate → Dimensions](docs/editing.md#linear-dimensions) to measure a distance, width or height. Pick two points, then place the dimension line or enter a signed offset. For [radius and diameter dimensions](docs/editing.md#radius-and-diameter-dimensions), pick a curve and place its label. For [angular dimensions](docs/editing.md#angular-dimensions), choose two lines or three points and place the arc. **Text** is also on the Annotate tab.
 
 You can [choose a modify tool first](docs/editing.md#modify-tools). Try **Move**, click the objects you want to move, press **Enter**, then pick the base and destination points. **Split**, **Trim**, **Extend** and **Offset** advance as soon as you pick one eligible object. Selecting objects before choosing a tool still works.
+
+Choose [Insert → Spline](docs/editing.md#spline) and pick at least three points. Press **Enter** to finish or **Ctrl+Enter** to close the curve. Try `SP 0,0 20,30 50,10 80,20`.
 
 Use [Modify → Stretch](docs/editing.md#stretch) to move several vertices together. Drag a box around the vertices, press **Enter**, then pick a base point and a target. Shared endpoints inside the box move together.
 
