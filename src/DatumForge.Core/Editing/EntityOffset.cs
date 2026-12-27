@@ -167,13 +167,9 @@ internal static class EntityOffset
                 var gap = Math.Abs(a - b);
                 if (gap == 1 || closed && gap == count - 1 || !range.Intersects(otherBox)) continue;
                 var other = new ConstructionLine(path[b], path[b + 1], true);
-                if (edge.TryIntersect(other, out _) || Touches(edge, other.Start) || Touches(edge, other.End) ||
-                    Touches(other, edge.Start) || Touches(other, edge.End)) return true;
+                if (edge.IntersectsSegment(other)) return true;
             }
         }
         return false;
-
-        static bool Touches(ConstructionLine edge, CadPoint p) =>
-            EntitySplitter.Near(p, ObjectSnapper.ClosestPoint(edge.Start, edge.End, p));
     }
 }

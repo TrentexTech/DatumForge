@@ -8,6 +8,48 @@ namespace DatumForge.Tests;
 public sealed partial class ViewportFeedbackTests
 {
     [Theory]
+    [InlineData(EntityKind.Line)]
+    [InlineData(EntityKind.Polyline)]
+    [InlineData(EntityKind.Rectangle)]
+    public Task ChamferPreviewsTwoDistancesBeforeCommittingOneEdit(EntityKind kind) => InViewport((window, viewport) =>
+    {
+        var drawing = viewport.Drawing!;
+        var first = AddGripLine(viewport);
+        first.Kind = kind;
+        if (kind == EntityKind.Line)
+            drawing.Entities.Add(new() { LayerId = first.LayerId, Points = [new(0, 0), new(0, 100)] });
+        else first.Points.Add(new(0, 100));
+        if (kind == EntityKind.Rectangle) first.Points.Add(new(first.Points[0].X, 100));
+        var original = first.Clone();
+        viewport.Layout = new LayoutDefinition { SnapToObjects = true, SnapToGrid = true, GridSpacing = 25 };
+        viewport.ActiveTool = "Chamfer";
+        Click(window, new(250, 200));
+        if (kind == EntityKind.Line) Click(window, new(300, 150));
+        Assert.Contains("distance", viewport.ToolHint);
+        window.KeyTextInput("40");
+        Press(window, PhysicalKey.Tab);
+        window.KeyTextInput("20");
+        Assert.Equal("40x20", viewport.CommandText);
+        if (kind == EntityKind.Rectangle) Press(window, PhysicalKey.Enter);
+        window.MouseMove(new(270, 165));
+        Assert.Contains("Click to bevel", viewport.ToolHint);
+        using var pixels = CapturePixels(window);
+        var pixel = pixels.GetPixel(280, 190);
+        Assert.True(pixel.Green > 180 && pixel.Red < 150, $"Missing bevel {pixel}");
+        Assert.Equal(original.Points, first.Points);
+        Click(window, new(298, 198));
+        Assert.Equal("Select", viewport.ActiveTool);
+        Assert.Equal(kind == EntityKind.Line ? 3 : 1, drawing.Entities.Count);
+        var points = drawing.Entities[^1].Points;
+        Assert.Contains(new CadPoint(-40, 0), points);
+        Assert.Contains(new CadPoint(0, 20), points);
+        Assert.True(viewport.SubmitCoordinate("undo").Success);
+        Assert.Equal(kind, first.Kind);
+        Assert.Equal(original.Points, first.Points);
+        Assert.False(viewport.SubmitCoordinate("undo").Success);
+    });
+
+    [Theory]
     [InlineData(EntityKind.Rectangle, 2)]
     [InlineData(EntityKind.Polyline, 3)]
     public Task FilletPicksOnePathAndPreviewsItsNearestCorner(EntityKind kind, int count) => InViewport((window, viewport) =>

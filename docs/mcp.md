@@ -69,6 +69,8 @@ For [`OFFSET`](editing.md#offset), pass the source ID as `entityId` to `entity.m
 
 For [`FILLET`](editing.md#fillet), use `script.execute`. Use `FILLET #001 5 40,30` to round the vertex nearest `40,30` on a rectangle or polyline. Use `FILLET #001 #002 5 1,1` to join two lines in the corner containing `1,1`. Both examples add a separate tangent arc of radius 5. A single undo restores the original geometry.
 
+For [`CHAMFER`](editing.md#chamfer), use `script.execute`. Use `CHAMFER #001 5 40,30` to bevel the nearest rectangle or polyline vertex in place. Use `CHAMFER #001 #002 5x3 1,1` to trim or extend two lines and join them with a separate bevel line.
+
 The save permission adds `drawing.save`, which takes the active `drawingId`. Apply or cancel property previews, finish pending commands, close dialogs and wait for saves to finish before changing drawings. If you switch tabs, refresh the active ID before continuing.
 
 ## Example construction

@@ -419,6 +419,14 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Fillet" />
                                     </StackPanel>
                                 </Button>
+                                <Button Classes="ribbon-command" MinWidth="54" Command="{Binding SelectToolCommand}" CommandParameter="Chamfer"
+                                        Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Chamfer}"
+                                        ToolTip.Tip="{Binding ToolTips[Chamfer]}" AutomationProperties.Name="Chamfer">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M3,21 V14 L14,3 H21 M3,8 V3 H8" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Chamfer" />
+                                    </StackPanel>
+                                </Button>
                                 <Button Classes="ribbon-command" MinWidth="54" Command="{Binding SelectToolCommand}" CommandParameter="Erase"
                                         Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Erase}"
                                         IsEnabled="{Binding HasDrawing}" ToolTip.Tip="{Binding EraseToolTip}" AutomationProperties.HelpText="{Binding EraseToolTip.Description}"

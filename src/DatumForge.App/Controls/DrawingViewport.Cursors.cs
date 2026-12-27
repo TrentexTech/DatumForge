@@ -351,6 +351,7 @@ public sealed partial class DrawingViewport
             "Extend" => "M16,4 V16 M4,10 H13 M9,6 L13,10 L9,14",
             "Offset" => "M3,12 L8,4 H16 M5,16 L10,8 H17",
             "Fillet" => "M4,16 V12 A8,8 0 0 1 12,4 H16 M4,7 V4 H7",
+            "Chamfer" => "M4,16 V11 L11,4 H16 M4,7 V4 H7",
             "Erase" => "M4,11 L11,4 L16,9 L10,15 H8 Z M7,8 L12,13 M10,15 H16",
             _ => null
         };
@@ -376,6 +377,7 @@ public sealed partial class DrawingViewport
             "Extend" => _extendPreview is null,
             "Offset" => _offsetPreview is null,
             "Fillet" => _filletPreview is null,
+            "Chamfer" => _chamferPreview is null,
             "Move" or "Copy" => Engine.TranslationSourceBounds is null,
             "Mirror" => Engine.MirrorSourceCenter is null,
             "Rotate" or "Scale" => !Engine.UsesPickedPivot && _pivot is null,

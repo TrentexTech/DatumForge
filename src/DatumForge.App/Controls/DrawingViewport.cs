@@ -62,6 +62,7 @@ public sealed partial class DrawingViewport : Control
     private ExtendPreview? _extendPreview;
     private DrawingEntity? _offsetPreview;
     private FilletPreview? _filletPreview;
+    private ChamferPreview? _chamferPreview;
     private string? _pathError;
     private string? _constructionError;
     private CadPoint? _pivot => Engine.Pivot;
@@ -563,6 +564,8 @@ public sealed partial class DrawingViewport : Control
             ? Engine.PreviewOffset(side.Point, out _pathError, SideMeasurement) : null;
         _filletPreview = ActiveTool == "Fillet" && _target is { } corner
             ? Engine.PreviewFillet(corner.Point, out _pathError, SideMeasurement) : null;
+        _chamferPreview = ActiveTool == "Chamfer" && _target is { } bevel
+            ? Engine.PreviewChamfer(bevel.Point, out _pathError, ChamferInput) : null;
         _constructionError = _target is { } candidate && _grip is null && _measurementError is null
             ? Engine.ConstructionPointProblem(candidate.Point, candidate.DimensionSource, candidate.Distance) : null;
     }
@@ -591,7 +594,7 @@ public sealed partial class DrawingViewport : Control
         }
         // Grid and object snaps must not pull the side pick onto the source.
         if (ActiveTool == "Offset") return new(point, "Side");
-        if (ActiveTool == "Fillet") return new(point, "Corner");
+        if (ActiveTool is "Fillet" or "Chamfer") return new(point, "Corner");
         // Pick along the selected object without a grid or nearby snap changing the chosen side.
         if (ActiveTool == "Extend")
             return Engine.ProjectExtendPoint(point, 12 / EffectiveZoom) is { } location

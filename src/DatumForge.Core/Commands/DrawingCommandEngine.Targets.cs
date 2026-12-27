@@ -11,7 +11,8 @@ public sealed partial class DrawingCommandEngine
 
     public string TargetPrompt => Tool switch
     {
-        DrawingCommand.Fillet => _selection.Count == 0 ? "Pick a polyline, rectangle or the first line" : "Pick the second line",
+        DrawingCommand.Fillet or DrawingCommand.Chamfer => _selection.Count == 0
+            ? "Pick a polyline, rectangle or the first line" : "Pick the second line",
         DrawingCommand.Extend => "Pick a line, arc or open polyline",
         _ when SingleTarget => "Pick one editable line, arc, polyline, circle or rectangle",
         _ => $"Select objects · {_selection.Count} selected · Enter or right-click to {(Tool == DrawingCommand.Erase ? "erase" : "continue")}"
@@ -19,21 +20,23 @@ public sealed partial class DrawingCommandEngine
 
     // Both hover and selection use this filter, including for overlapping objects.
     public bool CanPickTarget(DrawingEntity entity) =>
-        (Tool != DrawingCommand.Fillet || !IsSelectingTargets || _selection.Count == 0 || entity.Kind == EntityKind.Line) &&
+        (!DrawingCommands.IsCornerTool(Tool) || !IsSelectingTargets || _selection.Count == 0 || entity.Kind == EntityKind.Line) &&
         CanPickTarget(entity, Tool);
 
+    private bool OnEditableLayer(DrawingEntity entity) =>
+        Drawing?.Layers.Any(l => l.Id == entity.LayerId && l.IsVisible && !l.IsLocked) == true;
+
     private bool CanPickTarget(DrawingEntity entity, DrawingCommand command) =>
-        Drawing?.Layers.Any(l => l.Id == entity.LayerId && l.IsVisible && !l.IsLocked) == true &&
-        (command != DrawingCommand.Fillet || (entity.Kind == EntityKind.Line || PathFillet.Supports(entity)) &&
-            EntityInspection.Problem(entity) is null) &&
+        OnEditableLayer(entity) &&
+        (!DrawingCommands.IsCornerTool(command) || SupportsCorner(entity)) &&
         (!DrawingCommands.IsPathTool(command) || PathProblem(entity, command) is null);
 
     private CommandResult StartTool(DrawingCommand command, bool pickPivot = false)
     {
-        var filletLine = command == DrawingCommand.Fillet && SelectedPath is { Kind: EntityKind.Line } line ? line : null;
-        if (filletLine is not null && !CanPickTarget(filletLine, command))
-            return CommandResult.Failure(FilletTargetsPrompt);
-        if (Drawing is not null && (filletLine is not null || _selection.Count == 0 &&
+        var cornerLine = DrawingCommands.IsCornerTool(command) && SelectedPath is { Kind: EntityKind.Line } line ? line : null;
+        if (cornerLine is not null && !CanPickTarget(cornerLine, command))
+            return CommandResult.Failure(CornerTargetsPrompt);
+        if (Drawing is not null && (cornerLine is not null || _selection.Count == 0 &&
             (DrawingCommands.IsModify(command) || command == DrawingCommand.Erase)))
         {
             ReturnToSelect();
@@ -55,7 +58,7 @@ public sealed partial class DrawingCommandEngine
         var eligible = Drawing.Entities.Where(e => matches.Contains(e.Id) && CanPickTarget(e)).Select(e => e.Id).ToArray();
         if (matches.Count > 0 && eligible.Length == 0)
             return CommandResult.Failure($"Choose an editable object for {Tool}. {TargetPrompt}");
-        if (Tool == DrawingCommand.Fillet) return PickFilletTargets(eligible, toggle, replace);
+        if (DrawingCommands.IsCornerTool(Tool)) return PickCornerTargets(eligible, toggle, replace);
         if (SingleTarget && eligible.Length > 1) return CommandResult.Failure(TargetPrompt);
 
         if (replace || SingleTarget) SetSelection(eligible);

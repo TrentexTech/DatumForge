@@ -200,6 +200,8 @@ public sealed partial class DrawingViewport
     {
         if (_filletPreview is { } corner) return corner.Second is { } second
             ? [corner.First, second, corner.Arc] : [corner.First, corner.Arc];
+        if (_chamferPreview is { } cut) return cut.Second is { } other
+            ? [cut.First, other, cut.Bevel] : [cut.First];
         if (_anchor is null || _measurementError is not null || _target is not { } target) return null;
         return ActiveTool switch
         {

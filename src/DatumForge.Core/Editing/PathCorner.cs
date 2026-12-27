@@ -2,13 +2,13 @@ using DatumForge.Core.Models;
 
 namespace DatumForge.Core.Editing;
 
-internal static class PathFillet
+internal static class PathCorner
 {
     public static bool Supports(DrawingEntity entity) => entity.Kind == EntityKind.Rectangle ||
         entity.Kind == EntityKind.Polyline && entity.Points.Count >= 3 &&
         (entity.Points.Count > 3 || entity.Points[0] != entity.Points[^1]);
 
-    public static FilletPreview? Plan(DrawingEntity source, double radius, CadPoint pick, out string error)
+    public static CornerPlan? Plan(DrawingEntity source, CornerCut cut, CadPoint pick, out string error)
     {
         var path = EntityInspection.Path(source);
         var closed = EntitySplitter.Closed(source);
@@ -29,19 +29,21 @@ internal static class PathFillet
         var next = path[index + 1];
         if (new ConstructionLine(vertex, previous).Direction() is not { } u ||
             new ConstructionLine(vertex, next).Direction() is not { } v) return null;
-        var arc = LineFillet.TangentArc(source.LayerId, vertex, u, v, previous, next, radius, out error);
-        if (arc is null) return null;
+        var join = cut.CreateJoin(source.LayerId, vertex, u, v, previous, next, out error);
+        if (join is null) return null;
+        if (join.Kind == EntityKind.Line)
+            return InsertBevel(source, path, closed, index, incoming, join, out error);
 
         error = "The arc would intersect another edge. Choose a smaller radius.";
-        if (!ObjectSnapper.TryGetCurve(arc, out var curve)) return null;
+        if (!ObjectSnapper.TryGetCurve(join, out var curve)) return null;
         var bounds = CadSelectionBounds.Around(curve.Center, curve.Radius);
         for (var i = 0; i < segments; i++)
             if (i != incoming && i != index && bounds.Intersects(CadSelectionBounds.FromPoints(path[i], path[i + 1])) &&
                 CircularIntersections.WithSegment(curve, path[i], path[i + 1]).Any())
                 return null;
 
-        var entry = EntitySplitter.SegmentCut(incoming, previous, vertex, arc.Points[0]);
-        var exit = EntitySplitter.SegmentCut(index, vertex, next, arc.Points[2]);
+        var entry = EntitySplitter.SegmentCut(incoming, previous, vertex, join.Points[0]);
+        var exit = EntitySplitter.SegmentCut(index, vertex, next, join.Points[2]);
         error = "The remaining path cannot be represented accurately.";
         var first = closed ? EntitySplitter.Portion(source, exit, entry)
             : EntitySplitter.Portion(source, EntitySplitter.Start(source), entry);
@@ -54,7 +56,37 @@ internal static class PathFillet
             second.Id = Guid.NewGuid();
         }
         error = "";
-        return new(first, second, arc);
+        return new(first, second, join);
+    }
+
+    private static CornerPlan? InsertBevel(DrawingEntity source, IReadOnlyList<CadPoint> path, bool closed,
+        int index, int incoming, DrawingEntity bevel, out string error)
+    {
+        var edge = new ConstructionLine(bevel.Points[0], bevel.Points[1], true);
+        var bounds = CadSelectionBounds.FromPoints(edge.Start, edge.End);
+        error = "The bevel would intersect another edge. Choose smaller distances.";
+        for (var i = 0; i < path.Count - 1; i++)
+            if (i != incoming && i != index && bounds.Intersects(CadSelectionBounds.FromPoints(path[i], path[i + 1])) &&
+                edge.IntersectsSegment(new(path[i], path[i + 1], true))) return null;
+
+        // Recreate the closing point after replacement so the seam can itself be chamfered.
+        var points = new List<CadPoint>(path.Count + 1);
+        var count = closed ? path.Count - 1 : path.Count;
+        for (var i = 0; i < count; i++)
+        {
+            if (i == index) points.Add(edge.Start);
+            points.Add(i == index ? edge.End : path[i]);
+        }
+        if (closed) points.Add(points[0]);
+        var result = new DrawingEntity
+        {
+            Id = source.Id,
+            LayerId = source.LayerId,
+            Kind = EntityKind.Polyline,
+            Points = points
+        };
+        error = EntityInspection.Problem(result) ?? "";
+        return error.Length == 0 ? new(result, null, bevel) : null;
     }
 
     private static int NearestVertex(IReadOnlyList<CadPoint> path, bool closed, CadPoint pick)

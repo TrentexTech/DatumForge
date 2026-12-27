@@ -51,6 +51,7 @@ public partial class MainViewModel
             ["Extend"] = Tip(KeyBindingDefaults.Extend, "Extend", "Extend the picked end of a line, arc or open polyline to the next visible boundary."),
             ["Offset"] = Tip(KeyBindingDefaults.Offset, "Offset", "Enter a distance and pick a side to create a parallel or concentric copy."),
             ["Fillet"] = Tip(KeyBindingDefaults.Fillet, "Fillet", "Choose a polyline, rectangle or two lines, enter a radius and pick the corner to round."),
+            ["Chamfer"] = Tip(KeyBindingDefaults.Chamfer, "Chamfer", "Choose a polyline, rectangle or two lines. Enter one distance or press Tab for a second, then pick the corner to bevel."),
             ["Erase"] = Tip(KeyBindingDefaults.Erase, "Erase", "Remove selected objects from the drawing.")
         };
     }

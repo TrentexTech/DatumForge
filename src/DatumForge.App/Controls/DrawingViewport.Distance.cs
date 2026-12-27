@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Input;
 using DatumForge.Core.Commands;
+using DatumForge.Core.Editing;
 using DatumForge.Core.Models;
 
 namespace DatumForge.App.Controls;
@@ -16,7 +17,10 @@ public sealed partial class DrawingViewport
     private string? _measurementError;
     private CadPoint? _rectanglePointer;
 
-    private bool PickingSide => ActiveTool is "Offset" or "Fillet";
+    private bool PickingSide => ActiveTool is "Offset" or "Fillet" or "Chamfer";
+    private ChamferDistances? ChamferInput => EditingMeasurement
+        ? DrawingCommandEngine.ParseChamferDistances(CommandText!) ?? default(ChamferDistances)
+        : Engine.ChamferSize;
     private double? SideMeasurement => EditingMeasurement
         ? DrawingCommandEngine.TryNumber(CommandText!, out var distance) ? distance : 0
         : ActiveTool == "Fillet" ? Engine.FilletRadius : Engine.OffsetDistance;
@@ -25,6 +29,7 @@ public sealed partial class DrawingViewport
     {
         "Offset" when !Engine.IsSelectingTargets => "Offset",
         "Fillet" when !Engine.IsSelectingTargets => "Radius",
+        "Chamfer" when !Engine.IsSelectingTargets => EditingSecondField ? "Distance 2" : "Distance 1",
         _ when _anchor is null => null,
         "Circle" => "Radius",
         _ when Engine.PlacingAngle => "Radius",
@@ -43,7 +48,7 @@ public sealed partial class DrawingViewport
     // Keep incomplete entries (e.g. "50<-" or "1e") editable without
     // intercepting commands, Cartesian coordinates or @relative coordinates.
     private bool IsMeasurementText(string? text, string? tool = null) =>
-        DrawingCommandEngine.IsMeasurementText(text, (tool ?? ActiveTool) == "Rectangle");
+        DrawingCommandEngine.IsMeasurementText(text, (tool ?? ActiveTool) is "Rectangle" or "Chamfer");
 
     private bool EditingMeasurement => MeasurementLabel is not null && IsMeasurementText(CommandText);
 

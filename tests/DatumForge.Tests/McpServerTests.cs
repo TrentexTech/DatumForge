@@ -219,6 +219,14 @@ public sealed class McpServerTests
             Assert.Equal(EntityKind.Arc, owner.ActiveDrawing.Entities[1].Kind);
             await Call(client, token, "history.undo", Args());
             Assert.Empty(owner.ActiveDrawing.Entities);
+            args["script"] = "RECT 0,0 40,30\nCHAMFER #001 5x3 0,0";
+            await Call(client, token, "script.execute", args);
+            var outline = Assert.Single(owner.ActiveDrawing.Entities);
+            Assert.Equal(EntityKind.Polyline, outline.Kind);
+            Assert.Equal(new CadPoint(0, 5), outline.Points[0]);
+            Assert.Equal(new CadPoint(3, 0), outline.Points[1]);
+            await Call(client, token, "history.undo", Args());
+            Assert.Empty(owner.ActiveDrawing.Entities);
         });
 
     [Fact]

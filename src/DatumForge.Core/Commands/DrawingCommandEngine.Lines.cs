@@ -14,7 +14,7 @@ public sealed partial class DrawingCommandEngine
             return arguments.Length == 0 ? new(true, true, expressions.Describe()) : CommandResult.Failure("VARS takes no arguments.");
         string? entityName = null;
         if (command is DrawingCommand.Line or DrawingCommand.Circle or DrawingCommand.Arc or DrawingCommand.Rectangle
-            or DrawingCommand.Polyline or DrawingCommand.Text or DrawingCommand.Offset or DrawingCommand.Fillet ||
+            or DrawingCommand.Polyline or DrawingCommand.Text or DrawingCommand.Offset || DrawingCommands.IsCornerTool(command) ||
             DrawingCommands.IsDimension(command))
         {
             var split = arguments.IndexOf('=');
@@ -48,20 +48,26 @@ public sealed partial class DrawingCommandEngine
         // Keep partially entered interactive points intact on a bad line. Each form checks
         // its full argument count before the last input can commit to the shared journal.
         var operation = new DrawingCommandEngine(Drawing, Journal) { ArcOrder = ArcOrder, Expressions = expressions };
-        if (command == DrawingCommand.Fillet && args.Length is 3 or 4)
+        if (DrawingCommands.IsCornerTool(command) && args.Length is 3 or 4)
         {
             var targets = args[..^2].Select(name => expressions.Entity(name).Id).ToArray();
-            if (targets.Length == 2 && targets[0] == targets[1]) return CommandResult.Failure(FilletTargetsPrompt);
+            if (targets.Length == 2 && targets[0] == targets[1]) return CommandResult.Failure(CornerTargetsPrompt);
             operation.SetSelection(targets);
+            if (command == DrawingCommand.Chamfer && targets.Length == 2) operation._firstChamferLine = targets[0];
             args = args[^2..];
         }
         else if (DrawingCommands.IsModify(command) ||
             (DrawingCommands.IsRadialDimension(command) || command == DrawingCommand.DimAngular) && args.Length == 1)
+        {
             operation.SetSelection(Selection);
+            if (command == DrawingCommand.Chamfer) operation._firstChamferLine = _firstChamferLine;
+        }
         var activation = operation.Activate(command);
         if (!activation.Success) return activation;
+        var namedPath = command == DrawingCommand.Chamfer && entityName is not null ? operation.SelectedPath : null;
         var result = operation.RunArguments(args);
-        if (entityName is not null && result.CreatedEntity is { } entity) expressions.Bind(entityName, entity);
+        if (result.Success && entityName is not null && (result.CreatedEntity ?? namedPath) is { } entity)
+            expressions.Bind(entityName, entity);
         if (result.Success) ReturnToSelect();
         return result;
     }
@@ -73,6 +79,7 @@ public sealed partial class DrawingCommandEngine
         if (Tool == DrawingCommand.Extend) return ExtendArguments(args);
         if (Tool == DrawingCommand.Offset) return OffsetArguments(args);
         if (Tool == DrawingCommand.Fillet) return FilletArguments(args);
+        if (Tool == DrawingCommand.Chamfer) return ChamferArguments(args);
         if (DrawingCommands.IsRadialDimension(Tool)) return RadialDimensionArguments(args);
         if (DrawingCommands.IsAngularDimension(Tool)) return AngularDimensionArguments(args);
         if (DrawingCommands.IsDimension(Tool)) return DimensionArguments(args);

@@ -10,7 +10,8 @@ public sealed partial class DrawingCommandEngine
     public bool NeedsEditableLayer => !IsSelectingTargets && Tool != DrawingCommand.Select && !DrawingCommands.IsModify(Tool)
         && Drawing is not null && Drawing.GetActiveLayer() is null;
     public CadPoint? Anchor { get; private set; }
-    public bool HasPendingInput => Anchor is not null || OffsetDistance is not null || FilletRadius is not null;
+    public bool HasPendingInput => Anchor is not null || OffsetDistance is not null ||
+        FilletRadius is not null || ChamferSize is not null;
     public CadPoint? ArcStart { get; private set; }
     public IReadOnlyList<CadPoint> Vertices => _polyline.Vertices;
     public bool IsAwaitingText => Tool == DrawingCommand.Text && Anchor is not null;
@@ -30,6 +31,7 @@ public sealed partial class DrawingCommandEngine
         _extendCache = null;
         OffsetDistance = null;
         FilletRadius = null;
+        ChamferSize = null;
         _offsetCache = null;
     }
 
@@ -65,7 +67,14 @@ public sealed partial class DrawingCommandEngine
                 ? AddEntity(EntityKind.Polyline, vertices)
                 : CommandResult.Failure("A polyline needs at least two distinct vertices.");
 
-        if (!string.IsNullOrWhiteSpace(input)) input = Expressions.ResolveInput(input, Tool == DrawingCommand.Rectangle && CanMeasure);
+        if (!string.IsNullOrWhiteSpace(input))
+            input = Expressions.ResolveInput(input, Tool == DrawingCommand.Chamfer || Tool == DrawingCommand.Rectangle && CanMeasure);
+        if (Tool == DrawingCommand.Chamfer && IsMeasurementText(input, true))
+        {
+            if (ParseChamferDistances(input!) is not { } distances) return CommandResult.Failure(ChamferDistancePrompt);
+            ChamferSize = distances;
+            return CommandResult.Pending(ChamferPrompt);
+        }
         if (Tool == DrawingCommand.Fillet && TryNumber(input!, out var filletRadius))
         {
             if (filletRadius <= 0) return CommandResult.Failure(FilletRadiusPrompt);
@@ -107,6 +116,7 @@ public sealed partial class DrawingCommandEngine
         if (Tool == DrawingCommand.Extend) return ExtendAt(point);
         if (Tool == DrawingCommand.Offset) return OffsetAt(point, OffsetDistance);
         if (Tool == DrawingCommand.Fillet) return FilletAt(point, FilletRadius);
+        if (Tool == DrawingCommand.Chamfer) return ChamferAt(point, ChamferSize);
         if (DrawingCommands.IsAngularDimension(Tool)) return ProcessAnglePoint(point);
         if (DrawingCommands.IsRadialDimension(Tool))
         {

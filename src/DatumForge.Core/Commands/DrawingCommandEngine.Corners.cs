@@ -6,61 +6,76 @@ namespace DatumForge.Core.Commands;
 public sealed partial class DrawingCommandEngine
 {
     private const string FilletRadiusPrompt = "Enter a positive fillet radius.";
-    private const string FilletTargetsPrompt = "Choose one editable polyline or rectangle, or two distinct lines.";
+    private const string CornerTargetsPrompt = "Choose one editable polyline or rectangle, or two distinct lines.";
     public double? FilletRadius { get; private set; }
     public string FilletPrompt => FilletRadius is { } radius
         ? $"Radius {CommandExpressions.Format(radius)} · " + (Selection.Count == 1
             ? "Pick the vertex to round." : "Pick inside the corner to keep.")
         : FilletRadiusPrompt;
 
-    private DrawingEntity? FilletPath(out string error)
+    private static bool SupportsCorner(DrawingEntity entity) =>
+        (entity.Kind == EntityKind.Line || PathCorner.Supports(entity)) && EntityInspection.Problem(entity) is null;
+
+    private DrawingEntity? CornerPath(out string error)
     {
-        error = FilletTargetsPrompt;
+        error = CornerTargetsPrompt;
         return SelectedPath is { } source && source.Kind != EntityKind.Line &&
-            CanPickTarget(source, DrawingCommand.Fillet) ? source : null;
+            OnEditableLayer(source) && SupportsCorner(source) ? source : null;
     }
 
-    private bool FilletTargetsValid(out string error) => Selection.Count == 1
-        ? FilletPath(out error) is not null : FilletLines(Selection, out error) is not null;
+    private bool CornerTargetsValid(out string error) => Selection.Count == 1
+        ? CornerPath(out error) is not null : CornerLines(Selection, out error) is not null;
 
     // Check the live entries on every preview without searching the entire drawing on pointer moves.
-    private (int First, int Second) _filletIndices = (-1, -1);
+    private (int First, int Second) _cornerIndices = (-1, -1);
 
-    private LineFillet? FilletLines(IReadOnlySet<Guid> selection, out string error)
+    private LineCorner? CornerLines(IReadOnlySet<Guid> selection, out string error)
     {
-        error = FilletTargetsPrompt;
+        error = CornerTargetsPrompt;
         if (Drawing is null || selection.Count != 2) return null;
         var entities = Drawing.Entities;
-        var (i, j) = _filletIndices;
+        var (i, j) = _cornerIndices;
         if (i < 0 || j >= entities.Count || !selection.Contains(entities[i].Id) || !selection.Contains(entities[j].Id))
         {
             i = entities.FindIndex(e => selection.Contains(e.Id));
             if (i < 0) return null;
             j = entities.FindIndex(i + 1, e => selection.Contains(e.Id));
             if (j < 0) return null;
-            _filletIndices = (i, j);
+            _cornerIndices = (i, j);
         }
         var first = entities[i];
         var second = entities[j];
         if (first.Id == second.Id || first.Kind != EntityKind.Line || second.Kind != EntityKind.Line ||
-            !CanPickTarget(first, DrawingCommand.Fillet) ||
-            !CanPickTarget(second, DrawingCommand.Fillet)) return null;
+            !OnEditableLayer(first) || !SupportsCorner(first) ||
+            !OnEditableLayer(second) || !SupportsCorner(second)) return null;
+        if (Tool == DrawingCommand.Chamfer && second.Id == _firstChamferLine) (first, second) = (second, first);
         error = "Choose two non-parallel lines.";
-        if (LineFillet.FromLines(first, second) is not { } corner) return null;
+        if (LineCorner.FromLines(first, second) is not { } corner) return null;
         error = "";
         return corner;
     }
 
-    private CommandResult PickFilletTargets(Guid[] eligible, bool toggle, bool replace)
+    private CommandResult PickCornerTargets(Guid[] eligible, bool toggle, bool replace)
     {
         var next = replace ? new HashSet<Guid>() : new HashSet<Guid>(Selection);
         if (toggle) next.SymmetricExceptWith(eligible);
         else next.UnionWith(eligible);
-        if (next.Count > 2) return CommandResult.Failure(FilletTargetsPrompt);
-        if (next.Count == 2 && FilletLines(next, out var error) is null) return CommandResult.Failure(error);
+        if (next.Count > 2) return CommandResult.Failure(CornerTargetsPrompt);
+        if (next.Count == 2 && CornerLines(next, out var error) is null) return CommandResult.Failure(error);
+        var firstLine = Tool == DrawingCommand.Chamfer && next.Count == 2 &&
+            SelectedPath is { } first && next.Contains(first.Id) ? first.Id : (Guid?)null;
         SetSelection(next);
+        _firstChamferLine = firstLine;
         IsSelectingTargets = next.Count == 0 || SelectedPath is { Kind: EntityKind.Line };
-        return new(true, !IsSelectingTargets, IsSelectingTargets ? TargetPrompt : FilletPrompt, CommandEffect.Selection);
+        var prompt = IsSelectingTargets ? TargetPrompt : Tool == DrawingCommand.Chamfer ? ChamferPrompt : FilletPrompt;
+        return new(true, !IsSelectingTargets, prompt, CommandEffect.Selection);
+    }
+
+    private CornerPlan? PreviewCorner(CadPoint point, CornerCut cut, out string error)
+    {
+        if (Selection.Count == 1)
+            return CornerPath(out error) is { } path ? PathCorner.Plan(path, cut, point, out error) : null;
+        return CornerLines(Selection, out error)?.Plan(cut, point, out error);
     }
 
     public FilletPreview? PreviewFillet(CadPoint point, out string error, double? radius = null)
@@ -68,9 +83,8 @@ public sealed partial class DrawingCommandEngine
         radius ??= FilletRadius;
         error = FilletRadiusPrompt;
         if (Tool != DrawingCommand.Fillet || radius is not > 0 || !double.IsFinite(radius.Value)) return null;
-        if (Selection.Count == 1)
-            return FilletPath(out error) is { } path ? PathFillet.Plan(path, radius.Value, point, out error) : null;
-        return FilletLines(Selection, out error)?.Plan(radius.Value, point, out error);
+        return PreviewCorner(point, new(radius.Value), out error) is { } plan
+            ? new(plan.First, plan.Second, plan.Join) : null;
     }
 
     private CommandResult FilletArguments(string[] args)
@@ -84,7 +98,7 @@ public sealed partial class DrawingCommandEngine
     private CommandResult FilletAt(CadPoint point, double? radius)
     {
         if (PreviewFillet(point, out var error, radius) is not { } plan) return CommandResult.Failure(error);
-        var arc = Journal.Fillet(Drawing!, plan);
+        var arc = Journal.ApplyCorner(Drawing!, "Fillet", plan.First, plan.Second, plan.Arc);
         ReturnToSelect();
         var target = plan.First.Kind == EntityKind.Line ? "two lines" : "corner";
         return CommandResult.Edited($"Filleted {target} with radius {CommandExpressions.Format(radius!.Value)}.", arc);

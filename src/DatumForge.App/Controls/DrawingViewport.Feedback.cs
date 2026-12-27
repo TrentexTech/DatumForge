@@ -28,6 +28,8 @@ public sealed partial class DrawingViewport
     {
         get
         {
+            if (ActiveTool == "Chamfer" && !Engine.IsSelectingTargets && EditingMeasurement)
+                return Engine.Selection.Count == 1 ? "Incoming / outgoing" : "First / second line";
             if (Engine.PickingPivotReference && _pivot is { } pivot) return $"Pivot  ({FormatPoint(pivot)})";
             if (_anchor is not { } anchor) return null;
             var label = ActiveTool switch
@@ -86,6 +88,15 @@ public sealed partial class DrawingViewport
                     ? $"Place  {DimensionGeometry.Label(radial, Drawing!.Units)}" : "Choose a point away from the center";
             }
             if (ActiveTool == "Split") return _pathError ?? Engine.SplitPrompt;
+            if (ActiveTool == "Chamfer")
+            {
+                if (ChamferInput is { Valid: true } size)
+                    return $"D1  {Length(size.First)}    D2  {Length(size.Second)} · " +
+                        (_chamferPreview is null ? _pathError : "Click to bevel corner");
+                if (!EditingMeasurement) return _pathError ?? Engine.ChamferPrompt;
+                var fields = MeasurementFields(CommandText);
+                return $"D1  {fields.First}    D2  {fields.Second} · Enter positive distances";
+            }
             if (ActiveTool == "Fillet") return SideMeasurement is { } filletRadius && filletRadius > 0
                 ? $"Radius  {Length(filletRadius)} · {(_filletPreview is null ? _pathError : "Click to round corner")}"
                 : _pathError ?? Engine.FilletPrompt;
@@ -228,7 +239,8 @@ public sealed partial class DrawingViewport
 
     private string MeasurementPrompt()
     {
-        var (first, second) = CanEnterDirection ? (_grip?.Measurement.ToLowerInvariant() ?? "length", "angle") : ("width", "height");
+        var (first, second) = CanEnterDirection ? (_grip?.Measurement.ToLowerInvariant() ?? "length", "angle")
+            : ActiveTool == "Chamfer" ? ("D1", "D2") : ("width", "height");
         var (current, next) = EditingSecondField ? (second, first) : (first, second);
         var fields = MeasurementFields(EditingMeasurement ? CommandText : null);
         if (_measurementError is not null)
@@ -288,13 +300,17 @@ public sealed partial class DrawingViewport
             Math.Max(measure?.Width ?? 0, reference?.Width ?? 0)) + 20;
         var height = 12 + headingHeight + (measure?.Height + 4 ?? 0) + (direction?.Height + 4 ?? 0) + (reference?.Height + 4 ?? 0);
 
-        var origin = _filletPreview is { } fillet ? ToScreen(fillet.Arc.Points[1])
+        var origin = _chamferPreview is { } chamfer
+            ? new Rect(ToScreen(chamfer.Bevel.Points[0]), ToScreen(chamfer.Bevel.Points[1])).Center
+            : _filletPreview is { } fillet ? ToScreen(fillet.Arc.Points[1])
             : _pivot is { } pivot ? ToScreen(pivot)
             : _anchor is { } anchor ? ToScreen(anchor) : point;
         var box = new Rect(
             ReadoutOffset(point.X, origin.X, width, Bounds.Width),
             ReadoutOffset(point.Y, origin.Y, height, Bounds.Height), width, height);
         bool CoversMarker(Rect rect) =>
+            (_chamferPreview is { } cut && (rect.Inflate(8).Contains(origin) ||
+                cut.Bevel.Points.Any(p => rect.Inflate(8).Contains(ToScreen(p))))) ||
             (_filletPreview is { } corner && corner.Arc.Points.Any(p => rect.Inflate(8).Contains(ToScreen(p)))) ||
             ((_grip is not null || _pivot is not null || ActiveTool is "Move" or "Copy" or "Mirror") && (rect.Inflate(12).Contains(origin) ||
                 (_anchor is { } referencePoint && rect.Inflate(10).Contains(ToScreen(referencePoint))))) ||

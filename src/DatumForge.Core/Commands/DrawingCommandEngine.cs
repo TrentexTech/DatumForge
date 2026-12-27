@@ -53,6 +53,7 @@ public sealed partial class DrawingCommandEngine
         var next = ids.ToHashSet();
         if (_selection.SetEquals(next)) return;
         _selection = next;
+        _firstChamferLine = null;
         if (DrawingCommands.IsModify(Tool)) Cancel();
         if (!IsSelectingTargets) UpdateTransformSources();
     }
@@ -97,6 +98,7 @@ public sealed partial class DrawingCommandEngine
     private void ReturnToSelect()
     {
         Cancel();
+        _firstChamferLine = null;
         IsSelectingTargets = false;
         Tool = DrawingCommand.Select;
         UsesPickedPivot = false;
@@ -230,7 +232,7 @@ public sealed partial class DrawingCommandEngine
 
     private CommandResult Activate(DrawingCommand command, bool pickPivot = false)
     {
-        if (command == DrawingCommand.Fillet && !FilletTargetsValid(out var problem))
+        if (DrawingCommands.IsCornerTool(command) && !CornerTargetsValid(out var problem))
             return CommandResult.Failure(problem);
         if (DrawingCommands.IsPathTool(command) &&
             PathProblem(SelectedPath, command) is { } error)
@@ -244,6 +246,7 @@ public sealed partial class DrawingCommandEngine
         }
 
         IsSelectingTargets = false;
+        if (command != DrawingCommand.Chamfer) _firstChamferLine = null;
         Tool = command;
         UsesPickedPivot = pickPivot;
         UpdateTransformSources();
@@ -271,6 +274,7 @@ public sealed partial class DrawingCommandEngine
             DrawingCommand.Extend => "Pick near the end to extend, or enter START or END.",
             DrawingCommand.Offset => OffsetPrompt,
             DrawingCommand.Fillet => FilletPrompt,
+            DrawingCommand.Chamfer => ChamferPrompt,
             DrawingCommand.Rectangle => "Rectangle: pick the first corner, then type width and press Tab for height",
             DrawingCommand.Arc => ArcPrompt,
             _ when DrawingCommands.IsDimension(Tool) => $"{DimensionGeometry.Mode(DimensionAxis)} dimension · Pick two points, then place the dimension line.",

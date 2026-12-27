@@ -199,21 +199,22 @@ public sealed partial class DrawingEditJournal
         });
     }
 
-    internal DrawingEntity Fillet(DrawingDocument drawing, FilletPreview plan)
+    internal DrawingEntity ApplyCorner(DrawingDocument drawing, string action, DrawingEntity first,
+        DrawingEntity? second, DrawingEntity join)
     {
         // A pair of lines keeps both IDs. A single path keeps its ID on the first portion.
-        var secondLine = plan.Second is { Kind: EntityKind.Line } ? plan.Second : null;
-        var before = drawing.Entities.Where(e => e.Id == plan.First.Id || e.Id == secondLine?.Id).Select(Clone).ToArray();
-        var changes = new TransformEntitiesEdit("Fillet", before, secondLine is null ? [plan.First] : [plan.First, secondLine]);
-        var additions = new AddEntitiesEdit("Create", plan.Second is { Kind: EntityKind.Polyline } tail
-            ? [tail, plan.Arc] : [plan.Arc]);
-        var edit = new FilletEdit(changes, additions, secondLine is null ? $"Fillet {before[0].Kind}" : "Fillet two lines");
+        var secondLine = second is { Kind: EntityKind.Line } ? second : null;
+        var before = drawing.Entities.Where(e => e.Id == first.Id || e.Id == secondLine?.Id).Select(Clone).ToArray();
+        var changes = new TransformEntitiesEdit(action, before, secondLine is null ? [first] : [first, secondLine]);
+        var additions = new AddEntitiesEdit("Create", second is { Kind: EntityKind.Polyline } tail
+            ? [tail, join] : [join]);
+        var edit = new CornerEdit(changes, additions, secondLine is null ? $"{action} {before[0].Kind}" : $"{action} two lines");
         edit.Redo(drawing);
         Push(drawing, edit);
         return drawing.Entities[^1];
     }
 
-    private sealed record FilletEdit(TransformEntitiesEdit Changes, AddEntitiesEdit Additions, string Description) : IDrawingEdit
+    private sealed record CornerEdit(TransformEntitiesEdit Changes, AddEntitiesEdit Additions, string Description) : IDrawingEdit
     {
         public void Undo(DrawingDocument drawing)
         {

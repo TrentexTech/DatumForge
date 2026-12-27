@@ -1242,6 +1242,42 @@ public sealed class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task ChamferRibbonAcceptsTypedDistancesAndRestoresRectangleOnUndo() => InWorkspace((window, owner, _) =>
+    {
+        owner.NewTemporaryDrawing();
+        try
+        {
+            owner.SelectedRibbonTab = "Modify";
+            owner.RunScript("RECT 0,0 100,100\nSELECT LAST");
+            window.UpdateLayout();
+            Click(window, window.GetVisualDescendants().OfType<Button>().Single(b => b.CommandParameter as string == "Chamfer"));
+            Assert.Equal("Chamfer", owner.ActiveTool);
+            var viewport = window.GetVisualDescendants().OfType<DrawingViewport>().Single(p => p.IsEffectivelyVisible);
+            var cursor = viewport.TranslatePoint(new Rect(viewport.Bounds.Size).Center, window)!.Value;
+            window.MouseMove(cursor);
+            window.KeyTextInput("15");
+            Press(window, PhysicalKey.Enter);
+            Assert.Equal(new ChamferDistances(15, 15), owner.Commands.ChamferSize);
+            Press(window, PhysicalKey.Escape);
+            Assert.Null(owner.Commands.ChamferSize);
+            window.KeyTextInput("20");
+            Press(window, PhysicalKey.Tab);
+            window.KeyTextInput("10");
+            window.MouseDown(cursor, MouseButton.Left);
+            window.MouseUp(cursor, MouseButton.Left);
+            var outline = Assert.Single(owner.ActiveDrawing!.Entities);
+            Assert.Equal(EntityKind.Polyline, outline.Kind);
+            Assert.Equal(new CadPoint(0, 20), outline.Points[0]);
+            Assert.Equal(new CadPoint(10, 0), outline.Points[1]);
+            Assert.Equal("Select", owner.ActiveTool);
+            Assert.False(owner.HasSelection);
+            owner.UndoCommand.Execute(null);
+            Assert.Equal(EntityKind.Rectangle, outline.Kind);
+        }
+        finally { owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true); }
+    });
+
+    [Fact]
     public Task FilletRibbonAcceptsRadiusWithTwoPreselectedLines() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();

@@ -7,14 +7,16 @@ public sealed partial class DrawingViewport
     private bool _editingFirstOfPair;
     private bool _replaceField;
 
-    private bool HasMeasurementPair => CanEnterDirection || ActiveTool == "Rectangle" && _anchor is not null;
+    private bool HasMeasurementPair => CanEnterDirection || ActiveTool == "Rectangle" && _anchor is not null ||
+        ActiveTool == "Chamfer" && !Engine.IsSelectingTargets;
+    private bool HasSizeFields => ActiveTool is "Rectangle" or "Chamfer";
 
     // A separator normally puts input in the second field, including when
     // the command bar supplies the pair. Tab can return to the first field.
     private bool EditingSecondField => !_editingFirstOfPair && CommandText is { } text &&
         (SeparatorIndex(text) >= 0 || CanEnterDirection && text.EndsWith('°'));
 
-    private int SeparatorIndex(string text) => ActiveTool == "Rectangle"
+    private int SeparatorIndex(string text) => HasSizeFields
         ? text.AsSpan().IndexOfAny('x', 'X', '×') : text.IndexOf('<');
 
     private (string First, string Second) MeasurementFields(string? input)
@@ -27,7 +29,7 @@ public sealed partial class DrawingViewport
 
     private void SetMeasurementFields(string first, string second, bool editingSecond)
     {
-        var separator = ActiveTool == "Rectangle" ? "x" : "<";
+        var separator = HasSizeFields ? "x" : "<";
         _editingFirstOfPair = !editingSecond && second.Length > 0;
         var text = editingSecond || second.Length > 0 ? first + separator + second : first;
         SetCurrentValue(CommandTextProperty, text);
@@ -44,7 +46,7 @@ public sealed partial class DrawingViewport
 
     private bool EditMeasurementField(string text, bool backspace = false)
     {
-        var characters = ActiveTool == "Rectangle" ? RectangleCharacters : DirectionCharacters;
+        var characters = HasSizeFields ? RectangleCharacters : DirectionCharacters;
         if (text.AsSpan().IndexOfAnyExcept(characters) >= 0) return false;
 
         var (first, second) = MeasurementFields(EditingMeasurement ? CommandText : null);
