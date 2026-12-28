@@ -107,6 +107,9 @@ public sealed class ProjectStoreTests : IDisposable
         layer.Group = "Annotations";
         var layout = Assert.Single(workspace.Project.Layouts);
         layout.SnapToObjects = false;
+        layout.GridOpacity = .37;
+        layout.ShowMinorGrid = false;
+        layout.ScaleLineWeights = true;
         layout.PolarTracking = true;
         layout.PolarIncrementDegrees = 30;
         layout.ObjectSnaps = ObjectSnapMode.Endpoint | ObjectSnapMode.Quadrant | ObjectSnapMode.Nearest |
@@ -151,6 +154,9 @@ public sealed class ProjectStoreTests : IDisposable
         Assert.Equal(30, loadedDrawing.Entities[2].TextRotationDegrees);
         var loadedLayout = Assert.Single(loaded.Project.Layouts);
         Assert.False(loadedLayout.SnapToObjects);
+        Assert.Equal(.37, loadedLayout.GridOpacity);
+        Assert.False(loadedLayout.ShowMinorGrid);
+        Assert.True(loadedLayout.ScaleLineWeights);
         Assert.True(loadedLayout.PolarTracking);
         Assert.Equal(30, loadedLayout.PolarIncrementDegrees);
         Assert.Equal(

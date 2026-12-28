@@ -530,6 +530,8 @@ public partial class MainViewModel : ViewModelBase
             ActiveDrawingId = ActiveDrawing?.Id,
             ShowLineWeights = SelectedLayout?.ShowLineWeights ?? true,
             ScaleLineWeights = SelectedLayout?.ScaleLineWeights ?? false,
+            ShowMinorGrid = SelectedLayout?.ShowMinorGrid ?? true,
+            GridOpacity = SelectedLayout?.GridOpacity ?? .2,
             ShowGrid = SelectedLayout?.ShowGrid ?? true,
             SnappingAidsEnabled = SelectedLayout?.SnappingAidsEnabled ?? true,
             SnapToGrid = SelectedLayout?.SnapToGrid ?? true,

@@ -3531,6 +3531,13 @@ public sealed partial class DrawingAidsBarTests
         Dispatcher.UIThread.RunJobs();
         Assert.True(owner.GridVisible);
         var editor = window.GetVisualDescendants().OfType<DrawingValueEditor>().Single();
+        var opacity = editor.FindControl<Slider>("GridOpacity")!;
+        Assert.Equal(20, opacity.Value);
+        opacity.SetCurrentValue(Slider.ValueProperty, 38d);
+        Click(window, editor.FindControl<CheckBox>("MinorGrid")!);
+        Assert.Equal(.38, owner.SelectedLayout!.GridOpacity);
+        Assert.False(owner.SelectedLayout.ShowMinorGrid);
+        Assert.Equal(25, owner.SelectedLayout.GridSpacing);
         Click(window, editor.FindControl<ToggleButton>("ShowGrid")!);
         Assert.False(bar.FindControl<ToggleButton>("GridToggle")!.IsChecked);
         Assert.True(owner.GridSnapEnabled);

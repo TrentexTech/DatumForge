@@ -9,6 +9,30 @@ namespace DatumForge.App.ViewModels;
 public partial class MainViewModel
 {
     public bool HasLayout => SelectedLayout is not null;
+    public double GridOpacityPercent
+    {
+        get => Math.Round((SelectedLayout?.GridOpacity ?? .2) * 100);
+        set
+        {
+            if (SelectedLayout is not { } layout || !double.IsFinite(value)) return;
+            var opacity = Math.Clamp(Math.Round(value), 0, 100) / 100;
+            if (layout.GridOpacity == opacity) return;
+            layout.GridOpacity = opacity;
+            DisplayChanged();
+        }
+    }
+
+    public bool ShowMinorGrid
+    {
+        get => SelectedLayout?.ShowMinorGrid == true;
+        set
+        {
+            if (SelectedLayout is not { } layout || layout.ShowMinorGrid == value) return;
+            layout.ShowMinorGrid = value;
+            DisplayChanged();
+        }
+    }
+
     public bool ScreenWeights => SelectedLayout is { ShowLineWeights: true, ScaleLineWeights: false };
     public bool ScaledWeights => SelectedLayout is { ShowLineWeights: true, ScaleLineWeights: true };
     public bool Hairlines => SelectedLayout is { ShowLineWeights: false };
@@ -21,9 +45,15 @@ public partial class MainViewModel
         var scale = mode == "Scaled";
         if (layout.ShowLineWeights == show && layout.ScaleLineWeights == scale) return;
         (layout.ShowLineWeights, layout.ScaleLineWeights) = (show, scale);
+        DisplayChanged();
+        StatusText = $"Line weights · {mode}";
+    }
+
+    private void DisplayChanged()
+    {
+        // Standalone layouts are temporary, so a display change alone doesn't need Save As.
         if (HasProject && SelectedDrawingTab?.IsStandalone == false) MarkActiveWorkDirty();
         RefreshLayoutState();
-        StatusText = $"Line weights · {mode}";
     }
 
     public bool GridVisible => SelectedLayout?.ShowGrid == true;
@@ -120,6 +150,8 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(ScaledWeights));
         OnPropertyChanged(nameof(Hairlines));
         OnPropertyChanged(nameof(GridVisible));
+        OnPropertyChanged(nameof(GridOpacityPercent));
+        OnPropertyChanged(nameof(ShowMinorGrid));
         OnPropertyChanged(nameof(GridToolTip));
         OnPropertyChanged(nameof(SnappingAidsEnabled));
         OnPropertyChanged(nameof(OrthoEnabled));

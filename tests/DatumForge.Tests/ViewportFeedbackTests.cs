@@ -808,6 +808,27 @@ public sealed partial class ViewportFeedbackTests
     });
 
     [Fact]
+    public Task GridAppearanceSeparatesMajorMinorAndHiddenLines() => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { GridSpacing = 50, GridOpacity = .6 };
+        using var grid = CapturePixels(window);
+        var background = grid.GetPixel(165, 77);
+        Assert.True(grid.GetPixel(150, 77).Red > grid.GetPixel(160, 77).Red);
+        Assert.True(grid.GetPixel(160, 77).Red > background.Red);
+        viewport.Layout.ShowMinorGrid = false;
+        viewport.LayoutRevision++;
+        using var major = CapturePixels(window);
+        Assert.Equal(background, major.GetPixel(160, 77));
+        Assert.Equal(grid.GetPixel(150, 77), major.GetPixel(150, 77));
+        viewport.Layout.GridOpacity = 0;
+        viewport.LayoutRevision++;
+        using var hidden = CapturePixels(window);
+        Assert.Equal(background, hidden.GetPixel(150, 77));
+        Assert.True(viewport.Layout.SnapToGrid);
+        Assert.Equal(50, viewport.Layout.GridSpacing);
+    });
+
+    [Fact]
     public Task GridOriginDoesNotDisplayNegativeZero() => InViewport((window, viewport) =>
     {
         window.MouseMove(new Point(295, 205));

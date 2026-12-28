@@ -275,13 +275,38 @@ public sealed partial class DrawingViewport
 
     private void DrawGrid(DrawingContext context)
     {
-        if (Layout?.ShowGrid != true || Layout.GridSpacing <= 0) return;
-        var spacing = Layout.GridSpacing * Layout.Zoom;
-        if (spacing < 4) return;
-        var origin = ToScreen(new CadPoint(0, 0));
-        var pen = new Pen(new SolidColorBrush(Color.Parse("#26303A")), 1);
-        for (var x = origin.X % spacing; x < Bounds.Width; x += spacing) context.DrawLine(pen, new Point(x, 0), new Point(x, Bounds.Height));
-        for (var y = origin.Y % spacing; y < Bounds.Height; y += spacing) context.DrawLine(pen, new Point(0, y), new Point(Bounds.Width, y));
+        if (Layout is not { ShowGrid: true, GridOpacity: > 0 } layout) return;
+        var spacing = layout.GridSpacing * layout.Zoom;
+        if (!double.IsFinite(spacing) || spacing < 4) return;
+        var origin = ToScreen(default);
+        if (!double.IsFinite(origin.X) || !double.IsFinite(origin.Y)) return;
+
+        // Only subdivide visible cells. Snapping always uses GridSpacing.
+        var divisions = layout.ShowMinorGrid && spacing >= 50 ? 5 : 1;
+        var step = spacing / divisions;
+        var background = ParseBrush(layout.BackgroundColor, "#101419").Color;
+        var color = background.R * .299 + background.G * .587 + background.B * .114 < 128
+            ? Color.Parse("#95B5C4") : Color.Parse("#354853");
+        var opacity = layout.GridOpacity * Math.Min(1, spacing / 12);
+        var major = new Pen(new SolidColorBrush(color, opacity), .8);
+        var minor = new Pen(new SolidColorBrush(color, opacity * .45), .7);
+        void DrawAxis(double start, double extent, bool vertical)
+        {
+            // Reduce the phase before iterating so distant origins don't cost extra work.
+            var phase = start % spacing;
+            if (phase > 0) phase -= spacing;
+            for (var i = 0; ; i++)
+            {
+                var position = phase + i * step;
+                if (position > extent) break;
+                if (position < 0) continue;
+                var pen = i % divisions == 0 ? major : minor;
+                if (vertical) context.DrawLine(pen, new(position, 0), new(position, Bounds.Height));
+                else context.DrawLine(pen, new(0, position), new(Bounds.Width, position));
+            }
+        }
+        DrawAxis(origin.X, Bounds.Width, true);
+        DrawAxis(origin.Y, Bounds.Height, false);
     }
 
     // Null means the command is still gathering inputs. An empty preview at the

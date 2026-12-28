@@ -38,7 +38,7 @@ public partial class DrawingValueEditor : UserControl
         _flyout = flyout;
         _editingLayout = layout;
         _editingAngle = flyout.IsAngle;
-        ShowGrid.IsVisible = !_editingAngle;
+        GridAppearance.IsVisible = ShowGrid.IsVisible = !_editingAngle;
         var current = _editingAngle ? layout.PolarIncrementDegrees : layout.GridSpacing;
         EditorTitle.Text = _editingAngle ? "Polar increment" : "Grid spacing";
         EditorUnit.Text = _editingAngle ? "Degrees" : owner.UnitSymbol;

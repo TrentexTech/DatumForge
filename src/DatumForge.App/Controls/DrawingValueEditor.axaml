@@ -25,5 +25,16 @@
             <Button Grid.Column="1" Content="Apply" Click="Apply_OnClick" Classes="primary" />
         </Grid>
         <TextBlock x:Name="ValueError" Classes="field-error" />
+        <StackPanel x:Name="GridAppearance" Spacing="6">
+            <Border Classes="panel-rule" />
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="field-label" Text="Grid opacity" />
+                <TextBlock Grid.Column="1" Classes="panel-detail" Text="{Binding GridOpacityPercent, StringFormat='{}{0:0}%'}" />
+            </Grid>
+            <Slider x:Name="GridOpacity" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True"
+                    Value="{Binding GridOpacityPercent, Mode=TwoWay}" AutomationProperties.Name="Grid opacity" />
+            <CheckBox x:Name="MinorGrid" Classes="option" Content="Show subdivisions" IsChecked="{Binding ShowMinorGrid, Mode=TwoWay}"
+                      ToolTip.Tip="Show finer lines as you zoom in. Snap points stay at the main grid spacing." />
+        </StackPanel>
     </StackPanel>
 </UserControl>

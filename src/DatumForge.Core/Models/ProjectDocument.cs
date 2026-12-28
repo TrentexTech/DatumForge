@@ -54,6 +54,12 @@ public sealed class LayoutDefinition
     public Guid? ActiveDrawingId { get; set; }
     public string BackgroundColor { get; set; } = "#101419";
     public bool ShowGrid { get; set; } = true;
+    public bool ShowMinorGrid { get; set; } = true;
+    public double GridOpacity
+    {
+        get;
+        set => field = double.IsFinite(value) ? Math.Clamp(value, 0, 1) : .2;
+    } = .2;
     public bool SnappingAidsEnabled { get; set; } = true;
     public bool SnapToGrid { get; set; } = true;
     public bool SnapToObjects { get; set; } = true;
