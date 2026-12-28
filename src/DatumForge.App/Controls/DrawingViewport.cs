@@ -17,6 +17,8 @@ public sealed partial class DrawingViewport : Control
     public event EventHandler? InteractionCancelled;
     public event EventHandler? SelectToolRequested;
     public event EventHandler? TextEntryRequested;
+    internal event Action? TextEntryLayoutChanged;
+    internal Point? TextEntryPosition => Engine.TextInsertion is { } point ? ToScreen(point) : null;
 
     public static readonly StyledProperty<DrawingDocument?> DrawingProperty =
         AvaloniaProperty.Register<DrawingViewport, DrawingDocument?>(nameof(Drawing));
@@ -524,6 +526,7 @@ public sealed partial class DrawingViewport : Control
 
     private void RefreshPointerFeedback()
     {
+        TextEntryLayoutChanged?.Invoke();
         CadPoint? raw = _lastPointerPosition is { } pointer ? ToWorld(pointer) : null;
         var previous = _target;
         var previousGrip = _hotGrip;

@@ -1,6 +1,10 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using DatumForge.App.Controls;
 using DatumForge.App.Views;
 using DatumForge.Core.Models;
 
@@ -8,12 +12,85 @@ namespace DatumForge.Tests;
 
 public sealed partial class DrawingAidsBarTests
 {
+    [Theory]
+    [InlineData("Text")]
+    [InlineData("Leader")]
+    public Task LocalEditorPreviewsLiteralContentAndHandlesRepositionCommitAndCancel(string tool) => InWorkspace((window, owner, _) =>
+    {
+        owner.ActiveTool = tool;
+        window.UpdateLayout();
+        var viewport = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        if (tool == "Leader") Assert.True(viewport.SubmitCoordinate("-75,-50").Success);
+        Click(window, viewport);
+        var editor = window.GetVisualDescendants().OfType<TextBox>().Single(t => t.Name == "NoteInput" && t.IsEffectivelyVisible);
+        Assert.True(editor.IsFocused);
+        Press(window, PhysicalKey.Enter);
+        Assert.True(editor.IsFocused);
+        Assert.Empty(owner.ActiveDrawing!.Entities);
+        window.KeyTextInput("LINE");
+        Assert.Equal("LINE", viewport.CommandText);
+        if (tool == "Leader")
+        {
+            var preview = owner.Commands.PreviewLeader(new(222, 333), viewport.CommandText)!;
+            Assert.Equal(new CadPoint(0, 0), preview.Points[1]);
+            Assert.Equal("LINE", preview.Text);
+        }
+        var moved = viewport.TranslatePoint(new Point(viewport.Bounds.Width - 12, 12), window)!.Value;
+        window.MouseMove(moved);
+        window.MouseDown(moved, MouseButton.Left);
+        window.MouseUp(moved, MouseButton.Left);
+        window.UpdateLayout();
+        Assert.NotEqual(new CadPoint(0, 0), owner.Commands.TextInsertion);
+        Assert.Equal("LINE", editor.Text);
+        var editorPosition = editor.TranslatePoint(default, viewport)!.Value;
+        Assert.InRange(editorPosition.X + editor.Bounds.Width, 0, viewport.Bounds.Width);
+        Assert.InRange(editorPosition.Y + editor.Bounds.Height, 0, viewport.Bounds.Height);
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal("LINE", Assert.Single(owner.ActiveDrawing.Entities).Text);
+        Assert.False(editor.IsEffectivelyVisible);
+        Assert.True(viewport.IsFocused);
+        if (tool == "Leader") Assert.True(viewport.SubmitCoordinate("100,50").Success);
+        Click(window, viewport);
+        editor.Text = "Discard this";
+        Press(window, PhysicalKey.Escape);
+        Assert.False(editor.IsEffectivelyVisible);
+        Assert.False(owner.Commands.HasPendingInput);
+        Assert.Empty(owner.CoordinateInputText);
+        Assert.Single(owner.ActiveDrawing.Entities);
+    });
+
+    [Fact]
+    public Task LocalEditorButtonsPlaceOrDiscardAndSwitchingToolsClearsTheDraft() => InWorkspace((window, owner, _) =>
+    {
+        owner.ActiveTool = "Text";
+        window.UpdateLayout();
+        var viewport = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        Click(window, viewport);
+        var editor = window.GetVisualDescendants().OfType<Border>().Single(t => t.Name == "NoteEditor" && t.IsEffectivelyVisible);
+        var buttons = editor.GetVisualDescendants().OfType<Button>().ToList();
+        owner.CoordinateInputText = "FAN";
+        Click(window, buttons.Single(b => b.Content as string == "Place"));
+        Assert.Equal("FAN", Assert.Single(owner.ActiveDrawing!.Entities).Text);
+        Click(window, viewport);
+        owner.CoordinateInputText = "Discard";
+        Click(window, buttons.Single(b => b.Content as string == "×"));
+        Assert.False(editor.IsVisible);
+        Click(window, viewport);
+        owner.CoordinateInputText = "LINE 0,0 1,1";
+        Assert.Null(owner.SubmitMultiline("LINE 0,0 1,1\nLINE 0,0 2,2"));
+        owner.ActiveTool = "Line";
+        window.UpdateLayout();
+        Assert.False(editor.IsVisible);
+        Assert.Empty(owner.CoordinateInputText);
+        Assert.Single(owner.ActiveDrawing.Entities);
+    });
+
     [Fact]
     public Task TextPlacementUsesMeasuredWidthAndCommitsTheLivePreview() => InWorkspace((window, owner, _) =>
     {
         owner.ActiveTool = "Text";
         window.UpdateLayout();
-        var canvas = window.GetVisualDescendants().OfType<App.Controls.DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        var canvas = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
         var align = window.FindControl<ComboBox>("TextAlignPicker")!;
         var height = window.FindControl<ComboBox>("TextHeightPicker")!;
         Assert.True(align.IsEffectivelyVisible);
@@ -41,7 +118,7 @@ public sealed partial class DrawingAidsBarTests
         window.UpdateLayout();
         var toggle = window.FindControl<Avalonia.Controls.Primitives.ToggleButton>("ChainDimensions")!;
         Click(window, toggle);
-        var canvas = window.GetVisualDescendants().OfType<App.Controls.DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        var canvas = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
         foreach (var input in new[] { "0,0", "40,0", "20,-10", "80,0" })
             Assert.True(canvas.SubmitCoordinate(input).Success);
         Assert.True(owner.Commands.ContinuingDimension);
@@ -94,7 +171,7 @@ public sealed partial class DrawingAidsBarTests
         Click(dialog, dialog.FindControl<Button>("ApplyStyle")!);
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(DimensionStyle.Technical with { LabelHeightMm = 5 }, owner.ActiveDrawing!.DimensionStyle);
-        var canvas = window.GetVisualDescendants().OfType<App.Controls.DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        var canvas = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
         Assert.Equal(12, canvas.LabelSizeAt(1));
         Assert.Equal(25, canvas.LabelSizeAt(5));
         Assert.Equal(64, canvas.LabelSizeAt(100));

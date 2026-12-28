@@ -83,7 +83,8 @@ public sealed partial class DrawingViewport
             DrawTextEntity(context, SelectionColor, lettering);
         else if (_target?.DimensionSource is { } source)
             DrawEntity(context, source, RetainedPen, false);
-        else if (ActiveTool == "Leader" && _target is { } cursor && Engine.PreviewLeader(cursor.Point) is { } leader)
+        else if (ActiveTool == "Leader" && (Engine.TextInsertion ?? _target?.Point) is { } landing &&
+            Engine.PreviewLeader(landing, CommandText) is { } leader)
             DrawLeader(context, PreviewPen, leader, true);
         else if (ActiveTool == "Bezier" && Engine.Vertices.Count > 0)
             DrawBezierPreview(context);
@@ -100,7 +101,7 @@ public sealed partial class DrawingViewport
             DrawSegment(context, new Pen(Brushes.IndianRed, 1), origin, new Point(origin.X + 36, origin.Y));
             DrawSegment(context, new Pen(Brushes.MediumSeaGreen, 1), origin, new Point(origin.X, origin.Y - 36));
         }
-        if (ActiveTool == "Text" && IsAwaitingTextEntry && _anchor is { } insertion)
+        if (Engine.TextInsertion is { } insertion)
             DrawAnchor(context, ToScreen(insertion));
         else DrawCursorFeedback(context, cursorMode, transform is { Count: 0 });
     }

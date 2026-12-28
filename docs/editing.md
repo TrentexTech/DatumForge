@@ -55,7 +55,7 @@ Choose **File → Export SVG**, select a local `.svg` file and confirm the filen
 
 Bézier curves and splines export as cubic paths. The SVG includes geometry on visible, printable layers, including locked layers. It preserves drawing order, layer colors, opacity, dash patterns and line weights. The page has a transparent background, so light layer colors may need a dark background in your viewer. Zoom, pan, selection, the grid and unfinished previews do not affect the output.
 
-The page uses millimeters at 1:1 scale with a small margin around the geometry. Circles, ellipses and arcs remain curves. Text stays editable and uses Inter when available. Dimensions export as grouped lines, arrows, arcs and text with 3 mm labels.
+The page uses millimeters at 1:1 scale with a small margin around the geometry. Circles, ellipses and arcs remain curves. Text stays editable and uses Inter when available. Dimensions export as grouped lines, arrows, arcs and text using the drawing's label height.
 
 ## Project drawings
 
@@ -336,7 +336,7 @@ STRETCH 39,-1 41,21 @10,0
 
 ### Array
 
-Select one or more objects on visible, unlocked layers. Choose **Modify → Array** or enter `ARRAY` (`AR`). Choose a pattern above the command bar. **Counts include the original selection.** For example, four items create three new copies of each selected object.
+Select one or more objects on visible, unlocked layers. Choose **Modify → Array** or enter `ARRAY` (`AR`). Choose a pattern beside the command field. **Counts include the original selection.** For example, four items create three new copies of each selected object.
 
 | Pattern | Placement |
 | --- | --- |
@@ -358,7 +358,7 @@ ARRAY CIRCULAR 6 0,0
 
 ### Polygon
 
-Choose **Insert → Polygon** or enter `POL`. Set **Sides** above the command bar. The default is six and the range is 3 to 1024.
+Choose **Insert → Polygon** or enter `POL`. Set **Sides** beside the command field. The default is six and the range is 3 to 1024.
 
 | Mode | Pick two points | Example |
 | --- | --- | --- |
@@ -431,7 +431,11 @@ The **Polyline** tool keeps accepting vertices and previews both its committed s
 
 Use **Annotate → Style** to change existing and future dimensions in this drawing. **Classic** keeps open arrows and units. **Technical** uses filled arrows, hides length units and centers linear measurements in the line when they fit. Choose Auto for up to three decimals or a fixed precision from zero to six. Undo and Redo include style changes. SVG export uses the drawing style, and opening the SVG as a new drawing restores it. Import into an existing drawing follows its style.
 
+**Label height** in **Annotate → Style** controls both dimension and leader lettering. The default is 3.5 mm. The viewport limits the displayed size to 12–64 pixels as you zoom. SVG uses the specified physical height.
+
 On **Annotate**, choose a dimension tool and pick two reference points. Move the pointer to preview the dimension line, extension lines, arrows and label. Click to place it, type a signed offset and press **Enter**, or press **Enter** with an empty input to put the line through the first point. **Esc** cancels an unfinished dimension. Each finished dimension takes one Undo step.
+
+For a row of holes, turn on **Chain** beside the command field. Place the first dimension normally, then click each remaining center once. Horizontal and vertical spans share the first dimension line. Aligned spans reuse its signed offset as the path turns. **Enter** or **Esc** finishes the chain and keeps the spans already placed. Turn off **Chain** to resume individual placement.
 
 | Tool | Command | Measurement | Positive offset from the first point |
 |---|---|---|---|
@@ -504,7 +508,9 @@ These examples produce 45°, 135° and 270°. Select the arc, a ray or the label
 
 ### Text
 
-The **Annotate → Text** tool first accepts an insertion point, then focuses the command bar for literal text content. Press **Enter** to create the text or **Escape** to cancel. Content that matches a command name, such as `line`, remains text while an insertion point is active. Text has model-space height and rotation, participates in click/window/crossing selection across its visible bounds, and follows move, copy, rotate, scale, mirror, undo, and redo operations.
+Choose **Annotate → Text** and pick an insertion point. Type in the editor beside the point to preview the lettering. Set **Align** to Left, Center or Right and **Height** in drawing units beside the command field. For a centered switch legend, pick a point directly above the switch axis and choose Center. Alignment sets the insertion point when you place the text.
+
+For both text and leader notes, click another location to reposition the draft. **Place** or **Enter** creates the annotation. **×** or **Esc** discards it. The command field shares the draft. A command name such as `line` remains literal text. Placed text supports selection, transformations, undo and redo.
 
 ### Edit compatibility
 

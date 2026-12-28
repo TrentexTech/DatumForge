@@ -6,6 +6,7 @@ namespace DatumForge.Core.Commands;
 public sealed partial class DrawingCommandEngine
 {
     private CadPoint? _leaderLanding;
+    public CadPoint? TextInsertion => Tool == DrawingCommand.Text ? Anchor : _leaderLanding;
     private DrawingEntity[] _holes = [];
 
     public string LeaderPrompt => _holes.Length > 0 ? "Place the hole callout outside the nearest circle"
@@ -24,15 +25,21 @@ public sealed partial class DrawingCommandEngine
         return new(true, true, LeaderPrompt, CommandEffect.Tool);
     }
 
-    public DrawingEntity? PreviewLeader(CadPoint target)
+    public DrawingEntity? PreviewLeader(CadPoint target, string? note = null)
     {
         if (_holes.Length > 0)
         {
             var hole = _holes.MinBy(e => EntityGeometry.Distance(e.Points[0], target))!;
             return LeaderGeometry.Callout(hole.Points[0], hole.Radius, _holes.Length, target);
         }
-        return Anchor is { } tip && tip != target
-            ? new DrawingEntity { Kind = EntityKind.Leader, Points = [tip, _leaderLanding ?? target], Text = "Note" } : null;
+        var landing = _leaderLanding ?? target;
+        return Anchor is { } tip && tip != landing
+            ? new DrawingEntity
+            {
+                Kind = EntityKind.Leader,
+                Points = [tip, landing],
+                Text = _leaderLanding.HasValue && !string.IsNullOrWhiteSpace(note) ? note.Trim() : "Note"
+            } : null;
     }
 
     private CommandResult LeaderPoint(CadPoint point)
@@ -46,7 +53,7 @@ public sealed partial class DrawingCommandEngine
         {
             if (Anchor == point) return CommandResult.Failure("Choose a landing away from the arrow tip.");
             _leaderLanding = point;
-            return CommandResult.Pending("Enter the note in the command bar.");
+            return CommandResult.Pending("Enter the note and press Enter.");
         }
         return CommandResult.Pending(LeaderPrompt);
     }

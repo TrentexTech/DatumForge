@@ -950,7 +950,6 @@
 
             <controls:ViewportModuleHost x:Name="ViewportModulesHost"
                                          IsVisible="{Binding IsWorkspaceVisible}"
-                                         TextEntryRequested="ViewportModulesHost_OnTextEntryRequested"
                                          ItemsSource="{Binding ViewportModules}" />
             <Grid Grid.Row="1" IsVisible="{Binding IsWorkspaceVisible}">
                 <controls:ScriptPanel x:Name="Scripts" IsVisible="{Binding #ScriptToggle.IsChecked}" />
@@ -982,9 +981,9 @@
                     <TextBlock Text="POLYGON" Classes="panel-caption" Foreground="{DynamicResource DfAccentText}" />
                     <TextBlock Grid.Column="1" Text="Sides" VerticalAlignment="Center" />
                     <TextBox Grid.Column="2" x:Name="PolygonSidesInput" Text="{Binding PolygonSides, Mode=TwoWay}" Width="76"
-                             Classes="form" AutomationProperties.Name="Polygon sides" />
+                             AutomationProperties.Name="Polygon sides" />
                     <ComboBox Grid.Column="3" x:Name="PolygonModePicker" ItemsSource="{Binding PolygonModes}"
-                              SelectedItem="{Binding PolygonKind, Mode=TwoWay}" Width="164" Classes="form" AutomationProperties.Name="Polygon mode" />
+                              SelectedItem="{Binding PolygonKind, Mode=TwoWay}" Width="164" AutomationProperties.Name="Polygon mode" />
                     <TextBlock Grid.Column="4" Text="{Binding PolygonSummary}" Classes="panel-detail" VerticalAlignment="Center"
                                TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding PolygonSummary}" />
                 </Grid>
@@ -995,15 +994,15 @@
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <TextBlock Text="ARRAY" Classes="panel-caption" Foreground="{DynamicResource DfAccentText}" />
                         <ComboBox x:Name="PatternPicker" ItemsSource="{Binding ArrayModes}" SelectedItem="{Binding ArrayKind, Mode=TwoWay}"
-                                  Width="150" Classes="form" AutomationProperties.Name="Array pattern" />
+                                  Width="150" AutomationProperties.Name="Array pattern" />
                         <TextBlock Text="{Binding ArrayCountLabel}" VerticalAlignment="Center" />
-                        <TextBox x:Name="ArrayCountInput" Text="{Binding ArrayCount, Mode=TwoWay}" Width="76" Classes="form"
+                        <TextBox x:Name="ArrayCountInput" Text="{Binding ArrayCount, Mode=TwoWay}" Width="76"
                                  AutomationProperties.Name="{Binding ArrayCountLabel}" />
                         <TextBlock Text="Rows" VerticalAlignment="Center" IsVisible="{Binding IsArrayGrid}" />
-                        <TextBox x:Name="ArrayRowsInput" Text="{Binding ArrayRows, Mode=TwoWay}" Width="76" Classes="form"
+                        <TextBox x:Name="ArrayRowsInput" Text="{Binding ArrayRows, Mode=TwoWay}" Width="76"
                                  AutomationProperties.Name="Rows" IsVisible="{Binding IsArrayGrid}" />
                         <TextBlock Text="Sweep (°)" VerticalAlignment="Center" IsVisible="{Binding IsArrayCircle}" />
-                        <TextBox x:Name="ArraySweepInput" Text="{Binding ArraySweep, Mode=TwoWay}" Width="86" Classes="form"
+                        <TextBox x:Name="ArraySweepInput" Text="{Binding ArraySweep, Mode=TwoWay}" Width="86"
                                  AutomationProperties.Name="Sweep in degrees" IsVisible="{Binding IsArrayCircle}"
                                  ToolTip.Tip="Positive turns counterclockwise. Use a negative angle for clockwise." />
                     </StackPanel>
@@ -1011,7 +1010,7 @@
                                TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ArraySummary}" />
                 </Grid>
             </Border>
-            <Border Grid.Column="1" Classes="workspace-bar" MinHeight="47">
+            <Border Grid.Column="1" Classes="workspace-bar">
                 <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" VerticalAlignment="Center">
                     <TextBlock Text="COMMAND" Classes="panel-caption" Foreground="{DynamicResource DfAccentText}" />
                     <TextBox x:Name="CoordinateInput"

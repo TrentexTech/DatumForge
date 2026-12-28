@@ -329,7 +329,7 @@ public sealed partial class DrawingCommandEngine
             _ when DrawingCommands.IsDimension(Tool) => $"{DimensionGeometry.Mode(DimensionAxis)} dimension · Pick two points, then place the dimension line.",
             DrawingCommand.CenterMark => "Pick the center, then the end of one arm.",
             DrawingCommand.Centerline => "Pick the start and end of the centerline.",
-            DrawingCommand.Text => "Text: choose an insertion point, then enter content in the command bar",
+            DrawingCommand.Text => "Text · Pick an insertion point, then type the label",
             _ => $"{Tool}: choose the first point"
         };
         return new(true, true, message, CommandEffect.Tool);

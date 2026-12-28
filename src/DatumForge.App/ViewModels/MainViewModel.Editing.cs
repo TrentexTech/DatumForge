@@ -134,7 +134,7 @@ public partial class MainViewModel
 
     internal ScriptResult? SubmitMultiline(string? input)
     {
-        if (input is null || input.AsSpan().IndexOfAny('\r', '\n') < 0) return null;
+        if (Commands.IsAwaitingText || input is null || input.AsSpan().IndexOfAny('\r', '\n') < 0) return null;
         var result = RunScript(input);
         if (result.Success) CoordinateInputText = string.Empty;
         return result;

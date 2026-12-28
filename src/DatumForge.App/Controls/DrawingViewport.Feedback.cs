@@ -67,7 +67,7 @@ public sealed partial class DrawingViewport
                 return "Select editable geometry first";
             if (ActiveTool == "Mirror" && Engine.MirrorSourceCenter is null) return "Select editable geometry first";
             if (ActiveTool == "Leader" && !IsAwaitingTextEntry) return Engine.LeaderPrompt;
-            if (IsAwaitingTextEntry) return "Enter text in the command bar";
+            if (IsAwaitingTextEntry) return "Type a label · Enter to place · Esc to cancel";
             if (_measurementError is not null && ActiveTool != "Rectangle" && _target?.Distance is null)
             {
                 if (CanEnterDirection && MeasurementFields(CommandText) is ("", var angle) &&

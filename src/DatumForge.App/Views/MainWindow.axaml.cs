@@ -423,12 +423,6 @@ public partial class MainWindow : Window
 
     private void CoordinateSubmit_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => SubmitCoordinate();
 
-    private void ViewportModulesHost_OnTextEntryRequested(object? sender, EventArgs e)
-    {
-        CoordinateInput.Focus();
-        CoordinateInput.SelectAll();
-    }
-
     private void SubmitCoordinate()
     {
         var input = ViewModel.CoordinateInputText;
@@ -450,6 +444,7 @@ public partial class MainWindow : Window
         if (!result.Success) return;
         history?.Remember(input);
         ViewModel.CoordinateInputText = string.Empty;
+        // A coordinate submitted here keeps keyboard entry and history in this field.
         CoordinateInput.Focus();
     }
 

@@ -67,6 +67,18 @@
                                TextWrapping="Wrap" Classes="code"
                                FontSize="{DynamicResource DfDetailSize}" />
                 </Border>
+                <Canvas>
+                    <Border x:Name="NoteEditor" IsVisible="False" Padding="5" CornerRadius="6"
+                            Background="{DynamicResource DfOverlay}" BorderBrush="{DynamicResource DfStrongBorder}" BorderThickness="1">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="5">
+                            <TextBox x:Name="NoteInput" Text="{Binding Owner.CoordinateInputText, Mode=TwoWay}"
+                                     AutomationProperties.Name="Annotation text" PlaceholderText="Type a label" />
+                            <Button Grid.Column="1" Content="Place" Click="PlaceNote" ToolTip.Tip="Place annotation (Enter)" />
+                            <Button Grid.Column="2" Content="×" Click="CancelNote" AutomationProperties.Name="Cancel annotation"
+                                    ToolTip.Tip="Cancel annotation (Esc)" />
+                        </Grid>
+                    </Border>
+                </Canvas>
             </Grid>
         </Border>
 
@@ -75,7 +87,7 @@
                 <Border IsVisible="{Binding Owner.HasSelection}">
                     <controls:EntityPropertiesPanel DataContext="{Binding Owner.PropertyEditor}" />
                 </Border>
-                <ScrollViewer Classes="panel-scroll" IsVisible="{Binding !Owner.HasSelection}">
+                <ScrollViewer Classes="panel-scroll" AutomationProperties.Name="Drawing properties" IsVisible="{Binding !Owner.HasSelection}">
                     <StackPanel Classes="panel-sections">
                         <StackPanel Classes="panel-rows">
                             <TextBlock Classes="panel-caption" Text="PROJECT" />

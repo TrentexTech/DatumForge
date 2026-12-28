@@ -31,7 +31,9 @@ public sealed partial class DrawingCommandEngine
         var width = fraction == 0 ? 0 : MeasureTextInEms?.Invoke(content) * LetterHeight ?? TextGeometry.Width(content, LetterHeight);
         var entity = new DrawingEntity
         {
-            Kind = EntityKind.Text, Text = content, TextHeight = LetterHeight,
+            Kind = EntityKind.Text,
+            Text = content,
+            TextHeight = LetterHeight,
             Points = [new(anchor.X - fraction * width, anchor.Y)]
         };
         return TextGeometry.Corners(entity).All(IsFinite) ? entity : null;

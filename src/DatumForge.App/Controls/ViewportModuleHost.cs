@@ -13,8 +13,6 @@ public sealed class ViewportModuleHost : Grid
 {
     private const double SplitterWidth = 6;
 
-    public event EventHandler? TextEntryRequested;
-
     public static readonly StyledProperty<IEnumerable<ViewportModuleItemViewModel>?> ItemsSourceProperty =
         AvaloniaProperty.Register<ViewportModuleHost, IEnumerable<ViewportModuleItemViewModel>?>(nameof(ItemsSource));
 
@@ -93,7 +91,6 @@ public sealed class ViewportModuleHost : Grid
             _moduleColumns.Add(column);
 
             var view = new ViewportModuleView { DataContext = item };
-            view.TextEntryRequested += (_, _) => TextEntryRequested?.Invoke(this, EventArgs.Empty);
             SetColumn(view, index * 2);
             Children.Add(view);
             _moduleViews.Add(view);

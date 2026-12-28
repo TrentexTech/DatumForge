@@ -44,7 +44,7 @@ Choose [Insert → Bézier](docs/editing.md#bézier) to control the curve with t
 
 Use [Modify → Stretch](docs/editing.md#stretch) to move several vertices together. Drag a box around the vertices, press **Enter**, then pick a base point and a target. Shared endpoints inside the box move together.
 
-Use [Modify → Array](docs/editing.md#array) to repeat selected objects along a line, in a rectangular grid or around a center. Set the counts above the command bar and preview the copies on the canvas.
+Use [Modify → Array](docs/editing.md#array) to repeat selected objects along a line, in a rectangular grid or around a center. Set the counts beside the command field and preview the copies on the canvas.
 
 Use [Modify → Split](docs/editing.md#split) to divide a selected object into two pieces. Pick one point on a line, arc, open Bézier curve or open polyline, or pick two points on a circle, ellipse, rectangle, closed Bézier curve or closed polyline. Ellipse pieces stay editable as elliptical arcs. Both pieces stay on the original layer.
 

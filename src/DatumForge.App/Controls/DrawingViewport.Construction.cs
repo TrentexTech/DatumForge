@@ -32,7 +32,7 @@ public sealed partial class DrawingViewport
     {
         if (!result.Success) return result;
         _snapGuide = null;
-        ClearMeasurement();
+        if (!Engine.IsAwaitingText) ClearMeasurement();
         if (CommandEngine is null && ActiveTool != Engine.Tool.ToString())
             SetCurrentValue(ActiveToolProperty, Engine.Tool.ToString());
         if (CommandEngine is null && result.Effect is CommandEffect.Drawing or CommandEffect.Script) RefreshFromModel();
