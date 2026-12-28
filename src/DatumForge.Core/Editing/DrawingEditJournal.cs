@@ -221,8 +221,13 @@ public sealed partial class DrawingEditJournal
                 entity.EllipseSweep = -entity.EllipseSweep;
             }
             if (entity.Kind == EntityKind.Text)
+            {
+                var anchor = TextGeometry.Anchor(entity);
                 entity.TextRotationDegrees = TextGeometry.MirroredRotation(
                     entity.TextRotationDegrees, axisStart, axisEnd);
+                TextGeometry.SetAnchor(entity, EntityGeometry.ReflectAcrossLine(anchor, axisStart, axisEnd));
+                return;
+            }
             for (var i = 0; i < entity.Points.Count; i++)
                 entity.Points[i] = EntityGeometry.ReflectAcrossLine(entity.Points[i], axisStart, axisEnd);
         });
@@ -344,6 +349,7 @@ public sealed partial class DrawingEditJournal
         a.Id == b.Id && a.Kind == b.Kind && a.LayerId == b.LayerId && a.Radius == b.Radius &&
         a.EllipseStart == b.EllipseStart && a.EllipseSweep == b.EllipseSweep &&
         a.Text == b.Text && a.TextHeight == b.TextHeight && a.TextRotationDegrees == b.TextRotationDegrees &&
+        a.TextPlacement == b.TextPlacement &&
         a.HoleCount == b.HoleCount && a.DimensionKind == b.DimensionKind && a.DimensionAxisDegrees == b.DimensionAxisDegrees && a.DimensionOffset == b.DimensionOffset &&
         a.Points.SequenceEqual(b.Points);
 
@@ -371,6 +377,7 @@ public sealed partial class DrawingEditJournal
         entity.Text = snapshot.Text;
         entity.TextHeight = snapshot.TextHeight;
         entity.TextRotationDegrees = snapshot.TextRotationDegrees;
+        entity.TextPlacement = snapshot.TextPlacement;
     }
 
     public static CadPoint? EditableSelectionCenter(DrawingDocument drawing, IEnumerable<Guid> entityIds) =>

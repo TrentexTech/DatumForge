@@ -202,7 +202,7 @@ public static class EntityProperties
                 yield return new("DIAMETER", "Diameter", 2 * entity.Radius, n => Resize(n / 2), true);
                 break;
             case EntityKind.Text:
-                foreach (var field in Position("Insertion", p[0], point => p[0] = point)) yield return field;
+                foreach (var field in Position("Insertion", TextGeometry.Anchor(entity), point => TextGeometry.SetAnchor(entity, point))) yield return field;
                 yield return new("HEIGHT", "Height", TextGeometry.Height(entity), n => entity.TextHeight = n, true);
                 yield return new("ROTATION", "Rotation (°)", entity.TextRotationDegrees,
                     n => entity.TextRotationDegrees = TextGeometry.NormalizeDegrees(n));

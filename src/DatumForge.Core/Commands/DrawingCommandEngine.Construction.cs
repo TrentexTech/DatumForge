@@ -3,8 +3,6 @@ using DatumForge.Core.Models;
 
 namespace DatumForge.Core.Commands;
 
-public enum TextJustification { Left, Center, Right }
-
 public sealed partial class DrawingCommandEngine
 {
     private bool CollectingVertices => Tool is DrawingCommand.Polyline or DrawingCommand.Spline or DrawingCommand.Bezier;
@@ -19,24 +17,35 @@ public sealed partial class DrawingCommandEngine
     public IReadOnlyList<CadPoint> Vertices => _polyline.Vertices;
     public bool IsAwaitingText => Tool == DrawingCommand.Text && Anchor is not null || _leaderLanding is not null;
     public TextJustification Justification { get; set; }
+    public TextVerticalAlignment VerticalAlignment { get; set; }
     public double LetterHeight { get; set; } = TextGeometry.DefaultHeight;
     public Func<string, double>? MeasureTextInEms { get; set; }
+    public double LineHeightInEms { get; set; } = 1;
 
     public DrawingEntity? PreviewText(string? input)
     {
         if (Tool != DrawingCommand.Text || Anchor is not { } anchor || string.IsNullOrWhiteSpace(input)
             || !double.IsFinite(LetterHeight) || LetterHeight <= 0) return null;
-        var content = input.Trim();
-        var fraction = Justification switch { TextJustification.Center => .5, TextJustification.Right => 1, _ => 0 };
-        var width = fraction == 0 ? 0 : MeasureTextInEms?.Invoke(content) * LetterHeight ?? TextGeometry.Width(content, LetterHeight);
+        return CreateText(anchor, input.Trim(), LetterHeight, 0, Justification, VerticalAlignment);
+    }
+
+    private TextPlacement MeasurePlacement(string content, TextJustification horizontal, TextVerticalAlignment vertical) =>
+        new(horizontal, vertical, MeasureTextInEms?.Invoke(content) ?? TextGeometry.Width(content, 1), LineHeightInEms);
+
+    private DrawingEntity? CreateText(CadPoint anchor, string content, double height, double rotation,
+        TextJustification horizontal, TextVerticalAlignment vertical)
+    {
         var entity = new DrawingEntity
         {
             Kind = EntityKind.Text,
             Text = content,
-            TextHeight = LetterHeight,
-            Points = [new(anchor.X - fraction * width, anchor.Y)]
+            TextHeight = height,
+            TextRotationDegrees = rotation,
+            TextPlacement = MeasurePlacement(content, horizontal, vertical),
+            Points = [anchor]
         };
-        return TextGeometry.Corners(entity).All(IsFinite) ? entity : null;
+        TextGeometry.SetAnchor(entity, anchor);
+        return EntityProperties.ValidateEdit(entity) is null ? entity : null;
     }
 
     public void Cancel()
@@ -121,7 +130,7 @@ public sealed partial class DrawingCommandEngine
                 ? CommandResult.Failure("Enter text content, or press Escape to cancel.")
                 : _leaderLanding is { } landing ? FinishLeader(Anchor!.Value, landing, content)
                 : PreviewText(content) is { } preview
-                    ? AddEntity(EntityKind.Text, preview.Points, text: content, textHeight: preview.TextHeight)
+                    ? AddEntity(preview)
                     : CommandResult.Failure("Check the text height and insertion point.");
         }
         if (Tool == DrawingCommand.Select)
@@ -384,16 +393,12 @@ public sealed partial class DrawingCommandEngine
     }
 
     private CommandResult AddEntity(EntityKind kind, List<CadPoint> points, double radius = 0, string? text = null,
-        double textHeight = TextGeometry.DefaultHeight, double rotation = 0, double alignment = 0,
         double dimensionOffset = 0, DimensionKind dimensionKind = DimensionKind.Linear,
         double ellipseStart = 0, double ellipseSweep = 0, int holeCount = 0)
     {
-        var layer = Drawing!.GetActiveLayer();
-        if (layer is null) return CommandResult.Failure(NoLayerMessage);
-        var entity = new DrawingEntity
+        return AddEntity(new DrawingEntity
         {
             Kind = kind,
-            LayerId = layer.Id,
             Points = points,
             Radius = radius,
             EllipseStart = ellipseStart,
@@ -402,23 +407,19 @@ public sealed partial class DrawingCommandEngine
             DimensionAxisDegrees = kind == EntityKind.Dimension ? DimensionAxis : null,
             DimensionOffset = dimensionOffset,
             HoleCount = holeCount,
-            Text = text,
-            TextHeight = kind == EntityKind.Text ? textHeight : 0,
-            TextRotationDegrees = rotation
-        };
-        if (kind == EntityKind.Text)
-        {
-            // Store the lower-left insertion point used by the existing drawing format.
-            var offset = alignment * TextGeometry.Width(entity);
-            var (sin, cos) = double.SinCosPi(rotation / 180);
-            var anchor = points[0];
-            points[0] = new(anchor.X - offset * cos, anchor.Y - offset * sin);
-            if (!TextGeometry.Corners(entity).All(IsFinite)) return CommandResult.Failure("Text bounds out of range.");
-        }
+            Text = text
+        });
+    }
+
+    private CommandResult AddEntity(DrawingEntity entity)
+    {
+        var layer = Drawing!.GetActiveLayer();
+        if (layer is null) return CommandResult.Failure(NoLayerMessage);
+        entity.LayerId = layer.Id;
         Drawing.Entities.Add(entity);
         Journal.RecordEntityAdded(Drawing, entity);
         Cancel();
-        return CommandResult.Edited($"Created {kind}", entity);
+        return CommandResult.Edited($"Created {entity.Kind}", entity);
     }
 
     public static string FormatPoint(CadPoint point) =>

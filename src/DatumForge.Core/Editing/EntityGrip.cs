@@ -9,6 +9,11 @@ public readonly record struct EntityGrip(Guid EntityId, int Index, CadPoint Posi
     {
         var points = entity.Points;
         if (points.Count == 0) yield break;
+        if (entity.Kind == EntityKind.Text)
+        {
+            yield return new(entity.Id, 0, TextGeometry.Anchor(entity));
+            yield break;
+        }
         if (CadEllipse.TryCreate(entity, out var ellipse))
         {
             yield return new(entity.Id, 0, ellipse.Center);
@@ -67,6 +72,9 @@ public sealed class GripEdit
         var p = copy.Points;
         switch (copy.Kind)
         {
+            case EntityKind.Text:
+                TextGeometry.SetAnchor(copy, target);
+                break;
             case EntityKind.Ellipse when IsRadius && CadEllipse.TryCreate(copy, out var ellipse):
                 var radius = exactRadius ?? EntityInspection.Distance(p[0], target);
                 if (i is 1 or 3) p[1] = ellipse.World(radius, 0);

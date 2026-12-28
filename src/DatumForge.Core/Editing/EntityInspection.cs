@@ -28,7 +28,10 @@ internal static class EntityInspection
                 return LeaderGeometry.Valid(entity) ? null : "Invalid leader or hole callout";
             case EntityKind.Text:
                 return p.Count == 1 && !string.IsNullOrWhiteSpace(entity.Text) &&
-                    double.IsFinite(entity.TextHeight) && entity.TextHeight >= 0 && double.IsFinite(entity.TextRotationDegrees)
+                    double.IsFinite(entity.TextHeight) && entity.TextHeight >= 0 && double.IsFinite(entity.TextRotationDegrees) &&
+                    (entity.TextPlacement is not { } box || Enum.IsDefined(box.Horizontal) && Enum.IsDefined(box.Vertical) &&
+                        box.WidthInEms > 0 && box.HeightInEms > 0 && double.IsFinite(TextGeometry.Width(entity)) &&
+                        double.IsFinite(TextGeometry.LineHeight(entity)))
                     ? null : "Invalid text or placement";
             case EntityKind.Dimension:
                 if (!DimensionGeometry.TryCreate(entity, out _))

@@ -4,6 +4,12 @@ namespace DatumForge.Core.Models;
 
 public enum EntityKind { Line, Polyline, Circle, Arc, Rectangle, Text, Dimension, Ellipse, EllipticalArc, Spline, Bezier, Leader, CenterMark, Centerline }
 public enum DimensionKind { Linear, Radius, Diameter, Angular }
+public enum TextJustification { Left, Center, Right }
+public enum TextVerticalAlignment { Bottom, Middle, Top }
+
+// Keep the line box in font units so resizing and reopening need no installed font.
+public sealed record TextPlacement(TextJustification Horizontal, TextVerticalAlignment Vertical,
+    double WidthInEms, double HeightInEms);
 
 public sealed class DrawingEntity
 {
@@ -24,6 +30,8 @@ public sealed class DrawingEntity
     public string? Text { get; set; }
     public double TextHeight { get; set; }
     public double TextRotationDegrees { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public TextPlacement? TextPlacement { get; set; }
 
     // Radial dimensions store the center and label position in Points and the
     // measured curve radius in Radius. Angular dimensions store two ray points

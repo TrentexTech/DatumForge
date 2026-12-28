@@ -141,6 +141,64 @@ public sealed class SingleLineCommandTests
         Assert.Equal("line 0,0 5,0", literal.Text);
     }
 
+    [Theory]
+    [InlineData("left", "bottom", 0, 40, 30)]
+    [InlineData("center", "middle", 0, 20, 24)]
+    [InlineData("right", "top", 90, 52, -10)]
+    [InlineData("center", "top", -90, 28, 50)]
+    public void TextOffsetsFollowTheMeasuredRotatedBox(string horizontal, string vertical, int angle, double x, double y)
+    {
+        var engine = CreateEngine();
+        engine.MeasureTextInEms = _ => 4;
+        engine.LineHeightInEms = 1.2;
+        var text = engine.Execute($"TEXT 40,30 DISPLAY VALIGN {vertical} HEIGHT 10 ROTATION {angle} ALIGN {horizontal}").CreatedEntity!;
+        Assert.Equal(new CadPoint(x, y), text.Points[0]);
+        Assert.Equal(new CadPoint(40, 30), TextGeometry.Anchor(text));
+        Assert.Equal(TextGeometry.Anchor(text), Assert.Single(EntityGrip.Handles(text)).Position);
+        Assert.Equal(40, TextGeometry.Width(text));
+        Assert.Equal(12, TextGeometry.LineHeight(text));
+    }
+
+    [Fact]
+    public void TextAnchorSurvivesPropertyEditsAndReplay()
+    {
+        var engine = CreateEngine();
+        engine.MeasureTextInEms = s => s.Length;
+        engine.LineHeightInEms = 1.2;
+        var result = engine.ExecuteScript("TEXT 40,30 AB HEIGHT 10 ALIGN CENTER VALIGN MIDDLE");
+        Assert.True(result.Success, result.Message);
+        var text = Assert.Single(engine.Drawing!.Entities);
+        Assert.Equal(new CadPoint(30, 24), text.Points[0]);
+        engine.SetSelection([text.Id]);
+        Assert.True(engine.PreviewProperty("TEXT", "ABCD", out var preview).Success);
+        Assert.Equal(new CadPoint(20, 24), Assert.Single(preview).Points[0]);
+        Assert.True(engine.SetProperty("TEXT", "ABCD").Success);
+        Assert.Equal(preview[0].Points, text.Points);
+        engine.Execute("UNDO");
+        Assert.Equal(20, TextGeometry.Width(text));
+        engine.Execute("REDO");
+        Assert.Equal(40, TextGeometry.Width(text));
+        foreach (var command in new[] { "SET HEIGHT 20", "SET ROTATION 90", "SET INSERTIONX 60" })
+        {
+            engine.SetSelection([text.Id]);
+            Assert.True(engine.Execute(command).Success);
+        }
+        Assert.Equal(new CadPoint(60, 30), TextGeometry.Anchor(text));
+        Assert.Equal(new CadPoint(72, -10), text.Points[0]);
+    }
+
+    [Theory]
+    [InlineData("VALIGN 1")]
+    [InlineData("VALIGN right")]
+    [InlineData("VALIGN bottom valign top")]
+    [InlineData("ALIGN top")]
+    public void InvalidAlignmentDoesNotCreateText(string options)
+    {
+        var engine = CreateEngine();
+        Assert.False(engine.Execute($"TEXT 0,0 label {options}").Success);
+        Assert.Empty(engine.Drawing!.Entities);
+    }
+
     [Fact]
     public void ArcFormsCanFollowOrOverrideTheInteractiveOrder()
     {

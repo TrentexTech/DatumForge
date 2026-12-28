@@ -19,7 +19,39 @@ public static class TextGeometry
         entity.TextRotationDegrees = NormalizeDegrees(entity.TextRotationDegrees);
     }
 
-    public static double Width(DrawingEntity entity) => Width(entity.Text, Height(entity));
+    public static double Width(DrawingEntity entity) => entity.TextPlacement is { } placement
+        ? placement.WidthInEms * Height(entity) : Width(entity.Text, Height(entity));
+
+    public static double LineHeight(DrawingEntity entity) =>
+        (entity.TextPlacement?.HeightInEms ?? 1) * Height(entity);
+
+    // Points[0] remains the lower left for older readers. Rotate both offsets in local text space.
+    private static CadPoint AnchorOffset(DrawingEntity entity)
+    {
+        if (entity.TextPlacement is not { } placement) return default;
+        var x = placement.Horizontal switch
+        {
+            TextJustification.Center => Width(entity) / 2, TextJustification.Right => Width(entity), _ => 0
+        };
+        var y = placement.Vertical switch
+        {
+            TextVerticalAlignment.Middle => LineHeight(entity) / 2, TextVerticalAlignment.Top => LineHeight(entity), _ => 0
+        };
+        var (sin, cos) = double.SinCosPi(entity.TextRotationDegrees / 180);
+        return new(x * cos - y * sin, x * sin + y * cos);
+    }
+
+    public static CadPoint Anchor(DrawingEntity entity)
+    {
+        var offset = AnchorOffset(entity);
+        return new(entity.Points[0].X + offset.X, entity.Points[0].Y + offset.Y);
+    }
+
+    public static void SetAnchor(DrawingEntity entity, CadPoint anchor)
+    {
+        var offset = AnchorOffset(entity);
+        entity.Points[0] = new(anchor.X - offset.X, anchor.Y - offset.Y);
+    }
 
     public static double Width(string? text, double height) =>
         height * CharacterWidthFactor * Math.Max(1, text?.Length ?? 0);
@@ -32,7 +64,7 @@ public static class TextGeometry
         var baseline = new CadPoint(Math.Cos(radians), Math.Sin(radians));
         var vertical = new CadPoint(-baseline.Y, baseline.X);
         var width = Width(entity);
-        var height = Height(entity);
+        var height = LineHeight(entity);
         var lowerRight = Offset(insertion, baseline, width);
         var upperLeft = Offset(insertion, vertical, height);
         return
@@ -68,7 +100,7 @@ public static class TextGeometry
         var dy = point.Y - insertion.Y;
         var localX = dx * cosine + dy * sine;
         var localY = -dx * sine + dy * cosine;
-        return (Math.Max(-localX, localX - Width(entity)), Math.Max(-localY, localY - Height(entity)));
+        return (Math.Max(-localX, localX - Width(entity)), Math.Max(-localY, localY - LineHeight(entity)));
     }
 
     public static double NormalizeDegrees(double degrees)

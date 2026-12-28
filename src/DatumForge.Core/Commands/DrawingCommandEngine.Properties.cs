@@ -48,6 +48,14 @@ public sealed partial class DrawingCommandEngine
             if (destination is not null) changes[i].LayerId = destination.Id;
             else if (EntityProperties.Change(changes[i], key, number, value) is { } problem)
                 return CommandResult.Failure(problem);
+            if (selected[i].TextPlacement is { } box && key is "TEXT" or "HEIGHT" or "ROTATION" &&
+                !DrawingEditJournal.SameEntity(selected[i], changes[i]))
+            {
+                if (key == "TEXT")
+                    changes[i].TextPlacement = MeasurePlacement(value, box.Horizontal, box.Vertical);
+                TextGeometry.SetAnchor(changes[i], TextGeometry.Anchor(selected[i]));
+                if (EntityProperties.ValidateEdit(changes[i]) is { } error) return CommandResult.Failure(error);
+            }
             if (!DrawingEditJournal.SameEntity(selected[i], changes[i])) changed++;
         }
         preview = changes;

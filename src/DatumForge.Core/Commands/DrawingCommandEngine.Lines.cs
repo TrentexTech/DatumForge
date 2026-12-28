@@ -55,7 +55,11 @@ public sealed partial class DrawingCommandEngine
 
         // Keep partially entered interactive points intact on a bad line. Each form checks
         // its full argument count before the last input can commit to the shared journal.
-        var operation = new DrawingCommandEngine(Drawing, Journal) { ArcOrder = ArcOrder, Expressions = expressions };
+        var operation = new DrawingCommandEngine(Drawing, Journal)
+        {
+            ArcOrder = ArcOrder, Expressions = expressions,
+            MeasureTextInEms = MeasureTextInEms, LineHeightInEms = LineHeightInEms
+        };
         if (DrawingCommands.IsCornerTool(command) && args.Length is 3 or 4)
         {
             var targets = args[..^2].Select(name => expressions.Entity(name).Id).ToArray();
@@ -239,14 +243,15 @@ public sealed partial class DrawingCommandEngine
 
     private CommandResult TextCommand(string[] args)
     {
-        const string usage = "Use TEXT point \"content\" [HEIGHT size] [ROTATION degrees] [ALIGN left|center|right].";
+        const string usage = "Use TEXT point \"content\" [HEIGHT size] [ROTATION degrees] [ALIGN left|center|right] [VALIGN bottom|middle|top].";
         if (args.Length < 2 || args.Length % 2 != 0 || string.IsNullOrWhiteSpace(args[1]))
             return CommandResult.Failure(usage);
         if (!CoordinateParser.TryResolve(Expressions.ResolveInput(args[0]), null, out var point, out var error))
             return CommandResult.Failure(error);
         var height = TextGeometry.DefaultHeight;
         var rotation = 0d;
-        var alignment = 0d;
+        var horizontal = TextJustification.Left;
+        var vertical = TextVerticalAlignment.Bottom;
         var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         for (var i = 2; i < args.Length; i += 2)
         {
@@ -262,16 +267,21 @@ public sealed partial class DrawingCommandEngine
                     rotation = Expressions.Evaluate(value);
                     break;
                 case "ALIGN":
-                    alignment = value.ToUpperInvariant() switch { "LEFT" => 0, "CENTER" => 0.5, "RIGHT" => 1, _ => -1 };
-                    if (alignment < 0) return CommandResult.Failure(usage);
+                    if (!TryAlignment(value, out horizontal)) return CommandResult.Failure(usage);
+                    break;
+                case "VALIGN":
+                    if (!TryAlignment(value, out vertical)) return CommandResult.Failure(usage);
                     break;
                 default:
                     return CommandResult.Failure(usage);
             }
         }
-        return AddEntity(EntityKind.Text, [point], text: args[1], textHeight: height,
-            rotation: TextGeometry.NormalizeDegrees(rotation), alignment: alignment);
+        return CreateText(point, args[1], height, TextGeometry.NormalizeDegrees(rotation), horizontal, vertical) is { } entity
+            ? AddEntity(entity) : CommandResult.Failure("Text bounds out of range.");
     }
+
+    private static bool TryAlignment<T>(string value, out T result) where T : struct, Enum =>
+        Enum.TryParse(value, true, out result) && Is(Enum.GetName(result) ?? "", value);
 
     private static bool Is(string value, string expected) => value.Equals(expected, StringComparison.OrdinalIgnoreCase);
 }

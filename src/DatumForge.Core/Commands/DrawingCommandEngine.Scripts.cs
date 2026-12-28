@@ -46,6 +46,8 @@ public sealed partial class DrawingCommandEngine
         var staged = new DrawingCommandEngine(batch.Drawing, batch.Journal)
         {
             Layout = batch.Layout,
+            MeasureTextInEms = MeasureTextInEms,
+            LineHeightInEms = LineHeightInEms,
             ArcOrder = ArcOrder,
             Tool = Tool,
             UsesPickedPivot = UsesPickedPivot
