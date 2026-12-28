@@ -46,9 +46,14 @@ public sealed partial class DrawingAidsBarTests
         Dispatcher.UIThread.RunJobs();
         var dialog = Assert.Single(window.OwnedWindows.OfType<DimensionStyleDialog>());
         Click(dialog, dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Technical"));
+        dialog.FindControl<ComboBox>("LabelHeight")!.SelectedItem = 5d;
         Click(dialog, dialog.FindControl<Button>("ApplyStyle")!);
         Dispatcher.UIThread.RunJobs();
-        Assert.Equal(DimensionStyle.Technical, owner.ActiveDrawing!.DimensionStyle);
+        Assert.Equal(DimensionStyle.Technical with { LabelHeightMm = 5 }, owner.ActiveDrawing!.DimensionStyle);
+        var canvas = window.GetVisualDescendants().OfType<App.Controls.DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        Assert.Equal(12, canvas.LabelSizeAt(1));
+        Assert.Equal(25, canvas.LabelSizeAt(5));
+        Assert.Equal(64, canvas.LabelSizeAt(100));
         owner.UndoCommand.Execute(null);
         Assert.Equal(DimensionStyle.Classic, owner.ActiveDrawing.DimensionStyle);
     });

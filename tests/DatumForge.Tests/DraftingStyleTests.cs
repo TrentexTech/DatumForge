@@ -120,7 +120,8 @@ public sealed class DraftingStyleTests
             Entities = [new DrawingEntity { Kind = EntityKind.Dimension, LayerId = layer.Id, Points = [new(0, 0), new(120, 0)] }]
         };
         var engine = new DrawingCommandEngine(drawing);
-        var style = DimensionStyle.Technical with { Precision = 2 };
+        var style = DimensionStyle.Technical with { Precision = 2, LabelHeightMm = 5 };
+        Assert.False(engine.SetDimensionStyle(style with { LabelHeightMm = double.NaN }).Success);
         Assert.True(engine.SetDimensionStyle(style).Success);
         Assert.False(engine.SetDimensionStyle(style with { Precision = 7 }).Success);
         engine.Execute("UNDO");
@@ -129,6 +130,7 @@ public sealed class DraftingStyleTests
         Assert.Equal(style, drawing.DimensionStyle);
         var svg = SvgDrawingExporter.Create(drawing);
         Assert.Equal("120.00", svg.Descendants().Single(e => e.Name.LocalName == "text").Value);
+        Assert.Equal("5", (string?)svg.Descendants().Single(e => e.Name.LocalName == "text").Attribute("font-size"));
         Assert.Equal(2, svg.Descendants().Count(e => e.Name.LocalName == "polygon"));
         Assert.Equal(4, svg.Descendants().Count(e => e.Name.LocalName == "line"));
         Assert.Equal(style, SvgDrawingImporter.Parse(svg.ToString()).Drawing.DimensionStyle);

@@ -71,7 +71,12 @@ public sealed partial class SvgDrawingImporter
         if (native)
             _drawing.DimensionStyle = new((string?)root.Attribute("data-filled-arrows") == "true",
                 (string?)root.Attribute("data-inline-text") == "true", (string?)root.Attribute("data-hide-units") == "true",
-                int.TryParse((string?)root.Attribute("data-precision"), out var precision) ? precision : null);
+                int.TryParse((string?)root.Attribute("data-precision"), out var precision) ? precision : null)
+            {
+                LabelHeightMm = double.TryParse((string?)root.Attribute("data-label-height-mm"),
+                    System.Globalization.CultureInfo.InvariantCulture, out var height) && height is >= 1 and <= 25
+                    ? height : DimensionStyle.Classic.LabelHeightMm
+            };
         _drawing.Units = target ?? (native ? units : DrawingUnits.Millimeters);
         _drawing.Name = (string?)root.Element(root.Name.Namespace + "title") ?? "SVG";
         if (root.Descendants().Any(e => e.Name.LocalName == "use"))

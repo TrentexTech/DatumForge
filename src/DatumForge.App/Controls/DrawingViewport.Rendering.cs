@@ -611,7 +611,10 @@ public sealed partial class DrawingViewport
     }
 
     private const double LabelOffset = 12;
-    private const double LabelFontSize = 11;
+    private const double MaxLabelSize = 64;
+    internal double LabelSizeAt(double zoom) => Drawing is { } drawing
+        ? Math.Clamp(drawing.DimensionStyle.LabelHeightMm * zoom / drawing.Units.MillimetersPerUnit(), 12, MaxLabelSize)
+        : 12;
 
     private string DimensionLabel(CadDimension dimension, string? textOverride) =>
         string.IsNullOrWhiteSpace(textOverride)
@@ -748,9 +751,9 @@ public sealed partial class DrawingViewport
         DrawSegment(context, pen, tip, right);
     }
 
-    private static FormattedText AnnotationText(string label, IBrush brush) =>
+    private static FormattedText AnnotationText(string label, IBrush brush, double size) =>
         new(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-            new Typeface("Inter", FontStyle.Normal, FontWeight.SemiBold, FontStretch.Normal), LabelFontSize, brush);
+            new Typeface("Inter", FontStyle.Normal, FontWeight.SemiBold, FontStretch.Normal), size, brush);
 
     private void DrawDimensionLabel(
         DrawingContext context,
@@ -761,8 +764,9 @@ public sealed partial class DrawingViewport
         DrawingEntity? entity,
         double inlineSpace = 0)
     {
-        if (!MayShowText(midpoint, label, LabelFontSize)) return;
-        var text = AnnotationText(label, brush);
+        var size = LabelSizeAt(EffectiveZoom);
+        if (!MayShowText(midpoint, label, size)) return;
+        var text = AnnotationText(label, brush, size);
         // Keep horizontal lettering clear of the stroke, even on a steep dimension.
         var clearance = Math.Abs(normal.X) * (text.Width / 2 + 3) + Math.Abs(normal.Y) * (text.Height / 2 + 1);
         var inline = inlineSpace >= Math.Abs(normal.Y) * (text.Width + 6) + Math.Abs(normal.X) * (text.Height + 4);

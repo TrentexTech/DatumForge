@@ -83,7 +83,7 @@ public sealed partial class SvgDrawingExporter
         }
         else group.SetAttributeValue("data-label", entity.Text);
         var label = LeaderGeometry.Label(entity, _units, _style);
-        var height = 3 * mm;
+        var height = _style.LabelHeightMm * mm;
         var x = end.X + side.X * mm - (side.X < 0 ? TextGeometry.Width(label, height) : 0);
         group.Add(Text(new(x, end.Y - height / 2), label, height, 0, true));
         return group;
@@ -120,7 +120,7 @@ public sealed partial class SvgDrawingExporter
         CadPoint normal;
         var inline = false;
         var label = string.IsNullOrWhiteSpace(entity.Text) ? DimensionGeometry.Label(dimension, _units, _style) : entity.Text;
-        var height = 3 * mm;
+        var height = _style.LabelHeightMm * mm;
         var lines = label.ReplaceLineEndings("\n").Split('\n');
         var width = lines.Max(line => TextGeometry.Width(line, height));
         var blockHeight = height * (1 + 1.2 * (lines.Length - 1));

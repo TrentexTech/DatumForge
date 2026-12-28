@@ -32,8 +32,7 @@ public sealed partial class DrawingViewport
                     return selection is null ? "No visible geometry to fit." : "Select visible objects to zoom to.";
                 if (ViewportNavigation.Fit(box, Bounds.Width, Bounds.Height) is not { } fit)
                     return "Drawing bounds exceed the viewport range.";
-                // Leader lettering stays screen-sized. Expand the model bounds at the first
-                // fit scale so an outward landing near the edge doesn't clip its note.
+                // Measure at the candidate fit scale, independently of the current view.
                 var visible = Drawing.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();
                 var padded = box;
                 foreach (var leader in Drawing.Entities)
@@ -41,7 +40,7 @@ public sealed partial class DrawingViewport
                     if (leader.Kind != EntityKind.Leader || !visible.Contains(leader.LayerId) ||
                         selection is not null && !selection.Contains(leader.Id) || !LeaderGeometry.Valid(leader)) continue;
                     var text = LeaderGeometry.Label(leader, Drawing.Units, Drawing.DimensionStyle);
-                    var width = Math.Min(Bounds.Width * .45, 22 + AnnotationText(text, Brushes.White).Width);
+                    var width = Math.Min(Bounds.Width * .45, 22 + AnnotationText(text, Brushes.White, LabelSizeAt(fit.Zoom)).Width);
                     var end = leader.Points[1];
                     var sign = end.X < leader.Points[0].X ? -1 : 1;
                     padded = padded.Include(new(end.X + sign * width / fit.Zoom, end.Y));

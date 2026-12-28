@@ -8,7 +8,7 @@ public sealed partial class DrawingCommandEngine
     public CommandResult SetDimensionStyle(DimensionStyle style)
     {
         if (Drawing is null) return Publish(CommandResult.Failure("Open a drawing first."));
-        if (!style.IsValid) return Publish(CommandResult.Failure("Choose 0 to 6 decimal places."));
+        if (!style.IsValid) return Publish(CommandResult.Failure("Choose 0 to 6 decimal places and a label height of 1 to 25 mm."));
         if (Drawing.DimensionStyle == style) return new(true, true, "Dimension style unchanged.");
         Journal.ChangeStyle(Drawing, style);
         return Publish(new(true, true, "Updated dimension style", CommandEffect.Properties));

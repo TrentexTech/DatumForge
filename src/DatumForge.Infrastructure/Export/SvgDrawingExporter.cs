@@ -81,6 +81,7 @@ public sealed partial class SvgDrawingExporter
             new XAttribute("data-datumforge-units", _units),
             new XAttribute("font-family", "Inter, sans-serif"), new XElement(Svg + "title", drawing.Name));
         _style = drawing.DimensionStyle;
+        root.SetAttributeValue("data-label-height-mm", N(_style.LabelHeightMm));
         if (_style.FilledArrows) root.SetAttributeValue("data-filled-arrows", "true");
         if (_style.InlineText) root.SetAttributeValue("data-inline-text", "true");
         if (_style.HideUnits) root.SetAttributeValue("data-hide-units", "true");

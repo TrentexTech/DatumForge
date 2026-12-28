@@ -20,14 +20,13 @@ public sealed partial class DrawingViewport
 
     private (double World, double Pixels) RenderPadding(DrawingEntity entity)
     {
-        // Text scales with the drawing. Dimension labels, witnesses and arrows stay
-        // the same size on screen, so their margin must follow zoom at query time.
+        // The index survives zoom changes. Cover the largest on-screen label at any zoom.
         if (entity.Kind == EntityKind.Text)
             return (TextEnvelope(TextContent(entity), TextGeometry.Height(entity)), 0);
         if (entity.Kind == EntityKind.Leader && Drawing is not null)
-            return (0, 24 + TextEnvelope(LeaderGeometry.Label(entity, Drawing.Units, Drawing.DimensionStyle), LabelFontSize));
+            return (0, 24 + TextEnvelope(LeaderGeometry.Label(entity, Drawing.Units, Drawing.DimensionStyle), MaxLabelSize));
         if (DimensionGeometry.TryCreate(entity, out var dimension))
-            return (0, LabelOffset + TextEnvelope(DimensionLabel(dimension, entity.Text), LabelFontSize));
+            return (0, LabelOffset + TextEnvelope(DimensionLabel(dimension, entity.Text), MaxLabelSize));
         return default;
     }
 

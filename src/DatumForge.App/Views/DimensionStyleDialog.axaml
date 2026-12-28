@@ -6,7 +6,7 @@
         <TextBlock Classes="dialog-title" Text="Dimension style" />
         <ScrollViewer Grid.Row="1" Classes="dialog-body">
             <StackPanel Classes="dialog-sections">
-                <TextBlock Classes="panel-detail" Text="Applies to all dimensions in this drawing." />
+                <TextBlock Classes="panel-detail" Text="Applies to dimensions and leaders in this drawing." />
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <Button Content="Classic" Click="Classic_OnClick" />
                     <Button Content="Technical" Click="Technical_OnClick" />
@@ -14,6 +14,10 @@
                 <CheckBox x:Name="Filled" Classes="option" Content="Filled arrowheads" />
                 <CheckBox x:Name="Inline" Classes="option" Content="Center linear labels in the line when they fit" />
                 <CheckBox x:Name="HideUnits" Classes="option" Content="Hide length units" />
+                <StackPanel Classes="form-field">
+                    <TextBlock Classes="field-label" Text="Label height (mm)" />
+                    <ComboBox x:Name="LabelHeight" Classes="form" AutomationProperties.Name="Label height in millimeters" />
+                </StackPanel>
                 <StackPanel Classes="form-field">
                     <TextBlock Classes="field-label" Text="Decimal places" />
                     <ComboBox x:Name="Precision" Classes="form" AutomationProperties.Name="Decimal places" />

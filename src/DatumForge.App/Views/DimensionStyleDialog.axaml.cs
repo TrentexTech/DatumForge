@@ -11,6 +11,7 @@ public partial class DimensionStyleDialog : Window
     public DimensionStyleDialog(DimensionStyle style)
     {
         InitializeComponent();
+        LabelHeight.ItemsSource = new[] { 1, 1.8, 2.5, 3, 3.5, 5, 7, 10, 14, 20, 25, style.LabelHeightMm }.Distinct().Order().ToArray();
         Precision.ItemsSource = new[] { "Auto (up to 3)", "0", "1", "2", "3", "4", "5", "6" };
         LoadStyle(style);
     }
@@ -18,6 +19,7 @@ public partial class DimensionStyleDialog : Window
     private void LoadStyle(DimensionStyle style)
     {
         Filled.IsChecked = style.FilledArrows;
+        LabelHeight.SelectedItem = style.LabelHeightMm;
         Inline.IsChecked = style.InlineText;
         HideUnits.IsChecked = style.HideUnits;
         Precision.SelectedIndex = (style.Precision ?? -1) + 1;
@@ -28,5 +30,6 @@ public partial class DimensionStyleDialog : Window
     private void Cancel_OnClick(object? sender, RoutedEventArgs e) => Close();
     private void Apply_OnClick(object? sender, RoutedEventArgs e) => Close(new DimensionStyle(
         Filled.IsChecked == true, Inline.IsChecked == true, HideUnits.IsChecked == true,
-        Precision.SelectedIndex <= 0 ? null : Precision.SelectedIndex - 1));
+        Precision.SelectedIndex <= 0 ? null : Precision.SelectedIndex - 1)
+    { LabelHeightMm = (double)LabelHeight.SelectedItem! });
 }
