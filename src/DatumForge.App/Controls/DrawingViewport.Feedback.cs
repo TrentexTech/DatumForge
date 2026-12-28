@@ -138,6 +138,8 @@ public sealed partial class DrawingViewport
                 };
 
             string Length(double value) => DimensionGeometry.FormatLength(value, Drawing!.Units);
+            if (Engine.ContinuingDimension && Engine.TryPendingDimension(point, out var span))
+                return $"Chain  {Length(span.Length)} · Enter to finish";
             if (Engine.DimensionEnd is not null && Engine.TryPendingDimension(point, out var placed))
                 return $"Place  {Length(placed.Length)}    Offset  {Length(placed.Offset)}";
             static string Degrees(double radians) => FormattableString.Invariant($"{radians * 180 / Math.PI:0.##;-0.##;0}°");

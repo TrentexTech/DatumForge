@@ -16,6 +16,16 @@ public partial class MainViewModel
     public bool HasInspectionReport => InspectionReport is not null;
     public IReadOnlyList<string> DrawingTools => DrawingCommands.DrawingTools;
     public IReadOnlyList<string> ModifyTools => DrawingCommands.ModifyTools;
+    public bool CanChainDimensions => Commands.Tool is DrawingCommand.Dimension or DrawingCommand.DimHorizontal or DrawingCommand.DimVertical;
+    [ObservableProperty] public partial bool ChainDimensions { get; set; }
+
+    partial void OnChainDimensionsChanged(bool value)
+    {
+        Commands.ChainDimensions = value;
+        LayoutRevision++;
+        if (CanChainDimensions && Commands.Anchor is null)
+            StatusText = value ? "Pick two points and place the first span, then pick each next point" : "Pick two points and place the dimension line";
+    }
 
     public string ToolStatus => $"TOOL: {ActiveTool.ToUpperInvariant()}" + (Commands.UsesPickedPivot ? " AROUND POINT" : "") +
         (Commands.IsSelectingTargets ? " · SELECT OBJECTS" : "");
@@ -30,6 +40,7 @@ public partial class MainViewModel
     private void NotifyToolChanged()
     {
         OnPropertyChanged(nameof(ActiveTool));
+        OnPropertyChanged(nameof(CanChainDimensions));
         OnPropertyChanged(nameof(ToolStatus));
     }
 

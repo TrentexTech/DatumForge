@@ -12,6 +12,34 @@ public sealed class LinearDimensionTests
 
     public LinearDimensionTests() => _engine = new DrawingCommandEngine(_drawing);
 
+    [Theory]
+    [InlineData("DHO", 80, 20)]
+    [InlineData("DVE", 20, 80)]
+    [InlineData("DAL", 60, 60)]
+    public void ChainPreviewsAndAddsOneSpanPerPoint(string command, double x, double y)
+    {
+        _engine.ChainDimensions = true;
+        Run(command);
+        Run("0,0");
+        Run("40,40");
+        var first = Geometry(Run("10").CreatedEntity!);
+        Assert.True(_engine.ContinuingDimension);
+        Assert.False(_engine.SubmitPoint(new(40, 40)).Success);
+        var target = new CadPoint(x, y);
+        Assert.True(_engine.TryPendingDimension(target, out var preview));
+        var next = _engine.SubmitPoint(target).CreatedEntity!;
+        Assert.Equal(new CadPoint(40, 40), next.Points[0]);
+        Assert.Equal(preview, Geometry(next));
+        Assert.Equal(first.End.X, preview.Start.X, 8);
+        Assert.Equal(first.End.Y, preview.Start.Y, 8);
+        Run("");
+        Assert.False(_engine.HasPendingInput);
+        Run("UNDO");
+        Assert.Single(_drawing.Entities);
+        Run("DHO 0,0 100,0 5");
+        Assert.False(_engine.HasPendingInput);
+    }
+
     private CommandResult Run(string command)
     {
         var result = _engine.Execute(command);

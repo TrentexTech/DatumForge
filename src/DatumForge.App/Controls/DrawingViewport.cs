@@ -388,7 +388,7 @@ public sealed partial class DrawingViewport : Control
             e.Handled = true;
             return;
         }
-        if (e.Key == Key.Enter && (Engine.DimensionEnd is not null || Engine.PlacingAngle ||
+        if (e.Key == Key.Enter && (Engine.ContinuingDimension || Engine.DimensionEnd is not null || Engine.PlacingAngle ||
             DrawingCommands.IsRadialDimension(Engine.Tool) && _anchor is not null))
         {
             SubmitCoordinate("");

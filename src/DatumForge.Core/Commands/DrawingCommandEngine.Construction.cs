@@ -26,6 +26,7 @@ public sealed partial class DrawingCommandEngine
         ArcEllipse = null;
         EllipseStart = null;
         DimensionEnd = null;
+        _previousSpan = null;
         _leaderLanding = null;
         _holes = [];
         _dimensionCurve = null;
@@ -103,6 +104,11 @@ public sealed partial class DrawingCommandEngine
             return CommandResult.Failure("Choose a drawing or modify tool before entering coordinates.");
         if (Tool == DrawingCommand.Extend && ParseExtendEnd(input) is { } atStart)
             return ExtendAt(null, atStart);
+        if (ContinuingDimension && string.IsNullOrWhiteSpace(input))
+        {
+            Cancel();
+            return new(true, true, "Dimension chain finished");
+        }
         if (DimensionEnd is not null && string.IsNullOrWhiteSpace(input)) return FinishDimension(null);
         if (PlacingAngle && string.IsNullOrWhiteSpace(input)) return FinishAngle(null);
         if (PickingAngleLine && input?.Trim() is { } line && Expressions.IsEntity(line))

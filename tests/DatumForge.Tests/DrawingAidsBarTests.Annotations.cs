@@ -9,6 +9,24 @@ namespace DatumForge.Tests;
 public sealed partial class DrawingAidsBarTests
 {
     [Fact]
+    public Task ChainToggleContinuesFromTheSharedEndpointAndStopsWhenUnchecked() => InWorkspace((window, owner, _) =>
+    {
+        owner.ActiveTool = "DimHorizontal";
+        window.UpdateLayout();
+        var toggle = window.FindControl<Avalonia.Controls.Primitives.ToggleButton>("ChainDimensions")!;
+        Click(window, toggle);
+        var canvas = window.GetVisualDescendants().OfType<App.Controls.DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        foreach (var input in new[] { "0,0", "40,0", "20,-10", "80,0" })
+            Assert.True(canvas.SubmitCoordinate(input).Success);
+        Assert.True(owner.Commands.ContinuingDimension);
+        Assert.Equal(2, owner.ActiveDrawing!.Entities.Count(e => e.Kind == EntityKind.Dimension));
+        Click(window, toggle);
+        Assert.False(owner.Commands.HasPendingInput);
+        owner.ActiveTool = "DimRadius";
+        Assert.False(toggle.IsEffectivelyVisible);
+    });
+
+    [Fact]
     public Task ViewWeightsMenuChangesOnlyTheCurrentLayout() => InWorkspace((window, owner, _) =>
     {
         owner.SelectedRibbonTab = "View";
