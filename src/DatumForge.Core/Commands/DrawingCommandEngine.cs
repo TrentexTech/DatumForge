@@ -270,6 +270,8 @@ public sealed partial class DrawingCommandEngine
 
     private CommandResult Activate(DrawingCommand command, bool pickPivot = false)
     {
+        if (command is DrawingCommand.CenterMark or DrawingCommand.Centerline && Selection.Count > 0)
+            return AnnotateCenters(command);
         if (command == DrawingCommand.Leader) return BeginLeader();
         if (command == DrawingCommand.Stretch) return BeginStretch();
         if (command == DrawingCommand.Array && ArraySelectionProblem() is { } arrayError)
@@ -325,6 +327,8 @@ public sealed partial class DrawingCommandEngine
             DrawingCommand.Ellipse or DrawingCommand.EllipticalArc => EllipsePrompt,
             DrawingCommand.Polygon => PolygonPrompt,
             _ when DrawingCommands.IsDimension(Tool) => $"{DimensionGeometry.Mode(DimensionAxis)} dimension · Pick two points, then place the dimension line.",
+            DrawingCommand.CenterMark => "Pick the center, then the end of one arm.",
+            DrawingCommand.Centerline => "Pick the start and end of the centerline.",
             DrawingCommand.Text => "Text: choose an insertion point, then enter content in the command bar",
             _ => $"{Tool}: choose the first point"
         };

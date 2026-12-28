@@ -103,7 +103,7 @@ public sealed partial class SvgDrawingExporter
                 group = LayerGroup(layer);
                 root.Add(group);
             }
-            var shape = Shape(entity);
+            var shape = Shape(entity, layer);
             shape.SetAttributeValue("id", $"entity-{entity.Id:N}");
             if (entity.Kind == EntityKind.Rectangle) shape.SetAttributeValue("data-kind", "Rectangle");
             group!.Add(shape);
@@ -152,7 +152,7 @@ public sealed partial class SvgDrawingExporter
     }
 
     // Reflect coordinates individually to keep text upright. Positive CAD sweeps become SVG sweep flag 0.
-    private XElement Shape(DrawingEntity entity)
+    private XElement Shape(DrawingEntity entity, DrawingLayer layer)
     {
         var p = entity.Points;
         switch (entity.Kind)
@@ -189,6 +189,9 @@ public sealed partial class SvgDrawingExporter
                     new XAttribute("r", N(entity.Radius)));
             case EntityKind.Arc when ArcGeometry.TryCreate(p[0], p[1], p[2], out var arc):
                 return Arc(arc, p[0], p[2]);
+            case EntityKind.Centerline:
+            case EntityKind.CenterMark:
+                return CenterAnnotation(entity, layer);
             case EntityKind.Leader when LeaderGeometry.Valid(entity):
                 return Leader(entity);
             case EntityKind.Text:

@@ -60,6 +60,10 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
             return Enumerable.Range(0, 4).Any(i => Near(one.Quadrant(0), two.Quadrant(i)) &&
                 Near(one.Quadrant(1), two.Quadrant((i + 1) % 4)));
         }
+        if (first.Kind == EntityKind.CenterMark || second.Kind == EntityKind.CenterMark)
+            return first.Kind == second.Kind && Near(first.Points[0], second.Points[0]) &&
+                CenterGeometry.Tips(first.Points[0], first.Points[1]).Any(tip => Near(tip, second.Points[1]));
+        if ((first.Kind == EntityKind.Centerline) != (second.Kind == EntityKind.Centerline)) return false;
         if (first.Kind == EntityKind.Leader || second.Kind == EntityKind.Leader)
             return first.Kind == second.Kind && Near(first.Points[0], second.Points[0]) && Near(first.Points[1], second.Points[1])
                 && first.Text == second.Text && first.HoleCount == second.HoleCount && Math.Abs(first.Radius - second.Radius) <= tolerance;

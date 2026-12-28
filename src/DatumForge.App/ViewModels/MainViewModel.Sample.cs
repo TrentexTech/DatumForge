@@ -8,7 +8,7 @@ public partial class MainViewModel
     public void OpenSampleDrawing()
     {
         var outline = new DrawingLayer { Name = "Plate", Color = "#91EBC8", LineWeightMm = 0.3 };
-        var centers = new DrawingLayer { Name = "Centerlines", Color = "#84B6DF", LineType = CadLineType.Center, LineWeightMm = 0.13 };
+        var centers = new DrawingLayer { Name = "Centerlines", Color = "#93A9B6", Opacity = 0.72, LineType = CadLineType.Center, LineWeightMm = 0.13 };
         var dimensions = new DrawingLayer { Name = "Dimensions", Color = "#BBCBD3", LineWeightMm = 0.18 };
         var drawing = new DrawingDocument
         {
@@ -29,7 +29,7 @@ public partial class MainViewModel
             Add(outline, EntityKind.Line, 0, new(x, 18), new(24 * side, 18));
             Add(outline, EntityKind.Line, 0, new(x, -18), new(24 * side, -18));
             Add(outline, EntityKind.Arc, 30, new(-24, 18 * side), new(0, 30 * side), new(24, 18 * side));
-            Add(centers, EntityKind.Line, 0, new(x, -11), new(x, 11));
+            Add(centers, EntityKind.CenterMark, 0, new(x, 0), new(x, 11));
         }
         Add(outline, EntityKind.Circle, 13, new CadPoint(0, 0));
         Add(outline, EntityKind.Circle, 16, new CadPoint(0, 0));
@@ -39,8 +39,8 @@ public partial class MainViewModel
             Add(outline, EntityKind.Circle, 2.5, new CadPoint(23 * Math.Cos(angle), 23 * Math.Sin(angle)));
         }
         Add(centers, EntityKind.Circle, 23, new CadPoint(0, 0));
-        Add(centers, EntityKind.Line, 0, new(-83, 0), new(83, 0));
-        Add(centers, EntityKind.Line, 0, new(0, -34), new(0, 34));
+        Add(centers, EntityKind.Centerline, 0, new(-83, 0), new(83, 0));
+        Add(centers, EntityKind.Centerline, 0, new(0, -34), new(0, 34));
         drawing.Entities.Add(new DrawingEntity
         {
             LayerId = dimensions.Id,

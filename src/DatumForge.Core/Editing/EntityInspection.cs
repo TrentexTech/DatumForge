@@ -34,6 +34,11 @@ internal static class EntityInspection
                 if (!DimensionGeometry.TryCreate(entity, out _))
                     return "Invalid dimension";
                 break;
+            case EntityKind.CenterMark:
+                if (p.Count != 2 || CenterGeometry.Tips(p[0], p[1]).Any(t => !double.IsFinite(t.X) || !double.IsFinite(t.Y)))
+                    return "Invalid center mark";
+                break;
+            case EntityKind.Centerline:
             case EntityKind.Line:
                 if (p.Count != 2) return "A line needs two endpoints";
                 break;
@@ -87,6 +92,7 @@ internal static class EntityInspection
 
     public static double? Length(DrawingEntity entity)
     {
+        if (entity.Kind == EntityKind.CenterMark) return 4 * Distance(entity.Points[0], entity.Points[1]);
         if (entity.Kind == EntityKind.Text) return null;
         if (CadEllipse.TryCreate(entity, out var ellipse)) return ellipse.Length;
         if (entity.Kind == EntityKind.Dimension) return DimensionGeometry.TryCreate(entity, out var dim) ? dim.Length : null;

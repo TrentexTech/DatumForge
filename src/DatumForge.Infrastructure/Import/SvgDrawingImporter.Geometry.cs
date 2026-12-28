@@ -137,6 +137,13 @@ public sealed partial class SvgDrawingImporter
         };
         for (var i = 0; i < points.Length; i += 2)
             dimension.Points.Add(matrix.Map(new(points[i], points[i + 1])));
+        if ((string?)element.Attribute("data-dimension") is "CenterMark" or "Centerline")
+        {
+            dimension.Kind = (string?)element.Attribute("data-dimension") == "CenterMark" ? EntityKind.CenterMark : EntityKind.Centerline;
+            if (EntityGeometry.ValidationProblem(dimension) is not null) return false;
+            if (Layer(style, matrix, false) is { } centerLayer) Add(centerLayer, dimension);
+            return true;
+        }
         if ((string?)element.Attribute("data-dimension") == "Leader")
         {
             dimension.Kind = EntityKind.Leader;

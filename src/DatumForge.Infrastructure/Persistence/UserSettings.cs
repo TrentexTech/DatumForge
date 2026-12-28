@@ -177,6 +177,8 @@ public static class KeyBindingDefaults
     public const string EllipticalArc = "tool.ellipticalArc";
     public const string Arc = "tool.arc";
     public const string Rectangle = "tool.rectangle";
+    public const string CenterMark = "tool.centerMark";
+    public const string Centerline = "tool.centerline";
     public const string Leader = "tool.leader";
     public const string Text = "tool.text";
     public const string Dimension = "tool.dimension";
@@ -225,6 +227,8 @@ public static class KeyBindingDefaults
         [EllipticalArc] = string.Empty,
         [Arc] = string.Empty,
         [Rectangle] = string.Empty,
+        [CenterMark] = string.Empty,
+        [Centerline] = string.Empty,
         [Leader] = string.Empty,
         [Text] = string.Empty,
         [Dimension] = string.Empty,

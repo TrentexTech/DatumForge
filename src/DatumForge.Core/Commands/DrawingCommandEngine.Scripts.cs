@@ -155,6 +155,8 @@ public sealed partial class DrawingCommandEngine
         if (mode == ScriptExecutionMode.Atomic && command is DrawingCommand.Undo or DrawingCommand.Redo)
             return Publish(CommandResult.Failure("UNDO and REDO require line-by-line mode."));
         if (arguments.Length == 0 && DrawingCommands.UsesSelectionOnly(command)) return Publish(Edit(command));
+        if (arguments.Length == 0 && Selection.Count > 0 && command is DrawingCommand.CenterMark or DrawingCommand.Centerline)
+            return Publish(AnnotateCenters(command));
         if (arguments.Length == 0 && DrawingCommands.IsTool(command) && command != DrawingCommand.Select)
             return Publish(CommandResult.Failure($"Supply all arguments for {command} on one line."));
 

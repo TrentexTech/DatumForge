@@ -54,6 +54,8 @@ public static class EntityHitTester
             EntityKind.Rectangle when entity.Points.Count > 1 => RectangleDistance(entity.Points, point),
             EntityKind.Spline or EntityKind.Bezier => Distance(CubicPath.Nearest(entity, point).Point, point),
             EntityKind.Polyline => PolylineDistance(entity.Points, point),
+            EntityKind.CenterMark when entity.Points.Count == 2 =>
+                CenterGeometry.Tips(entity.Points[0], entity.Points[1]).Min(tip => SegmentDistance(entity.Points[0], tip, point)),
             EntityKind.Dimension => DimensionDistance(entity, point),
             EntityKind.Text => TextGeometry.DistanceTo(entity, point),
             _ when entity.Points.Count > 1 => SegmentDistance(entity.Points[0], entity.Points[1], point),

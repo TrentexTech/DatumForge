@@ -38,6 +38,8 @@ public partial class MainViewModel
             ["Ellipse"] = Tip(KeyBindingDefaults.Ellipse, "Ellipse", "Pick the center and first axis tip, then pick the perpendicular extent or enter a second radius."),
             ["Polygon"] = Tip(KeyBindingDefaults.Polygon, "Polygon", "Choose the number of sides and draw a regular, closed polyline by center and radius or by edge."),
             ["Rectangle"] = Tip(KeyBindingDefaults.Rectangle, "Rectangle", "Pick two opposite corners."),
+            ["CenterMark"] = Tip(KeyBindingDefaults.CenterMark, "Center mark", "Select circles or arcs first, or pick the center and an arm tip."),
+            ["Centerline"] = Tip(KeyBindingDefaults.Centerline, "Centerline", "Select two parallel lines or circular features first, or pick two endpoints."),
             ["Leader"] = Tip(KeyBindingDefaults.Leader, "Leader", "Pick the tip and landing, then type a note. Select equal circles first for a hole callout."),
             ["Text"] = Tip(KeyBindingDefaults.Text, "Text", "Place text in model space."),
             ["Dimension"] = Tip(KeyBindingDefaults.Dimension, "Aligned dimension", "Measure along two points, then place the dimension line (DAL)."),

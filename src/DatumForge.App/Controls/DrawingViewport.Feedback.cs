@@ -36,7 +36,7 @@ public sealed partial class DrawingViewport
             {
                 _ when _grip is { IsRadius: true } => "Center",
                 _ when _grip is not null => "Reference",
-                "Circle" or "Ellipse" or "EllipticalArc" or "DimRadius" or "DimDiameter" => "Center",
+                "CenterMark" or "Circle" or "Ellipse" or "EllipticalArc" or "DimRadius" or "DimDiameter" => "Center",
                 "Polygon" => Engine.Polygon.Mode == PolygonMode.Edge ? "Edge start" : "Center",
                 "DimAngular" when Engine.PickingAngleLine => "First line",
                 "DimAngular" or "DimAngular3P" when Engine.FirstAnglePoint != anchor => "Vertex",
@@ -125,6 +125,8 @@ public sealed partial class DrawingViewport
                     "Bezier" => Engine.BezierPrompt,
                     "Ellipse" or "EllipticalArc" => Engine.EllipsePrompt,
                     "Rectangle" => "Pick first corner",
+                    "CenterMark" => "Pick the center",
+                    "Centerline" => "Pick the centerline start",
                     "Text" => "Pick insertion point",
                     "Move" or "Copy" or "Stretch" => "Pick base point",
                     "Rotate" when Engine.UsesPickedPivot && _pivot is null => "Pick the rotation pivot",

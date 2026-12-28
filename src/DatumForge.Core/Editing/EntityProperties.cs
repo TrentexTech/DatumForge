@@ -145,6 +145,14 @@ public static class EntityProperties
                 else
                     yield return new("RADIUS", "Radius", entity.Radius, n => entity.Radius = n, true);
                 break;
+            case EntityKind.CenterMark:
+                foreach (var field in Position("Center", p[0], point => Translate(p, p[0], point))) yield return field;
+                var arm = EntityInspection.Distance(p[0], p[1]);
+                var tilt = Angle(p[0], p[1]);
+                yield return new("LENGTH", "Arm length", arm, n => p[1] = Polar(p[0], n, tilt), true);
+                yield return new("ANGLE", "Angle (°)", tilt, n => p[1] = Polar(p[0], arm, n));
+                break;
+            case EntityKind.Centerline:
             case EntityKind.Line:
             case EntityKind.Dimension:
                 foreach (var field in Position("Start", p[0], point => p[0] = point)) yield return field;

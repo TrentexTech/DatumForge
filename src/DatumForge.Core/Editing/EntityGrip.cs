@@ -72,6 +72,10 @@ public sealed class GripEdit
                 if (i is 1 or 3) p[1] = ellipse.World(radius, 0);
                 else copy.Radius = radius;
                 break;
+            case EntityKind.CenterMark when i == 0:
+                p[1] = new(target.X + (p[1].X - p[0].X), target.Y + (p[1].Y - p[0].Y));
+                p[0] = target;
+                break;
             case EntityKind.Circle when IsRadius:
                 copy.Radius = exactRadius ?? EntityInspection.Distance(p[0], target);
                 if (copy.Radius == _source.Radius) return null;

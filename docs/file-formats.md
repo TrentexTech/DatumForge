@@ -40,7 +40,9 @@ Drawing format version 11 adds [Bézier curves](editing.md#bézier). The `points
 
 Drawing format version 12 adds a drawing-wide `dimensionStyle` with filled arrowheads, inline linear text, hidden unit suffixes and optional decimal precision. Existing drawings use Classic.
 
-Drawing format version 13 adds `Leader`. Its two points are the arrow tip and the landing. Notes store `text`, and hole callouts store `holeCount` and `radius` for dimension formatting. Saving upgrades older drawings to version 13, which earlier builds cannot open.
+Drawing format version 13 adds `Leader`. Its two points are the arrow tip and the landing. Notes store `text`, and hole callouts store `holeCount` and `radius` for dimension formatting.
+
+Drawing format version 14 adds `CenterMark` (center and one arm tip) and `Centerline` (two endpoints). Their solid cross and center dash patterns take precedence over the layer line type. Saving upgrades older drawings to version 14, which earlier builds cannot open.
 
 Before overwriting an existing document, DatumForge copies the previous revision into `.datumforge/history/project` or `.datumforge/history/drawing` and appends metadata to `index.json`. The project setting `historyLimit` limits retained snapshot files per document.
 

@@ -181,6 +181,12 @@ public sealed partial class DrawingViewport
                 else
                     DrawFrame(context, pen, bounds);
                 break;
+            case "CenterMark":
+                DrawCenterMark(context, pen, anchor, target);
+                break;
+            case "Centerline":
+                DrawCenterline(context, pen, first, second);
+                break;
             case "Line":
                 DrawSegment(context, pen, first, second);
                 break;
@@ -443,6 +449,12 @@ public sealed partial class DrawingViewport
             case EntityKind.Polyline:
                 DrawPolyline(context, pen, points);
                 break;
+            case EntityKind.CenterMark when points.Count == 2:
+                DrawCenterMark(context, pen, points[0], points[1]);
+                break;
+            case EntityKind.Centerline when points.Count == 2:
+                DrawCenterline(context, pen, ToScreen(points[0]), ToScreen(points[1]));
+                break;
             case EntityKind.Leader:
                 DrawLeader(context, pen, entity, false);
                 break;
@@ -532,6 +544,25 @@ public sealed partial class DrawingViewport
         if (!new Rect(Bounds.Size).Intersects(bounds.Inflate(fontSize).TransformToAABB(rotation))) return;
         using (context.PushTransform(rotation))
             context.DrawText(text, origin);
+    }
+
+    private void DrawCenterMark(DrawingContext context, IPen pen, CadPoint center, CadPoint tip)
+    {
+        var tips = CenterGeometry.Tips(center, tip);
+        var solid = pen.DashStyle is null ? pen : new Pen(pen.Brush, pen.Thickness);
+        DrawSegment(context, solid, ToScreen(tips[0]), ToScreen(tips[1]));
+        DrawSegment(context, solid, ToScreen(tips[2]), ToScreen(tips[3]));
+    }
+
+    private void DrawCenterline(DrawingContext context, IPen pen, Point first, Point second)
+    {
+        var pattern = LayerStroke.Dashes(CadLineType.Center)!;
+        var line = new Pen(pen.Brush, pen.Thickness, pattern);
+        var length = double.Hypot(first.X - second.X, first.Y - second.Y);
+        var dashes = pattern.Dashes!;
+        var period = dashes.Sum() * line.Thickness;
+        var offset = dashes[0] * line.Thickness / 2 - length / 2 % period;
+        DrawSegment(context, line, first, second, period + offset);
     }
 
     private void DrawLeader(DrawingContext context, IPen pen, DrawingEntity entity, bool preview)

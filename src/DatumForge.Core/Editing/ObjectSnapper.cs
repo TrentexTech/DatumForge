@@ -251,7 +251,7 @@ public static class ObjectSnapper
 
         if (modes.HasFlag(ObjectSnapMode.Center))
         {
-            if (entity.Kind == EntityKind.Circle && entity.Points.Count > 0)
+            if (entity.Kind is EntityKind.CenterMark or EntityKind.Circle && entity.Points.Count > 0)
                 yield return new ObjectSnapResult(entity.Points[0], ObjectSnapKind.Center, entity.Id, 0);
             else if (TryGetArc(entity, out var arc) || AngularDimension.TryGetArc(entity, out arc))
                 yield return new ObjectSnapResult(arc.Center, ObjectSnapKind.Center, entity.Id, 0);
@@ -330,6 +330,11 @@ public static class ObjectSnapper
 
     private static IEnumerable<CadPoint> Endpoints(DrawingEntity entity)
     {
+        if (entity.Kind == EntityKind.CenterMark && entity.Points.Count == 2)
+        {
+            foreach (var tip in CenterGeometry.Tips(entity.Points[0], entity.Points[1])) yield return tip;
+            yield break;
+        }
         if (entity.Kind == EntityKind.Circle) yield break;
         if (entity.Kind == EntityKind.Arc && entity.Points.Count > 2)
         {
@@ -357,6 +362,13 @@ public static class ObjectSnapper
 
     private static IEnumerable<Segment> Segments(DrawingEntity entity)
     {
+        if (entity.Kind == EntityKind.CenterMark && entity.Points.Count == 2)
+        {
+            var tips = CenterGeometry.Tips(entity.Points[0], entity.Points[1]);
+            yield return new Segment(entity.Id, tips[0], tips[1]);
+            yield return new Segment(entity.Id, tips[2], tips[3]);
+            yield break;
+        }
         if (entity.Kind == EntityKind.Rectangle && entity.Points.Count > 1)
         {
             var corners = RectangleGeometry.Corners(entity.Points);

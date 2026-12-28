@@ -258,6 +258,8 @@ public sealed partial class DrawingCommandEngine
         {
             DrawingCommand.Circle => AddEntity(EntityKind.Circle, [first, point], radius),
             DrawingCommand.Rectangle => AddEntity(EntityKind.Rectangle, RectangleGeometry.FromOppositeCorners(first, point).ToList(), radius),
+            DrawingCommand.CenterMark => AddEntity(EntityKind.CenterMark, [first, point]),
+            DrawingCommand.Centerline => AddEntity(EntityKind.Centerline, [first, point]),
             DrawingCommand.Line => AddEntity(EntityKind.Line, [first, point], radius),
             _ => CommandResult.Failure("Choose a drawing tool.")
         };
@@ -271,6 +273,10 @@ public sealed partial class DrawingCommandEngine
             DrawingCommand.Circle when distance == 0 => "Choose a point away from the circle center.",
             DrawingCommand.Rectangle when Anchor is { } first && (first.X == point.X || first.Y == point.Y) =>
                 "A rectangle needs nonzero width and height.",
+            DrawingCommand.CenterMark or DrawingCommand.Centerline when Anchor == point =>
+                "Choose two distinct points.",
+            DrawingCommand.CenterMark when Anchor is { } center && !CenterGeometry.Tips(center, point).All(IsFinite) =>
+                "Center mark is out of range.",
             DrawingCommand.Line when Anchor == point => "A line needs two distinct points.",
             _ => null
         };

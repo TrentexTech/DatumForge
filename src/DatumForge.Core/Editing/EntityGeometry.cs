@@ -70,6 +70,11 @@ public static class EntityGeometry
 
     internal static IEnumerable<CadPoint> BoundsPoints(DrawingEntity entity)
     {
+        if (entity.Kind == EntityKind.CenterMark && entity.Points.Count == 2)
+        {
+            foreach (var tip in CenterGeometry.Tips(entity.Points[0], entity.Points[1])) yield return tip;
+            yield break;
+        }
         if (entity.Kind is EntityKind.Spline or EntityKind.Bezier)
         {
             foreach (var span in CubicPath.Spans(entity))

@@ -133,6 +133,7 @@ public static class EntityRectangleSelector
     private static CadPoint[] GeometryPoints(DrawingEntity entity) =>
         entity.Kind switch
         {
+            EntityKind.CenterMark when entity.Points.Count == 2 => CenterGeometry.Tips(entity.Points[0], entity.Points[1]),
             EntityKind.Rectangle => RectangleGeometry.Corners(entity.Points),
             EntityKind.Text => TextGeometry.Corners(entity),
             EntityKind.Dimension => DimensionGeometry.Path(entity),
@@ -141,6 +142,12 @@ public static class EntityRectangleSelector
 
     private static IEnumerable<Segment> Segments(DrawingEntity entity, IReadOnlyList<CadPoint> points)
     {
+        if (entity.Kind == EntityKind.CenterMark && points.Count == 4)
+        {
+            yield return new Segment(points[0], points[1]);
+            yield return new Segment(points[2], points[3]);
+            yield break;
+        }
         for (var index = 1; index < points.Count; index++)
             yield return new Segment(points[index - 1], points[index]);
         if (entity.Kind is (EntityKind.Rectangle or EntityKind.Text) && points.Count > 2)

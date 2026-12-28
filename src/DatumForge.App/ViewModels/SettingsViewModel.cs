@@ -42,6 +42,8 @@ public static class ShortcutCatalog
         new(KeyBindingDefaults.EllipticalArc, "Elliptical arc tool", "Draw", "EllipticalArc"),
         new(KeyBindingDefaults.Arc, "Arc tool", "Draw", "Arc"),
         new(KeyBindingDefaults.Rectangle, "Rectangle tool", "Draw", "Rectangle"),
+        new(KeyBindingDefaults.CenterMark, "Center mark", "Annotate", "CenterMark"),
+        new(KeyBindingDefaults.Centerline, "Centerline", "Annotate", "Centerline"),
         new(KeyBindingDefaults.Leader, "Leader or hole callout", "Annotate", "Leader"),
         new(KeyBindingDefaults.Text, "Text tool", "Annotate", "Text"),
         new(KeyBindingDefaults.Dimension, "Aligned dimension", "Annotate", "Dimension"),

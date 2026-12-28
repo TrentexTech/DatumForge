@@ -421,6 +421,8 @@ The **Polyline** tool keeps accepting vertices and previews both its committed s
 
 ### Linear dimensions
 
+**Center marks and centerlines.** Select circles or arcs and choose **Annotate → Mark** to add crosses in one undo step. **Centerline** connects two circular centers or bisects two parallel lines. The annotations use the current layer and stay independent of the source geometry. Without a selection, pick a center and one arm tip for a mark, or two endpoints for a centerline. Try `CENTERMARK 0,0 8,0` and `CENTERLINE -50,0 50,0`. Drag a mark's center to move the cross or its tip to resize and rotate it.
+
 **Leaders and hole callouts.** Choose **Annotate → Leader**, pick the arrow tip and the bend, then type a note and press **Enter**. Or enter `LEADER 0,0 30,15 "Finish edge"`. To label holes, select one or more equal circles first, choose **Leader** and pick the landing outside the nearest circle. The same selection accepts `LEADER 30,15`. The count and diameter are copied at placement. Change them in Properties or use `SET COUNT 6` and `SET DIAMETER 5`. Moving the original holes separately leaves the note in place.
 
 Use **Annotate → Style** to change existing and future dimensions in this drawing. **Classic** keeps open arrows and units. **Technical** uses filled arrows, hides length units and centers linear measurements in the line when they fit. Choose Auto for up to three decimals or a fixed precision from zero to six. Undo and Redo include style changes. SVG export uses the drawing style, and opening the SVG as a new drawing restores it. Import into an existing drawing follows its style.

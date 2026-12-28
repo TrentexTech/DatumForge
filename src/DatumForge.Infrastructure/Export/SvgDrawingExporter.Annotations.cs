@@ -37,6 +37,33 @@ public sealed partial class SvgDrawingExporter
         return text;
     }
 
+    private XElement CenterAnnotation(DrawingEntity entity, DrawingLayer layer)
+    {
+        var p = entity.Points;
+        var group = new XElement(Svg + "g", new XAttribute("data-dimension", entity.Kind),
+            new XAttribute("data-references", $"{N(p[0].X)},{N(-p[0].Y)} {N(p[1].X)},{N(-p[1].Y)}"));
+        if (entity.Kind == EntityKind.CenterMark)
+        {
+            var tips = CenterGeometry.Tips(p[0], p[1]);
+            foreach (var i in new[] { 0, 2 })
+            {
+                var arm = Line(tips[i], tips[i + 1]);
+                arm.SetAttributeValue("stroke-dasharray", "none");
+                group.Add(arm);
+            }
+        }
+        else
+        {
+            var line = Line(p[0], p[1]);
+            var pattern = LinePatterns.Dashes(CadLineType.Center);
+            var width = layer.LineWeightMm / _mmPerUnit;
+            line.SetAttributeValue("stroke-dasharray", string.Join(' ', pattern.Select(d => N(d * width))));
+            line.SetAttributeValue("stroke-dashoffset", N(pattern[0] * width / 2 - EntityGeometry.Distance(p[0], p[1]) / 2));
+            group.Add(line);
+        }
+        return group;
+    }
+
     private XElement Leader(DrawingEntity entity)
     {
         var tip = entity.Points[0];

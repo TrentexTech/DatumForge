@@ -17,7 +17,7 @@ public static class DrawingUnitConversions
 
 public sealed class DrawingDocument
 {
-    public const int CurrentFormatVersion = 13;
+    public const int CurrentFormatVersion = 14;
     public int FormatVersion { get; set; } = CurrentFormatVersion;
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid? ProjectId { get; set; }
