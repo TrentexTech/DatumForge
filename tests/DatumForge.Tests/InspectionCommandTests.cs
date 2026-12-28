@@ -19,6 +19,19 @@ public sealed class InspectionCommandTests
     private double Measure(string input) => double.Parse(Run("MEASURE " + input), CultureInfo.InvariantCulture);
 
     [Fact]
+    public void AnnotationsDoNotCloseOrOverlapDrawingEdges()
+    {
+        Run("LINE 0,0 30,0");
+        Run("CENTERMARK 0,0 5,0");
+        Run("CENTERLINE 10,0 20,0");
+        Run("LEADER 30,0 40,10 \"Deburr\"");
+        Assert.Contains("2 found", Run("FIND OPEN_ENDPOINTS"));
+        Assert.Contains("0 found", Run("FIND OVERLAPS"));
+        Run("CENTERMARK 0,0 0,5");
+        Assert.Contains("1 found", Run("FIND DUPLICATES"));
+    }
+
+    [Fact]
     public void InspectionReadsCurrentDrawingOrderAndKeepsSelectionAndPendingInput()
     {
         Run("LINE Edge = 0,0 3,4");

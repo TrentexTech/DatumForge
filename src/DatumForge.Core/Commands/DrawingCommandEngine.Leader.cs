@@ -15,7 +15,7 @@ public sealed partial class DrawingCommandEngine
     {
         if (Drawing is null) return CommandResult.Failure("Open a drawing first.");
         var selected = Drawing.Entities.Where(e => Selection.Contains(e.Id)).ToArray();
-        if (selected.Any(e => e.Kind != EntityKind.Circle || e.Points.Count == 0 ||
+        if (selected.Length != Selection.Count || selected.Any(e => e.Kind != EntityKind.Circle || EntityInspection.Problem(e) is not null ||
             Math.Abs(e.Radius - selected[0].Radius) > 1e-8))
             return CommandResult.Failure("Select equal circles for a hole callout, or clear the selection for a note.");
         ReturnToSelect();

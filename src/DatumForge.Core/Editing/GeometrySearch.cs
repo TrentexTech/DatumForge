@@ -23,6 +23,9 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
         }
     }
 
+    private static bool IsAnnotation(DrawingEntity entity) =>
+        entity.Kind is EntityKind.Text or EntityKind.Dimension or EntityKind.CenterMark or EntityKind.Centerline or EntityKind.Leader;
+
     public IEnumerable<(int Index, CadPoint Point)> OpenEndpoints()
     {
         foreach (var (index, entity) in drawing.Entities.Index())
@@ -33,7 +36,7 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
             foreach (var point in new[] { path[0], path[^1] })
             {
                 var nearby = _index.Query(drawing, CadSelectionBounds.Around(point, tolerance));
-                if (!nearby.Any(other => other != entity && other.Kind is not (EntityKind.Dimension or EntityKind.Text) &&
+                if (!nearby.Any(other => other != entity && !IsAnnotation(other) &&
                     ObjectSnapper.NearestPoint(other, point) is { } hit && Near(hit, point)))
                     yield return (index, point);
             }
@@ -107,8 +110,7 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
     {
         if (first.Kind is EntityKind.Spline or EntityKind.Bezier || second.Kind is EntityKind.Spline or EntityKind.Bezier) return false;
         if (first.Kind is EntityKind.Ellipse or EntityKind.EllipticalArc || second.Kind is EntityKind.Ellipse or EntityKind.EllipticalArc) return false;
-        if (first.Kind is EntityKind.Text or EntityKind.Leader or EntityKind.Dimension || second.Kind is EntityKind.Text or EntityKind.Leader or EntityKind.Dimension)
-            return false;
+        if (IsAnnotation(first) || IsAnnotation(second)) return false;
         if (ObjectSnapper.TryGetCurve(first, out var a))
             return ObjectSnapper.TryGetCurve(second, out var b) && SameCircle(a, b) && SharedSweep(a, b);
         if (second.Kind is EntityKind.Circle or EntityKind.Arc) return false;

@@ -139,6 +139,7 @@ public sealed class DraftingStyleTests
             var store = new ProjectStore();
             await store.SaveNewDrawingAsync(path, drawing);
             Assert.Equal(style, (await store.LoadDrawingAsync(path)).DimensionStyle);
+            Assert.DoesNotContain("isValid", await File.ReadAllTextAsync(path));
         }
         finally { directory.Delete(true); }
     }

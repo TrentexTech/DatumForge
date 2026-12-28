@@ -5,5 +5,5 @@ public sealed record DimensionStyle(bool FilledArrows = false, bool InlineText =
 {
     public static DimensionStyle Classic { get; } = new();
     public static DimensionStyle Technical { get; } = new(true, true, true);
-    public bool IsValid => Precision is null or >= 0 and <= 6;
+    internal bool IsValid => Precision is null or >= 0 and <= 6;
 }

@@ -9,6 +9,25 @@ namespace DatumForge.Tests;
 public sealed partial class DrawingAidsBarTests
 {
     [Fact]
+    public Task ViewWeightsMenuChangesOnlyTheCurrentLayout() => InWorkspace((window, owner, _) =>
+    {
+        owner.SelectedRibbonTab = "View";
+        window.UpdateLayout();
+        var menu = window.FindControl<Button>("LineWeightMenu")!;
+        foreach (var choice in new[] { "Scaled", "Hairline", "Screen" })
+        {
+            Click(window, menu);
+            Dispatcher.UIThread.RunJobs();
+            var item = window.GetVisualDescendants().OfType<MenuItem>().Single(m => m.CommandParameter as string == choice);
+            Click(window, item);
+            Dispatcher.UIThread.RunJobs();
+            Assert.Equal(choice == "Scaled", owner.SelectedLayout!.ScaleLineWeights);
+            Assert.Equal(choice != "Hairline", owner.SelectedLayout.ShowLineWeights);
+        }
+        Assert.False(owner.HasUnsavedWork);
+    });
+
+    [Fact]
     public Task AnnotateContainsCentersAndLeaderAndAppliesStyleInOneEdit() => InWorkspace((window, owner, _) =>
     {
         window.Width = window.MinWidth;
