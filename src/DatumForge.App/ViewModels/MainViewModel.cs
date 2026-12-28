@@ -40,8 +40,8 @@ public partial class MainViewModel : ViewModelBase
     public ObservableCollection<ProjectTabViewModel> ProjectTabs { get; } = [];
     public ObservableCollection<DrawingTabViewModel> DrawingTabs { get; private set; } = [];
     public ObservableCollection<LayoutDefinition> Layouts { get; } = [];
-    public ObservableCollection<RecentFileEntry> RecentProjects { get; } = [];
-    public ObservableCollection<RecentFileEntry> RecentDrawings { get; } = [];
+    public IReadOnlyList<RecentFileEntry> RecentProjects => UserSettings.RecentProjects;
+    public IReadOnlyList<RecentFileEntry> RecentDrawings => UserSettings.RecentDrawings;
 
     [ObservableProperty] public partial ProjectTabViewModel? SelectedProjectTab { get; set; }
     [ObservableProperty] public partial DrawingTabViewModel? SelectedDrawingTab { get; set; }
@@ -171,6 +171,8 @@ public partial class MainViewModel : ViewModelBase
     partial void OnSelectedProjectTabChanged(ProjectTabViewModel? value)
     {
         RefreshWorkspace(value);
+        WelcomeMessage = null;
+        if (IsWelcomeVisible) ResetFileFilters();
         OnPropertyChanged(nameof(HasProject));
         OnPropertyChanged(nameof(ImportDrawingTip));
         OnPropertyChanged(nameof(CanAddLayout));
@@ -386,29 +388,6 @@ public partial class MainViewModel : ViewModelBase
     {
         await _store.SaveAsync(workspace);
         _dirtyProjectIds.Remove(workspace.Project.Id);
-    }
-
-    [RelayCommand]
-    private Task OpenRecentProjectAsync(RecentFileEntry? entry) =>
-        OpenRecentAsync(entry, "project", OpenProjectAsync, UserSettings.ForgetProject);
-
-    [RelayCommand]
-    private Task OpenRecentDrawingAsync(RecentFileEntry? entry) =>
-        OpenRecentAsync(entry, "drawing", OpenDrawingAsync, UserSettings.ForgetDrawing);
-
-    private async Task OpenRecentAsync(RecentFileEntry? entry, string kind, Func<string, Task> open, Func<string, bool> forget)
-    {
-        if (entry is null) return;
-        if (!File.Exists(entry.Path))
-        {
-            forget(entry.Path);
-            await SaveRecentItemsAsync();
-            StatusText = $"Removed missing {kind}: {entry.DisplayName}";
-            return;
-        }
-
-        try { await open(entry.Path); }
-        catch (Exception exception) { StatusText = $"Could not open recent {kind}: {exception.Message}"; }
     }
 
     [RelayCommand]
@@ -632,17 +611,6 @@ public partial class MainViewModel : ViewModelBase
     {
         RefreshRecentItems();
         return SaveUserSettingsAsync();
-    }
-
-    private void RefreshRecentItems()
-    {
-        RecentProjects.Clear();
-        foreach (var entry in UserSettings.RecentProjects) RecentProjects.Add(entry);
-        RecentDrawings.Clear();
-        foreach (var entry in UserSettings.RecentDrawings) RecentDrawings.Add(entry);
-        OnPropertyChanged(nameof(HasRecentProjects));
-        OnPropertyChanged(nameof(HasRecentDrawings));
-        OnPropertyChanged(nameof(HasNoRecentItems));
     }
 
     private static string BuildSummary(ProjectWorkspace workspace)

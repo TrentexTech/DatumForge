@@ -584,6 +584,53 @@ public sealed class MainViewModelTests : IDisposable
     }
 
     [Fact]
+    public async Task WelcomeSampleCanBeEditedSavedAndReopenedAndRemovalOnlyChangesHistory()
+    {
+        var settings = new UserSettingsStore(Path.Combine(_directory, "settings"));
+        var store = new ProjectStore();
+        using var owner = new MainViewModel(store, settings);
+        await owner.CreateProjectAsync(Path.Combine(_directory, "project"), "Workshop");
+        owner.SelectedProjectTab = owner.ProjectTabs[0];
+        owner.OpenSampleDrawing();
+        var sample = owner.SelectedDrawingTab!;
+        var path = Path.Combine(_directory, "Plate.dfdraw");
+        owner.RequestSavePathAsync = _ => Task.FromResult<string?>(path);
+        owner.RunScript("LINE 0,0 1,1");
+        Assert.True(sample.IsDirty);
+        Assert.True(await owner.SaveStandaloneDrawingAsync(sample));
+        owner.CloseStandaloneDrawing(sample);
+        owner.SelectedProjectTab = owner.ProjectTabs[0];
+        await owner.OpenWelcomeFileCommand.ExecuteAsync(Assert.Single(owner.VisibleRecentFiles, file => !file.IsProject));
+        Assert.Equal(sample.Document.Entities.Count, owner.ActiveDrawing!.Entities.Count);
+        Assert.Equal("Plate", owner.ActiveDrawing.GetActiveLayer()!.Name);
+
+        owner.SelectedProjectTab = owner.ProjectTabs[0];
+        var bytes = await File.ReadAllBytesAsync(path);
+        await owner.RemoveRecentFileCommand.ExecuteAsync(Assert.Single(owner.VisibleRecentFiles, file => !file.IsProject));
+        Assert.Equal(bytes, await File.ReadAllBytesAsync(path));
+        Assert.True(Assert.Single(owner.VisibleRecentFiles).IsProject);
+        var saved = await settings.LoadAsync();
+        Assert.Empty(saved.RecentDrawings);
+        Assert.Single(saved.RecentProjects);
+    }
+
+    [Fact]
+    public async Task WelcomeKeepsRecentEntryAndReportsFailureWhenSettingsCannotBeSaved()
+    {
+        var settings = new UserSettingsStore(_directory);
+        var preferences = new UserSettings();
+        preferences.RememberProject(Path.Combine(_directory, "Workshop.dfproj"));
+        settings.Save(preferences);
+        using var owner = new MainViewModel(new ProjectStore(), settings);
+        Directory.CreateDirectory(settings.SettingsFilePath + ".tmp");
+        var file = Assert.Single(owner.VisibleRecentFiles);
+        await owner.RemoveRecentFileCommand.ExecuteAsync(file);
+        Assert.Equal(file, Assert.Single(owner.VisibleRecentFiles));
+        Assert.Contains("Could not update recent files", owner.WelcomeMessage);
+        Assert.Single(settings.Load().RecentProjects);
+    }
+
+    [Fact]
     public async Task MissingRecentItemsAreRemovedFromTheCorrectListAndSaved()
     {
         var settings = new UserSettingsStore(Path.Combine(_directory, "settings"));

@@ -1,0 +1,44 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="DatumForge.App.Controls.MountingPlatePreview">
+    <Viewbox Stretch="Uniform">
+        <Canvas Width="520" Height="164">
+            <Path StrokeThickness="1" Stroke="{DynamicResource DfAccentText}" Opacity="0.25"
+                  Data="M0,8 H520 M0,28 H520 M0,48 H520 M0,68 H520 M0,88 H520 M0,108 H520 M0,128 H520 M0,148 H520
+                        M0,0 V164 M20,0 V164 M40,0 V164 M60,0 V164 M80,0 V164 M100,0 V164 M120,0 V164 M140,0 V164
+                        M160,0 V164 M180,0 V164 M200,0 V164 M220,0 V164 M240,0 V164 M260,0 V164 M280,0 V164
+                        M300,0 V164 M320,0 V164 M340,0 V164 M360,0 V164 M380,0 V164 M400,0 V164 M420,0 V164
+                        M440,0 V164 M460,0 V164 M480,0 V164 M500,0 V164 M520,0 V164">
+                <Path.OpacityMask>
+                    <LinearGradientBrush StartPoint="0%,50%" EndPoint="100%,50%">
+                        <GradientStop Offset="0" Color="Transparent" />
+                        <GradientStop Offset="0.2" Color="Black" />
+                        <GradientStop Offset="0.8" Color="Black" />
+                        <GradientStop Offset="1" Color="Transparent" />
+                    </LinearGradientBrush>
+                </Path.OpacityMask>
+            </Path>
+            <Path StrokeThickness="1" Stroke="{DynamicResource DfMuted}" Opacity="0.72" StrokeDashArray="10,4,2,4"
+                  Data="M64,68 H416 M240,1 V136 M120,44 V92 M360,44 V92
+                        M194,68 a46,46 0 1 1 92,0 a46,46 0 1 1 -92,0" />
+            <Path Stroke="{DynamicResource DfAccentText}" StrokeThickness="1.8"
+                  Data="M120,32 H192 A60,60 0 0 1 288,32 H360 A36,36 0 0 1 360,104 H288
+                        A60,60 0 0 1 192,104 H120 A36,36 0 0 1 120,32 Z
+                        M106,68 a14,14 0 1 1 28,0 a14,14 0 1 1 -28,0 Z
+                        M346,68 a14,14 0 1 1 28,0 a14,14 0 1 1 -28,0 Z
+                        M208,68 a32,32 0 1 1 64,0 a32,32 0 1 1 -64,0 Z
+                        M214,68 a26,26 0 1 1 52,0 a26,26 0 1 1 -52,0 Z
+                        M189,68 a5,5 0 1 1 10,0 a5,5 0 1 1 -10,0 Z M281,68 a5,5 0 1 1 10,0 a5,5 0 1 1 -10,0 Z
+                        M212,28.16 a5,5 0 1 1 10,0 a5,5 0 1 1 -10,0 Z M258,28.16 a5,5 0 1 1 10,0 a5,5 0 1 1 -10,0 Z
+                        M212,107.84 a5,5 0 1 1 10,0 a5,5 0 1 1 -10,0 Z M258,107.84 a5,5 0 1 1 10,0 a5,5 0 1 1 -10,0 Z" />
+            <Path StrokeThickness="1" Stroke="{DynamicResource DfSecondary}"
+                  Data="M120,96 V154 M360,96 V154 M120,146 H221 M259,146 H360 M370,58 L410,18 H448
+                        M212,26 L184,12 H130" />
+            <Path Fill="{DynamicResource DfSecondary}"
+                  Data="M120,146 l10,-3 v6 Z M360,146 l-10,-3 v6 Z M370,58 l5,-10 l5,5 Z M212,26 l-11,-2 l3,-5 Z" />
+            <TextBlock Canvas.Left="218" Canvas.Top="137" Width="44" TextAlignment="Center" Text="120" />
+            <TextBlock Canvas.Left="416" Canvas.Top="21" Text="Ø14" />
+            <TextBlock Canvas.Left="134" Canvas.Top="13" FontSize="12" Text="6 × Ø5" />
+        </Canvas>
+    </Viewbox>
+</UserControl>

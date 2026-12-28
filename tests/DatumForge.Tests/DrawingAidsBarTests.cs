@@ -20,7 +20,7 @@ using IconPath = Avalonia.Controls.Shapes.Path;
 namespace DatumForge.Tests;
 
 [Collection("Viewport input")]
-public sealed class DrawingAidsBarTests
+public sealed partial class DrawingAidsBarTests
 {
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<DatumForge.App.App>()
         .UseSkia().WithInterFont()
@@ -49,13 +49,20 @@ public sealed class DrawingAidsBarTests
         window.KeyReleaseQwerty(key, RawInputModifiers.None);
     }
 
-    private static async Task InWorkspace(Action<Window, MainViewModel, DrawingAidsBar> test)
+    private static async Task InWorkspace(Action<Window, MainViewModel, DrawingAidsBar> test, Action<UserSettings>? seed = null)
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(DrawingAidsBarTests));
         await session.Dispatch(() =>
         {
             var directory = Directory.CreateTempSubdirectory("DatumForge.Aids.");
-            var owner = new MainViewModel(new ProjectStore(), new UserSettingsStore(directory.FullName));
+            var settings = new UserSettingsStore(directory.FullName);
+            if (seed is not null)
+            {
+                var initial = new UserSettings();
+                seed(initial);
+                settings.Save(initial);
+            }
+            var owner = new MainViewModel(new ProjectStore(), settings);
             var loose = ProjectTabViewModel.CreateLooseDrawings();
             owner.ProjectTabs.Add(loose);
             owner.SelectedProjectTab = loose;
@@ -281,11 +288,9 @@ public sealed class DrawingAidsBarTests
         window.Width = window.MinWidth;
         window.Height = window.MinHeight;
         owner.SelectedProjectTab = owner.ProjectTabs[0];
-        for (int i = 1; i <= 12; i++)
-            owner.RecentDrawings.Add(new RecentFileEntry { DisplayName = $"Drawing {i}", Path = $"Drawings/Drawing {i}.dfdraw" });
         Dispatcher.UIThread.RunJobs();
         window.UpdateLayout();
-        var recent = window.GetVisualDescendants().OfType<Button>().Last(b => b.DataContext is RecentFileEntry);
+        var recent = window.GetVisualDescendants().OfType<Button>().Last(b => b.DataContext is WelcomeFile && b.Classes.Contains("list-action"));
         Assert.True(recent.TranslatePoint(default, window)!.Value.Y > window.ClientSize.Height);
         recent.Focus(NavigationMethod.Tab);
         // Keyboard navigation scrolls the focused control into view on the next frame.
@@ -294,6 +299,10 @@ public sealed class DrawingAidsBarTests
         window.UpdateLayout();
         Assert.True(recent.IsFocused);
         Assert.InRange(recent.TranslatePoint(default, window)!.Value.Y, 0, window.ClientSize.Height - recent.Bounds.Height);
+    }, settings =>
+    {
+        settings.Preferences.RecentItemLimit = 12;
+        for (int i = 1; i <= 12; i++) settings.RememberDrawing($"Drawings/Drawing {i}.dfdraw");
     });
 
     [Fact]
@@ -2454,6 +2463,13 @@ public sealed class DrawingAidsBarTests
                 Assert.False(tab.IsTemporary);
                 Assert.Equal("Sketch", Assert.Single(owner.RecentDrawings).DisplayName);
                 Assert.True(window.FindControl<Button>("AddDrawing")!.IsEffectivelyVisible);
+
+                owner.SelectedProjectTab = owner.ProjectTabs[0];
+                window.UpdateLayout();
+                window.FindControl<RecentFilesPanel>("RecentFiles")!.FocusSearch();
+                window.KeyTextInput("sket");
+                Press(window, PhysicalKey.Enter);
+                Assert.Same(tab, owner.SelectedDrawingTab);
                 return true;
             }
             finally

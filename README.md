@@ -7,6 +7,7 @@ DatumForge is an open-source, cross-platform 2D CAD workspace built with C#, .NE
 
 ## Current milestone
 
+- [Welcome page](docs/editing.md#welcome) with an editable sample drawing and searchable recent files
 - [Collapsible ribbon](docs/editing.md#ribbon) with file actions and drawing tools
 - multiple named drawings per project, with separate drawing tabs, layouts, layers and undo histories
 - interactive 2D viewport with a crosshair at the snap target, live coordinates and tool measurements, grid snapping, endpoint, midpoint, center, intersection, quadrant, perpendicular, tangent, extension, parallel and nearest object snaps, zoom-aware rendering, and line, polyline, [fit-point spline](docs/editing.md#spline), [Bézier curve](docs/editing.md#bézier), [regular polygon](docs/editing.md#polygon), circle, [ellipse](docs/editing.md#ellipse), [elliptical arc](docs/editing.md#elliptical-arc), three-point arc, rectangle, model-space text, and linear, radius, diameter and angular dimension entities

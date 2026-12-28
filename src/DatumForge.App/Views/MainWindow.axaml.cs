@@ -337,6 +337,13 @@ public partial class MainWindow : Window
 
     private void MainWindow_OnKeyDown(object? sender, KeyEventArgs e)
     {
+        if (e.Key == Key.F && e.KeyModifiers == KeyModifiers.Control && _openRibbonTopic is null &&
+            ViewModel.IsWelcomeVisible && !ViewModel.HasNoRecentItems)
+        {
+            RecentFiles.FocusSearch();
+            e.Handled = true;
+            return;
+        }
         if (e.Key == Key.F11 && e.KeyModifiers == KeyModifiers.None)
         {
             Navigate("FullScreen");
@@ -483,6 +490,17 @@ public partial class MainWindow : Window
 
         try { await ViewModel.OpenProjectAsync(path); }
         catch (Exception exception) { ViewModel.StatusText = $"Could not open project: {exception.Message}"; }
+    }
+
+    private void OpenSample_OnClick(object? sender, RoutedEventArgs e)
+    {
+        ViewModel.OpenSampleDrawing();
+        UpdateLayout();
+        if (ViewportModulesHost.Canvas is { IsEffectivelyVisible: true } canvas)
+        {
+            canvas.Navigate("ZoomAll");
+            canvas.Focus();
+        }
     }
 
     private async void NewDrawing_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)

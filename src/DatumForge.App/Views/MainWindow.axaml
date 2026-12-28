@@ -5,7 +5,6 @@
         xmlns:controls="using:DatumForge.App.Controls"
         xmlns:commands="clr-namespace:DatumForge.Core.Commands;assembly=DatumForge.Core"
         xmlns:editing="clr-namespace:DatumForge.Core.Editing;assembly=DatumForge.Core"
-        xmlns:persistence="using:DatumForge.Infrastructure.Persistence"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         mc:Ignorable="d" d:DesignWidth="1440" d:DesignHeight="900"
@@ -822,82 +821,75 @@
 
         <!-- Main content -->
         <Grid Grid.Row="4" RowDefinitions="*,Auto" SizeChanged="Workspace_OnSizeChanged">
-            <ScrollViewer IsVisible="{Binding IsWelcomeVisible}" Background="{DynamicResource DfWindow}"
-                          HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                <Grid ColumnDefinitions="1.2*,1*" ColumnSpacing="24" Margin="24" MaxWidth="1280" VerticalAlignment="Top">
-                    <StackPanel Spacing="16">
-                        <TextBlock Text="Welcome to DatumForge" Classes="dialog-title" />
-                        <TextBlock Text="Create a project to keep drawings and layouts together, or work on a standalone drawing."
-                                   FontSize="{StaticResource DfBodySize}" TextWrapping="Wrap" Foreground="{DynamicResource DfSecondary}" />
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Classes="action primary" Content="New project" Click="NewProject_OnClick" />
-                            <Button Classes="action" Content="New drawing" Click="NewDrawing_OnClick" />
-                            <Button Classes="action" Content="Open project" Click="OpenProject_OnClick" />
-                            <Button Classes="action" Content="Open drawing" Click="OpenDrawing_OnClick" />
+            <Grid IsVisible="{Binding IsWelcomeVisible}" Margin="24,18" MaxWidth="1120" RowDefinitions="Auto,*,Auto">
+                <Border Classes="panel" Height="148" ClipToBounds="True">
+                    <Grid ColumnDefinitions="*,*">
+                        <StackPanel VerticalAlignment="Center" Margin="26,0,0,0" Spacing="8">
+                            <TextBlock Text="Welcome to DatumForge" FontSize="24" FontWeight="SemiBold" />
+                            <TextBlock Text="Try editing the layers and dimensions of a mounting plate."
+                                       TextWrapping="Wrap" Foreground="{DynamicResource DfSecondary}" />
+                            <Button x:Name="OpenSample" Classes="action" HorizontalAlignment="Left" Click="OpenSample_OnClick" Margin="0,6,0,0"
+                                    AutomationProperties.Name="Open sample drawing">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <TextBlock Text="Open sample drawing" />
+                                    <Path Classes="compact-icon" Data="M2,8 H14 M9,3 L14,8 L9,13" />
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
-                        <Border Classes="panel-rule" />
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
-                            <StackPanel>
-                                <TextBlock Text="RECENT PROJECTS" Classes="panel-caption" Margin="0,0,0,8" />
-                                <ItemsControl ItemsSource="{Binding RecentProjects}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="persistence:RecentFileEntry">
-                                            <Button Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenRecentProjectCommand}"
-                                                    CommandParameter="{Binding .}"
-                                                    Classes="action quiet list-action" AutomationProperties.Name="{Binding DisplayName}"
-                                                    ToolTip.Tip="{Binding Path}" ToolTip.Placement="Right">
-                                                <StackPanel>
-                                                    <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Text="{Binding Location}" Classes="panel-detail" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
-                                                </StackPanel>
-                                            </Button>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                            <StackPanel Grid.Column="1">
-                                <TextBlock Text="RECENT DRAWINGS" Classes="panel-caption" Margin="0,0,0,8" />
-                                <ItemsControl ItemsSource="{Binding RecentDrawings}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate x:DataType="persistence:RecentFileEntry">
-                                            <Button Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenRecentDrawingCommand}"
-                                                    CommandParameter="{Binding .}"
-                                                    Classes="action quiet list-action" AutomationProperties.Name="{Binding DisplayName}"
-                                                    ToolTip.Tip="{Binding Path}" ToolTip.Placement="Right">
-                                                <StackPanel>
-                                                    <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Text="{Binding Location}" Classes="panel-detail" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
-                                                </StackPanel>
-                                            </Button>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-                            </StackPanel>
-                        </Grid>
-                        <StackPanel Classes="empty-state" IsVisible="{Binding HasNoRecentItems}">
-                            <TextBlock Classes="empty-title" Text="No recent projects or drawings yet." />
-                            <TextBlock Classes="feedback" Text="Open a project or drawing to add it here." />
+                        <controls:MountingPlatePreview Grid.Column="1" IsHitTestVisible="False" />
+                    </Grid>
+                </Border>
+                <Grid Grid.Row="1" ColumnDefinitions="232,1,*" ColumnSpacing="24" Margin="0,20,0,0">
+                    <ScrollViewer Classes="panel-scroll" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="8">
+                            <TextBlock Classes="panel-caption" Text="DRAWINGS" Margin="0,2,0,2" />
+                            <Button x:Name="WelcomeNewDrawing" Classes="action list-action primary" Click="NewDrawing_OnClick"
+                                    AutomationProperties.Name="New standalone drawing">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <Path Classes="compact-icon" Data="M3,1 H9 L13,5 V15 H3 Z M9,1 V5 H13 M8,7 V13 M5,10 H11" />
+                                    <TextBlock Text="New drawing" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="WelcomeOpenDrawing" Classes="action list-action" Click="OpenDrawing_OnClick"
+                                    AutomationProperties.Name="Open drawing file">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <Path Classes="compact-icon" Data="M3,8 V1 H9 L13,5 V7 M9,1 V5 H13 M1,9 H15 L13,15 H3 Z" />
+                                    <TextBlock Text="Open drawing" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="WelcomeImportSvg" Classes="action list-action" Click="ImportSvg_OnClick"
+                                    AutomationProperties.Name="Import SVG as a drawing">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <Path Classes="compact-icon" Data="M8,1 V10 M4,6 L8,10 L12,6 M2,10 V14 H14 V10" />
+                                    <TextBlock Text="Import SVG" />
+                                </StackPanel>
+                            </Button>
+                            <Border Classes="panel-rule" Margin="0,6" />
+                            <TextBlock Classes="panel-caption" Text="PROJECTS" Margin="0,0,0,2"
+                                       ToolTip.Tip="Keep drawings, layouts and project history together." />
+                            <Button x:Name="WelcomeNewProject" Classes="action list-action" Click="NewProject_OnClick"
+                                    AutomationProperties.Name="Create a project">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <Path Classes="compact-icon" Data="M1,3 H6 L8,5 H15 V14 H1 Z M8,7 V12 M5.5,9.5 H10.5" />
+                                    <TextBlock Text="New project" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="WelcomeOpenProject" Classes="action list-action" Click="OpenProject_OnClick"
+                                    AutomationProperties.Name="Open project file">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <Path Classes="compact-icon" Data="M1,14 V3 H6 L8,5 H14 V7 M1,14 L3,7 H15 L13,14 Z" />
+                                    <TextBlock Text="Open project" />
+                                </StackPanel>
+                            </Button>
                         </StackPanel>
-                        <TextBlock Text="Recents and preferences are saved between sessions." Classes="panel-detail"
-                                   ToolTip.Tip="{Binding UserDataDirectory}" />
-                    </StackPanel>
-                    <Border Grid.Column="1" Classes="panel" Padding="16" VerticalAlignment="Top">
-                        <StackPanel Spacing="16">
-                            <TextBlock Text="PROJECT WORKSPACE" Classes="panel-caption" />
-                            <TextBlock Text="What a project keeps together" Classes="panel-title" />
-                            <StackPanel Spacing="8">
-                                <TextBlock Text="Human-readable .dfproj and .dfdraw files" TextWrapping="Wrap" />
-                                <TextBlock Text="Grid, snapping, zoom and display settings for each layout" TextWrapping="Wrap" />
-                                <TextBlock Text="Layer styles, visibility, locking and grouping" TextWrapping="Wrap" />
-                                <TextBlock Text="Automatic project and drawing history" TextWrapping="Wrap" />
-                            </StackPanel>
-                            <Border Classes="panel-rule" />
-                            <TextBlock Text="You can open a drawing on its own. DatumForge warns you if it belongs to a different project."
-                                       Classes="panel-detail" />
-                        </StackPanel>
-                    </Border>
+                    </ScrollViewer>
+                    <Border Grid.Column="1" Background="{DynamicResource DfDivider}" />
+                    <controls:RecentFilesPanel x:Name="RecentFiles" Grid.Column="2" />
                 </Grid>
-            </ScrollViewer>
+                <TextBlock Grid.Row="2" Classes="panel-detail" Text="{Binding WelcomeMessage}"
+                           IsVisible="{Binding WelcomeMessage, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}"
+                           Margin="0,8,0,0" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding WelcomeMessage}" />
+            </Grid>
 
             <controls:ViewportModuleHost x:Name="ViewportModulesHost"
                                          IsVisible="{Binding IsWorkspaceVisible}"

@@ -148,7 +148,7 @@ Use [WorkspaceTabStrip](../src/DatumForge.App/Controls/WorkspaceTabStrip.cs) for
 
 [PanelStyles.axaml](../src/DatumForge.App/PanelStyles.axaml) defines the workspace surfaces and text styles. Use [ViewportModuleView](../src/DatumForge.App/Controls/ViewportModuleView.axaml) for docked modules. The module owns one 32-unit `panel-header` with its title and actions. Put the object name or a section caption first in the body. Avoid repeating the module title.
 
-- Use `Border.panel-body` for a flat, square-edged surface. Use `Border.panel` for an inset summary or group such as the project overview on Welcome. Use `panel-rule` to separate sections when spacing alone is insufficient.
+- Use `Border.panel-body` for a flat, square-edged surface. Use `Border.panel` for an inset summary or group such as the sample drawing on Welcome. Use `panel-rule` to separate sections when spacing alone is insufficient.
 - Use `ScrollViewer.panel-scroll` with `StackPanel.panel-sections` for 12-unit insets and section spacing. Use `panel-rows` for 6-unit gaps within a section. Keep scrolling content clear of the scrollbar.
 - Use `panel-caption` for section names, `panel-title` for objects and `panel-detail` for supporting text. In Properties, align labels and values with `Grid.property-row`. Below 220 units, stack values below their labels and layer actions below the name. Preserve the current layer check and full names on demand.
 - Keep pending actions in a `panel-footer` outside the scroll area. Keep the Script editor, feedback and drawing target visible together. A long filename must leave the unsaved indicator visible.

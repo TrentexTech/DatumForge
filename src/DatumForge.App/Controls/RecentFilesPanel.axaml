@@ -1,0 +1,81 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DatumForge.App.ViewModels"
+             x:Class="DatumForge.App.Controls.RecentFilesPanel"
+             x:DataType="vm:MainViewModel">
+    <Grid RowDefinitions="Auto,Auto,Auto,*">
+        <Grid ColumnDefinitions="*,260" MinHeight="36">
+            <TextBlock Classes="panel-title" MinHeight="24" Text="Recent files" VerticalAlignment="Center" />
+            <TextBox x:Name="SearchBox" IsVisible="{Binding !HasNoRecentItems}" Grid.Column="1" Classes="form" PlaceholderText="Search by name or path"
+                     Text="{Binding RecentSearch, Mode=TwoWay}" AutomationProperties.Name="Search recent files"
+                     ToolTip.Tip="Search recent files (Ctrl+F)">
+                <TextBox.InnerLeftContent>
+                    <Path Classes="compact-icon" Data="{StaticResource DfSearch}" Margin="11,0,0,0" Stroke="{DynamicResource DfMuted}" />
+                </TextBox.InnerLeftContent>
+                <TextBox.InnerRightContent>
+                    <Button Classes="compact-action quiet" Margin="0,0,4,0" IsVisible="{Binding HasRecentSearch}"
+                            Click="ClearSearch_OnClick" AutomationProperties.Name="Clear file search" ToolTip.Tip="Clear search (Esc)">
+                        <Path Classes="compact-icon" Data="{StaticResource DfClose}" />
+                    </Button>
+                </TextBox.InnerRightContent>
+            </TextBox>
+        </Grid>
+        <Grid Grid.Row="1" IsVisible="{Binding !HasNoRecentItems}" Margin="0,10,0,6">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+                <Button Classes="quiet preset" Content="All" Classes.current="{Binding ShowAllFiles}"
+                        Command="{Binding FilterFilesCommand}" CommandParameter="All" />
+                <Button Classes="quiet preset" Content="Projects" Classes.current="{Binding ShowProjects}"
+                        Command="{Binding FilterFilesCommand}" CommandParameter="Projects" />
+                <Button Classes="quiet preset" Content="Drawings" Classes.current="{Binding ShowDrawings}"
+                        Command="{Binding FilterFilesCommand}" CommandParameter="Drawings" />
+            </StackPanel>
+            <TextBlock Classes="panel-caption" Text="LAST OPENED" VerticalAlignment="Center" HorizontalAlignment="Right"
+                       Margin="0,0,57,0" IsVisible="{Binding HasVisibleFiles}" />
+        </Grid>
+        <Border Grid.Row="2" Classes="panel-rule" />
+        <ScrollViewer Grid.Row="3" Classes="panel-scroll" HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl ItemsSource="{Binding VisibleRecentFiles}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:WelcomeFile">
+                        <Border Classes="table-row" Padding="0,2,6,2">
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,3,6,3">
+                                <Button Classes="action quiet list-action" AutomationProperties.Name="{Binding Entry.DisplayName}"
+                                        Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).OpenWelcomeFileCommand}"
+                                        CommandParameter="{Binding .}" ToolTip.Tip="{Binding Entry.Path}">
+                                    <Grid ColumnDefinitions="24,*,Auto,Auto" ColumnSpacing="14">
+                                        <Path Classes="ribbon-icon" IsVisible="{Binding IsProject}" Stroke="{DynamicResource DfAccentText}"
+                                              Data="M2,5 H10 L13,8 H22 V20 H2 Z M2,10 H22" />
+                                        <Path Classes="ribbon-icon" IsVisible="{Binding !IsProject}"
+                                              Data="M5,2 H14 L19,7 V22 H5 Z M14,2 V7 H19 M8,16 L12,10 L16,16 Z" />
+                                        <StackPanel Grid.Column="1" Spacing="3">
+                                            <TextBlock Text="{Binding Entry.DisplayName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                            <TextBlock Text="{Binding Entry.Location}" Classes="panel-detail" TextWrapping="NoWrap" TextTrimming="PathSegmentEllipsis" />
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="2" Text="{Binding Kind}" Width="60" Classes="panel-detail" VerticalAlignment="Center" />
+                                        <TextBlock Grid.Column="3" Text="{Binding LastOpened}" MinWidth="132" Classes="panel-detail" TextWrapping="NoWrap"
+                                                   TextAlignment="Right" VerticalAlignment="Center" />
+                                    </Grid>
+                                </Button>
+                                <Button Grid.Column="1" Classes="compact-action quiet" AutomationProperties.Name="{Binding RemoveLabel}"
+                                        Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).RemoveRecentFileCommand}"
+                                        CommandParameter="{Binding .}" ToolTip.Tip="Remove from recent files. The file stays on disk.">
+                                    <Path Classes="compact-icon" Data="{StaticResource DfClose}" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <StackPanel Grid.Row="3" Spacing="9" VerticalAlignment="Center" HorizontalAlignment="Center" IsVisible="{Binding HasNoRecentItems}">
+            <Path Stroke="{DynamicResource DfMuted}" StrokeThickness="1.6" StrokeJoin="Round" StrokeLineCap="Round"
+                  Width="48" Height="42" HorizontalAlignment="Center" Data="M3,36 V7 H17 L21,11 H40 V17 M3,36 L9,17 H46 L40,36 Z M16,12 H5" />
+            <TextBlock Classes="empty-title" HorizontalAlignment="Center" Text="No recent files yet" />
+            <TextBlock Classes="panel-detail" Text="Open a project or save a drawing to see it here." />
+        </StackPanel>
+        <StackPanel Grid.Row="3" Spacing="12" VerticalAlignment="Center" HorizontalAlignment="Center" IsVisible="{Binding NoMatchingFiles}">
+            <TextBlock Classes="empty-title" Text="No matching files" />
+            <Button Content="Clear filters" Command="{Binding ResetFileFiltersCommand}" HorizontalAlignment="Center" />
+        </StackPanel>
+    </Grid>
+</UserControl>

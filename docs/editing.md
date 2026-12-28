@@ -2,6 +2,12 @@
 
 The ribbon, command bar and viewport share a [drawing command engine](architecture.md#drawing-commands). You can start a tool in the ribbon, click a reference point, then type the next point in the command bar. Completed geometry edits share one undo history per drawing.
 
+## Welcome
+
+Start a standalone drawing, import an SVG, or create a project to keep drawings and layouts together. **Open sample drawing** gives you a fresh mounting plate with separate layers for the outline, centerlines and dimensions. Press **Ctrl+S** to save your own copy.
+
+**Recent files** lists projects and standalone drawings together, newest first. Choose **Projects** or **Drawings** to narrow the list. Press **Ctrl+F** to search names and paths, **Enter** to open the first result or **Esc** to clear the search. The **×** beside an entry removes it from the list and leaves the file on disk.
+
 ## Ribbon
 
 Hover over a command or use Tab to focus it for help. Drawing tooltips include your assigned keyboard shortcuts. If a tooltip is open, **Esc** dismisses it and leaves your drawing command in progress.
@@ -18,7 +24,7 @@ With a project active, choose **Project drawing** and enter a unique name, or ch
 
 ## Saving and closing standalone drawings
 
-An asterisk beside a standalone drawing's name marks unsaved edits. Hover over the name or marker to read the full name and save status. Press **Ctrl+S** to save. On the first save, enter a file name, choose a folder with **Browse** or type its path, then click **Save**. DatumForge adds the `.dfdraw` extension if needed and lists the file in Recent Drawings. Subsequent saves update that file directly.
+An asterisk beside a standalone drawing's name marks unsaved edits. Hover over the name or marker to read the full name and save status. Press **Ctrl+S** to save. On the first save, enter a file name, choose a folder with **Browse** or type its path, then click **Save**. DatumForge adds the `.dfdraw` extension if needed and lists the file in **Recent files**. Subsequent saves update that file directly.
 
 Click **×** on the tab to close it. Unmodified tabs close immediately. For modified drawings, choose **Save**, **Discard**, or **Cancel**. Cancelling **Save As** keeps the drawing open. After an unexpected exit, DatumForge automatically reopens available [recovery copies](user-data.md#temporary-drawings) as unsaved tabs.
 
