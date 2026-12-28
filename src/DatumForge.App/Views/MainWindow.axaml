@@ -148,27 +148,6 @@
                             </StackPanel>
                         </HeaderedContentControl>
                         <Border Classes="ribbon-divider" />
-                        <HeaderedContentControl Classes="ribbon-group" Header="CENTERS">
-                            <StackPanel>
-                                <Button Classes="ribbon-command" MinWidth="58" Command="{Binding SelectToolCommand}" CommandParameter="CenterMark"
-                                        Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=CenterMark}"
-                                        ToolTip.Tip="{Binding ToolTips[CenterMark]}" AutomationProperties.Name="Center mark">
-                                    <StackPanel>
-                                        <Path Classes="ribbon-icon" Data="M12,1 V23 M1,12 H23 M19,12 A7,7 0 1 1 5,12 A7,7 0 1 1 19,12" />
-                                        <TextBlock Classes="ribbon-command-label" Text="Mark" />
-                                    </StackPanel>
-                                </Button>
-                                <Button Classes="ribbon-command" MinWidth="58" Command="{Binding SelectToolCommand}" CommandParameter="Centerline"
-                                        Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Centerline}"
-                                        ToolTip.Tip="{Binding ToolTips[Centerline]}" AutomationProperties.Name="Centerline">
-                                    <StackPanel>
-                                        <Path Classes="ribbon-icon" Data="M4,5 H20 M4,19 H20 M1,12 H8 M11,12 H13 M16,12 H23" />
-                                        <TextBlock Classes="ribbon-command-label" Text="Centerline" />
-                                    </StackPanel>
-                                </Button>
-                            </StackPanel>
-                        </HeaderedContentControl>
-                        <Border Classes="ribbon-divider" />
                         <HeaderedContentControl Classes="ribbon-group" Header="DRAWINGS">
                             <StackPanel>
                                 <Button Classes="ribbon-command" MinWidth="86" Click="NewDrawing_OnClick"
@@ -636,6 +615,27 @@
                                     <StackPanel>
                                         <Path Classes="ribbon-icon" Data="M2,5 V19 M22,5 V19 M2,12 H8 M16,12 H22 M6,9 L2,12 L6,15 M18,9 L22,12 L18,15 M9,8 H15 M12,8 V16" />
                                         <TextBlock Classes="ribbon-command-label" Text="Style" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </HeaderedContentControl>
+                        <Border Classes="ribbon-divider" />
+                        <HeaderedContentControl Classes="ribbon-group" Header="CENTERS">
+                            <StackPanel>
+                                <Button Classes="ribbon-command" MinWidth="58" Command="{Binding SelectToolCommand}" CommandParameter="CenterMark"
+                                        Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=CenterMark}"
+                                        ToolTip.Tip="{Binding ToolTips[CenterMark]}" AutomationProperties.Name="Center mark">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M12,1 V23 M1,12 H23 M19,12 A7,7 0 1 1 5,12 A7,7 0 1 1 19,12" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Mark" />
+                                    </StackPanel>
+                                </Button>
+                                <Button Classes="ribbon-command" MinWidth="58" Command="{Binding SelectToolCommand}" CommandParameter="Centerline"
+                                        Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Centerline}"
+                                        ToolTip.Tip="{Binding ToolTips[Centerline]}" AutomationProperties.Name="Centerline">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M4,5 H20 M4,19 H20 M1,12 H8 M11,12 H13 M16,12 H23" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Centerline" />
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
