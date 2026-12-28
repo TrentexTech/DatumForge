@@ -609,6 +609,14 @@
                                         <TextBlock Classes="ribbon-command-label" Text="3 points" />
                                     </StackPanel>
                                 </Button>
+                                <Button x:Name="EditDimensionStyle" Classes="ribbon-command" MinWidth="58" Click="DimensionStyle_OnClick"
+                                        IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Dimension style"
+                                        ToolTip.Tip="Set arrowheads, label placement and precision for this drawing">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M2,5 V19 M22,5 V19 M2,12 H8 M16,12 H22 M6,9 L2,12 L6,15 M18,9 L22,12 L18,15 M9,8 H15 M12,8 V16" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Style" />
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
                         </HeaderedContentControl>
                         <Border Classes="ribbon-divider" />

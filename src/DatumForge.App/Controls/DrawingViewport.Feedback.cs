@@ -86,14 +86,14 @@ public sealed partial class DrawingViewport
             {
                 if (!Engine.PlacingAngle) return _constructionError ?? Engine.AngularPrompt;
                 return Engine.TryPendingDimension(point, out var angular)
-                    ? $"Place  {DimensionGeometry.Label(angular, Drawing!.Units)}    Radius  {Length(angular.AngleArc!.Value.Radius)}"
+                    ? $"Place  {DimensionGeometry.Label(angular, Drawing!.Units, Drawing.DimensionStyle)}    Radius  {Length(angular.AngleArc!.Value.Radius)}"
                     : "Choose a point away from the vertex";
             }
             if (ActiveTool is "DimRadius" or "DimDiameter")
             {
                 if (_anchor is null) return Engine.RadialPrompt;
                 return Engine.TryPendingRadialDimension(point, out var radial, out _)
-                    ? $"Place  {DimensionGeometry.Label(radial, Drawing!.Units)}" : "Choose a point away from the center";
+                    ? $"Place  {DimensionGeometry.Label(radial, Drawing!.Units, Drawing.DimensionStyle)}" : "Choose a point away from the center";
             }
             if (ActiveTool == "Split") return _pathError ?? Engine.SplitPrompt;
             if (ActiveTool == "Chamfer")

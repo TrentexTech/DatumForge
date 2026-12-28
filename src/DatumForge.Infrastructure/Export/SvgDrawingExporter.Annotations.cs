@@ -53,12 +53,25 @@ public sealed partial class SvgDrawingExporter
         var second = dimension.End;
         var anchor = dimension.Midpoint;
         CadPoint normal;
+        var inline = false;
+        var label = string.IsNullOrWhiteSpace(entity.Text) ? DimensionGeometry.Label(dimension, _units, _style) : entity.Text;
+        var height = 3 * mm;
+        var lines = label.ReplaceLineEndings("\n").Split('\n');
+        var width = lines.Max(line => TextGeometry.Width(line, height));
+        var blockHeight = height * (1 + 1.2 * (lines.Length - 1));
+
 
         void Arrow(CadPoint tip, CadPoint direction)
         {
             var back = Offset(tip, direction, length);
             var side = new CadPoint(-direction.Y, direction.X);
-            group.Add(Polyline([Offset(back, side, length * .4), tip, Offset(back, side, -length * .4)], false));
+            var head = Polyline([Offset(back, side, length * .4), tip, Offset(back, side, -length * .4)], _style.FilledArrows);
+            if (_style.FilledArrows)
+            {
+                head.SetAttributeValue("fill", "currentColor");
+                head.SetAttributeValue("stroke", "none");
+            }
+            group.Add(head);
         }
 
         void Witness(CadPoint reference, CadPoint point, CadPoint perpendicular)
@@ -88,7 +101,14 @@ public sealed partial class SvgDrawingExporter
         {
             var direction = new CadPoint((second.X - first.X) / dimension.Length, (second.Y - first.Y) / dimension.Length);
             normal = new(direction.Y, -direction.X);
-            group.Add(Line(first, second));
+            var gap = Math.Abs(direction.X) * width + Math.Abs(direction.Y) * blockHeight + 2 * mm;
+            inline = _style.InlineText && dimension.Kind == DimensionKind.Linear && gap + 2 * length <= dimension.Length;
+            if (inline)
+            {
+                group.Add(Line(first, Offset(anchor, direction, -gap / 2)));
+                group.Add(Line(Offset(anchor, direction, gap / 2), second));
+            }
+            else group.Add(Line(first, second));
             if (dimension.Kind == DimensionKind.Linear)
             {
                 Witness(entity.Points[0], first, normal);
@@ -121,13 +141,8 @@ public sealed partial class SvgDrawingExporter
             }
         }
 
-        var label = string.IsNullOrWhiteSpace(entity.Text) ? DimensionGeometry.Label(dimension, _units) : entity.Text;
-        var height = 3 * mm;
-        var lines = label.ReplaceLineEndings("\n").Split('\n');
-        var width = lines.Max(line => TextGeometry.Width(line, height));
-        var blockHeight = height * (1 + 1.2 * (lines.Length - 1));
         var clearance = (Math.Abs(normal.X) * width + Math.Abs(normal.Y) * blockHeight) / 2 + 1.5 * mm;
-        var center = Offset(anchor, normal, clearance);
+        var center = inline ? anchor : Offset(anchor, normal, clearance);
         var text = Text(new(center.X - width / 2, center.Y - blockHeight / 2), label, height, 0, dimension: true);
         text.SetAttributeValue("font-weight", "600");
         group.Add(text);

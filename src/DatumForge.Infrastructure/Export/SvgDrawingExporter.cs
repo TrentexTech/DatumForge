@@ -12,6 +12,7 @@ public sealed partial class SvgDrawingExporter
     public const string Extension = ".svg";
     private static readonly XNamespace Svg = "http://www.w3.org/2000/svg";
     private readonly DrawingUnits _units;
+    private DimensionStyle _style = DimensionStyle.Classic;
     private readonly double _mmPerUnit;
     private readonly Dictionary<string, double> _textWidths = new(StringComparer.Ordinal);
     private CadSelectionBounds? _bounds;
@@ -43,6 +44,7 @@ public sealed partial class SvgDrawingExporter
         {
             Name = drawing.Name,
             Units = drawing.Units,
+            DimensionStyle = drawing.DimensionStyle,
             Layers = drawing.Layers.Select(layer => layer.Clone()).ToList(),
             Entities = drawing.Entities.Select(entity => entity.Clone()).ToList()
         };
@@ -78,6 +80,11 @@ public sealed partial class SvgDrawingExporter
         var root = new XElement(Svg + "svg", new XAttribute("fill", "none"), new XAttribute("stroke-linejoin", "round"),
             new XAttribute("data-datumforge-units", _units),
             new XAttribute("font-family", "Inter, sans-serif"), new XElement(Svg + "title", drawing.Name));
+        _style = drawing.DimensionStyle;
+        if (_style.FilledArrows) root.SetAttributeValue("data-filled-arrows", "true");
+        if (_style.InlineText) root.SetAttributeValue("data-inline-text", "true");
+        if (_style.HideUnits) root.SetAttributeValue("data-hide-units", "true");
+        if (_style.Precision is { } precision) root.SetAttributeValue("data-precision", precision);
         var layers = drawing.Layers.ToDictionary(layer => layer.Id);
         DrawingLayer? current = null;
         XElement? group = null;

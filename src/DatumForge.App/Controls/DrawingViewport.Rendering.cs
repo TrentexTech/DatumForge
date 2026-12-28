@@ -526,7 +526,7 @@ public sealed partial class DrawingViewport
 
     private string DimensionLabel(CadDimension dimension, string? textOverride) =>
         string.IsNullOrWhiteSpace(textOverride)
-            ? DimensionGeometry.Label(dimension, Drawing?.Units ?? DrawingUnits.Millimeters)
+            ? DimensionGeometry.Label(dimension, Drawing?.Units ?? DrawingUnits.Millimeters, Drawing?.DimensionStyle)
             : textOverride;
 
     private void DrawDimension(
@@ -558,7 +558,7 @@ public sealed partial class DrawingViewport
         if (dimension.Kind != DimensionKind.Linear)
         {
             if (dimension.Kind == DimensionKind.Diameter)
-                DrawArrowhead(context, pen, first, direction, normal, arrowLength, arrowWidth);
+                DrawArrowhead(context, pen, first, direction, normal, arrowLength, arrowWidth, Drawing?.DimensionStyle.FilledArrows == true);
             else
             {
                 DrawSegment(context, pen, first - new Point(4, 0), first + new Point(4, 0));
@@ -568,7 +568,7 @@ public sealed partial class DrawingViewport
             var extension = (landing.X - second.X) * direction.X + (landing.Y - second.Y) * direction.Y;
             if (extension > 0) DrawSegment(context, pen, second, landing);
             var arrow = dimension.Kind == DimensionKind.Radius && extension > arrowLength ? direction : direction * -1;
-            DrawArrowhead(context, pen, second, arrow, normal, arrowLength, arrowWidth);
+            DrawArrowhead(context, pen, second, arrow, normal, arrowLength, arrowWidth, Drawing?.DimensionStyle.FilledArrows == true);
             if (extension >= 0)
             {
                 normal = new Point(direction.X < 0 ? -1 : 1, 0);
@@ -584,14 +584,15 @@ public sealed partial class DrawingViewport
         var endReference = ToScreen(end);
         DrawWitnessLine(context, pen, startReference, first, normal);
         DrawWitnessLine(context, pen, endReference, second, normal);
-        DrawArrowhead(context, pen, first, direction, normal, arrowLength, arrowWidth);
-        DrawArrowhead(context, pen, second, new Point(-direction.X, -direction.Y), normal, arrowLength, arrowWidth);
+        DrawArrowhead(context, pen, first, direction, normal, arrowLength, arrowWidth, Drawing?.DimensionStyle.FilledArrows == true);
+        DrawArrowhead(context, pen, second, new Point(-direction.X, -direction.Y), normal, arrowLength, arrowWidth, Drawing?.DimensionStyle.FilledArrows == true);
 
         var outward = (first.X - startReference.X + second.X - endReference.X) * normal.X +
             (first.Y - startReference.Y + second.Y - endReference.Y) * normal.Y;
         if (outward < 0 || outward == 0 && (normal.Y > 0 || Math.Abs(normal.Y) < 1e-9 && normal.X > 0))
             normal = new Point(-normal.X, -normal.Y);
-        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, ToScreen(dimension.Midpoint), normal, entity);
+        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, ToScreen(dimension.Midpoint), normal, entity,
+            Drawing?.DimensionStyle.InlineText == true ? screenLength - 2 * arrowLength : 0);
     }
 
     private void DrawAngularDimension(DrawingContext context, IPen pen, CadDimension dimension,
@@ -605,7 +606,7 @@ public sealed partial class DrawingViewport
             var normal = Radial(angle);
             var tangent = new Point(normal.Y, -normal.X) * direction;
             DrawSegment(context, pen, center, ToScreen(end) + normal * 5);
-            DrawArrowhead(context, pen, ToScreen(tip), tangent, normal, length, length * .45);
+            DrawArrowhead(context, pen, ToScreen(tip), tangent, normal, length, length * .45, Drawing?.DimensionStyle.FilledArrows == true);
         }
         DrawArc(context, pen, arc);
         DrawArm(dimension.Start, arc.Start, arc.StartAngle, 1);
@@ -634,11 +635,28 @@ public sealed partial class DrawingViewport
         Point direction,
         Point normal,
         double length,
-        double width)
+        double width,
+        bool filled = false)
     {
         var basePoint = new Point(tip.X + direction.X * length, tip.Y + direction.Y * length);
-        DrawSegment(context, pen, tip, new Point(basePoint.X + normal.X * width, basePoint.Y + normal.Y * width));
-        DrawSegment(context, pen, tip, new Point(basePoint.X - normal.X * width, basePoint.Y - normal.Y * width));
+        var left = basePoint + normal * width;
+        var right = basePoint - normal * width;
+        if (filled)
+        {
+            if (!new Rect(Bounds.Size).Inflate(length + width).Contains(tip)) return;
+            var triangle = new StreamGeometry();
+            using (var path = triangle.Open())
+            {
+                path.BeginFigure(tip, true);
+                path.LineTo(left);
+                path.LineTo(right);
+                path.EndFigure(true);
+            }
+            context.DrawGeometry(pen.Brush, null, triangle);
+            return;
+        }
+        DrawSegment(context, pen, tip, left);
+        DrawSegment(context, pen, tip, right);
     }
 
     private void DrawDimensionLabel(
@@ -647,7 +665,8 @@ public sealed partial class DrawingViewport
         string label,
         Point midpoint,
         Point normal,
-        DrawingEntity? entity)
+        DrawingEntity? entity,
+        double inlineSpace = 0)
     {
         if (!MayShowText(midpoint, label, LabelFontSize)) return;
         var text = new FormattedText(
@@ -659,12 +678,13 @@ public sealed partial class DrawingViewport
             brush);
         // Keep horizontal lettering clear of the stroke, even on a steep dimension.
         var clearance = Math.Abs(normal.X) * (text.Width / 2 + 3) + Math.Abs(normal.Y) * (text.Height / 2 + 1);
-        var center = midpoint + normal * Math.Max(LabelOffset, clearance + 3);
+        var inline = inlineSpace >= Math.Abs(normal.Y) * (text.Width + 6) + Math.Abs(normal.X) * (text.Height + 4);
+        var center = inline ? midpoint : midpoint + normal * Math.Max(LabelOffset, clearance + 3);
         var origin = new Point(center.X - text.Width / 2, center.Y - text.Height / 2);
         var box = new Rect(origin.X - 3, origin.Y - 1, text.Width + 6, text.Height + 2);
         if (!new Rect(Bounds.Size).Intersects(box.Inflate(2))) return;
         var background = ParseBrush(Layout?.BackgroundColor, "#101419");
-        background.Opacity = 0.92;
+        background.Opacity = inline ? 1 : 0.92;
         context.FillRectangle(background, box);
         context.DrawText(text, origin);
         if (entity is not null) _dimensionLabels.Add((box, entity));

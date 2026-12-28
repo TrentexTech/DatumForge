@@ -68,6 +68,10 @@ public sealed partial class SvgDrawingImporter
         // Earlier DatumForge files carry layer IDs but no explicit model unit.
         _legacy = !native && root.Elements().Any(e => e.Attribute("data-layer-id") is not null);
         _native = native || _legacy;
+        if (native)
+            _drawing.DimensionStyle = new((string?)root.Attribute("data-filled-arrows") == "true",
+                (string?)root.Attribute("data-inline-text") == "true", (string?)root.Attribute("data-hide-units") == "true",
+                int.TryParse((string?)root.Attribute("data-precision"), out var precision) ? precision : null);
         _drawing.Units = target ?? (native ? units : DrawingUnits.Millimeters);
         _drawing.Name = (string?)root.Element(root.Name.Namespace + "title") ?? "SVG";
         if (root.Descendants().Any(e => e.Name.LocalName == "use"))

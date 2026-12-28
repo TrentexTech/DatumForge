@@ -1,0 +1,28 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="DatumForge.App.Views.DimensionStyleDialog"
+        Title="Dimension style" Width="410" Classes="dialog prompt" WindowStartupLocation="CenterOwner">
+    <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
+        <TextBlock Classes="dialog-title" Text="Dimension style" />
+        <ScrollViewer Grid.Row="1" Classes="dialog-body">
+            <StackPanel Classes="dialog-sections">
+                <TextBlock Classes="panel-detail" Text="Applies to all dimensions in this drawing." />
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Content="Classic" Click="Classic_OnClick" />
+                    <Button Content="Technical" Click="Technical_OnClick" />
+                </StackPanel>
+                <CheckBox x:Name="Filled" Classes="option" Content="Filled arrowheads" />
+                <CheckBox x:Name="Inline" Classes="option" Content="Center linear labels in the line when they fit" />
+                <CheckBox x:Name="HideUnits" Classes="option" Content="Hide length units" />
+                <StackPanel Classes="form-field">
+                    <TextBlock Classes="field-label" Text="Decimal places" />
+                    <ComboBox x:Name="Precision" Classes="form" AutomationProperties.Name="Decimal places" />
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="2" Classes="actions">
+            <Button Classes="action" Content="Cancel" IsCancel="True" Click="Cancel_OnClick" />
+            <Button x:Name="ApplyStyle" Content="Apply" Classes="action primary" IsDefault="True" Click="Apply_OnClick" />
+        </StackPanel>
+    </Grid>
+</Window>

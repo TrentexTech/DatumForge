@@ -17,12 +17,18 @@ public static class DrawingUnitConversions
 
 public sealed class DrawingDocument
 {
-    public const int CurrentFormatVersion = 11;
+    public const int CurrentFormatVersion = 12;
     public int FormatVersion { get; set; } = CurrentFormatVersion;
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid? ProjectId { get; set; }
     public string Name { get; set; } = "Drawing 1";
     public DrawingUnits Units { get; set; } = DrawingUnits.Millimeters;
+    private DimensionStyle _dimensionStyle = DimensionStyle.Classic;
+    public DimensionStyle DimensionStyle
+    {
+        get => _dimensionStyle;
+        set => _dimensionStyle = value is { IsValid: true } ? value : DimensionStyle.Classic;
+    }
     public List<DrawingLayer> Layers { get; set; } = [];
     public Guid? ActiveLayerId { get; set; }
     public List<DrawingEntity> Entities { get; set; } = [];

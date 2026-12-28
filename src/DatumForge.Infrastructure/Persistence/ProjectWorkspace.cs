@@ -55,6 +55,7 @@ public sealed class ProjectWorkspace(string projectFilePath, ProjectDocument pro
         {
             Name = name,
             Units = source.Units,
+            DimensionStyle = source.DimensionStyle,
             Layers = source.Layers.ConvertAll(layer => layer.Clone()),
             ActiveLayerId = source.ActiveLayerId,
             Entities = source.Entities.ConvertAll(entity => entity.Clone())

@@ -492,6 +492,14 @@ public partial class MainWindow : Window
         catch (Exception exception) { ViewModel.StatusText = $"Could not open project: {exception.Message}"; }
     }
 
+    private async void DimensionStyle_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel.ActiveDrawing is not { } drawing) return;
+        var dialog = new DimensionStyleDialog(drawing.DimensionStyle);
+        if (await dialog.ShowDialog<Core.Models.DimensionStyle?>(this) is { } style && ViewModel.ActiveDrawing == drawing)
+            ViewModel.Commands.SetDimensionStyle(style);
+    }
+
     private void OpenSample_OnClick(object? sender, RoutedEventArgs e)
     {
         ViewModel.OpenSampleDrawing();

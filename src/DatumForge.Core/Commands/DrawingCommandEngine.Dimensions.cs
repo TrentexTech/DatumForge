@@ -5,6 +5,15 @@ namespace DatumForge.Core.Commands;
 
 public sealed partial class DrawingCommandEngine
 {
+    public CommandResult SetDimensionStyle(DimensionStyle style)
+    {
+        if (Drawing is null) return Publish(CommandResult.Failure("Open a drawing first."));
+        if (!style.IsValid) return Publish(CommandResult.Failure("Choose 0 to 6 decimal places."));
+        if (Drawing.DimensionStyle == style) return new(true, true, "Dimension style unchanged.");
+        Journal.ChangeStyle(Drawing, style);
+        return Publish(new(true, true, "Updated dimension style", CommandEffect.Properties));
+    }
+
     public CadPoint? DimensionEnd { get; private set; }
 
     private double? DimensionAxis => Tool switch
@@ -38,7 +47,7 @@ public sealed partial class DrawingCommandEngine
         if (DimensionEnd is not null) return FinishDimension(point);
         if (!TryPendingDimension(point, out var line)) return CommandResult.Failure(DimensionError);
         DimensionEnd = point;
-        return CommandResult.Pending($"{DimensionGeometry.Label(line, Drawing!.Units)} · Place the dimension line, type an offset or press Enter for zero offset.");
+        return CommandResult.Pending($"{DimensionGeometry.Label(line, Drawing!.Units, Drawing.DimensionStyle)} · Place the dimension line, type an offset or press Enter for zero offset.");
     }
 
     private CommandResult FinishDimension(CadPoint? pick, double offset = 0)

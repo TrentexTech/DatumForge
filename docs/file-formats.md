@@ -36,7 +36,9 @@ Drawing format version 9 adds [elliptical arcs](editing.md#elliptical-arc). They
 
 Drawing format version 10 adds [splines](editing.md#spline). The `points` list contains at least three distinct fit points. Repeating the first point at the end closes the curve. DatumForge computes the cubic spans using centripetal Catmull–Rom interpolation with one-sided tangents at open ends and periodic tangents on closed curves.
 
-Drawing format version 11 adds [Bézier curves](editing.md#bézier). The `points` list starts with an anchor. Each cubic span adds two control points and an end anchor. Adjacent spans share the anchor between them. The last anchor equals the first on a closed path. A handle may coincide with its anchor. A span with all four points identical is invalid. Saving upgrades older drawings to version 11, which earlier builds cannot open.
+Drawing format version 11 adds [Bézier curves](editing.md#bézier). The `points` list starts with an anchor. Each cubic span adds two control points and an end anchor. Adjacent spans share the anchor between them. The last anchor equals the first on a closed path. A handle may coincide with its anchor. A span with all four points identical is invalid.
+
+Drawing format version 12 adds a drawing-wide `dimensionStyle` with filled arrowheads, inline linear text, hidden unit suffixes and optional decimal precision. Existing drawings use Classic. Saving upgrades older drawings to version 12, which earlier builds cannot open.
 
 Before overwriting an existing document, DatumForge copies the previous revision into `.datumforge/history/project` or `.datumforge/history/drawing` and appends metadata to `index.json`. The project setting `historyLimit` limits retained snapshot files per document.
 

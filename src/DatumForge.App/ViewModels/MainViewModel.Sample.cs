@@ -8,10 +8,11 @@ public partial class MainViewModel
     {
         var outline = new DrawingLayer { Name = "Plate", Color = "#91EBC8", LineWeightMm = 0.3 };
         var centers = new DrawingLayer { Name = "Centerlines", Color = "#84B6DF", LineType = CadLineType.Center, LineWeightMm = 0.13 };
-        var dimensions = new DrawingLayer { Name = "Dimensions", Color = "#F5CB87", LineWeightMm = 0.18 };
+        var dimensions = new DrawingLayer { Name = "Dimensions", Color = "#BBCBD3", LineWeightMm = 0.18 };
         var drawing = new DrawingDocument
         {
             Name = "Mounting plate",
+            DimensionStyle = DimensionStyle.Technical,
             Layers = [outline, centers, dimensions],
             ActiveLayerId = outline.Id
         };

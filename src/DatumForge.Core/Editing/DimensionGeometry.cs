@@ -128,14 +128,19 @@ public static class DimensionGeometry
         return false;
     }
 
-    public static string Label(CadDimension dimension, DrawingUnits units) =>
-        dimension.AngleArc is { } arc ? FormattableString.Invariant($"{arc.SweepAngle * 180 / Math.PI:0.###}°") :
-        (dimension.Kind switch
+    public static string Label(CadDimension dimension, DrawingUnits units, DimensionStyle? style = null)
+    {
+        var format = style?.Precision is >= 0 and <= 6 and var places ? $"F{places}" : "0.###";
+        string Number(double value) => value.ToString(format, System.Globalization.CultureInfo.InvariantCulture);
+        if (dimension.AngleArc is { } arc) return Number(arc.SweepAngle * 180 / Math.PI) + "°";
+        var prefix = dimension.Kind switch
         {
             DimensionKind.Radius => "R",
             DimensionKind.Diameter => "Ø",
             _ => ""
-        }) + FormatLength(dimension.Length, units);
+        };
+        return prefix + Number(dimension.Length) + (style?.HideUnits == true ? "" : " " + UnitSymbol(units));
+    }
 
     public static string FormatLength(double length, DrawingUnits units) =>
         FormattableString.Invariant($"{length:0.###;-0.###;0} {UnitSymbol(units)}");

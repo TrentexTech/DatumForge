@@ -120,6 +120,7 @@ public partial class MainViewModel : ViewModelBase
                 {
                     Name = result.Drawing.Name,
                     Units = result.Drawing.Units,
+                    DimensionStyle = result.Drawing.DimensionStyle,
                     Layers = [new DrawingLayer()]
                 });
             var edit = Commands.ImportGeometry(result.Drawing);

@@ -125,6 +125,7 @@ public sealed class ProjectStore
             Id = drawing.Id,
             Name = name,
             Units = drawing.Units,
+            DimensionStyle = drawing.DimensionStyle,
             Layers = drawing.Layers,
             ActiveLayerId = drawing.ActiveLayerId,
             Entities = drawing.Entities,

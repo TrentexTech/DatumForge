@@ -12,6 +12,20 @@ public sealed partial class DrawingEditJournal
         (edit is not DeleteLayerEdit deletion || deletion.CanRedo(drawing));
     public void Clear(Guid drawingId) => _states.Remove(drawingId);
 
+    internal void ChangeStyle(DrawingDocument drawing, DimensionStyle style)
+    {
+        var edit = new StyleEdit(drawing.DimensionStyle, style);
+        edit.Redo(drawing);
+        Push(drawing, edit);
+    }
+
+    private sealed record StyleEdit(DimensionStyle Before, DimensionStyle After) : IDrawingEdit
+    {
+        public string Description => "Dimension style";
+        public void Undo(DrawingDocument drawing) => drawing.DimensionStyle = Before;
+        public void Redo(DrawingDocument drawing) => drawing.DimensionStyle = After;
+    }
+
     public void RecordEntityAdded(DrawingDocument drawing, DrawingEntity entity, string action = "Create")
     {
         Push(drawing, new AddEntityEdit(Clone(entity), action), drawing.Entities.LastOrDefault() == entity ? 1 : 0);
@@ -282,7 +296,7 @@ public sealed partial class DrawingEditJournal
         if (undo) edit.Undo(drawing);
         else edit.Redo(drawing);
         if (edit is BatchEdit) kind = ReplayKind.Script;
-        if (edit is TransformEntitiesEdit { IsPropertyEdit: true }) kind = ReplayKind.Properties;
+        if (edit is StyleEdit or TransformEntitiesEdit { IsPropertyEdit: true }) kind = ReplayKind.Properties;
         drawing.GeometryChanged();
         source.Pop();
         (undo ? state.Redo : state.Undo).Push(edit);
