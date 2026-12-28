@@ -99,7 +99,8 @@ internal sealed class InspectionCommands(DrawingDocument drawing, IReadOnlySet<G
             text += $" · Tip {Point(entity.Points[0])} · Landing {Point(entity.Points[1])} · {LeaderGeometry.Label(entity, drawing.Units, drawing.DimensionStyle)}";
         else if (entity.Kind == EntityKind.Text)
         {
-            text += $" · {Point(entity.Points[0])} · \"{entity.Text}\" · Height {Number(TextGeometry.Height(entity))} · Rotation {Number(entity.TextRotationDegrees)}°";
+            text += $" · {Point(TextGeometry.Anchor(entity))} · \"{entity.Text}\" · Height {Number(TextGeometry.Height(entity))} · Rotation {Number(entity.TextRotationDegrees)}°";
+            if (entity.TextPlacement is { } placement) text += $" · {placement.Vertical} {placement.Horizontal}";
         }
         else
         {

@@ -26,6 +26,7 @@ public sealed partial class EntityPropertiesViewModel : ViewModelBase
     private readonly DrawingEntity[] _selected;
     private readonly string? _originalLayer;
     private PropertyInput? _active;
+    private PropertyInput? _alignment;
     private bool _refreshing;
 
     public string Title { get; }
@@ -34,6 +35,21 @@ public sealed partial class EntityPropertiesViewModel : ViewModelBase
     public bool Editable { get; }
     public int VertexCount { get; }
     public bool HasVertices => VertexCount > 0;
+    public bool HasAlignment => _alignment is not null;
+    public static IReadOnlyList<string> AlignmentOptions { get; } =
+        (from row in Enum.GetValues<TextVerticalAlignment>().Reverse()
+         from column in Enum.GetValues<TextJustification>()
+         select $"{row} {column}").ToArray();
+    public string? Alignment
+    {
+        get => _alignment?.Value is { Length: > 0 } value ? value : null;
+        set
+        {
+            if (_alignment is null || value is null || value == Alignment) return;
+            _alignment.Value = value;
+            OnPropertyChanged();
+        }
+    }
     [ObservableProperty] public partial int Vertex { get; private set; }
     [ObservableProperty] public partial string? Layer { get; set; }
     [ObservableProperty] public partial string StyleSummary { get; private set; }
@@ -79,7 +95,10 @@ public sealed partial class EntityPropertiesViewModel : ViewModelBase
 
     private void LoadFields()
     {
-        Fields = EntityProperties.Common(_selected, Vertex).Select(f => new PropertyInput(this, f)).ToArray();
+        var properties = EntityProperties.Common(_selected, Vertex);
+        if (properties.FirstOrDefault(p => p.Key == "ALIGNMENT") is { } anchor)
+            _alignment = new PropertyInput(this, anchor);
+        Fields = properties.Where(f => f.Key != "ALIGNMENT").Select(f => new PropertyInput(this, f)).ToArray();
         UpdateMeasurements(_selected);
     }
 
@@ -134,6 +153,11 @@ public sealed partial class EntityPropertiesViewModel : ViewModelBase
             LayerColor = layer?.Color ?? "Transparent";
             var values = Preview.Count == 0 ? _selected : Preview;
             var properties = EntityProperties.Common(values, Vertex);
+            if (_alignment is not null && _alignment != _active)
+            {
+                _alignment.Value = _alignment.Property.Value ?? "";
+                OnPropertyChanged(nameof(Alignment));
+            }
             foreach (var field in Fields)
                 if (field != _active)
                     field.Value = properties.FirstOrDefault(p => p.Key == field.Property.Key)?.Value ?? "";

@@ -15,6 +15,30 @@ public sealed class EntityPropertyTests
     }
 
     [Fact]
+    public void LegacyTextCanBeReanchoredAndSnappedWithoutMovingItsInsertion()
+    {
+        var engine = Create("TEXT 40,30 DISPLAY HEIGHT 10");
+        var label = Assert.Single(engine.Drawing!.Entities);
+        label.TextPlacement = null;
+        engine.MeasureTextInEms = _ => 4;
+        engine.LineHeightInEms = 1.2;
+        Assert.Equal("Bottom Left", EntityProperties.Common([label]).Single(p => p.Key == "ALIGNMENT").Value);
+        Assert.False(engine.Execute("SET ALIGNMENT 1 1").Success);
+        Assert.True(engine.Execute("SET ALIGNMENT middle center").Success);
+        Assert.Equal(new CadPoint(20, 24), label.Points[0]);
+        var handle = Assert.Single(EntityGrip.Handles(label));
+        Assert.Equal(new CadPoint(40, 30), handle.Position);
+        foreach (var mode in new[] { ObjectSnapMode.Endpoint, ObjectSnapMode.Nearest })
+            Assert.Equal(handle.Position, ObjectSnapper.FindNearest(engine.Drawing, handle.Position, .1, mode)!.Point);
+        Assert.True(engine.ApplyGrip(engine.BeginGrip(handle)!, new(100, 50)).Success);
+        Assert.Equal(new CadPoint(80, 44), label.Points[0]);
+        engine.Execute("UNDO");
+        engine.Execute("UNDO");
+        Assert.Null(label.TextPlacement);
+        Assert.Equal(new CadPoint(40, 30), label.Points[0]);
+    }
+
+    [Fact]
     public void CircleEditsPreserveGripDirectionSelectionAndJournal()
     {
         var engine = Create("CIRCLE 2,3 2,8");

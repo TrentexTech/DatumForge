@@ -101,6 +101,7 @@ internal sealed partial class CommandExpressions
             ("END", [ConstructionLine line]) => line.End,
             ("START", [CadArc arc]) when Math.Abs(arc.SweepAngle) < Math.Tau => arc.Start,
             ("END", [CadArc arc]) when Math.Abs(arc.SweepAngle) < Math.Tau => arc.End,
+            ("START" or "END", [DrawingEntity { Kind: EntityKind.Text } label]) => TextGeometry.Anchor(label),
             ("START", [DrawingEntity entity]) => entity.Points[0],
             ("END", [DrawingEntity entity]) => entity.Points[^1],
             ("PROJECTION", [CadPoint p, ConstructionLine line]) => Project(p, line),

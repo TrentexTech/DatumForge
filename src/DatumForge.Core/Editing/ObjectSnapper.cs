@@ -177,6 +177,14 @@ public static class ObjectSnapper
         CadPoint? reference,
         double tolerance)
     {
+        if (entity.Kind == EntityKind.Text && entity.Points.Count > 0)
+        {
+            if (modes.HasFlag(ObjectSnapMode.Endpoint))
+                yield return new(TextGeometry.Anchor(entity), ObjectSnapKind.Endpoint, entity.Id, 0);
+            else if (modes.HasFlag(ObjectSnapMode.Nearest))
+                yield return new(TextGeometry.Anchor(entity), ObjectSnapKind.Nearest, entity.Id, 0);
+            yield break;
+        }
         if (entity.Kind is EntityKind.Spline or EntityKind.Bezier)
         {
             if (modes.HasFlag(ObjectSnapMode.Endpoint))

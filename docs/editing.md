@@ -199,7 +199,7 @@ Use `SET property value` on the selection in the command bar, a script or MCP. H
 | Rectangle | `ORIGINX`, `ORIGINY`, `WIDTH`, `HEIGHT`, `ANGLE` | Resize or rotate about the first stored corner, preserving mirrored orientation. |
 | Bézier | `V1X`, `V1Y`, `V2X`, `V2Y`, … | V1 and V4 are the first two anchors. V2 and V3 are their control handles. Each additional span adds two handles and one anchor. |
 | Polyline or spline | `V1X`, `V1Y`, `V2X`, `V2Y`, … | Use the vertex arrows in the panel. The repeated closing point follows vertex 1. |
-| Text | `INSERTIONX`, `INSERTIONY`, `HEIGHT`, `ROTATION`, `TEXT` | Position the lower-left insertion point. Use `SET TEXT "Front view"` for a multiword label. |
+| Text | `INSERTIONX`, `INSERTIONY`, `ALIGNMENT`, `HEIGHT`, `ROTATION`, `TEXT` | Use `SET ALIGNMENT Middle Center` to center text around its insertion point. Use `SET TEXT "Front view"` for a multiword label. |
 
 For example, run these lines in a blank drawing. The script commits as a single transaction and leaves the circle selected.
 
@@ -511,6 +511,8 @@ These examples produce 45°, 135° and 270°. Select the arc, a ray or the label
 Choose **Annotate → Text** and pick an insertion point. Type in the editor beside the point to preview the lettering. The two **Align** lists place the point horizontally (Left, Center, Right) and vertically (Bottom, Middle, Top) within the text box. Set **Height** in drawing units. You can change all three settings while previewing.
 
 To center a label inside a display opening, choose **Center** and **Middle**, snap to the rectangle center and type the label. For a legend above a switch, choose **Center** and **Bottom** and pick the gap above the switch.
+
+For existing labels, select one or more text objects and choose **Properties → Alignment**. Each label previews around its own insertion point. Choose **Apply** to commit or **Cancel** to revert. To center an older label in an opening, apply **Middle Center**, then drag its grip to the opening's center.
 
 For both text and leader notes, click another location to reposition the draft. **Place** or **Enter** creates the annotation. **×** or **Esc** discards it. The command field shares the draft. A command name such as `line` remains literal text. Placed text supports selection, transformations, undo and redo.
 

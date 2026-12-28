@@ -37,6 +37,14 @@
                 </StackPanel>
                 <StackPanel IsVisible="{Binding !!Fields.Length}" Classes="panel-rows">
                     <TextBlock Classes="panel-caption" Text="GEOMETRY" />
+                    <Grid Classes="property-row" ColumnDefinitions="2*,3*" RowDefinitions="Auto,Auto"
+                          IsVisible="{Binding HasAlignment}" IsEnabled="{Binding Editable}">
+                        <TextBlock Classes="property-label" Text="Alignment" />
+                        <ComboBox Classes="property-value" x:Name="TextAnchorPicker" ItemsSource="{x:Static vm:EntityPropertiesViewModel.AlignmentOptions}"
+                                  SelectedItem="{Binding Alignment, Mode=TwoWay}" PlaceholderText="Mixed"
+                                  AutomationProperties.Name="Text alignment"
+                                  ToolTip.Tip="Keep the insertion point fixed and align the text around it." />
+                    </Grid>
                     <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{Binding HasVertices}">
                         <Button Classes="compact-action" Command="{Binding PreviousVertexCommand}"
                                 AutomationProperties.Name="Previous vertex" ToolTip.Tip="Previous vertex">

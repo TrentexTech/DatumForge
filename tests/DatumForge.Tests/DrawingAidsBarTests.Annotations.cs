@@ -146,6 +146,39 @@ public sealed partial class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task AlignmentPickerPreviewsAndAppliesMixedLabelsAsOneEdit() => InWorkspace((window, owner, _) =>
+    {
+        owner.RunScript("TEXT 40,30 DISPLAY\nTEXT 0,-20 FAN ALIGN RIGHT\nSELECT ALL");
+        window.UpdateLayout();
+        var labels = owner.ActiveDrawing!.Entities;
+        var panel = window.GetVisualDescendants().OfType<EntityPropertiesPanel>().Single(p => p.IsEffectivelyVisible);
+        var picker = panel.FindControl<ComboBox>("TextAnchorPicker")!;
+        Assert.True(picker.IsEffectivelyVisible);
+        Assert.Equal(9, picker.ItemCount);
+        Assert.Null(picker.SelectedItem);
+        picker.SelectedItem = "Middle Center";
+        Dispatcher.UIThread.RunJobs();
+        var editor = owner.PropertyEditor!;
+        Assert.True(editor.Pending);
+        Assert.Equal(2, editor.Preview.Count);
+        Assert.Equal(labels.Select(TextGeometry.Anchor), editor.Preview.Select(TextGeometry.Anchor));
+        Assert.All(editor.Preview, e => Assert.Equal(TextVerticalAlignment.Middle, e.TextPlacement!.Vertical));
+        Assert.All(labels, e => Assert.Equal(TextVerticalAlignment.Bottom, e.TextPlacement!.Vertical));
+        editor.Cancel();
+        window.UpdateLayout();
+        Assert.Null(picker.SelectedItem);
+        Assert.False(editor.Pending);
+        picker.SelectedItem = "Middle Center";
+        Dispatcher.UIThread.RunJobs();
+        Click(window, panel.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Apply"));
+        Assert.All(labels, e => Assert.Equal(TextJustification.Center, e.TextPlacement!.Horizontal));
+        Assert.Equal("Middle Center", owner.PropertyEditor!.Alignment);
+        owner.Commands.Execute("UNDO");
+        Assert.Equal(TextJustification.Left, labels[0].TextPlacement!.Horizontal);
+        Assert.Equal(TextJustification.Right, labels[1].TextPlacement!.Horizontal);
+    });
+
+    [Fact]
     public Task ChainToggleContinuesFromTheSharedEndpointAndStopsWhenUnchecked() => InWorkspace((window, owner, _) =>
     {
         owner.ActiveTool = "DimHorizontal";

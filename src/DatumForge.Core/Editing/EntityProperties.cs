@@ -26,6 +26,12 @@ public static class EntityProperties
             if (EntityInspection.Problem(entity) is not null) return [];
             var current = Fields(entity, vertex).Select(f =>
                 new EntityProperty(f.Key, f.Label, f.Value.ToString("R", CultureInfo.InvariantCulture))).ToList();
+            if (entity.Kind == EntityKind.Text)
+            {
+                var box = entity.TextPlacement;
+                current.Add(new("ALIGNMENT", "Alignment",
+                    $"{box?.Vertical ?? TextVerticalAlignment.Bottom} {box?.Horizontal ?? TextJustification.Left}"));
+            }
             if (entity.Kind == EntityKind.Text || entity is { Kind: EntityKind.Leader, HoleCount: 0 }) current.Add(new("TEXT", "Content", entity.Text));
             if (index == 0)
             {

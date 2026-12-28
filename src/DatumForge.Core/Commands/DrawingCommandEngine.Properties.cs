@@ -28,11 +28,21 @@ public sealed partial class DrawingCommandEngine
 
         key = key.ToUpperInvariant();
         DrawingLayer? destination = null;
+        TextJustification horizontal = default;
+        TextVerticalAlignment vertical = default;
         double number = 0;
         if (key == "LAYER")
         {
             destination = editable.FirstOrDefault(l => Is(l.Name.Trim(), value.Trim()));
             if (destination is null) return CommandResult.Failure("Choose a visible, unlocked layer.");
+        }
+        else if (key == "ALIGNMENT")
+        {
+            if (selected.Any(e => e.Kind != EntityKind.Text))
+                return CommandResult.Failure("Select only text to change alignment.");
+            if (value.Split(' ', StringSplitOptions.RemoveEmptyEntries) is not [var row, var column] ||
+                !TryAlignment(row, out vertical) || !TryAlignment(column, out horizontal))
+                return CommandResult.Failure("Use SET ALIGNMENT bottom|middle|top left|center|right.");
         }
         else if (key != "TEXT")
         {
@@ -45,18 +55,28 @@ public sealed partial class DrawingCommandEngine
         var changed = 0;
         for (var i = 0; i < changes.Length; i++)
         {
-            if (destination is not null) changes[i].LayerId = destination.Id;
-            else if (EntityProperties.Change(changes[i], key, number, value) is { } problem)
-                return CommandResult.Failure(problem);
-            if (selected[i].TextPlacement is { } box && key is "TEXT" or "HEIGHT" or "ROTATION" &&
-                !DrawingEditJournal.SameEntity(selected[i], changes[i]))
+            var original = selected[i];
+            var copy = changes[i];
+            if (destination is not null) copy.LayerId = destination.Id;
+            else if (key == "ALIGNMENT")
             {
-                if (key == "TEXT")
-                    changes[i].TextPlacement = MeasurePlacement(value, box.Horizontal, box.Vertical);
-                TextGeometry.SetAnchor(changes[i], TextGeometry.Anchor(selected[i]));
-                if (EntityProperties.ValidateEdit(changes[i]) is { } error) return CommandResult.Failure(error);
+                var previous = original.TextPlacement;
+                if ((previous?.Horizontal ?? TextJustification.Left) == horizontal &&
+                    (previous?.Vertical ?? TextVerticalAlignment.Bottom) == vertical) continue;
+                copy.TextPlacement = previous is null || MeasureTextInEms is not null
+                    ? MeasurePlacement(original.Text!, horizontal, vertical)
+                    : previous with { Horizontal = horizontal, Vertical = vertical };
             }
-            if (!DrawingEditJournal.SameEntity(selected[i], changes[i])) changed++;
+            else if (EntityProperties.Change(copy, key, number, value) is { } problem)
+                return CommandResult.Failure(problem);
+            if (DrawingEditJournal.SameEntity(original, copy)) continue;
+            if (copy.TextPlacement is { } box && key is "ALIGNMENT" or "TEXT" or "HEIGHT" or "ROTATION")
+            {
+                if (key == "TEXT") copy.TextPlacement = MeasurePlacement(value, box.Horizontal, box.Vertical);
+                TextGeometry.SetAnchor(copy, TextGeometry.Anchor(original));
+                if (EntityProperties.ValidateEdit(copy) is { } error) return CommandResult.Failure(error);
+            }
+            changed++;
         }
         preview = changes;
         if (changed == 0) return new(true, true, "Property unchanged.");
