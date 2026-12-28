@@ -190,15 +190,19 @@ public sealed class SvgImportTests
         Assert.Contains(result.Warnings, w => w.Contains("polylines"));
         var resultPaths = result.Drawing.Entities;
         Assert.Equal(3, resultPaths.Count);
-        Assert.All(new[] { resultPaths[0], resultPaths[2] }, p =>
-        {
-            Assert.Equal(EntityKind.Polyline, p.Kind);
-            Assert.True(p.Points.Count > 10);
-            Assert.Null(EntityGeometry.ValidationProblem(p));
-        });
-        Assert.Equal(new CadPoint(0, 80), resultPaths[0].Points[0]);
-        Assert.Contains(new CadPoint(30, 80), resultPaths[0].Points);
-        Assert.Contains(new CadPoint(60, 80), resultPaths[0].Points);
+        Assert.Equal(EntityKind.Polyline, resultPaths[2].Kind);
+        Assert.True(resultPaths[2].Points.Count > 10);
+        Assert.All(resultPaths, p => Assert.Null(EntityGeometry.ValidationProblem(p)));
+        Assert.Equal(EntityKind.Bezier, resultPaths[0].Kind);
+        var spans = BezierGeometry.Spans(resultPaths[0].Points).ToArray();
+        Assert.Equal(4, spans.Length);
+        Near(new(0, 80), spans[0].Start);
+        Near(new(10, 60), spans[0].First);
+        Near(new(30, 80), spans[0].End);
+        Near(new(40, 100), spans[1].First);
+        Near(new(60, 80), spans[1].End);
+        Near(new(65, 75), spans[2].PointAt(.5));
+        Near(new(75, 85), spans[3].PointAt(.5));
         Assert.Equal(EntityKind.EllipticalArc, resultPaths[1].Kind);
         Assert.True(CadEllipse.TryCreate(resultPaths[1], out var arc));
         Near(resultPaths[0].Points[^1], arc.Start);

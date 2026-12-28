@@ -89,9 +89,9 @@ internal static class EntityExtender
         {
             if (other.Id == source.Id || !EntityTrimmer.CanBound(other.Kind) || EntityInspection.Problem(other) is not null)
                 continue;
-            if (other.Kind == EntityKind.Spline)
+            if (other.Kind is EntityKind.Spline or EntityKind.Bezier)
             {
-                foreach (var span in SplineGeometry.Spans(other.Points))
+                foreach (var span in CubicPath.Spans(other))
                 {
                     var hits = curved ? span.Intersections(circle) : span.Intersections(inner, endpoint, bounded: false);
                     foreach (var hit in hits) Consider(hit);

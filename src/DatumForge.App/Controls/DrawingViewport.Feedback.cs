@@ -41,6 +41,7 @@ public sealed partial class DrawingViewport
                 "DimAngular" when Engine.PickingAngleLine => "First line",
                 "DimAngular" or "DimAngular3P" when Engine.FirstAnglePoint != anchor => "Vertex",
                 "Rectangle" => "Corner",
+                "Bezier" => Engine.Vertices.Count == 1 ? "Start" : $"Handle {Engine.Vertices.Count - 1}",
                 "Spline" => $"Fit point {Engine.Vertices.Count}",
                 "Polyline" => $"Vertex {Engine.Vertices.Count}",
                 "Text" => "Insertion",
@@ -120,6 +121,7 @@ public sealed partial class DrawingViewport
                 {
                     "Circle" => "Pick center",
                     "Spline" => "Pick first fit point",
+                    "Bezier" => Engine.BezierPrompt,
                     "Ellipse" or "EllipticalArc" => Engine.EllipsePrompt,
                     "Rectangle" => "Pick first corner",
                     "Text" => "Pick insertion point",
@@ -223,6 +225,8 @@ public sealed partial class DrawingViewport
                     return dx == 0 ? "Choose a different X" : $"Width  {Length(Math.Abs(dx))}";
                 case "DimVertical":
                     return dy == 0 ? "Choose a different Y" : $"Height  {Length(Math.Abs(dy))}";
+                case "Bezier":
+                    return Engine.BezierPrompt;
                 case "Spline":
                     return Engine.Vertices.Count >= 3
                         ? "Next fit point · Enter to finish · Ctrl+Enter to close"

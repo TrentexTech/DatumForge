@@ -12,7 +12,7 @@ public static class EntityProperties
     private sealed record Field(string Key, string Label, double Value, Action<double> Write, bool Positive = false);
 
     public static int VertexCount(DrawingEntity entity) =>
-        entity.Kind is not (EntityKind.Polyline or EntityKind.Spline) ? 0 : entity.Points.Count - (RepeatedStart(entity.Points) ? 1 : 0);
+        entity.Kind is not (EntityKind.Polyline or EntityKind.Spline or EntityKind.Bezier) ? 0 : entity.Points.Count - (RepeatedStart(entity.Points) ? 1 : 0);
 
     private static bool RepeatedStart(List<CadPoint> points) => points.Count > 3 && points[0] == points[^1];
 
@@ -47,7 +47,7 @@ public static class EntityProperties
     {
         if (EntityInspection.Problem(entity) is not null) return [];
         var result = new List<EntityMeasurement>();
-        if (entity.Kind is EntityKind.Circle or EntityKind.Ellipse or EntityKind.EllipticalArc or EntityKind.Rectangle or EntityKind.Arc or EntityKind.Polyline or EntityKind.Spline &&
+        if (entity.Kind is EntityKind.Circle or EntityKind.Ellipse or EntityKind.EllipticalArc or EntityKind.Rectangle or EntityKind.Arc or EntityKind.Polyline or EntityKind.Spline or EntityKind.Bezier &&
             EntityInspection.Length(entity) is { } length)
             result.Add(new(entity.Kind switch
             {
@@ -187,6 +187,12 @@ public static class EntityProperties
                 yield return new("HEIGHT", "Height", TextGeometry.Height(entity), n => entity.TextHeight = n, true);
                 yield return new("ROTATION", "Rotation (°)", entity.TextRotationDegrees,
                     n => entity.TextRotationDegrees = TextGeometry.NormalizeDegrees(n));
+                break;
+            case EntityKind.Bezier when vertex > 0 && vertex <= VertexCount(entity):
+                var index = vertex - 1;
+                var label = index % 3 == 0 ? "Anchor" : "Handle";
+                foreach (var field in Position($"V{vertex}", p[index], point => BezierGeometry.MovePoint(p, index, point)))
+                    yield return field with { Label = $"{label} {field.Label}" };
                 break;
             case EntityKind.Polyline or EntityKind.Spline when vertex > 0 && vertex <= VertexCount(entity):
                 var closed = RepeatedStart(p);

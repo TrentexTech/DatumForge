@@ -75,7 +75,7 @@ public static class EntityRectangleSelector
 
     private static bool IsContained(DrawingEntity entity, CadSelectionBounds bounds)
     {
-        if (entity.Kind == EntityKind.Spline)
+        if (entity.Kind is EntityKind.Spline or EntityKind.Bezier)
             return entity.Points.Count >= 3 && EntityGeometry.BoundsPoints(entity).All(p => bounds.Contains(p));
         if (CadEllipse.TryCreate(entity, out var ellipse))
             return ellipse.Bounds.Corners().All(p => bounds.Contains(p));
@@ -98,12 +98,13 @@ public static class EntityRectangleSelector
 
     private static bool Intersects(DrawingEntity entity, CadSelectionBounds bounds)
     {
-        if (entity.Kind == EntityKind.Spline)
+        if (entity.Kind is EntityKind.Spline or EntityKind.Bezier)
         {
-            if (entity.Points.Any(p => bounds.Contains(p))) return true;
+            if (entity.Points.Count > 0 && bounds.Contains(entity.Points[0])) return true;
             var corners = bounds.Corners();
-            foreach (var span in SplineGeometry.Spans(entity.Points))
+            foreach (var span in CubicPath.Spans(entity))
             {
+                if (bounds.Contains(span.End)) return true;
                 if (!span.ControlBounds.Intersects(bounds)) continue;
                 for (var i = 0; i < 4; i++)
                     if (span.Intersections(corners[i], corners[(i + 1) % 4]).Any()) return true;

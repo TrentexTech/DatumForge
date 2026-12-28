@@ -52,7 +52,7 @@ public static class EntityHitTester
                                 ArcGeometry.TryCreate(entity.Points[0], entity.Points[1], entity.Points[2], out var arc) =>
                 ArcGeometry.DistanceTo(arc, point),
             EntityKind.Rectangle when entity.Points.Count > 1 => RectangleDistance(entity.Points, point),
-            EntityKind.Spline => Distance(SplineGeometry.Nearest(entity.Points, point), point),
+            EntityKind.Spline or EntityKind.Bezier => Distance(CubicPath.Nearest(entity, point).Point, point),
             EntityKind.Polyline => PolylineDistance(entity.Points, point),
             EntityKind.Dimension => DimensionDistance(entity, point),
             EntityKind.Text => TextGeometry.DistanceTo(entity, point),

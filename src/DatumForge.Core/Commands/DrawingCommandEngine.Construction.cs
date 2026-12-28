@@ -5,7 +5,7 @@ namespace DatumForge.Core.Commands;
 
 public sealed partial class DrawingCommandEngine
 {
-    private bool CollectingVertices => Tool is DrawingCommand.Polyline or DrawingCommand.Spline;
+    private bool CollectingVertices => Tool is DrawingCommand.Polyline or DrawingCommand.Spline or DrawingCommand.Bezier;
     private readonly PolylineConstruction _polyline = new();
     public const string NoLayerMessage = "Drawing needs a visible, unlocked layer.";
     public bool NeedsEditableLayer => !IsSelectingTargets && Tool != DrawingCommand.Select && !DrawingCommands.IsModify(Tool)
@@ -47,10 +47,19 @@ public sealed partial class DrawingCommandEngine
         return Publish(CommandResult.Pending(VertexPathPrompt));
     }
 
+    public string BezierPrompt => Vertices.Count switch
+    {
+        0 => "Pick start point",
+        1 => "Pick first handle · Sets the direction from the start",
+        2 => "Pick second handle · Shapes the end",
+        _ => "Pick endpoint to finish"
+    };
+
     private string VertexPathPrompt
     {
         get
         {
+            if (Tool == DrawingCommand.Bezier) return BezierPrompt;
             var spline = Tool == DrawingCommand.Spline;
             if (Anchor is not { } point) return spline ? "Spline · Pick the first fit point" : "Polyline · Pick the first vertex";
             var label = spline ? "Fit point" : "Vertex";
@@ -64,6 +73,7 @@ public sealed partial class DrawingCommandEngine
 
     private CommandResult FinishClosedPath()
     {
+        if (Tool == DrawingCommand.Bezier) return CommandResult.Failure(BezierPrompt);
         if (Tool == DrawingCommand.Spline && SplineGeometry.Problem(Vertices) is { } problem)
             return CommandResult.Failure(problem);
         if (!CollectingVertices || Vertices.Distinct().Take(3).Count() < 3)
@@ -100,6 +110,8 @@ public sealed partial class DrawingCommandEngine
             if (_dimensionCurve is null && input?.Trim() is { } name && Expressions.IsEntity(name))
                 return BeginRadialDimension(Expressions.Entity(name));
         }
+        if (Tool == DrawingCommand.Bezier && string.IsNullOrWhiteSpace(input))
+            return CommandResult.Failure(BezierPrompt);
         if (Tool == DrawingCommand.Spline && string.IsNullOrWhiteSpace(input))
             return SplineGeometry.Problem(Vertices) is { } problem
                 ? CommandResult.Failure(problem)
@@ -212,9 +224,16 @@ public sealed partial class DrawingCommandEngine
         if (Tool == DrawingCommand.Arc) return ProcessArcPoint(point);
         if (Tool is DrawingCommand.Ellipse or DrawingCommand.EllipticalArc) return EllipsePoint(point, distance);
         if (Tool == DrawingCommand.Polygon) return PolygonPoint(point);
+        if (Tool == DrawingCommand.Bezier && Vertices.Count == 3)
+        {
+            List<CadPoint> controls = [.. Vertices, point];
+            return BezierGeometry.Problem(controls) is { } curveProblem
+                ? CommandResult.Failure(curveProblem)
+                : AddEntity(EntityKind.Bezier, controls);
+        }
         if (CollectingVertices)
         {
-            if (!_polyline.TryAddVertex(point))
+            if (!_polyline.TryAddVertex(point, allowRepeated: Tool == DrawingCommand.Bezier))
                 return CommandResult.Failure(Tool == DrawingCommand.Spline
                     ? "Choose a point different from the previous fit point."
                     : "Choose a point different from the previous polyline vertex.");
@@ -281,6 +300,7 @@ public sealed partial class DrawingCommandEngine
             DrawingCommand.Arc when ArcStart is null && point == first => "Choose a point different from the arc start.",
             DrawingCommand.Arc when ArcStart is not null && !TryPendingArc(point, out _, out _) =>
                 "An arc needs three distinct, non-collinear points.",
+            DrawingCommand.Bezier when Vertices.Count == 3 => BezierGeometry.Problem([.. Vertices, point]),
             DrawingCommand.Spline when point == first => "Choose a point different from the previous fit point.",
             DrawingCommand.Polyline when point == first => "Choose a point different from the previous polyline vertex.",
             DrawingCommand.Line or DrawingCommand.Circle or DrawingCommand.Rectangle =>

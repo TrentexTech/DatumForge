@@ -10,7 +10,7 @@ Each entry in `drawings` links a drawing ID and display name to a separate `.dfd
 
 ## `.dfdraw`
 
-A drawing contains its stable ID, optional owning project ID, units, layers, and geometry entities. Entities refer to layers by ID. The entity schema supports line, polyline, spline, circle, ellipse, elliptical arc, circular arc, rectangle, text, and dimension kinds using points plus optional geometry fields. An arc stores three ordered points: start, a point on the arc, and end. A rectangle stores its four ordered corners so rotation and reflection preserve its shape. Text stores its content, insertion point, model-space height, and rotation in degrees.
+A drawing contains its stable ID, optional owning project ID, units, layers, and geometry entities. Entities refer to layers by ID. The entity schema supports line, polyline, spline, Bézier, circle, ellipse, elliptical arc, circular arc, rectangle, text, and dimension kinds using points plus optional geometry fields. An arc stores three ordered points: start, a point on the arc, and end. A rectangle stores its four ordered corners so rotation and reflection preserve its shape. Text stores its content, insertion point, model-space height, and rotation in degrees.
 
 The optional `activeLayerId` identifies the layer for new geometry. If the ID is missing, unknown, hidden or locked, DatumForge uses the first visible, unlocked layer in drawing order. If no layer qualifies, the drawing has no current layer until one becomes editable.
 
@@ -34,7 +34,9 @@ Drawing format version 8 adds [ellipses](editing.md#ellipse). The two points sto
 
 Drawing format version 9 adds [elliptical arcs](editing.md#elliptical-arc). They use the ellipse center, axis tip and perpendicular radius with two local parameters in radians. `ellipseStart` defaults to zero. `ellipseSweep` is signed and must be nonzero and shorter than one full turn. Positive sweeps run counterclockwise.
 
-Drawing format version 10 adds [splines](editing.md#spline). The `points` list contains at least three distinct fit points. Repeating the first point at the end closes the curve. DatumForge computes the cubic spans using centripetal Catmull–Rom interpolation with one-sided tangents at open ends and periodic tangents on closed curves. Saving upgrades older drawings to version 10, which earlier builds cannot open.
+Drawing format version 10 adds [splines](editing.md#spline). The `points` list contains at least three distinct fit points. Repeating the first point at the end closes the curve. DatumForge computes the cubic spans using centripetal Catmull–Rom interpolation with one-sided tangents at open ends and periodic tangents on closed curves.
+
+Drawing format version 11 adds [Bézier curves](editing.md#bézier). The `points` list starts with an anchor. Each cubic span adds two control points and an end anchor. Adjacent spans share the anchor between them. The last anchor equals the first on a closed path. A handle may coincide with its anchor. A span with all four points identical is invalid. Saving upgrades older drawings to version 11, which earlier builds cannot open.
 
 Before overwriting an existing document, DatumForge copies the previous revision into `.datumforge/history/project` or `.datumforge/history/drawing` and appends metadata to `index.json`. The project setting `historyLimit` limits retained snapshot files per document.
 

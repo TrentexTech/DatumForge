@@ -2,8 +2,8 @@ using DatumForge.Core.Models;
 
 namespace DatumForge.Core.Editing;
 
-/// <summary>One cubic Bézier segment of a fit-point spline, with parameter from zero to one.</summary>
-public readonly record struct CubicSpan(CadPoint Start, CadPoint First, CadPoint Second, CadPoint End)
+/// <summary>One cubic Bézier segment, with parameter from zero to one.</summary>
+public readonly partial record struct CubicSpan(CadPoint Start, CadPoint First, CadPoint Second, CadPoint End)
 {
     internal CadSelectionBounds ControlBounds => CadSelectionBounds.FromPoints(Start, End).Include(First).Include(Second);
 
@@ -52,7 +52,7 @@ public readonly record struct CubicSpan(CadPoint Start, CadPoint First, CadPoint
         }
     }
 
-    internal IEnumerable<CadPoint> ContactPoints(CadPoint reference, bool tangent)
+    internal IEnumerable<double> ContactParameters(CadPoint reference, bool tangent)
     {
         // For a normal, (P - reference) dot P' vanishes. For a tangent use the cross product.
         var p = Coefficients(reference);
@@ -60,10 +60,27 @@ public readonly record struct CubicSpan(CadPoint Start, CadPoint First, CadPoint
         for (var i = 0; i <= 3; i++)
             for (var j = 1; j <= 3; j++)
                 coefficients[i + j - 1] += j * (tangent ? Cross(p[i], p[j]) : Dot(p[i], p[j]));
-        foreach (var t in Roots(coefficients))
+        return Roots(coefficients);
+    }
+
+    internal IEnumerable<CadPoint> ContactPoints(CadPoint reference, bool tangent)
+    {
+        foreach (var t in ContactParameters(reference, tangent))
         {
             var hit = PointAt(t);
-            if (!tangent || hit != reference) yield return hit;
+            if (tangent && hit == reference) continue;
+            // A retracted handle makes P' vanish at the anchor for every reference.
+            // Use the first nonzero direction there to reject spurious snap targets.
+            if (t == 0 && Start == First || t == 1 && End == Second)
+            {
+                var direction = t == 0 ? Difference(Second == Start ? End : Second, Start)
+                    : Difference(First == End ? Start : First, End);
+                var offset = Difference(hit, reference);
+                var residual = tangent ? Cross(offset, direction) : Dot(offset, direction);
+                if (Math.Abs(residual) > 1e-12 * double.Hypot(offset.X, offset.Y) * double.Hypot(direction.X, direction.Y))
+                    continue;
+            }
+            yield return hit;
         }
     }
 
@@ -147,11 +164,20 @@ public readonly record struct CubicSpan(CadPoint Start, CadPoint First, CadPoint
             if (points[^1] != End) points.Add(End);
             return;
         }
-        var ab = Mix(Start, First, .5);
-        var bc = Mix(First, Second, .5);
-        var cd = Mix(Second, End, .5);
-        var mid = PointAt(.5);
-        new CubicSpan(Start, ab, Mix(ab, bc, .5), mid).AppendFlattened(points, tolerance, depth + 1);
-        new CubicSpan(mid, Mix(bc, cd, .5), cd, End).AppendFlattened(points, tolerance, depth + 1);
+        var (left, right) = Split(.5);
+        left.AppendFlattened(points, tolerance, depth + 1);
+        right.AppendFlattened(points, tolerance, depth + 1);
+    }
+
+    // De Casteljau subdivision retains the exact curve on both sides of the cut.
+    internal (CubicSpan Left, CubicSpan Right) Split(double t)
+    {
+        var ab = Mix(Start, First, t);
+        var bc = Mix(First, Second, t);
+        var cd = Mix(Second, End, t);
+        var left = Mix(ab, bc, t);
+        var right = Mix(bc, cd, t);
+        var mid = Mix(left, right, t);
+        return (new(Start, ab, left, mid), new(mid, right, cd, End));
     }
 }

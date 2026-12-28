@@ -52,7 +52,7 @@ public sealed partial class DrawingCommandEngine
             return CommandResult.Failure("Pick a point on the selected object.");
 
         if (ResolveBoundaries(source, specified) is not { } cutters)
-            return CommandResult.Failure("Use other visible lines, polylines, splines, arcs, circles, ellipses or rectangles as cutters.");
+            return CommandResult.Failure("Use other visible lines, polylines, splines, Bézier curves, arcs, circles, ellipses or rectangles as cutters.");
         var boundaries = EntityTrimmer.Boundaries(source, cutters);
         var plan = EntityTrimmer.Plan(source, boundaries, pick, out var problem);
         if (plan is null) return CommandResult.Failure(problem);

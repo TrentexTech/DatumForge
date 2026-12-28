@@ -88,9 +88,9 @@ public static class ObjectSnapper
             foreach (var entity in entities)
                 if (CadEllipse.TryCreate(entity, out var ellipse) && Distance(ellipse.Nearest(pointer), pointer) <= tolerance)
                     ellipses.Add(ellipse);
-            var spans = entities.Where(e => e.Kind == EntityKind.Spline)
-                .SelectMany(e => SplineGeometry.Spans(e.Points))
-                .Where(span => span.ControlBounds.Contains(pointer, tolerance));
+            var spans = entities.Where(e => e.Kind is EntityKind.Spline or EntityKind.Bezier)
+                .SelectMany(e => CubicPath.Spans(e).Where(span => span.ControlBounds.Contains(pointer, tolerance))
+                    .Select(span => (e.Id, span))).ToArray();
             candidates = candidates.Concat(Intersections(segments, curves, ellipses, spans)
                 .Select(point => new ObjectSnapResult(point, ObjectSnapKind.Intersection, null, 0)));
         }
@@ -116,10 +116,17 @@ public static class ObjectSnapper
     }
 
     private static IEnumerable<CadPoint> Intersections(Segment[] segments, CadArc[] curves, List<CadEllipse> ellipses,
-        IEnumerable<CubicSpan> spans)
+        (Guid Id, CubicSpan Span)[] spans)
     {
-        foreach (var span in spans)
+        for (var i = 0; i < spans.Length; i++)
         {
+            var (id, span) = spans[i];
+            for (var j = i + 1; j < spans.Length; j++)
+            {
+                var other = spans[j].Span;
+                if (id == spans[j].Id && (span.End == other.Start || other.End == span.Start)) continue;
+                foreach (var point in span.Intersections(other)) yield return point;
+            }
             foreach (var segment in segments)
                 foreach (var point in span.Intersections(segment.Start, segment.End)) yield return point;
             foreach (var curve in curves)
@@ -170,24 +177,24 @@ public static class ObjectSnapper
         CadPoint? reference,
         double tolerance)
     {
-        if (entity.Kind == EntityKind.Spline)
+        if (entity.Kind is EntityKind.Spline or EntityKind.Bezier)
         {
             if (modes.HasFlag(ObjectSnapMode.Endpoint))
-                for (var i = 0; i < EntityProperties.VertexCount(entity); i++)
+                for (var i = 0; i < EntityProperties.VertexCount(entity); i += entity.Kind == EntityKind.Bezier ? 3 : 1)
                     yield return new(entity.Points[i], ObjectSnapKind.Endpoint, entity.Id, 0);
             if (modes.HasFlag(ObjectSnapMode.Nearest) && entity.Points.Count > 0)
-                yield return new(SplineGeometry.Nearest(entity.Points, pointer), ObjectSnapKind.Nearest, entity.Id, 0);
-            foreach (var span in SplineGeometry.Spans(entity.Points))
+                yield return new(CubicPath.Nearest(entity, pointer).Point, ObjectSnapKind.Nearest, entity.Id, 0);
+            foreach (var span in CubicPath.Spans(entity))
             {
                 if (!span.ControlBounds.Contains(pointer, tolerance)) continue;
                 if (modes.HasFlag(ObjectSnapMode.Midpoint))
                     yield return new(span.PointAt(.5), ObjectSnapKind.Midpoint, entity.Id, 0);
-                if (reference is not { } splineReference) continue;
+                if (reference is not { } curveReference) continue;
                 if (modes.HasFlag(ObjectSnapMode.Tangent))
-                    foreach (var touch in span.ContactPoints(splineReference, tangent: true))
+                    foreach (var touch in span.ContactPoints(curveReference, tangent: true))
                         yield return new(touch, ObjectSnapKind.Tangent, entity.Id, 0);
                 if (modes.HasFlag(ObjectSnapMode.Perpendicular))
-                    foreach (var foot in span.ContactPoints(splineReference, tangent: false))
+                    foreach (var foot in span.ContactPoints(curveReference, tangent: false))
                         yield return new(foot, ObjectSnapKind.Perpendicular, entity.Id, 0);
             }
             yield break;
@@ -291,7 +298,7 @@ public static class ObjectSnapper
 
     internal static CadPoint? NearestPoint(DrawingEntity entity, CadPoint pointer)
     {
-        if (entity.Kind == EntityKind.Spline && entity.Points.Count > 0) return SplineGeometry.Nearest(entity.Points, pointer);
+        if (entity.Kind is EntityKind.Spline or EntityKind.Bezier && entity.Points.Count > 0) return CubicPath.Nearest(entity, pointer).Point;
         if (CadEllipse.TryCreate(entity, out var ellipse)) return ellipse.Nearest(pointer);
         if (entity.Kind == EntityKind.Circle && entity.Points.Count > 0)
         {
@@ -358,7 +365,7 @@ public static class ObjectSnapper
             yield break;
         }
 
-        if (entity.Kind is EntityKind.Spline or EntityKind.Circle or EntityKind.Ellipse or EntityKind.EllipticalArc or EntityKind.Arc or EntityKind.Text || entity.Points.Count < 2) yield break;
+        if (entity.Kind is EntityKind.Bezier or EntityKind.Spline or EntityKind.Circle or EntityKind.Ellipse or EntityKind.EllipticalArc or EntityKind.Arc or EntityKind.Text || entity.Points.Count < 2) yield break;
         if (entity.Kind == EntityKind.Dimension)
         {
             var path = DimensionGeometry.Path(entity);

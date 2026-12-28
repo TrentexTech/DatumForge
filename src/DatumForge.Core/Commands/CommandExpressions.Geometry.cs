@@ -82,6 +82,8 @@ internal sealed partial class CommandExpressions
             ("ANGLE", [CadPoint a, CadPoint vertex, CadPoint b]) =>
                 Math.Abs(Math.IEEERemainder(Heading(vertex, b) - Heading(vertex, a), 360)),
             ("MIDPOINT", [CadPoint a, CadPoint b]) => Midpoint(a, b),
+            ("MIDPOINT", [DrawingEntity { Kind: EntityKind.Bezier, Points.Count: 4 } bezier]) =>
+                BezierGeometry.Spans(bezier.Points).Single().PointAt(.5),
             ("MIDPOINT", [ConstructionLine line]) => Midpoint(line.Start, line.End),
             ("MIDPOINT", [CadArc arc]) when Math.Abs(arc.SweepAngle) < Math.Tau => arc.PointAt(.5),
             ("ROTATE", [CadPoint p, CadPoint center, double angle]) => Rotate(p, center, angle),
@@ -110,8 +112,8 @@ internal sealed partial class CommandExpressions
                 Choose(Intersections(first, second), args, "intersection"),
             ("TANGENT", [CadPoint p, CadArc curve, ..]) =>
                 Choose(DirectionalSnaps.OnCurve(curve, p, ObjectSnapMode.Tangent).Select(hit => hit.Point), args, "tangent"),
-            ("TANGENT", [CadPoint p, DrawingEntity { Kind: EntityKind.Spline } spline, ..]) =>
-                Choose(SplineGeometry.Spans(spline.Points).SelectMany(span => span.ContactPoints(p, tangent: true)).Distinct(), args, "tangent"),
+            ("TANGENT", [CadPoint p, DrawingEntity { Kind: EntityKind.Spline or EntityKind.Bezier } path, ..]) =>
+                Choose(CubicPath.Spans(path).SelectMany(span => span.ContactPoints(p, tangent: true)).Distinct(), args, "tangent"),
             ("TANGENT", [CadPoint p, CadEllipse ellipse, ..]) =>
                 Choose(ellipse.Tangencies(p), args, "tangent"),
             _ => throw new ExpressionError($"Unknown function or invalid arguments for '{name}'.")
@@ -168,15 +170,17 @@ internal sealed partial class CommandExpressions
 
     private static IEnumerable<CadPoint> Intersections(object first, object second) => (first, second) switch
     {
-        (DrawingEntity { Kind: EntityKind.Spline } spline, _) => SplineGeometry.Spans(spline.Points)
+        (DrawingEntity { Kind: EntityKind.Spline or EntityKind.Bezier } path, _) => CubicPath.Spans(path)
             .SelectMany(span => second switch
             {
                 ConstructionLine line => span.Intersections(line.Start, line.End, line.Bounded),
                 CadArc arc => span.Intersections(arc),
                 CadEllipse ellipse => span.Intersections(ellipse),
-                _ => throw new ExpressionError("Intersect a spline with a line, circle, ellipse or arc.")
+                DrawingEntity { Kind: EntityKind.Spline or EntityKind.Bezier } other =>
+                    CubicPath.Spans(other).SelectMany(span.Intersections),
+                _ => throw new ExpressionError("Intersect this curve with a line, circle, ellipse, arc, spline or Bézier curve.")
             }).Distinct(),
-        (_, DrawingEntity { Kind: EntityKind.Spline }) => Intersections(second, first),
+        (_, DrawingEntity { Kind: EntityKind.Spline or EntityKind.Bezier }) => Intersections(second, first),
         (ConstructionLine a, ConstructionLine b) => a.TryIntersect(b, out var point) ? [point] : [],
         (CadArc a, CadArc b) => CircularIntersections.Between(a, b),
         (CadEllipse a, CadEllipse b) => EllipseIntersections.Between(a, b),

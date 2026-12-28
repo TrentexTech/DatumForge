@@ -153,7 +153,8 @@ public sealed partial class SvgDrawingExporter
             case EntityKind.Line:
                 return Line(p[0], p[1]);
             case EntityKind.Spline:
-                return Spline(p);
+            case EntityKind.Bezier:
+                return CubicCurve(entity);
             case EntityKind.Polyline:
                 var closed = p.Count >= 4 && p[0] == p[^1];
                 return Polyline(closed ? p.Take(p.Count - 1) : p, closed);
@@ -200,18 +201,19 @@ public sealed partial class SvgDrawingExporter
             new XAttribute("x2", N(b.X)), new XAttribute("y2", N(-b.Y)));
     }
 
-    private XElement Spline(IReadOnlyList<CadPoint> points)
+    private XElement CubicCurve(DrawingEntity entity)
     {
+        var points = entity.Points;
         static string Pair(CadPoint p) => $"{N(p.X)} {N(-p.Y)}";
         var data = new StringBuilder($"M {Pair(points[0])}");
-        foreach (var span in SplineGeometry.Spans(points))
+        foreach (var span in CubicPath.Spans(entity))
         {
             var bounds = span.Bounds;
             _bounds = _bounds?.Union(bounds) ?? bounds;
             data.Append($" C {Pair(span.First)} {Pair(span.Second)} {Pair(span.End)}");
         }
-        if (SplineGeometry.Closed(points)) data.Append(" Z");
-        return new XElement(Svg + "path", new XAttribute("data-kind", "Spline"), new XAttribute("d", data));
+        if (CubicPath.Closed(points)) data.Append(" Z");
+        return new XElement(Svg + "path", new XAttribute("data-kind", entity.Kind.ToString()), new XAttribute("d", data));
     }
 
     private XElement Polyline(IEnumerable<CadPoint> points, bool closed)

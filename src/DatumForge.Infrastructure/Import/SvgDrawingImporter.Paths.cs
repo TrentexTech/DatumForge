@@ -48,6 +48,7 @@ public sealed partial class SvgDrawingImporter
     {
         var input = new Scanner(data);
         var points = new List<CadPoint>();
+        var controls = new List<CadPoint>();
         var current = new CadPoint();
         var start = current;
         var control = current;
@@ -60,6 +61,29 @@ public sealed partial class SvgDrawingImporter
             var x = input.Number();
             var y = input.Number();
             return relative ? new(current.X + x, current.Y + y) : new(x, y);
+        }
+
+        // A run of cubic commands shares its anchors. Elevate quadratics exactly and
+        // keep straight portions and arcs as separate objects in drawing order.
+        void FlushBezier()
+        {
+            if (controls.Count == 0) return;
+            Add(layer, new() { Kind = EntityKind.Bezier, Points = controls });
+            controls = [];
+        }
+
+        void AppendBezier(CadPoint first, CadPoint second, CadPoint end)
+        {
+            var a = matrix.Map(current);
+            var b = matrix.Map(first);
+            var c = matrix.Map(second);
+            var d = matrix.Map(end);
+            if (a == b && b == c && c == d) return;
+            if (controls.Count == 0) controls.Add(a);
+            if (controls.Count + 3 > MaxPoints) throw new InvalidDataException("SVG exceeds the geometry limit.");
+            controls.Add(b);
+            controls.Add(c);
+            controls.Add(d);
         }
 
         void Flush()
@@ -75,6 +99,7 @@ public sealed partial class SvgDrawingImporter
             relative = char.IsLower(command);
             var op = char.ToUpperInvariant(command);
             if (previous == '\0' && op != 'M') throw new InvalidDataException("A path must start with moveto.");
+            if (op is not ('C' or 'S' or 'Q' or 'T')) FlushBezier();
             if (op == 'M')
             {
                 Flush();
@@ -105,15 +130,16 @@ public sealed partial class SvgDrawingImporter
                         var first = op == 'C' ? ReadPoint() : previous is 'C' or 'S' ? reflected : current;
                         control = ReadPoint();
                         var end = ReadPoint();
-                        Bezier(points, matrix.Map(current), matrix.Map(first), matrix.Map(control), matrix.Map(end), 0);
+                        Flush();
+                        AppendBezier(first, control, end);
                         current = end;
                         break;
                     case 'Q':
                     case 'T':
                         control = op == 'Q' ? ReadPoint() : previous is 'Q' or 'T' ? reflected : current;
                         var to = ReadPoint();
-                        Bezier(points, matrix.Map(current), matrix.Map(Third(current, control)),
-                            matrix.Map(Third(to, control)), matrix.Map(to), 0);
+                        Flush();
+                        AppendBezier(Third(current, control), Third(to, control), to);
                         current = to;
                         break;
                     case 'A':
@@ -148,31 +174,11 @@ public sealed partial class SvgDrawingImporter
             }
             previous = op;
         }
+        FlushBezier();
         Flush();
     }
 
     private static CadPoint Third(CadPoint a, CadPoint b) => new((a.X + 2 * b.X) / 3, (a.Y + 2 * b.Y) / 3);
-    private static CadPoint Half(CadPoint a, CadPoint b) => new((a.X + b.X) / 2, (a.Y + b.Y) / 2);
-
-    private void Bezier(List<CadPoint> points, CadPoint a, CadPoint b, CadPoint c, CadPoint d, int depth)
-    {
-        if (depth == 0) Warn("Curves approximated with polylines.");
-        // The chord is itself a cubic with controls at one and two thirds.
-        if (depth == 14 || EntityGeometry.Distance(b, Third(d, a)) <= CurveTolerance &&
-            EntityGeometry.Distance(c, Third(a, d)) <= CurveTolerance)
-        {
-            Append(points, d);
-            return;
-        }
-        var ab = Half(a, b);
-        var bc = Half(b, c);
-        var cd = Half(c, d);
-        var left = Half(ab, bc);
-        var right = Half(bc, cd);
-        var mid = Half(left, right);
-        Bezier(points, a, ab, left, mid, depth + 1);
-        Bezier(points, mid, right, cd, d, depth + 1);
-    }
 
     private readonly record struct Ellipse(CadPoint Center, double Rx, double Ry, double Phi, double Start, double Sweep)
     {

@@ -395,14 +395,14 @@ public sealed partial class DrawingViewport : Control
             e.Handled = true;
             return;
         }
-        if (ActiveTool is "Polyline" or "Spline" && Engine.Vertices.Count > 0 && string.IsNullOrWhiteSpace(CommandText))
+        if (ActiveTool is "Polyline" or "Spline" or "Bezier" && Engine.Vertices.Count > 0 && string.IsNullOrWhiteSpace(CommandText))
         {
             if (e.Key == Key.Back && e.KeyModifiers == KeyModifiers.None)
             {
                 RemoveLastPolylineVertex();
                 e.Handled = true;
             }
-            else if (e.Key == Key.Enter && e.KeyModifiers is KeyModifiers.None or KeyModifiers.Control)
+            else if (ActiveTool != "Bezier" && e.Key == Key.Enter && e.KeyModifiers is KeyModifiers.None or KeyModifiers.Control)
             {
                 if (e.KeyModifiers == KeyModifiers.Control) ClosePolyline();
                 else FinishPolyline();

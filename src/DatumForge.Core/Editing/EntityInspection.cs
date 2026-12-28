@@ -35,6 +35,8 @@ internal static class EntityInspection
             case EntityKind.Line:
                 if (p.Count != 2) return "A line needs two endpoints";
                 break;
+            case EntityKind.Bezier:
+                return BezierGeometry.Problem(p);
             case EntityKind.Spline:
                 return SplineGeometry.Problem(p);
             case EntityKind.Polyline:
@@ -72,7 +74,7 @@ internal static class EntityInspection
 
     public static bool Closed(DrawingEntity entity, double tolerance) =>
         entity.Kind is EntityKind.Rectangle or EntityKind.Circle or EntityKind.Ellipse ||
-        entity.Kind == EntityKind.Spline && SplineGeometry.Closed(entity.Points) ||
+        entity.Kind is EntityKind.Spline or EntityKind.Bezier && CubicPath.Closed(entity.Points) ||
         entity.Kind == EntityKind.Polyline && entity.Points.Count >= 4 &&
         Distance(entity.Points[0], entity.Points[^1]) <= tolerance;
 
@@ -87,7 +89,7 @@ internal static class EntityInspection
         if (CadEllipse.TryCreate(entity, out var ellipse)) return ellipse.Length;
         if (entity.Kind == EntityKind.Dimension) return DimensionGeometry.TryCreate(entity, out var dim) ? dim.Length : null;
         if (ObjectSnapper.TryGetCurve(entity, out var arc)) return arc.Radius * Math.Abs(arc.SweepAngle);
-        if (entity.Kind == EntityKind.Spline) return SplineGeometry.Spans(entity.Points).Sum(span => span.Length);
+        if (entity.Kind is EntityKind.Spline or EntityKind.Bezier) return CubicPath.Spans(entity).Sum(span => span.Length);
         return Lengths(Path(entity)).Sum();
     }
 
@@ -95,9 +97,9 @@ internal static class EntityInspection
     {
         if (CadEllipse.TryCreate(entity, out var ellipse)) return ellipse.IsArc ? null : ellipse.Area;
         if (entity.Kind == EntityKind.Circle) return Math.PI * entity.Radius * entity.Radius;
-        if (entity.Kind == EntityKind.Spline)
-            return SplineGeometry.Closed(entity.Points)
-                ? Math.Abs(SplineGeometry.Spans(entity.Points).Sum(span => span.SignedArea(entity.Points[0]))) : null;
+        if (entity.Kind is EntityKind.Spline or EntityKind.Bezier)
+            return CubicPath.Closed(entity.Points)
+                ? Math.Abs(CubicPath.Spans(entity).Sum(span => span.SignedArea(entity.Points[0]))) : null;
         return Closed(entity, DefaultTolerance) ? Math.Abs(SignedArea(Path(entity))) : null;
     }
 

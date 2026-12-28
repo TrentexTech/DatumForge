@@ -234,6 +234,27 @@ public sealed class ProjectStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task BezierControlsSurviveDrawingUpgradeAndReload()
+    {
+        var path = Path.Combine(_directory, "Bezier.dfdraw");
+        Directory.CreateDirectory(_directory);
+        await File.WriteAllTextAsync(path, """{"formatVersion":10,"layers":[{}],"entities":[]}""");
+        var drawing = await _store.LoadDrawingAsync(path);
+        drawing.Entities.Add(new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Bezier,
+            Points = [new(0, 0), new(0, 6), new(6, 6), new(6, 0), new(6, -6), new(12, -6), new(12, 0)]
+        });
+        await _store.SaveDrawingAsync(path, drawing);
+        var loaded = await _store.LoadDrawingAsync(path);
+        Assert.Equal(DrawingDocument.CurrentFormatVersion, loaded.FormatVersion);
+        var curve = Assert.Single(loaded.Entities);
+        Assert.Equal(EntityKind.Bezier, curve.Kind);
+        Assert.Equal(drawing.Entities[0].Points, curve.Points);
+    }
+
+    [Fact]
     public async Task ClosedSplineFitPointsSurviveDrawingUpgradeAndReload()
     {
         var path = Path.Combine(_directory, "Spline.dfdraw");

@@ -5,16 +5,16 @@ namespace DatumForge.Core.Editing;
 internal static class PathAssembly
 {
     internal static bool CanJoin(DrawingEntity entity) =>
-        entity.Kind is EntityKind.Line or EntityKind.Polyline or EntityKind.Spline or EntityKind.Arc or EntityKind.EllipticalArc && EntityInspection.Problem(entity) is null &&
+        entity.Kind is EntityKind.Line or EntityKind.Polyline or EntityKind.Spline or EntityKind.Bezier or EntityKind.Arc or EntityKind.EllipticalArc && EntityInspection.Problem(entity) is null &&
         !EntitySplitter.Near(EntityInspection.Path(entity)[0], EntityInspection.Path(entity)[^1]);
 
     internal static bool CanExplode(DrawingEntity entity) =>
-        entity.Kind is EntityKind.Polyline or EntityKind.Spline or EntityKind.Rectangle or EntityKind.Circle or EntityKind.Arc or EntityKind.Ellipse or EntityKind.EllipticalArc &&
+        entity.Kind is EntityKind.Polyline or EntityKind.Spline or EntityKind.Bezier or EntityKind.Rectangle or EntityKind.Circle or EntityKind.Arc or EntityKind.Ellipse or EntityKind.EllipticalArc &&
         EntityInspection.Problem(entity) is null;
 
     private static IReadOnlyList<CadPoint> StraightPath(DrawingEntity entity)
     {
-        if (entity.Kind == EntityKind.Spline) return SplineGeometry.Flatten(entity.Points);
+        if (entity.Kind is EntityKind.Spline or EntityKind.Bezier) return CubicPath.Flatten(entity);
         if (CadEllipse.TryCreate(entity, out var ellipse))
             return CurveSampling.Ellipse(ellipse, ellipse.StartAngle, ellipse.SweepAngle, ellipse.Start, ellipse.End);
         if (ObjectSnapper.TryGetCurve(entity, out var arc))
@@ -24,6 +24,17 @@ internal static class PathAssembly
 
     internal static DrawingEntity[]? Explode(DrawingEntity entity)
     {
+        if (entity.Kind == EntityKind.Bezier && entity.Points.Count > 4)
+        {
+            var spans = BezierGeometry.Spans(entity.Points).Select(span => new DrawingEntity
+            {
+                Kind = EntityKind.Bezier,
+                LayerId = entity.LayerId,
+                Points = [span.Start, span.First, span.Second, span.End]
+            }).ToArray();
+            spans[0].Id = entity.Id;
+            return spans;
+        }
         if (entity.Kind == EntityKind.Circle)
         {
             var center = entity.Points[0];
@@ -111,10 +122,11 @@ internal static class PathAssembly
         if (CommonCircle(sources, out var arcs))
             return JoinArcs(sources[0], order, ends, arcs, closed, out error);
 
+        var bezier = sources.All(e => e.Kind == EntityKind.Bezier);
         var points = new List<CadPoint>();
         foreach (var index in order)
         {
-            var path = StraightPath(sources[index / 2]);
+            var path = bezier ? sources[index / 2].Points : StraightPath(sources[index / 2]);
             for (var i = points.Count == 0 ? 0 : 1; i < path.Count; i++)
                 points.Add(index % 2 == 0 ? path[i] : path[path.Count - 1 - i]);
         }
@@ -122,12 +134,19 @@ internal static class PathAssembly
         var result = new DrawingEntity
         {
             Id = sources[0].Id,
-            Kind = EntityKind.Polyline,
+            Kind = bezier ? EntityKind.Bezier : EntityKind.Polyline,
             LayerId = sources[0].LayerId,
             Points = points
         };
         error = "Join would create a duplicate or degenerate segment.";
         if (EntityInspection.Problem(result) is not null) return null;
+        if (bezier)
+        {
+            var seen = new HashSet<CubicSpan>();
+            foreach (var span in BezierGeometry.Spans(points))
+                if (!seen.Add(span) || seen.Contains(new(span.End, span.Second, span.First, span.Start))) return null;
+            return result;
+        }
         var segments = new HashSet<(CadPoint, CadPoint)>();
         for (var i = 1; i < points.Count; i++)
             if (!segments.Add((points[i - 1], points[i])) || segments.Contains((points[i], points[i - 1])))

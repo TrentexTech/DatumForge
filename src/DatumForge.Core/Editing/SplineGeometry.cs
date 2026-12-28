@@ -5,7 +5,7 @@ namespace DatumForge.Core.Editing;
 /// <summary>Centripetal Catmull–Rom interpolation through the stored fit points.</summary>
 public static class SplineGeometry
 {
-    public static bool Closed(IReadOnlyList<CadPoint> points) => points.Count >= 4 && points[0] == points[^1];
+    public static bool Closed(IReadOnlyList<CadPoint> points) => CubicPath.Closed(points);
 
     internal static string? Problem(IReadOnlyList<CadPoint> points)
     {
@@ -55,32 +55,6 @@ public static class SplineGeometry
             current.Y + factor * ((current.Y - previous.Y) / left + dy / right));
     }
 
-    public static CadPoint Nearest(IReadOnlyList<CadPoint> points, CadPoint pick)
-    {
-        var nearest = points[0];
-        var best = EntityInspection.Distance(nearest, pick);
-        foreach (var span in Spans(points))
-        {
-            if (!span.ControlBounds.Contains(pick, best)) continue;
-            Consider(span.End);
-            foreach (var foot in span.ContactPoints(pick, tangent: false)) Consider(foot);
-        }
-        return nearest;
-
-        void Consider(CadPoint candidate)
-        {
-            var distance = EntityInspection.Distance(candidate, pick);
-            if (distance >= best) return;
-            best = distance;
-            nearest = candidate;
-        }
-    }
-
-    internal static List<CadPoint> Flatten(IReadOnlyList<CadPoint> points)
-    {
-        var result = new List<CadPoint> { points[0] };
-        foreach (var span in Spans(points))
-            span.AppendFlattened(result, EntityInspection.Distance(span.Start, span.End) * 1e-4);
-        return result;
-    }
+    public static CadPoint Nearest(IReadOnlyList<CadPoint> points, CadPoint pick) =>
+        CubicPath.Nearest(points[0], Spans(points), pick).Point;
 }

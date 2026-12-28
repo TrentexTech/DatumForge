@@ -233,7 +233,8 @@ public sealed class SplineTests
         Assert.Equal(Shape.Points, restored.Points);
         path.SetAttributeValue("d", "M 0 0 C 0 10 5 10 5 0 C 5 -10 10 -10 10 0");
         var edited = Assert.Single(SvgDrawingImporter.Parse(svg.ToString()).Drawing.Entities);
-        Assert.Equal(EntityKind.Polyline, edited.Kind);
-        Assert.True(edited.Points.Count > 3);
+        Assert.Equal(EntityKind.Bezier, edited.Kind);
+        Assert.Equal(7, edited.Points.Count);
+        Assert.Equal(new CadPoint(0, -10), edited.Points[1]);
     }
 }

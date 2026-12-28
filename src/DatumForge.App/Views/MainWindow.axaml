@@ -221,6 +221,14 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Spline" />
                                     </StackPanel>
                                 </Button>
+                                <Button Classes="ribbon-command" MinWidth="62" Command="{Binding SelectToolCommand}" CommandParameter="Bezier"
+                                        Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Bezier}"
+                                        ToolTip.Tip="{Binding ToolTips[Bezier]}" AutomationProperties.Name="Bézier">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M3,20 C3,0 21,0 21,20 M3,20 V4 M21,20 V4 M1.5,4 A1.5,1.5 0 1 1 4.5,4 A1.5,1.5 0 1 1 1.5,4 M19.5,4 A1.5,1.5 0 1 1 22.5,4 A1.5,1.5 0 1 1 19.5,4" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Bézier" />
+                                    </StackPanel>
+                                </Button>
                                 <Button Classes="ribbon-command" MinWidth="60" Command="{Binding SelectToolCommand}" CommandParameter="Polygon"
                                         Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Polygon}"
                                         ToolTip.Tip="{Binding ToolTips[Polygon]}" AutomationProperties.Name="Polygon">

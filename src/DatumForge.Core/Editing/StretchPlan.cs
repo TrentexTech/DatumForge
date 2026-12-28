@@ -35,8 +35,11 @@ internal sealed class StretchPlan
             var copy = _originals[i].Clone();
             RectangleGeometry.Normalize(copy);
             var points = copy.Points;
-            var closed = copy.Kind is EntityKind.Polyline or EntityKind.Spline && EntityProperties.VertexCount(copy) < points.Count;
-            foreach (var index in _indices[i]) points[index] = Move(points[index]);
+            var closed = copy.Kind is EntityKind.Polyline or EntityKind.Spline or EntityKind.Bezier && EntityProperties.VertexCount(copy) < points.Count;
+            IEnumerable<int> indices = _indices[i];
+            if (copy.Kind == EntityKind.Bezier)
+                indices = indices.Concat(_indices[i].SelectMany(index => BezierGeometry.AttachedHandles(points, index))).Distinct().ToArray();
+            foreach (var index in indices) points[index] = Move(points[index]);
             if (closed) points[^1] = points[0];
             if (copy.Kind is EntityKind.Circle or EntityKind.Ellipse or EntityKind.EllipticalArc && points.Count == 2) points[1] = Move(points[1]);
 

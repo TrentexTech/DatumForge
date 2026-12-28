@@ -9,7 +9,7 @@ public sealed record TrimPreview(DrawingEntity Removed, DrawingEntity First, Dra
 internal static class EntityTrimmer
 {
     internal static bool Supports(EntityKind kind) =>
-        kind is EntityKind.Line or EntityKind.Polyline or EntityKind.Arc or EntityKind.Circle or EntityKind.Ellipse or EntityKind.EllipticalArc or EntityKind.Rectangle;
+        kind is EntityKind.Bezier or EntityKind.Line or EntityKind.Polyline or EntityKind.Arc or EntityKind.Circle or EntityKind.Ellipse or EntityKind.EllipticalArc or EntityKind.Rectangle;
 
     internal static bool CanBound(EntityKind kind) => kind == EntityKind.Spline || Supports(kind);
 
@@ -24,9 +24,37 @@ internal static class EntityTrimmer
         foreach (var cutter in cutters)
         {
             if (cutter.Id == target.Id || !CanBound(cutter.Kind) || EntityInspection.Problem(cutter) is not null) continue;
-            if (cutter.Kind == EntityKind.Spline)
+            if (target.Kind == EntityKind.Bezier)
             {
-                foreach (var span in SplineGeometry.Spans(cutter.Points))
+                foreach (var (index, span) in BezierGeometry.Spans(path).Index())
+                {
+                    if (CadEllipse.TryCreate(cutter, out var ellipseBoundary)) AddHits(span.Intersections(ellipseBoundary));
+                    else if (ObjectSnapper.TryGetCurve(cutter, out var arcBoundary)) AddHits(span.Intersections(arcBoundary));
+                    else if (cutter.Kind is EntityKind.Bezier or EntityKind.Spline)
+                    {
+                        foreach (var other in CubicPath.Spans(cutter)) AddHits(span.Intersections(other));
+                    }
+                    else
+                    {
+                        var boundary = EntityInspection.Path(cutter);
+                        for (var j = 1; j < boundary.Count; j++)
+                            AddHits(span.Intersections(boundary[j - 1], boundary[j]));
+                    }
+
+                    void AddHits(IEnumerable<CadPoint> hits)
+                    {
+                        foreach (var hit in hits)
+                        {
+                            var cut = CubicPath.Nearest(span.Start, [span], hit);
+                            cuts.Add(new(cut.Point, index + cut.Position));
+                        }
+                    }
+                }
+                continue;
+            }
+            if (cutter.Kind is EntityKind.Spline or EntityKind.Bezier)
+            {
+                foreach (var span in CubicPath.Spans(cutter))
                 {
                     if (elliptical) AddCurveHits(span.Intersections(ellipse));
                     else if (curved) AddCurveHits(span.Intersections(arc));

@@ -14,6 +14,11 @@ internal static class EntitySplitter
 
     public static Cut? Locate(DrawingEntity entity, CadPoint input, double tolerance)
     {
+        if (entity.Kind == EntityKind.Bezier)
+        {
+            var cut = CubicPath.Nearest(entity, input);
+            return EntityInspection.Distance(input, cut.Point) <= tolerance ? cut : null;
+        }
         if (CadEllipse.TryCreate(entity, out var ellipse))
         {
             var nearest = ellipse.Nearest(input);
@@ -63,6 +68,7 @@ internal static class EntitySplitter
         new(CadEllipse.TryCreate(source, out var ellipse) ? ellipse.Start : source.Points[0], 0);
     internal static Cut End(DrawingEntity source) => CadEllipse.TryCreate(source, out var ellipse)
         ? new(ellipse.End, Math.Abs(ellipse.SweepAngle)) : new(source.Points[^1],
+        source.Kind == EntityKind.Bezier ? (source.Points.Count - 1) / 3 :
         ObjectSnapper.TryGetCurve(source, out var arc) ? Math.Abs(arc.SweepAngle) : source.Points.Count - 1);
 
     public static (DrawingEntity First, DrawingEntity Second)? Divide(DrawingEntity source, Cut cut, CadPoint? anchor)
@@ -87,7 +93,9 @@ internal static class EntitySplitter
     {
         if (Near(from.Point, to.Point) || !Closed(source) && from.Position >= to.Position) return null;
         var piece = new DrawingEntity { Id = source.Id, Kind = source.Kind, LayerId = source.LayerId };
-        if (CadEllipse.TryCreate(source, out var ellipse))
+        if (source.Kind == EntityKind.Bezier)
+            piece.Points = BezierGeometry.Slice(source.Points, from, to);
+        else if (CadEllipse.TryCreate(source, out var ellipse))
         {
             var sweep = ArcGeometry.NormalizePositive(to.Position - from.Position);
             if (sweep == 0) return null;

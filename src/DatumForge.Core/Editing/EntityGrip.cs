@@ -35,7 +35,7 @@ public readonly record struct EntityGrip(Guid EntityId, int Index, CadPoint Posi
             yield break;
         }
         if (entity.Kind == EntityKind.Rectangle) points = [.. RectangleGeometry.Corners(points)];
-        var count = entity.Kind is EntityKind.Polyline or EntityKind.Spline ? EntityProperties.VertexCount(entity) : points.Count;
+        var count = entity.Kind is EntityKind.Polyline or EntityKind.Spline or EntityKind.Bezier ? EntityProperties.VertexCount(entity) : points.Count;
         for (var i = 0; i < count; i++) yield return new(entity.Id, i, points[i]);
     }
 }
@@ -93,6 +93,9 @@ public sealed class GripEdit
             case EntityKind.Circle or EntityKind.Ellipse or EntityKind.EllipticalArc:
                 if (p.Count == 2) p[1] = new(target.X + (p[1].X - p[0].X), target.Y + (p[1].Y - p[0].Y));
                 p[0] = target;
+                break;
+            case EntityKind.Bezier:
+                BezierGeometry.MovePoint(p, i, target);
                 break;
             case EntityKind.Rectangle:
                 RectangleGeometry.Normalize(copy);

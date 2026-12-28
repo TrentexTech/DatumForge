@@ -12,6 +12,7 @@ public sealed partial class DrawingViewport
 {
     private static readonly ImmutablePen PreviewPen = new(0xCC67D6AD, 1.5, new ImmutableDashStyle([6, 4], 0));
     private static readonly ImmutablePen TransformPen = new(0xCCF4B95E, 1.5, new ImmutableDashStyle([6, 4], 0));
+    private static readonly ImmutablePen HandlePen = new(0xFF65D6FF, 1, new ImmutableDashStyle([4, 3], 0));
     private static readonly ImmutablePen GripPen = new(0xFF167FA4);
     private static readonly ImmutableSolidColorBrush SelectionColor = new(0xFF65D6FF);
     private static readonly ImmutablePen RetainedPen = new(0xFF67D6AD, 3);
@@ -76,10 +77,12 @@ public sealed partial class DrawingViewport
             DrawAlignmentGuides(context, point, false, 0.65);
             DrawSegment(context, TransformPen, ToScreen(grip.Reference), point);
             if (_gripPreview is { } change && MayBeVisible(change, TransformPreviewPen.Thickness))
-                DrawEntity(context, change, TransformPreviewPen, false);
+                DrawEntity(context, change, TransformPreviewPen, change.Kind == EntityKind.Bezier);
         }
         else if (_target?.DimensionSource is { } source)
             DrawEntity(context, source, RetainedPen, false);
+        else if (ActiveTool == "Bezier" && Engine.Vertices.Count > 0)
+            DrawBezierPreview(context);
         else if (ActiveTool is "Polyline" or "Spline" && Engine.Vertices.Count > 0)
             DrawPolylinePreview(context);
         else if (_anchor is { } previewAnchor && _target is { Point: var previewPoint })
@@ -204,6 +207,30 @@ public sealed partial class DrawingViewport
         }
     }
 
+    private void DrawBezierPreview(DrawingContext context)
+    {
+        var picks = Engine.Vertices;
+        var points = new List<CadPoint>(picks);
+        if (_target is { } target)
+        {
+            points.Add(target.Point);
+            DrawAlignmentGuides(context, ToScreen(target.Point), false, 0.6);
+        }
+        // While placing the second handle, temporarily end the curve at the pointer.
+        if (points.Count == 3) points.Add(points[^1]);
+        if (points.Count == 4) DrawCubicPath(context, PreviewPen, points, BezierGeometry.Spans(points));
+        DrawHandleLines(context, points);
+        DrawAnchor(context, ToScreen(picks[0]));
+        for (var i = 1; i < picks.Count; i++)
+            context.DrawEllipse(SelectionColor, GripPen, ToScreen(picks[i]), 4, 4);
+    }
+
+    private void DrawHandleLines(DrawingContext context, IReadOnlyList<CadPoint> points)
+    {
+        for (var i = 0; i + 1 < points.Count; i++)
+            if (i % 3 != 1) DrawSegment(context, HandlePen, ToScreen(points[i]), ToScreen(points[i + 1]));
+    }
+
     private void DrawPolylinePreview(DrawingContext context)
     {
         var vertices = Engine.Vertices;
@@ -213,9 +240,10 @@ public sealed partial class DrawingViewport
             if (_target is { Point: var next } && next != vertices[^1])
             {
                 DrawAlignmentGuides(context, ToScreen(next), false, 0.75);
-                DrawSpline(context, PreviewPen, [.. vertices, next]);
+                List<CadPoint> pending = [.. vertices, next];
+                DrawCubicPath(context, PreviewPen, pending, SplineGeometry.Spans(pending));
             }
-            else DrawSpline(context, PreviewPen, vertices);
+            else DrawCubicPath(context, PreviewPen, vertices, SplineGeometry.Spans(vertices));
             foreach (var point in vertices) DrawAnchor(context, ToScreen(point));
             return;
         }
@@ -401,7 +429,9 @@ public sealed partial class DrawingViewport
                 DrawPolyline(context, pen, points, closed: true);
                 break;
             case EntityKind.Spline:
-                DrawSpline(context, pen, points);
+            case EntityKind.Bezier:
+                DrawCubicPath(context, pen, points, CubicPath.Spans(entity));
+                if (selected && entity.Kind == EntityKind.Bezier) DrawHandleLines(context, points);
                 break;
             case EntityKind.Polyline:
                 DrawPolyline(context, pen, points);
@@ -427,21 +457,26 @@ public sealed partial class DrawingViewport
             if (!MarkerVisible(point, 5)) continue;
             var hot = hotGrip == grip;
             var size = hot ? 5 : 3;
+            if (entity.Kind == EntityKind.Bezier && grip.Index % 3 != 0)
+            {
+                context.DrawEllipse(hot ? SnapColor : SelectionColor, GripPen, point, size + 1, size + 1);
+                continue;
+            }
             context.DrawRectangle(hot ? SnapColor : Brushes.White, GripPen,
                 new Rect(point.X - size, point.Y - size, size * 2, size * 2));
         }
     }
 
-    private void DrawSpline(DrawingContext context, IPen pen, IReadOnlyList<CadPoint> points)
+    private void DrawCubicPath(DrawingContext context, IPen pen, IReadOnlyList<CadPoint> points, IEnumerable<CubicSpan> spans)
     {
         if (points.Count < 2) return;
         var geometry = new StreamGeometry();
         using (var path = geometry.Open())
         {
             path.BeginFigure(ToScreen(points[0]), false);
-            foreach (var span in SplineGeometry.Spans(points))
+            foreach (var span in spans)
                 path.CubicBezierTo(ToScreen(span.First), ToScreen(span.Second), ToScreen(span.End));
-            path.EndFigure(SplineGeometry.Closed(points));
+            path.EndFigure(CubicPath.Closed(points));
         }
         context.DrawGeometry(null, pen, geometry);
     }

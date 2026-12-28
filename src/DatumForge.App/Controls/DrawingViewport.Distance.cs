@@ -45,6 +45,7 @@ public sealed partial class DrawingViewport
         "Array" => "Spacing",
         _ when Engine.DimensionEnd is not null => "Offset",
         "Spline" => "Chord length",
+        "Bezier" => "Distance",
         "Line" or "Polyline" or "Mirror" => "Length",
         "Dimension" or "DimHorizontal" or "DimVertical" or "Move" or "Copy" or "Stretch" => "Distance",
         "Rotate" => "Rotation",
@@ -53,7 +54,7 @@ public sealed partial class DrawingViewport
     });
 
     private bool CanEnterDirection => _grip is { IsRadius: false } || _anchor is not null && Engine.DimensionEnd is null &&
-        (ActiveTool is "Line" or "Polyline" or "Spline" or "Polygon" or "Dimension" or "DimHorizontal" or "DimVertical" or "Move" or "Copy" or "Stretch" or "Array" or "Mirror" ||
+        (ActiveTool is "Line" or "Polyline" or "Spline" or "Bezier" or "Polygon" or "Dimension" or "DimHorizontal" or "DimVertical" or "Move" or "Copy" or "Stretch" or "Array" or "Mirror" ||
             ActiveTool is "Ellipse" or "EllipticalArc" && Engine.EllipseAxis is null);
 
     // Keep incomplete entries (e.g. "50<-" or "1e") editable without

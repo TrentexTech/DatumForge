@@ -27,7 +27,7 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
     {
         foreach (var (index, entity) in drawing.Entities.Index())
         {
-            if (entity.Kind is not (EntityKind.Line or EntityKind.Polyline or EntityKind.Spline or EntityKind.Arc or EntityKind.EllipticalArc) || Closed(entity, tolerance))
+            if (entity.Kind is not (EntityKind.Line or EntityKind.Polyline or EntityKind.Spline or EntityKind.Bezier or EntityKind.Arc or EntityKind.EllipticalArc) || Closed(entity, tolerance))
                 continue;
             var path = Path(entity);
             foreach (var point in new[] { path[0], path[^1] })
@@ -45,6 +45,7 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
 
     private bool Duplicate(DrawingEntity first, DrawingEntity second)
     {
+        if ((first.Kind == EntityKind.Bezier) != (second.Kind == EntityKind.Bezier)) return false;
         if ((first.Kind == EntityKind.Spline) != (second.Kind == EntityKind.Spline)) return false;
         if (first.Kind is EntityKind.Ellipse or EntityKind.EllipticalArc || second.Kind is EntityKind.Ellipse or EntityKind.EllipticalArc)
         {
@@ -84,7 +85,7 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
         var count = closed ? p.Count - 1 : p.Count;
         if (!closed) return Matches(0, 1) || Matches(count - 1, -1);
         for (var start = 0; start < count; start++)
-            if (Near(p[0], q[start]) && (Matches(start, 1) || Matches(start, -1))) return true;
+            if ((first.Kind != EntityKind.Bezier || start % 3 == 0) && Near(p[0], q[start]) && (Matches(start, 1) || Matches(start, -1))) return true;
         return false;
 
         bool Matches(int start, int step)
@@ -97,7 +98,7 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
 
     private bool Overlap(DrawingEntity first, DrawingEntity second)
     {
-        if (first.Kind == EntityKind.Spline || second.Kind == EntityKind.Spline) return false;
+        if (first.Kind is EntityKind.Spline or EntityKind.Bezier || second.Kind is EntityKind.Spline or EntityKind.Bezier) return false;
         if (first.Kind is EntityKind.Ellipse or EntityKind.EllipticalArc || second.Kind is EntityKind.Ellipse or EntityKind.EllipticalArc) return false;
         if (first.Kind is EntityKind.Text or EntityKind.Dimension || second.Kind is EntityKind.Text or EntityKind.Dimension)
             return false;

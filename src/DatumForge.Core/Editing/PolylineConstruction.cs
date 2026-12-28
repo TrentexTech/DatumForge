@@ -10,9 +10,9 @@ public sealed class PolylineConstruction
     public bool IsActive => _vertices.Count > 0;
     public bool CanComplete => _vertices.Count > 1;
 
-    public bool TryAddVertex(CadPoint point)
+    public bool TryAddVertex(CadPoint point, bool allowRepeated = false)
     {
-        if (_vertices.Count > 0 && _vertices[^1] == point) return false;
+        if (!allowRepeated && _vertices.Count > 0 && _vertices[^1] == point) return false;
         _vertices.Add(point);
         return true;
     }

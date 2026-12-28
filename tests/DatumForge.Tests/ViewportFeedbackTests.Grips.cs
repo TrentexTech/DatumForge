@@ -142,6 +142,45 @@ public sealed partial class ViewportFeedbackTests
     });
 
     [Fact]
+    public Task BezierPreviewAndOffCurveHandlesFollowThePointer() => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { SnappingAidsEnabled = false, ShowGrid = false };
+        viewport.ActiveTool = "Bezier";
+        Click(window, new(150, 300));
+        window.MouseMove(new(150, 60));
+        Assert.Contains("first handle", viewport.ToolHint);
+        Click(window, new(150, 60));
+        Click(window, new(400, 80));
+        Press(window, PhysicalKey.Backspace);
+        window.MouseMove(new(450, 60));
+        Assert.Contains("second handle", viewport.ToolHint);
+        Click(window, new(450, 60));
+        window.MouseMove(new(450, 300));
+        Assert.Contains("endpoint", viewport.ToolHint);
+        using var preview = CapturePixels(window);
+        Assert.Contains(Enumerable.Range(290, 20), x => preview.GetPixel(x, 120).Green > 100);
+        Assert.Empty(viewport.Drawing!.Entities);
+        Click(window, new(450, 300));
+        var curve = Assert.Single(viewport.Drawing.Entities);
+        Assert.Equal(EntityKind.Bezier, curve.Kind);
+        viewport.ActiveTool = "Select";
+        Click(window, new(300, 120));
+        window.MouseMove(new(40, 350));
+        using var selected = CapturePixels(window);
+        Assert.True(selected.GetPixel(150, 60) is { Blue: > 200, Green: > 180, Red: < 140 });
+        window.MouseMove(new(150, 60));
+        Assert.Equal(SelectionCursor.GripPoint, viewport.ResolveSelectionCursor());
+        window.MouseDown(new(150, 60), MouseButton.Left);
+        window.MouseMove(new(100, 100), RawInputModifiers.LeftMouseButton);
+        Assert.Equal(new CadPoint(-150, 140), curve.Points[1]);
+        window.MouseUp(new(100, 100), MouseButton.Left);
+        Assert.Equal(new CadPoint(-200, 100), curve.Points[1]);
+        Assert.Equal(new CadPoint(-150, -100), curve.Points[0]);
+        Assert.True(viewport.SubmitCoordinate("undo").Success);
+        Assert.Equal(new CadPoint(-150, 140), curve.Points[1]);
+    });
+
+    [Fact]
     public Task GripDragPreviewsSnapsAndKeepsSelectionThroughUndo() => InViewport((window, viewport) =>
     {
         var line = AddGripLine(viewport);

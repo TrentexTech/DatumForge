@@ -70,9 +70,9 @@ public static class EntityGeometry
 
     internal static IEnumerable<CadPoint> BoundsPoints(DrawingEntity entity)
     {
-        if (entity.Kind == EntityKind.Spline)
+        if (entity.Kind is EntityKind.Spline or EntityKind.Bezier)
         {
-            foreach (var span in SplineGeometry.Spans(entity.Points))
+            foreach (var span in CubicPath.Spans(entity))
                 foreach (var corner in span.Bounds.Corners()) yield return corner;
             yield break;
         }

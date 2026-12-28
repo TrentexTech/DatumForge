@@ -26,8 +26,12 @@ public sealed partial class DrawingCommandEngine
             (source.Kind is not (EntityKind.Line or EntityKind.Polyline or EntityKind.Arc or EntityKind.EllipticalArc) ||
              source.Points.Count > 1 && source.Points[0] == source.Points[^1]))
             return "Extend needs a line, arc or open polyline.";
+        if (source.Kind == EntityKind.Bezier && command == DrawingCommand.Offset)
+            return "Offset is unavailable for Bézier curves.";
         if (!EntityTrimmer.Supports(source.Kind))
-            return $"{command} supports lines, polylines, arcs, circles, ellipses and rectangles.";
+            return command == DrawingCommand.Offset
+                ? "Offset supports lines, polylines, arcs, circles, ellipses and rectangles."
+                : $"{command} supports lines, polylines, arcs, circles, ellipses, rectangles and Bézier curves.";
         if (Drawing!.Layers.Find(l => l.Id == source.LayerId) is not { IsVisible: true, IsLocked: false })
             return "Choose an object on a visible, unlocked layer.";
         return EntityInspection.Problem(source);
