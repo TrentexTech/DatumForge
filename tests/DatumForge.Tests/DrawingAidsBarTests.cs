@@ -1513,8 +1513,11 @@ public sealed partial class DrawingAidsBarTests
             Button ButtonFor(string name) => window.GetVisualDescendants().OfType<Button>()
                 .Single(b => b.CommandParameter as string == name);
             Click(window, ButtonFor("Insert"));
+            window.UpdateLayout();
+            var before = canvas.Bounds;
             Click(window, ButtonFor("Polygon"));
             window.UpdateLayout();
+            Assert.Equal(before, canvas.Bounds);
             var options = window.FindControl<Border>("PolygonOptions")!;
             var picker = window.FindControl<ComboBox>("PolygonModePicker")!;
             var sides = window.FindControl<TextBox>("PolygonSidesInput")!;
@@ -1543,6 +1546,7 @@ public sealed partial class DrawingAidsBarTests
     [Fact]
     public Task ArrayRibbonChangesPatternCountsAndPlacementWithoutEditingTheSources() => InWorkspace((window, owner, _) =>
     {
+        window.Width = window.MinWidth;
         owner.NewTemporaryDrawing();
         try
         {
@@ -1553,8 +1557,11 @@ public sealed partial class DrawingAidsBarTests
             Button ButtonFor(string name) => window.GetVisualDescendants().OfType<Button>()
                 .Single(b => b.CommandParameter as string == name);
             Click(window, ButtonFor("Modify"));
+            window.UpdateLayout();
+            var before = canvas.Bounds;
             Click(window, ButtonFor("Array"));
             window.UpdateLayout();
+            Assert.Equal(before, canvas.Bounds);
             var options = window.FindControl<Border>("ArrayOptions")!;
             var picker = window.FindControl<ComboBox>("PatternPicker")!;
             var count = window.FindControl<TextBox>("ArrayCountInput")!;
@@ -1579,6 +1586,8 @@ public sealed partial class DrawingAidsBarTests
             owner.Commands.Execute("SELECT ALL");
             Click(window, ButtonFor("Array"));
             picker.SelectedItem = ArrayMode.Circular;
+            window.UpdateLayout();
+            Assert.Equal(before, canvas.Bounds);
             Assert.True(sweep.IsVisible);
             Assert.False(rows.IsVisible);
             sweep.Text = "0";
@@ -1587,6 +1596,8 @@ public sealed partial class DrawingAidsBarTests
             sweep.Text = "-180";
             Assert.True(canvas.SubmitCoordinate("0,0").Success);
             Assert.Equal(3, drawing.Entities.Count);
+            window.UpdateLayout();
+            Assert.Equal(before, canvas.Bounds);
             Assert.Equal(-10, drawing.Entities[1].Points[0].Y, 8);
             Assert.Equal("Select", owner.ActiveTool);
         }

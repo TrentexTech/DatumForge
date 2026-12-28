@@ -958,8 +958,9 @@
         </Grid>
 
         <!-- Command line and layout bar -->
-        <Grid Grid.Row="5" RowDefinitions="Auto,Auto,Auto" IsVisible="{Binding IsWorkspaceVisible}">
-            <Border Classes="workspace-bar" x:Name="PolygonOptions"
+        <Grid Grid.Row="5" RowDefinitions="Auto,Auto" ColumnDefinitions="Auto,*" IsVisible="{Binding IsWorkspaceVisible}">
+            <!-- Tool fields share the command row so picking a tool never moves the drawing. -->
+            <Border Classes="workspace-bar" x:Name="PolygonOptions" MaxWidth="610"
                     IsVisible="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Polygon}">
                 <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*" ColumnSpacing="10">
                     <TextBlock Text="POLYGON" Classes="panel-caption" Foreground="{DynamicResource DfAccentText}" />
@@ -969,10 +970,10 @@
                     <ComboBox Grid.Column="3" x:Name="PolygonModePicker" ItemsSource="{Binding PolygonModes}"
                               SelectedItem="{Binding PolygonKind, Mode=TwoWay}" Width="164" Classes="form" AutomationProperties.Name="Polygon mode" />
                     <TextBlock Grid.Column="4" Text="{Binding PolygonSummary}" Classes="panel-detail" VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding PolygonSummary}" />
+                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding PolygonSummary}" />
                 </Grid>
             </Border>
-            <Border Classes="workspace-bar" x:Name="ArrayOptions"
+            <Border Classes="workspace-bar" x:Name="ArrayOptions" MaxWidth="610"
                     IsVisible="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Array}">
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
                     <StackPanel Orientation="Horizontal" Spacing="8">
@@ -991,11 +992,11 @@
                                  ToolTip.Tip="Positive turns counterclockwise. Use a negative angle for clockwise." />
                     </StackPanel>
                     <TextBlock Grid.Column="1" Text="{Binding ArraySummary}" Classes="panel-detail" VerticalAlignment="Center"
-                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ArraySummary}" />
+                               TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding ArraySummary}" />
                 </Grid>
             </Border>
-            <Border Grid.Row="1" Classes="workspace-bar">
-                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8">
+            <Border Grid.Column="1" Classes="workspace-bar" MinHeight="47">
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" VerticalAlignment="Center">
                     <TextBlock Text="COMMAND" Classes="panel-caption" Foreground="{DynamicResource DfAccentText}" />
                     <TextBox x:Name="CoordinateInput"
                              Grid.Column="1"
@@ -1032,7 +1033,7 @@
                     </Button>
                 </Grid>
             </Border>
-            <Border Grid.Row="2" x:Name="StatusBar" Classes="workspace-bar status-bar">
+            <Border Grid.Row="1" Grid.ColumnSpan="2" x:Name="StatusBar" Classes="workspace-bar status-bar">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <Button Command="{Binding AddLayoutCommand}" IsEnabled="{Binding CanAddLayout}"
