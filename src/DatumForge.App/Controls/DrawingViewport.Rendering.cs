@@ -79,6 +79,8 @@ public sealed partial class DrawingViewport
             if (_gripPreview is { } change && MayBeVisible(change, TransformPreviewPen.Thickness))
                 DrawEntity(context, change, TransformPreviewPen, change.Kind == EntityKind.Bezier);
         }
+        else if (Engine.PreviewText(CommandText) is { } lettering)
+            DrawTextEntity(context, SelectionColor, lettering);
         else if (_target?.DimensionSource is { } source)
             DrawEntity(context, source, RetainedPen, false);
         else if (ActiveTool == "Leader" && _target is { } cursor && Engine.PreviewLeader(cursor.Point) is { } leader)
@@ -98,7 +100,9 @@ public sealed partial class DrawingViewport
             DrawSegment(context, new Pen(Brushes.IndianRed, 1), origin, new Point(origin.X + 36, origin.Y));
             DrawSegment(context, new Pen(Brushes.MediumSeaGreen, 1), origin, new Point(origin.X, origin.Y - 36));
         }
-        DrawCursorFeedback(context, cursorMode, transform is { Count: 0 });
+        if (ActiveTool == "Text" && IsAwaitingTextEntry && _anchor is { } insertion)
+            DrawAnchor(context, ToScreen(insertion));
+        else DrawCursorFeedback(context, cursorMode, transform is { Count: 0 });
     }
 
     private void DrawInteractionPreview(DrawingContext context, CadPoint anchor, CadPoint target)

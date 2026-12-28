@@ -103,6 +103,7 @@ public sealed partial class DrawingViewport : Control
         ArcOrderProperty.Changed.AddClassHandler<DrawingViewport>((control, _) => control._localEngine.ArcOrder = control.ArcOrder);
         CommandTextProperty.Changed.AddClassHandler<DrawingViewport>((control, _) =>
         {
+            if (control.IsAwaitingTextEntry) control.InvalidateVisual();
             if (control.MeasurementLabel is null && control._hotGrip is null) return;
             control.RefreshPointerFeedback();
             control.InvalidateVisual();

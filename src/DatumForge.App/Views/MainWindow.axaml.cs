@@ -55,6 +55,7 @@ public partial class MainWindow : Window
             ViewModel.RequestSavePathAsync = tab => new SaveDrawingDialog(ViewModel, tab).ShowDialog<string?>(this);
             ViewModel.RequestSvgPathAsync = PickSvgPathAsync;
             ViewModel.MeasureSvgTextInEms = MeasureSvgTextInEms;
+            ViewModel.Commands.MeasureTextInEms = MeasureSvgTextInEms;
             _recoveryTimer.Start();
             await ViewModel.RecoverTemporaryDrawingsAsync();
         };

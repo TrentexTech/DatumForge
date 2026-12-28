@@ -16,6 +16,23 @@ public partial class MainViewModel
     public bool HasInspectionReport => InspectionReport is not null;
     public IReadOnlyList<string> DrawingTools => DrawingCommands.DrawingTools;
     public IReadOnlyList<string> ModifyTools => DrawingCommands.ModifyTools;
+    public IReadOnlyList<TextJustification> Justifications { get; } = Enum.GetValues<TextJustification>();
+    public IReadOnlyList<double> LetterHeights { get; } = [1.8, 2.5, 3.5, 5, 7, 10, 12, 14, 20, 25, 50];
+    [ObservableProperty] public partial TextJustification Justification { get; set; }
+    [ObservableProperty] public partial double LetterHeight { get; set; } = TextGeometry.DefaultHeight;
+
+    partial void OnJustificationChanged(TextJustification value)
+    {
+        Commands.Justification = value;
+        LayoutRevision++;
+    }
+
+    partial void OnLetterHeightChanged(double value)
+    {
+        Commands.LetterHeight = value;
+        LayoutRevision++;
+    }
+
     public bool CanChainDimensions => Commands.Tool is DrawingCommand.Dimension or DrawingCommand.DimHorizontal or DrawingCommand.DimVertical;
     [ObservableProperty] public partial bool ChainDimensions { get; set; }
 

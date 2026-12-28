@@ -9,6 +9,32 @@ namespace DatumForge.Tests;
 public sealed partial class DrawingAidsBarTests
 {
     [Fact]
+    public Task TextPlacementUsesMeasuredWidthAndCommitsTheLivePreview() => InWorkspace((window, owner, _) =>
+    {
+        owner.ActiveTool = "Text";
+        window.UpdateLayout();
+        var canvas = window.GetVisualDescendants().OfType<App.Controls.DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        var align = window.FindControl<ComboBox>("TextAlignPicker")!;
+        var height = window.FindControl<ComboBox>("TextHeightPicker")!;
+        Assert.True(align.IsEffectivelyVisible);
+        Assert.True(canvas.SubmitCoordinate("40,10").Success);
+        owner.CoordinateInputText = "SET";
+        Assert.Equal(40, owner.Commands.PreviewText(canvas.CommandText)!.Points[0].X);
+        height.SelectedItem = 7d;
+        align.SelectedIndex = 1;
+        var width = owner.Commands.MeasureTextInEms!("SET") * 7;
+        Assert.Equal(40 - width / 2, owner.Commands.PreviewText(canvas.CommandText)!.Points[0].X, 8);
+        align.SelectedIndex = 2;
+        var preview = owner.Commands.PreviewText(canvas.CommandText)!;
+        Assert.Equal(40 - width, preview.Points[0].X, 8);
+        Assert.Empty(owner.ActiveDrawing!.Entities);
+        var result = canvas.SubmitCoordinate(canvas.CommandText).CreatedEntity!;
+        Assert.Equal(preview.Points, result.Points);
+        Assert.Equal(7, result.TextHeight);
+        Assert.Null(owner.Commands.PreviewText("SET"));
+    });
+
+    [Fact]
     public Task ChainToggleContinuesFromTheSharedEndpointAndStopsWhenUnchecked() => InWorkspace((window, owner, _) =>
     {
         owner.ActiveTool = "DimHorizontal";

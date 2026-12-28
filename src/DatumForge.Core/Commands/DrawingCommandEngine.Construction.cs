@@ -3,6 +3,8 @@ using DatumForge.Core.Models;
 
 namespace DatumForge.Core.Commands;
 
+public enum TextJustification { Left, Center, Right }
+
 public sealed partial class DrawingCommandEngine
 {
     private bool CollectingVertices => Tool is DrawingCommand.Polyline or DrawingCommand.Spline or DrawingCommand.Bezier;
@@ -16,6 +18,24 @@ public sealed partial class DrawingCommandEngine
     public CadPoint? ArcStart { get; private set; }
     public IReadOnlyList<CadPoint> Vertices => _polyline.Vertices;
     public bool IsAwaitingText => Tool == DrawingCommand.Text && Anchor is not null || _leaderLanding is not null;
+    public TextJustification Justification { get; set; }
+    public double LetterHeight { get; set; } = TextGeometry.DefaultHeight;
+    public Func<string, double>? MeasureTextInEms { get; set; }
+
+    public DrawingEntity? PreviewText(string? input)
+    {
+        if (Tool != DrawingCommand.Text || Anchor is not { } anchor || string.IsNullOrWhiteSpace(input)
+            || !double.IsFinite(LetterHeight) || LetterHeight <= 0) return null;
+        var content = input.Trim();
+        var fraction = Justification switch { TextJustification.Center => .5, TextJustification.Right => 1, _ => 0 };
+        var width = fraction == 0 ? 0 : MeasureTextInEms?.Invoke(content) * LetterHeight ?? TextGeometry.Width(content, LetterHeight);
+        var entity = new DrawingEntity
+        {
+            Kind = EntityKind.Text, Text = content, TextHeight = LetterHeight,
+            Points = [new(anchor.X - fraction * width, anchor.Y)]
+        };
+        return TextGeometry.Corners(entity).All(IsFinite) ? entity : null;
+    }
 
     public void Cancel()
     {
@@ -98,7 +118,9 @@ public sealed partial class DrawingCommandEngine
             return string.IsNullOrEmpty(content)
                 ? CommandResult.Failure("Enter text content, or press Escape to cancel.")
                 : _leaderLanding is { } landing ? FinishLeader(Anchor!.Value, landing, content)
-                : AddEntity(EntityKind.Text, [Anchor!.Value], text: content);
+                : PreviewText(content) is { } preview
+                    ? AddEntity(EntityKind.Text, preview.Points, text: content, textHeight: preview.TextHeight)
+                    : CommandResult.Failure("Check the text height and insertion point.");
         }
         if (Tool == DrawingCommand.Select)
             return CommandResult.Failure("Choose a drawing or modify tool before entering coordinates.");
