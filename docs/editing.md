@@ -508,7 +508,9 @@ These examples produce 45°, 135° and 270°. Select the arc, a ray or the label
 
 ### Text
 
-Choose **Annotate → Text** and pick an insertion point. Type in the editor beside the point to preview the lettering. Set **Align** to Left, Center or Right and **Height** in drawing units beside the command field. For a centered switch legend, pick a point directly above the switch axis and choose Center. Alignment sets the insertion point when you place the text.
+Choose **Annotate → Text** and pick an insertion point. Type in the editor beside the point to preview the lettering. The two **Align** lists place the point horizontally (Left, Center, Right) and vertically (Bottom, Middle, Top) within the text box. Set **Height** in drawing units. You can change all three settings while previewing.
+
+To center a label inside a display opening, choose **Center** and **Middle**, snap to the rectangle center and type the label. For a legend above a switch, choose **Center** and **Bottom** and pick the gap above the switch.
 
 For both text and leader notes, click another location to reposition the draft. **Place** or **Enter** creates the annotation. **×** or **Esc** discards it. The command field shares the draft. A command name such as `line` remains literal text. Placed text supports selection, transformations, undo and redo.
 
@@ -773,11 +775,11 @@ Enter one command per line. Use a decimal point for fractions, a comma between c
 | `DVE 0,0 40,30 55,0` | Measure 30 units on a vertical line at X = 55. |
 | `DRA #001 30,40` | Measure a circle or arc radius and aim the label toward 30,40. |
 | `DDI #002` | Measure a circle diameter with automatic placement. |
-| `TEXT 0,75 "Step 1" HEIGHT 10 ROTATION 0 ALIGN CENTER` | Place a label. All three options are optional and can appear in any order. |
+| `TEXT 40,30 "DISPLAY" HEIGHT 10 ALIGN CENTER VALIGN MIDDLE` | Center a label on (40,30). Height, rotation and both alignment options can appear in any order. |
 
 Use double quotes around text or layer names containing spaces. Inside a quoted value, type two double quotes for one literal quote. For example, `TEXT 0,0 "Point ""A"""` displays **Point "A"**. When the interactive Text tool is already waiting for content, the next entry remains literal.
 
-Text defaults to height 12, zero rotation and left alignment. `ALIGN LEFT`, `CENTER` and `RIGHT` position the label along its rotated baseline using the model's estimated character widths. The drawing stores the resulting insertion point. Actual font widths can vary.
+Text defaults to height 12, zero rotation and the lower-left corner. Combine `ALIGN LEFT|CENTER|RIGHT` with `VALIGN BOTTOM|MIDDLE|TOP`. Both axes turn with `ROTATION` in degrees. The desktop stores the measured line box so the insertion point stays fixed when you edit the content, height or rotation. Scripts running without a font measurement service use estimated sizes. Older labels keep their original lower-left insertion point.
 
 ### Select and edit
 

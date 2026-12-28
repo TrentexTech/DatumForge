@@ -56,6 +56,7 @@ public partial class MainWindow : Window
             ViewModel.RequestSvgPathAsync = PickSvgPathAsync;
             ViewModel.MeasureSvgTextInEms = MeasureSvgTextInEms;
             ViewModel.Commands.MeasureTextInEms = MeasureSvgTextInEms;
+            ViewModel.Commands.LineHeightInEms = DrawingViewport.FormatLettering("Mg", 100, Brushes.Black).Height / 100;
             _recoveryTimer.Start();
             await ViewModel.RecoverTemporaryDrawingsAsync();
         };
@@ -533,8 +534,7 @@ public partial class MainWindow : Window
     }
 
     private static double MeasureSvgTextInEms(string line) =>
-        new FormattedText(line, System.Globalization.CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-            new Typeface("Inter"), 100, Brushes.Black).WidthIncludingTrailingWhitespace / 100;
+        DrawingViewport.FormatLettering(line, 100, Brushes.Black).WidthIncludingTrailingWhitespace / 100;
 
     private static readonly FilePickerFileType SvgFile = new("Scalable Vector Graphics")
     {

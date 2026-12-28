@@ -18,7 +18,17 @@ public sealed partial class DrawingViewport : Control
     public event EventHandler? SelectToolRequested;
     public event EventHandler? TextEntryRequested;
     internal event Action? TextEntryLayoutChanged;
-    internal Point? TextEntryPosition => Engine.TextInsertion is { } point ? ToScreen(point) : null;
+    internal Rect? TextEntrySpan
+    {
+        get
+        {
+            if (Engine.TextInsertion is not { } insertion) return null;
+            var point = ToScreen(insertion);
+            var height = ActiveTool == "Text" ? Engine.LetterHeight * Engine.LineHeightInEms * EffectiveZoom : 0;
+            var bottom = point.Y + TextGeometry.DistanceBelowAnchor(Engine.VerticalAlignment, height);
+            return new Rect(point.X, bottom - height, 0, height);
+        }
+    }
 
     public static readonly StyledProperty<DrawingDocument?> DrawingProperty =
         AvaloniaProperty.Register<DrawingViewport, DrawingDocument?>(nameof(Drawing));

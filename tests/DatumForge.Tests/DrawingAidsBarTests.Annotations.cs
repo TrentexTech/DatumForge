@@ -6,6 +6,7 @@ using Avalonia.Threading;
 using Avalonia.VisualTree;
 using DatumForge.App.Controls;
 using DatumForge.App.Views;
+using DatumForge.Core.Editing;
 using DatumForge.Core.Models;
 
 namespace DatumForge.Tests;
@@ -109,6 +110,39 @@ public sealed partial class DrawingAidsBarTests
         Assert.Equal(preview.Points, result.Points);
         Assert.Equal(7, result.TextHeight);
         Assert.Null(owner.Commands.PreviewText("SET"));
+    });
+
+    [Fact]
+    public Task DisplayLabelCentersOnPickedPointAndEditorClearsTopAlignedText() => InWorkspace((window, owner, _) =>
+    {
+        owner.ActiveTool = "Text";
+        window.UpdateLayout();
+        var viewport = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        var vertical = window.FindControl<ComboBox>("TextVerticalAlignPicker")!;
+        Assert.True(vertical.IsEffectivelyVisible);
+        Assert.Equal(TextVerticalAlignment.Bottom, vertical.SelectedItem);
+        Click(window, viewport);
+        var editor = window.GetVisualDescendants().OfType<Border>().Single(t => t.Name == "NoteEditor" && t.IsEffectivelyVisible);
+        window.KeyTextInput("DISPLAY");
+        window.FindControl<ComboBox>("TextAlignPicker")!.SelectedItem = TextJustification.Center;
+        window.FindControl<ComboBox>("TextHeightPicker")!.SelectedItem = 50d;
+        vertical.SelectedItem = TextVerticalAlignment.Top;
+        window.UpdateLayout();
+        var top = owner.Commands.PreviewText(viewport.CommandText)!;
+        Assert.Equal(-50 * owner.Commands.LineHeightInEms, top.Points[0].Y, 8);
+        Assert.True(editor.TranslatePoint(default, viewport)!.Value.Y >= viewport.Bounds.Height / 2 + TextGeometry.LineHeight(top));
+        vertical.SelectedItem = TextVerticalAlignment.Middle;
+        window.FindControl<ComboBox>("TextHeightPicker")!.SelectedItem = 10d;
+        window.UpdateLayout();
+        var preview = owner.Commands.PreviewText(viewport.CommandText)!;
+        var corners = TextGeometry.Corners(preview);
+        Assert.Equal(-corners[0].X, corners[2].X, 8);
+        Assert.Equal(-corners[0].Y, corners[2].Y, 8);
+        Click(window, editor.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Place"));
+        var placed = Assert.Single(owner.ActiveDrawing!.Entities);
+        Assert.Equal(preview.Points, placed.Points);
+        Assert.Equal(preview.TextPlacement, placed.TextPlacement);
+        Assert.Equal("DISPLAY", placed.Text);
     });
 
     [Fact]

@@ -553,6 +553,9 @@ public sealed partial class DrawingViewport
     private static string TextContent(DrawingEntity entity) =>
         string.IsNullOrWhiteSpace(entity.Text) ? "Text" : entity.Text;
 
+    internal static FormattedText FormatLettering(string content, double size, IBrush brush) =>
+        new(content, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface("Inter"), size, brush);
+
     private void DrawTextEntity(DrawingContext context, IBrush brush, DrawingEntity entity)
     {
         var content = TextContent(entity);
@@ -560,13 +563,7 @@ public sealed partial class DrawingViewport
         var insertion = ToScreen(entity.Points[0]);
         if (fontSize < 0.5 || !MayShowText(insertion, content, fontSize)) return;
 
-        var text = new FormattedText(
-            content,
-            CultureInfo.InvariantCulture,
-            FlowDirection.LeftToRight,
-            new Typeface("Inter", FontStyle.Normal, FontWeight.Normal, FontStretch.Normal),
-            fontSize,
-            brush);
+        var text = FormatLettering(content, fontSize, brush);
         var origin = new Point(insertion.X, insertion.Y - text.Height);
         var radians = -TextGeometry.NormalizeDegrees(entity.TextRotationDegrees) * Math.PI / 180;
         var rotation = Matrix.CreateRotation(radians, insertion);

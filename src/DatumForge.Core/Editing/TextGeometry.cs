@@ -33,13 +33,17 @@ public static class TextGeometry
         {
             TextJustification.Center => Width(entity) / 2, TextJustification.Right => Width(entity), _ => 0
         };
-        var y = placement.Vertical switch
-        {
-            TextVerticalAlignment.Middle => LineHeight(entity) / 2, TextVerticalAlignment.Top => LineHeight(entity), _ => 0
-        };
+        var y = DistanceBelowAnchor(placement.Vertical, LineHeight(entity));
         var (sin, cos) = double.SinCosPi(entity.TextRotationDegrees / 180);
         return new(x * cos - y * sin, x * sin + y * cos);
     }
+
+    public static double DistanceBelowAnchor(TextVerticalAlignment vertical, double lineHeight) => vertical switch
+    {
+        TextVerticalAlignment.Middle => lineHeight / 2,
+        TextVerticalAlignment.Top => lineHeight,
+        _ => 0
+    };
 
     public static CadPoint Anchor(DrawingEntity entity)
     {

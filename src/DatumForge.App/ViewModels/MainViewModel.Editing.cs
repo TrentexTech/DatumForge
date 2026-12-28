@@ -17,13 +17,21 @@ public partial class MainViewModel
     public IReadOnlyList<string> DrawingTools => DrawingCommands.DrawingTools;
     public IReadOnlyList<string> ModifyTools => DrawingCommands.ModifyTools;
     public IReadOnlyList<TextJustification> Justifications { get; } = Enum.GetValues<TextJustification>();
+    public IReadOnlyList<TextVerticalAlignment> VerticalAlignments { get; } = Enum.GetValues<TextVerticalAlignment>();
     public IReadOnlyList<double> LetterHeights { get; } = [1.8, 2.5, 3.5, 5, 7, 10, 12, 14, 20, 25, 50];
     [ObservableProperty] public partial TextJustification Justification { get; set; }
+    [ObservableProperty] public partial TextVerticalAlignment VerticalJustification { get; set; }
     [ObservableProperty] public partial double LetterHeight { get; set; } = TextGeometry.DefaultHeight;
 
     partial void OnJustificationChanged(TextJustification value)
     {
         Commands.Justification = value;
+        LayoutRevision++;
+    }
+
+    partial void OnVerticalJustificationChanged(TextVerticalAlignment value)
+    {
+        Commands.VerticalAlignment = value;
         LayoutRevision++;
     }
 

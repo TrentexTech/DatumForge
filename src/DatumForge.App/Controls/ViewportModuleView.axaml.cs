@@ -58,7 +58,7 @@ public partial class ViewportModuleView : UserControl
 
     private void PositionNoteEditor()
     {
-        if (DrawingSurface.TextEntryPosition is not { } point)
+        if (DrawingSurface.TextEntrySpan is not { } span)
         {
             DrawingSurface.TextEntryLayoutChanged -= PositionNoteEditor;
             NoteEditor.IsVisible = false;
@@ -70,11 +70,10 @@ public partial class ViewportModuleView : UserControl
         NoteEditor.Width = width;
         const double gap = 18;
         var height = Math.Max(44, NoteEditor.Bounds.Height);
-        var y = point.Y + gap;
+        var y = span.Bottom + gap;
         if (y + height > bounds.Height - 8)
-            y = point.Y - height - gap - (DrawingSurface.ActiveTool == "Text"
-                ? (ViewModel?.Owner.LetterHeight ?? 0) * (DrawingSurface.Layout?.Zoom ?? 1) : 0);
-        Avalonia.Controls.Canvas.SetLeft(NoteEditor, Math.Clamp(point.X - 12, 8, Math.Max(8, bounds.Width - width - 8)));
+            y = span.Top - height - gap;
+        Avalonia.Controls.Canvas.SetLeft(NoteEditor, Math.Clamp(span.X - 12, 8, Math.Max(8, bounds.Width - width - 8)));
         Avalonia.Controls.Canvas.SetTop(NoteEditor, Math.Clamp(y, 8, Math.Max(8, bounds.Height - height - 8)));
     }
 
