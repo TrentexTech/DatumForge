@@ -24,6 +24,8 @@ public sealed partial class DrawingViewport
         // the same size on screen, so their margin must follow zoom at query time.
         if (entity.Kind == EntityKind.Text)
             return (TextEnvelope(TextContent(entity), TextGeometry.Height(entity)), 0);
+        if (entity.Kind == EntityKind.Leader && Drawing is not null)
+            return (0, 24 + TextEnvelope(LeaderGeometry.Label(entity, Drawing.Units, Drawing.DimensionStyle), LabelFontSize));
         if (DimensionGeometry.TryCreate(entity, out var dimension))
             return (0, LabelOffset + TextEnvelope(DimensionLabel(dimension, entity.Text), LabelFontSize));
         return default;
@@ -32,7 +34,7 @@ public sealed partial class DrawingViewport
     private bool MayBeVisible(DrawingEntity entity, double thickness)
     {
         // Arcs can bulge past all three picks. Text and dimension labels have their own bounds.
-        if (entity.Kind is EntityKind.Bezier or EntityKind.Spline or EntityKind.Arc or EntityKind.Ellipse or EntityKind.EllipticalArc or EntityKind.Text or EntityKind.Dimension) return true;
+        if (entity.Kind is EntityKind.Bezier or EntityKind.Spline or EntityKind.Arc or EntityKind.Ellipse or EntityKind.EllipticalArc or EntityKind.Text or EntityKind.Leader or EntityKind.Dimension) return true;
         var margin = thickness / 2 + 5; // includes selection grips and hover strokes
         if (entity.Kind == EntityKind.Circle)
             return MarkerVisible(ToScreen(entity.Points[0]), margin + entity.Radius * (Layout?.Zoom ?? 1));

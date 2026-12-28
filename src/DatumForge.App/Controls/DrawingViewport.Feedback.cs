@@ -66,6 +66,7 @@ public sealed partial class DrawingViewport
             if (ActiveTool is "Move" or "Copy" && Engine.TranslationSourceBounds is null)
                 return "Select editable geometry first";
             if (ActiveTool == "Mirror" && Engine.MirrorSourceCenter is null) return "Select editable geometry first";
+            if (ActiveTool == "Leader" && !IsAwaitingTextEntry) return Engine.LeaderPrompt;
             if (IsAwaitingTextEntry) return "Enter text in the command bar";
             if (_measurementError is not null && ActiveTool != "Rectangle" && _target?.Distance is null)
             {

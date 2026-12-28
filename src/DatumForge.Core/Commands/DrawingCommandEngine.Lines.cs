@@ -14,7 +14,7 @@ public sealed partial class DrawingCommandEngine
             return arguments.Length == 0 ? new(true, true, expressions.Describe()) : CommandResult.Failure("VARS takes no arguments.");
         string? entityName = null;
         if (command is DrawingCommand.Line or DrawingCommand.Circle or DrawingCommand.Ellipse or DrawingCommand.EllipticalArc or DrawingCommand.Arc or DrawingCommand.Rectangle
-            or DrawingCommand.Polyline or DrawingCommand.Spline or DrawingCommand.Bezier or DrawingCommand.Polygon or DrawingCommand.Text or DrawingCommand.Offset or DrawingCommand.Join ||
+            or DrawingCommand.Polyline or DrawingCommand.Spline or DrawingCommand.Bezier or DrawingCommand.Polygon or DrawingCommand.Text or DrawingCommand.Leader or DrawingCommand.Offset or DrawingCommand.Join ||
             DrawingCommands.IsCornerTool(command) ||
             DrawingCommands.IsDimension(command))
         {
@@ -64,7 +64,7 @@ public sealed partial class DrawingCommandEngine
             if (command == DrawingCommand.Chamfer && targets.Length == 2) operation._firstChamferLine = targets[0];
             args = args[^2..];
         }
-        else if (DrawingCommands.IsModify(command) ||
+        else if (DrawingCommands.IsModify(command) || command == DrawingCommand.Leader && args.Length == 1 ||
             (DrawingCommands.IsRadialDimension(command) || command == DrawingCommand.DimAngular) && args.Length == 1)
         {
             operation.SetSelection(Selection);
@@ -92,6 +92,15 @@ public sealed partial class DrawingCommandEngine
         if (DrawingCommands.IsRadialDimension(Tool)) return RadialDimensionArguments(args);
         if (DrawingCommands.IsAngularDimension(Tool)) return AngularDimensionArguments(args);
         if (DrawingCommands.IsDimension(Tool)) return DimensionArguments(args);
+        if (Tool == DrawingCommand.Leader)
+        {
+            if (args.Length == 1 && _holes.Length > 0) return SubmitInput(args[0], default);
+            if (args.Length != 3) return CommandResult.Failure("Use LEADER tip landing \"note\" or select equal circles and enter LEADER landing.");
+            var start = SubmitInput(args[0], default);
+            if (!start.Success) return start;
+            var elbow = SubmitInput(args[1], default);
+            return elbow.Success ? SubmitInput(args[2], default) : elbow;
+        }
         if (Tool == DrawingCommand.Text) return TextCommand(args);
         if (Tool == DrawingCommand.Arc) return ArcCommand(args);
         if (Tool is DrawingCommand.Ellipse or DrawingCommand.EllipticalArc) return EllipseArguments(args);

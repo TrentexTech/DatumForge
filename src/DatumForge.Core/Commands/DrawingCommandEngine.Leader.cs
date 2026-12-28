@@ -1,0 +1,58 @@
+using DatumForge.Core.Editing;
+using DatumForge.Core.Models;
+
+namespace DatumForge.Core.Commands;
+
+public sealed partial class DrawingCommandEngine
+{
+    private CadPoint? _leaderLanding;
+    private DrawingEntity[] _holes = [];
+
+    public string LeaderPrompt => _holes.Length > 0 ? "Place the hole callout outside the nearest circle"
+        : Anchor is null ? "Pick the arrow tip" : "Pick the landing, then type the note";
+
+    private CommandResult BeginLeader()
+    {
+        if (Drawing is null) return CommandResult.Failure("Open a drawing first.");
+        var selected = Drawing.Entities.Where(e => Selection.Contains(e.Id)).ToArray();
+        if (selected.Any(e => e.Kind != EntityKind.Circle || e.Points.Count == 0 ||
+            Math.Abs(e.Radius - selected[0].Radius) > 1e-8))
+            return CommandResult.Failure("Select equal circles for a hole callout, or clear the selection for a note.");
+        ReturnToSelect();
+        Tool = DrawingCommand.Leader;
+        _holes = selected;
+        return new(true, true, LeaderPrompt, CommandEffect.Tool);
+    }
+
+    public DrawingEntity? PreviewLeader(CadPoint target)
+    {
+        if (_holes.Length > 0)
+        {
+            var hole = _holes.MinBy(e => EntityGeometry.Distance(e.Points[0], target))!;
+            return LeaderGeometry.Callout(hole.Points[0], hole.Radius, _holes.Length, target);
+        }
+        return Anchor is { } tip && tip != target
+            ? new DrawingEntity { Kind = EntityKind.Leader, Points = [tip, _leaderLanding ?? target], Text = "Note" } : null;
+    }
+
+    private CommandResult LeaderPoint(CadPoint point)
+    {
+        if (_holes.Length > 0)
+            return PreviewLeader(point) is { } leader
+                ? AddEntity(EntityKind.Leader, leader.Points, leader.Radius, holeCount: leader.HoleCount)
+                : CommandResult.Failure("Place the callout outside the nearest hole.");
+        if (Anchor is null) Anchor = point;
+        else
+        {
+            if (Anchor == point) return CommandResult.Failure("Choose a landing away from the arrow tip.");
+            _leaderLanding = point;
+            return CommandResult.Pending("Enter the note in the command bar.");
+        }
+        return CommandResult.Pending(LeaderPrompt);
+    }
+
+    private CommandResult FinishLeader(CadPoint tip, CadPoint landing, string content) =>
+        content.Any(char.IsControl) || !double.IsFinite(EntityGeometry.Distance(tip, landing))
+            ? CommandResult.Failure("Choose finite points and a single-line note.")
+            : AddEntity(EntityKind.Leader, [tip, landing], text: content);
+}

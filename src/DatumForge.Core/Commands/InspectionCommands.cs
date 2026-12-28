@@ -95,6 +95,8 @@ internal sealed class InspectionCommands(DrawingDocument drawing, IReadOnlySet<G
         {
             text += $" · {DimensionGeometry.Mode(entity)} · Center {Point(entity.Points[0])} · Label {Point(entity.Points[1])}";
         }
+        else if (entity.Kind == EntityKind.Leader)
+            text += $" · Tip {Point(entity.Points[0])} · Landing {Point(entity.Points[1])} · {LeaderGeometry.Label(entity, drawing.Units, drawing.DimensionStyle)}";
         else if (entity.Kind == EntityKind.Text)
         {
             text += $" · {Point(entity.Points[0])} · \"{entity.Text}\" · Height {Number(TextGeometry.Height(entity))} · Rotation {Number(entity.TextRotationDegrees)}°";

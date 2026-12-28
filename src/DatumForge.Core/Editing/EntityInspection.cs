@@ -24,6 +24,8 @@ internal static class EntityInspection
                     ? null : "Invalid circle center or radius";
             case EntityKind.Arc:
                 return p.Count == 3 && ArcGeometry.TryCreate(p[0], p[1], p[2], out _) ? null : "Invalid three-point arc";
+            case EntityKind.Leader:
+                return LeaderGeometry.Valid(entity) ? null : "Invalid leader or hole callout";
             case EntityKind.Text:
                 return p.Count == 1 && !string.IsNullOrWhiteSpace(entity.Text) &&
                     double.IsFinite(entity.TextHeight) && entity.TextHeight >= 0 && double.IsFinite(entity.TextRotationDegrees)

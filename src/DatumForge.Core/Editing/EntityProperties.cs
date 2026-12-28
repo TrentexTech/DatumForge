@@ -26,7 +26,7 @@ public static class EntityProperties
             if (EntityInspection.Problem(entity) is not null) return [];
             var current = Fields(entity, vertex).Select(f =>
                 new EntityProperty(f.Key, f.Label, f.Value.ToString("R", CultureInfo.InvariantCulture))).ToList();
-            if (entity.Kind == EntityKind.Text) current.Add(new("TEXT", "Content", entity.Text));
+            if (entity.Kind == EntityKind.Text || entity is { Kind: EntityKind.Leader, HoleCount: 0 }) current.Add(new("TEXT", "Content", entity.Text));
             if (index == 0)
             {
                 foreach (var field in current) fields.Add(field.Key, field);
@@ -63,7 +63,7 @@ public static class EntityProperties
     internal static string? Change(DrawingEntity entity, string key, double number, string text)
     {
         if (EntityInspection.Problem(entity) is { } problem) return problem;
-        if (key == "TEXT" && entity.Kind == EntityKind.Text)
+        if (key == "TEXT" && (entity.Kind == EntityKind.Text || entity is { Kind: EntityKind.Leader, HoleCount: 0 }))
         {
             if (string.IsNullOrWhiteSpace(text) || text.Any(char.IsControl)) return "Enter single-line text.";
             entity.Text = text;
@@ -80,6 +80,8 @@ public static class EntityProperties
                 return "Use a nonzero sweep smaller than a full turn.";
             if (entity.DimensionKind == DimensionKind.Angular && key == "ANGLE" && (number <= 0 || number >= 360))
                 return "Use an angle between 0 and 360 degrees, excluding both endpoints.";
+            if (key == "COUNT" && (number != Math.Truncate(number) || number > int.MaxValue))
+                return "Enter a whole number of holes.";
             if (field.Value == number) return null;
             field.Write(number);
         }
@@ -111,6 +113,15 @@ public static class EntityProperties
         var p = entity.Points;
         switch (entity.Kind)
         {
+            case EntityKind.Leader:
+                foreach (var field in Position("Tip", p[0], point => p[0] = point)) yield return field;
+                foreach (var field in Position("Label", p[1], point => p[1] = point)) yield return field;
+                if (entity.HoleCount > 0)
+                {
+                    yield return new("COUNT", "Holes", entity.HoleCount, n => entity.HoleCount = (int)n, true);
+                    yield return new("DIAMETER", "Diameter", entity.Radius * 2, n => entity.Radius = n / 2, true);
+                }
+                break;
             case EntityKind.Dimension when AngularDimension.TryGetArc(entity, out var angleArc):
                 foreach (var field in Position("Vertex", p[1], point => Translate(p, p[1], point))) yield return field;
                 yield return new("RADIUS", "Arc radius", entity.Radius, n => entity.Radius = n, true);

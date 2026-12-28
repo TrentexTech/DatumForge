@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace DatumForge.Core.Models;
 
-public enum EntityKind { Line, Polyline, Circle, Arc, Rectangle, Text, Dimension, Ellipse, EllipticalArc, Spline, Bezier }
+public enum EntityKind { Line, Polyline, Circle, Arc, Rectangle, Text, Dimension, Ellipse, EllipticalArc, Spline, Bezier, Leader }
 public enum DimensionKind { Linear, Radius, Diameter, Angular }
 
 public sealed class DrawingEntity
@@ -18,6 +18,9 @@ public sealed class DrawingEntity
     public double EllipseStart { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public double EllipseSweep { get; set; }
+    // A leader with a hole count measures a copied radius. Other leaders carry literal text.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int HoleCount { get; set; }
     public string? Text { get; set; }
     public double TextHeight { get; set; }
     public double TextRotationDegrees { get; set; }

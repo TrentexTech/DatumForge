@@ -189,6 +189,8 @@ public sealed partial class SvgDrawingExporter
                     new XAttribute("r", N(entity.Radius)));
             case EntityKind.Arc when ArcGeometry.TryCreate(p[0], p[1], p[2], out var arc):
                 return Arc(arc, p[0], p[2]);
+            case EntityKind.Leader when LeaderGeometry.Valid(entity):
+                return Leader(entity);
             case EntityKind.Text:
                 return Text(p[0], entity.Text!, TextGeometry.Height(entity), entity.TextRotationDegrees);
             case EntityKind.Dimension when DimensionGeometry.TryCreate(entity, out var dimension):

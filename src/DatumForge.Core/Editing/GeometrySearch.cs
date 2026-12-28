@@ -60,6 +60,9 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
             return Enumerable.Range(0, 4).Any(i => Near(one.Quadrant(0), two.Quadrant(i)) &&
                 Near(one.Quadrant(1), two.Quadrant((i + 1) % 4)));
         }
+        if (first.Kind == EntityKind.Leader || second.Kind == EntityKind.Leader)
+            return first.Kind == second.Kind && Near(first.Points[0], second.Points[0]) && Near(first.Points[1], second.Points[1])
+                && first.Text == second.Text && first.HoleCount == second.HoleCount && Math.Abs(first.Radius - second.Radius) <= tolerance;
         if (first.Kind == EntityKind.Text || second.Kind == EntityKind.Text)
             return first.Kind == second.Kind && Near(first.Points[0], second.Points[0]) && first.Text == second.Text &&
                 Math.Abs(TextGeometry.Height(first) - TextGeometry.Height(second)) <= tolerance &&
@@ -100,7 +103,7 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
     {
         if (first.Kind is EntityKind.Spline or EntityKind.Bezier || second.Kind is EntityKind.Spline or EntityKind.Bezier) return false;
         if (first.Kind is EntityKind.Ellipse or EntityKind.EllipticalArc || second.Kind is EntityKind.Ellipse or EntityKind.EllipticalArc) return false;
-        if (first.Kind is EntityKind.Text or EntityKind.Dimension || second.Kind is EntityKind.Text or EntityKind.Dimension)
+        if (first.Kind is EntityKind.Text or EntityKind.Leader or EntityKind.Dimension || second.Kind is EntityKind.Text or EntityKind.Leader or EntityKind.Dimension)
             return false;
         if (ObjectSnapper.TryGetCurve(first, out var a))
             return ObjectSnapper.TryGetCurve(second, out var b) && SameCircle(a, b) && SharedSweep(a, b);

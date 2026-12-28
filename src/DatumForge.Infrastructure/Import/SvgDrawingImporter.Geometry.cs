@@ -137,6 +137,14 @@ public sealed partial class SvgDrawingImporter
         };
         for (var i = 0; i < points.Length; i += 2)
             dimension.Points.Add(matrix.Map(new(points[i], points[i + 1])));
+        if ((string?)element.Attribute("data-dimension") == "Leader")
+        {
+            dimension.Kind = EntityKind.Leader;
+            if (int.TryParse((string?)element.Attribute("data-holes"), out var count)) dimension.HoleCount = count;
+            if (!LeaderGeometry.Valid(dimension)) return false;
+            if (Layer(style, matrix, false) is { } leaderLayer) Add(leaderLayer, dimension);
+            return true;
+        }
         if (!DimensionGeometry.TryCreate(dimension, out var geometry)) return false;
         if (dimension.DimensionKind == DimensionKind.Linear) dimension.Radius = geometry.Length;
         if (Layer(style, matrix, false) is { } layer) Add(layer, dimension);

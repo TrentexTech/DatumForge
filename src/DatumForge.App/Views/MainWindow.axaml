@@ -622,6 +622,14 @@
                         <Border Classes="ribbon-divider" />
                         <HeaderedContentControl Classes="ribbon-group" Header="NOTES">
                             <StackPanel>
+                                <Button Classes="ribbon-command" MinWidth="60" Command="{Binding SelectToolCommand}" CommandParameter="Leader"
+                                        Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Leader}"
+                                        ToolTip.Tip="{Binding ToolTips[Leader]}" AutomationProperties.Name="Leader or hole callout">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M3,20 L13,5 H22 M3,13 V20 H10 M15,9 H22 M15,13 H20" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Leader" />
+                                    </StackPanel>
+                                </Button>
                                 <Button Classes="ribbon-command" MinWidth="48" Command="{Binding SelectToolCommand}" CommandParameter="Text"
                                         Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Text}"
                                         ToolTip.Tip="{Binding ToolTips[Text]}" AutomationProperties.Name="Text">

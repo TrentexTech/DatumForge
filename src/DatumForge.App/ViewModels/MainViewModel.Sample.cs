@@ -1,3 +1,4 @@
+using DatumForge.Core.Editing;
 using DatumForge.Core.Models;
 
 namespace DatumForge.App.ViewModels;
@@ -48,14 +49,14 @@ public partial class MainViewModel
             Radius = 120,
             DimensionOffset = -39
         });
-        drawing.Entities.Add(new DrawingEntity
+        void Callout(CadPoint center, double radius, int count, CadPoint landing)
         {
-            LayerId = dimensions.Id,
-            Kind = EntityKind.Dimension,
-            DimensionKind = DimensionKind.Diameter,
-            Points = [new(60, 0), new(51, 32)],
-            Radius = 7
-        });
+            var leader = LeaderGeometry.Callout(center, radius, count, landing)!;
+            leader.LayerId = dimensions.Id;
+            drawing.Entities.Add(leader);
+        }
+        Callout(new(60, 0), 7, 1, new(80, 25));
+        Callout(new(-11.5, 23 * Math.Sin(Math.PI / 3)), 2.5, 6, new(-30, 30));
 
         AddTemporaryTab(drawing);
         StatusText = "Sample drawing · Save to keep a copy";

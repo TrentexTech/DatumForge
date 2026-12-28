@@ -37,6 +37,44 @@ public sealed partial class SvgDrawingExporter
         return text;
     }
 
+    private XElement Leader(DrawingEntity entity)
+    {
+        var tip = entity.Points[0];
+        var landing = entity.Points[1];
+        var mm = 1 / _mmPerUnit;
+        var distance = EntityGeometry.Distance(tip, landing);
+        var direction = new CadPoint((landing.X - tip.X) / distance, (landing.Y - tip.Y) / distance);
+        var side = new CadPoint(direction.X < 0 ? -1 : 1, 0);
+        var end = Offset(landing, side, 3 * mm);
+        var group = new XElement(Svg + "g", new XAttribute("data-dimension", "Leader"),
+            new XAttribute("data-references", $"{N(tip.X)},{N(-tip.Y)} {N(landing.X)},{N(-landing.Y)}"),
+            Line(tip, landing), Line(landing, end), Arrowhead(tip, direction, Math.Min(2.5 * mm, distance / 2)));
+        if (entity.HoleCount > 0)
+        {
+            group.SetAttributeValue("data-holes", entity.HoleCount);
+            group.SetAttributeValue("data-radius", N(entity.Radius));
+        }
+        else group.SetAttributeValue("data-label", entity.Text);
+        var label = LeaderGeometry.Label(entity, _units, _style);
+        var height = 3 * mm;
+        var x = end.X + side.X * mm - (side.X < 0 ? TextGeometry.Width(label, height) : 0);
+        group.Add(Text(new(x, end.Y - height / 2), label, height, 0, true));
+        return group;
+    }
+
+    private XElement Arrowhead(CadPoint tip, CadPoint direction, double length)
+    {
+        var back = Offset(tip, direction, length);
+        var side = new CadPoint(-direction.Y, direction.X);
+        var head = Polyline([Offset(back, side, length * .4), tip, Offset(back, side, -length * .4)], _style.FilledArrows);
+        if (_style.FilledArrows)
+        {
+            head.SetAttributeValue("fill", "currentColor");
+            head.SetAttributeValue("stroke", "none");
+        }
+        return head;
+    }
+
     // Dimension decorations are sized on paper, independently of zoom and drawing units.
     private XElement Dimension(DrawingEntity entity, CadDimension dimension)
     {
@@ -61,18 +99,7 @@ public sealed partial class SvgDrawingExporter
         var blockHeight = height * (1 + 1.2 * (lines.Length - 1));
 
 
-        void Arrow(CadPoint tip, CadPoint direction)
-        {
-            var back = Offset(tip, direction, length);
-            var side = new CadPoint(-direction.Y, direction.X);
-            var head = Polyline([Offset(back, side, length * .4), tip, Offset(back, side, -length * .4)], _style.FilledArrows);
-            if (_style.FilledArrows)
-            {
-                head.SetAttributeValue("fill", "currentColor");
-                head.SetAttributeValue("stroke", "none");
-            }
-            group.Add(head);
-        }
+        void Arrow(CadPoint tip, CadPoint direction) => group.Add(Arrowhead(tip, direction, length));
 
         void Witness(CadPoint reference, CadPoint point, CadPoint perpendicular)
         {

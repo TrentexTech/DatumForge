@@ -270,6 +270,7 @@ public sealed partial class DrawingCommandEngine
 
     private CommandResult Activate(DrawingCommand command, bool pickPivot = false)
     {
+        if (command == DrawingCommand.Leader) return BeginLeader();
         if (command == DrawingCommand.Stretch) return BeginStretch();
         if (command == DrawingCommand.Array && ArraySelectionProblem() is { } arrayError)
             return CommandResult.Failure(arrayError);

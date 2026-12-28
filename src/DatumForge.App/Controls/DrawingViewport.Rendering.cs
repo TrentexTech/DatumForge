@@ -81,6 +81,8 @@ public sealed partial class DrawingViewport
         }
         else if (_target?.DimensionSource is { } source)
             DrawEntity(context, source, RetainedPen, false);
+        else if (ActiveTool == "Leader" && _target is { } cursor && Engine.PreviewLeader(cursor.Point) is { } leader)
+            DrawLeader(context, PreviewPen, leader, true);
         else if (ActiveTool == "Bezier" && Engine.Vertices.Count > 0)
             DrawBezierPreview(context);
         else if (ActiveTool is "Polyline" or "Spline" && Engine.Vertices.Count > 0)
@@ -330,7 +332,7 @@ public sealed partial class DrawingViewport
                 continue;
             }
             // Text and dimension labels would be illegible with both versions superimposed.
-            if (selected && PropertyPreview is { Count: > 0 } && entity.Kind is EntityKind.Text or EntityKind.Dimension)
+            if (selected && PropertyPreview is { Count: > 0 } && entity.Kind is EntityKind.Text or EntityKind.Leader or EntityKind.Dimension)
                 continue;
             if (_selectionDrag is { } drag && drag.PreviewIds.Contains(entity.Id))
                 pen = new Pen(new SolidColorBrush(drag.Color), pen.Thickness + 3);
@@ -436,6 +438,9 @@ public sealed partial class DrawingViewport
             case EntityKind.Polyline:
                 DrawPolyline(context, pen, points);
                 break;
+            case EntityKind.Leader:
+                DrawLeader(context, pen, entity, false);
+                break;
             case EntityKind.Text:
                 DrawTextEntity(context, pen.Brush ?? Brushes.White, entity);
                 break;
@@ -519,6 +524,26 @@ public sealed partial class DrawingViewport
         if (!new Rect(Bounds.Size).Intersects(bounds.Inflate(fontSize).TransformToAABB(rotation))) return;
         using (context.PushTransform(rotation))
             context.DrawText(text, origin);
+    }
+
+    private void DrawLeader(DrawingContext context, IPen pen, DrawingEntity entity, bool preview)
+    {
+        if (Drawing is null || !LeaderGeometry.Valid(entity)) return;
+        var tip = ToScreen(entity.Points[0]);
+        var landing = ToScreen(entity.Points[1]);
+        var vector = landing - tip;
+        var distance = double.Hypot(vector.X, vector.Y);
+        if (!double.IsFinite(distance) || distance < .01) return;
+        var direction = vector / distance;
+        var length = Math.Min(9, distance / 2);
+        DrawSegment(context, pen, tip, landing);
+        DrawArrowhead(context, pen, tip, direction, new(-direction.Y, direction.X), length, length * .35,
+            Drawing.DimensionStyle.FilledArrows);
+        var side = new Point(direction.X < 0 ? -1 : 1, 0);
+        var end = landing + side * 12;
+        DrawSegment(context, pen, landing, end);
+        var label = LeaderGeometry.Label(entity, Drawing.Units, Drawing.DimensionStyle);
+        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, end, side, preview ? null : entity);
     }
 
     private const double LabelOffset = 12;
@@ -659,6 +684,10 @@ public sealed partial class DrawingViewport
         DrawSegment(context, pen, tip, right);
     }
 
+    private static FormattedText AnnotationText(string label, IBrush brush) =>
+        new(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+            new Typeface("Inter", FontStyle.Normal, FontWeight.SemiBold, FontStretch.Normal), LabelFontSize, brush);
+
     private void DrawDimensionLabel(
         DrawingContext context,
         IBrush brush,
@@ -669,13 +698,7 @@ public sealed partial class DrawingViewport
         double inlineSpace = 0)
     {
         if (!MayShowText(midpoint, label, LabelFontSize)) return;
-        var text = new FormattedText(
-            label,
-            CultureInfo.InvariantCulture,
-            FlowDirection.LeftToRight,
-            new Typeface("Inter", FontStyle.Normal, FontWeight.SemiBold, FontStretch.Normal),
-            LabelFontSize,
-            brush);
+        var text = AnnotationText(label, brush);
         // Keep horizontal lettering clear of the stroke, even on a steep dimension.
         var clearance = Math.Abs(normal.X) * (text.Width / 2 + 3) + Math.Abs(normal.Y) * (text.Height / 2 + 1);
         var inline = inlineSpace >= Math.Abs(normal.Y) * (text.Width + 6) + Math.Abs(normal.X) * (text.Height + 4);

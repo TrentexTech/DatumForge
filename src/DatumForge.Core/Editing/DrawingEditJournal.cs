@@ -344,7 +344,7 @@ public sealed partial class DrawingEditJournal
         a.Id == b.Id && a.Kind == b.Kind && a.LayerId == b.LayerId && a.Radius == b.Radius &&
         a.EllipseStart == b.EllipseStart && a.EllipseSweep == b.EllipseSweep &&
         a.Text == b.Text && a.TextHeight == b.TextHeight && a.TextRotationDegrees == b.TextRotationDegrees &&
-        a.DimensionKind == b.DimensionKind && a.DimensionAxisDegrees == b.DimensionAxisDegrees && a.DimensionOffset == b.DimensionOffset &&
+        a.HoleCount == b.HoleCount && a.DimensionKind == b.DimensionKind && a.DimensionAxisDegrees == b.DimensionAxisDegrees && a.DimensionOffset == b.DimensionOffset &&
         a.Points.SequenceEqual(b.Points);
 
     private static bool HasFiniteGeometry(DrawingEntity entity) =>
@@ -353,6 +353,7 @@ public sealed partial class DrawingEditJournal
         && (entity.Kind != EntityKind.Bezier || BezierGeometry.Problem(entity.Points) is null)
         && (entity.Kind != EntityKind.Spline || SplineGeometry.Problem(entity.Points) is null)
         && (entity.Kind != EntityKind.EllipticalArc || CadEllipse.TryCreate(entity, out _))
+        && (entity.Kind != EntityKind.Leader || LeaderGeometry.Valid(entity))
         && (entity.Kind != EntityKind.Dimension || DimensionGeometry.TryCreate(entity, out _));
 
     private static void ApplySnapshot(DrawingEntity entity, DrawingEntity snapshot)
@@ -366,6 +367,7 @@ public sealed partial class DrawingEditJournal
         entity.DimensionKind = snapshot.DimensionKind;
         entity.DimensionAxisDegrees = snapshot.DimensionAxisDegrees;
         entity.DimensionOffset = snapshot.DimensionOffset;
+        entity.HoleCount = snapshot.HoleCount;
         entity.Text = snapshot.Text;
         entity.TextHeight = snapshot.TextHeight;
         entity.TextRotationDegrees = snapshot.TextRotationDegrees;

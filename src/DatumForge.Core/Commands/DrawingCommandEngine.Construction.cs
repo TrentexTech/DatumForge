@@ -15,7 +15,7 @@ public sealed partial class DrawingCommandEngine
         FilletRadius is not null || ChamferSize is not null;
     public CadPoint? ArcStart { get; private set; }
     public IReadOnlyList<CadPoint> Vertices => _polyline.Vertices;
-    public bool IsAwaitingText => Tool == DrawingCommand.Text && Anchor is not null;
+    public bool IsAwaitingText => Tool == DrawingCommand.Text && Anchor is not null || _leaderLanding is not null;
 
     public void Cancel()
     {
@@ -26,6 +26,8 @@ public sealed partial class DrawingCommandEngine
         ArcEllipse = null;
         EllipseStart = null;
         DimensionEnd = null;
+        _leaderLanding = null;
+        _holes = [];
         _dimensionCurve = null;
         FirstAngleLine = _secondAngleLine = null;
         FirstAnglePoint = null;
@@ -94,6 +96,7 @@ public sealed partial class DrawingCommandEngine
             var content = input?.Trim();
             return string.IsNullOrEmpty(content)
                 ? CommandResult.Failure("Enter text content, or press Escape to cancel.")
+                : _leaderLanding is { } landing ? FinishLeader(Anchor!.Value, landing, content)
                 : AddEntity(EntityKind.Text, [Anchor!.Value], text: content);
         }
         if (Tool == DrawingCommand.Select)
@@ -165,6 +168,7 @@ public sealed partial class DrawingCommandEngine
         if (NeedsEditableLayer) return CommandResult.Failure(NoLayerMessage);
         if (!IsFinite(point)) return CommandResult.Failure("Point out of range.");
         if (Tool == DrawingCommand.Select) return CommandResult.Failure("Choose a drawing or modify tool before entering coordinates.");
+        if (Tool == DrawingCommand.Leader) return LeaderPoint(point);
         if (Tool == DrawingCommand.Split) return SplitAt(point);
         if (Tool == DrawingCommand.Trim) return TrimAt(point);
         if (Tool == DrawingCommand.Extend) return ExtendAt(point);
@@ -346,7 +350,7 @@ public sealed partial class DrawingCommandEngine
     private CommandResult AddEntity(EntityKind kind, List<CadPoint> points, double radius = 0, string? text = null,
         double textHeight = TextGeometry.DefaultHeight, double rotation = 0, double alignment = 0,
         double dimensionOffset = 0, DimensionKind dimensionKind = DimensionKind.Linear,
-        double ellipseStart = 0, double ellipseSweep = 0)
+        double ellipseStart = 0, double ellipseSweep = 0, int holeCount = 0)
     {
         var layer = Drawing!.GetActiveLayer();
         if (layer is null) return CommandResult.Failure(NoLayerMessage);
@@ -361,8 +365,9 @@ public sealed partial class DrawingCommandEngine
             DimensionKind = dimensionKind,
             DimensionAxisDegrees = kind == EntityKind.Dimension ? DimensionAxis : null,
             DimensionOffset = dimensionOffset,
+            HoleCount = holeCount,
             Text = text,
-            TextHeight = text is null ? 0 : textHeight,
+            TextHeight = kind == EntityKind.Text ? textHeight : 0,
             TextRotationDegrees = rotation
         };
         if (kind == EntityKind.Text)

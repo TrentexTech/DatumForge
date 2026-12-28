@@ -177,6 +177,7 @@ public static class KeyBindingDefaults
     public const string EllipticalArc = "tool.ellipticalArc";
     public const string Arc = "tool.arc";
     public const string Rectangle = "tool.rectangle";
+    public const string Leader = "tool.leader";
     public const string Text = "tool.text";
     public const string Dimension = "tool.dimension";
     public const string DimHorizontal = "tool.dimHorizontal";
@@ -224,6 +225,7 @@ public static class KeyBindingDefaults
         [EllipticalArc] = string.Empty,
         [Arc] = string.Empty,
         [Rectangle] = string.Empty,
+        [Leader] = string.Empty,
         [Text] = string.Empty,
         [Dimension] = string.Empty,
         [DimHorizontal] = string.Empty,
