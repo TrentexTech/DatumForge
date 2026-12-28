@@ -57,8 +57,10 @@ public sealed partial class DrawingCommandEngine
         // its full argument count before the last input can commit to the shared journal.
         var operation = new DrawingCommandEngine(Drawing, Journal)
         {
-            ArcOrder = ArcOrder, Expressions = expressions,
-            MeasureTextInEms = MeasureTextInEms, LineHeightInEms = LineHeightInEms
+            ArcOrder = ArcOrder,
+            Expressions = expressions,
+            MeasureTextInEms = MeasureTextInEms,
+            LineHeightInEms = LineHeightInEms
         };
         if (DrawingCommands.IsCornerTool(command) && args.Length is 3 or 4)
         {

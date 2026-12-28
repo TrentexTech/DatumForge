@@ -6,7 +6,8 @@ namespace DatumForge.Infrastructure.Export;
 
 public sealed partial class SvgDrawingExporter
 {
-    private XElement Text(CadPoint origin, string content, double height, double rotation, bool dimension = false)
+    private XElement Text(CadPoint origin, string content, double height, double rotation, bool dimension = false,
+        TextPlacement? placement = null)
     {
         var lines = content.ReplaceLineEndings("\n").Split('\n');
         var angle = TextGeometry.NormalizeDegrees(rotation);
@@ -14,6 +15,19 @@ public sealed partial class SvgDrawingExporter
         var text = new XElement(Svg + "text", new XAttribute("fill", "currentColor"), new XAttribute("stroke", "none"),
             new XAttribute("font-size", N(height)), new XAttribute(XNamespace.Xml + "space", "preserve"));
         if (angle != 0) text.SetAttributeValue("transform", $"rotate({N(-angle)} {N(origin.X)} {N(-origin.Y)})");
+        if (lines.Length > 1) placement = null;
+        if (placement is not null)
+        {
+            text.SetAttributeValue("text-anchor", placement.Horizontal switch
+            {
+                TextJustification.Center => "middle",
+                TextJustification.Right => "end",
+                _ => "start"
+            });
+            // SVG uses a font baseline. Preserve the editable CAD line box separately.
+            text.SetAttributeValue("data-vertical-align", placement.Vertical);
+            text.SetAttributeValue("data-line-height-em", N(placement.HeightInEms));
+        }
 
         // Match the model's text box across font substitutions. Include space for accents and descenders.
         for (var i = 0; i < lines.Length; i++)
@@ -21,10 +35,11 @@ public sealed partial class SvgDrawingExporter
             var line = lines[i];
             if (line.Length == 0) continue;
             var baseline = ((lines.Length - 1 - i) * 1.2 + .2) * height;
-            var width = !dimension && _textWidths.TryGetValue(line, out var ems) && ems > 0 && double.IsFinite(ems)
-                ? ems * height : TextGeometry.Width(line, height);
+            var width = placement?.WidthInEms * height ??
+                (!dimension && _textWidths.TryGetValue(line, out var ems) && ems > 0 && double.IsFinite(ems)
+                    ? ems * height : TextGeometry.Width(line, height));
             var run = lines.Length == 1 ? text : new XElement(Svg + "tspan");
-            run.SetAttributeValue("x", N(origin.X));
+            run.SetAttributeValue("x", N(origin.X + TextGeometry.DistanceFromLeft(placement?.Horizontal ?? TextJustification.Left, width)));
             run.SetAttributeValue("y", N(-origin.Y - baseline));
             run.SetAttributeValue("textLength", N(width));
             run.SetAttributeValue("lengthAdjust", "spacingAndGlyphs");

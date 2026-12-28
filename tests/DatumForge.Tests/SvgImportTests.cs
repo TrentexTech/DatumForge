@@ -288,6 +288,48 @@ public sealed class SvgImportTests
     }
 
     [Fact]
+    public async Task DrawingAndSvgRetainRotatedTextAnchorsAndLineMetrics()
+    {
+        var drawing = new DrawingDocument { Layers = [new DrawingLayer()] };
+        var engine = new DrawingCommandEngine(drawing) { MeasureTextInEms = _ => 3.75, LineHeightInEms = 1.2 };
+        foreach (var vertical in Enum.GetValues<TextVerticalAlignment>())
+            foreach (var horizontal in Enum.GetValues<TextJustification>())
+                Assert.True(engine.Execute($"TEXT 40,30 DISPLAY HEIGHT 10 ROTATION 37 ALIGN {horizontal} VALIGN {vertical}").Success);
+
+        var directory = Directory.CreateTempSubdirectory("DatumForge.Text.");
+        try
+        {
+            var file = Path.Combine(directory.FullName, "Labels.dfdraw");
+            var store = new ProjectStore();
+            await store.SaveDrawingAsync(file, drawing);
+            var reopened = await store.LoadDrawingAsync(file);
+            var svg = SvgDrawingExporter.Create(reopened);
+            var result = SvgDrawingImporter.Parse(svg.ToString());
+            Assert.Empty(result.Warnings);
+            Assert.Equal(9, result.Drawing.Entities.Count);
+            foreach (var (before, after) in drawing.Entities.Zip(result.Drawing.Entities))
+            {
+                Assert.Equal(before.TextPlacement, after.TextPlacement);
+                Near(before.Points[0], after.Points[0]);
+                Near(new(40, 30), TextGeometry.Anchor(after));
+            }
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    [Theory]
+    [InlineData("middle", TextJustification.Center, 30)]
+    [InlineData("end", TextJustification.Right, 20)]
+    public void SvgTextAnchorStaysEditable(string anchor, TextJustification alignment, double left)
+    {
+        var result = Read($"<text x='40' y='20' font-size='10' textLength='20' text-anchor='{anchor}'>AB</text>");
+        var text = Assert.Single(result.Drawing.Entities);
+        Assert.Equal(alignment, text.TextPlacement!.Horizontal);
+        Near(new(left, 58), text.Points[0]);
+        Near(new(40, 58), TextGeometry.Anchor(text));
+    }
+
+    [Fact]
     public void SampleRoundTripsWithoutChangingEntityOrderOrLanguageSettings()
     {
         var drawing = new DrawingDocument { Layers = [new DrawingLayer()] };

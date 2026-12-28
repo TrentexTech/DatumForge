@@ -45,7 +45,7 @@ With no drawing open, import creates an unsaved standalone drawing. To keep artw
 - Lines, circles, ellipses, circular and elliptical arcs, rectangles, polylines, polygons and text become editable objects. Paths with both lines and arcs split into connected objects.
 - SVG fills become outlines. DatumForge splines retain their editable fit points when the SVG cubic paths still match. SVG cubic and quadratic commands (`C`, `S`, `Q`, `T`) become editable Bézier curves. Consecutive curves share anchors. Rounded rectangles use polylines. Stroke styles map to the available layer styles. Different styles can create separate layers.
 - Physical page sizes and the SVG viewBox set the scale. Pixel lengths use 96 pixels per inch. Import converts lengths to the active drawing’s units.
-- New DatumForge exports retain the model origin, units and editable dimension references. Older dimension graphics import as separate lines, curves and text.
+- New DatumForge exports retain the model origin, units, editable dimension references and single-line text alignment. Older dimension graphics import as separate lines, curves and text.
 
 Check the status message for approximations or skipped content. Import handles inline styles, nested group transforms and local references to shapes and groups. It skips embedded stylesheets, images, symbols and external references. It does not execute scripts or apply clipping, masks or filters.
 

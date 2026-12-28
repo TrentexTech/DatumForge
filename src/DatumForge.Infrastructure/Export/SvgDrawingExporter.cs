@@ -56,6 +56,7 @@ public sealed partial class SvgDrawingExporter
             foreach (var entity in snapshot.Entities)
             {
                 if (entity.Kind != EntityKind.Text || entity.Text is null || !layers.Contains(entity.LayerId)) continue;
+                if (entity.TextPlacement is not null && !entity.Text.AsSpan().ContainsAny('\r', '\n')) continue;
                 foreach (var line in entity.Text.ReplaceLineEndings("\n").Split('\n'))
                     if (line.Length > 0 && !exporter._textWidths.ContainsKey(line))
                         exporter._textWidths.Add(line, measureTextInEms(line));
@@ -196,7 +197,7 @@ public sealed partial class SvgDrawingExporter
             case EntityKind.Leader when LeaderGeometry.Valid(entity):
                 return Leader(entity);
             case EntityKind.Text:
-                return Text(p[0], entity.Text!, TextGeometry.Height(entity), entity.TextRotationDegrees);
+                return Text(p[0], entity.Text!, TextGeometry.Height(entity), entity.TextRotationDegrees, placement: entity.TextPlacement);
             case EntityKind.Dimension when DimensionGeometry.TryCreate(entity, out var dimension):
                 return Dimension(entity, dimension);
             default:

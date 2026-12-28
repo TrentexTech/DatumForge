@@ -99,8 +99,14 @@ public sealed partial class SvgDrawingImporter
         var origin = multiline ? spans[^1] : element;
         var x = Coordinate(origin, "x") + Coordinate(origin, "dx");
         var y = Coordinate(origin, "y") + Coordinate(origin, "dy");
-        var factor = style.Anchor switch { "middle" => .5, "end" => 1, _ => 0 };
-        x -= factor * Length((string?)origin.Attribute("textLength"), TextGeometry.Width(content, style.FontSize));
+        var horizontal = style.Anchor switch
+        {
+            "middle" => TextJustification.Center,
+            "end" => TextJustification.Right,
+            _ => TextJustification.Left
+        };
+        var width = Length((string?)origin.Attribute("textLength"), TextGeometry.Width(content, style.FontSize));
+        x -= TextGeometry.DistanceFromLeft(horizontal, width);
         var entity = new DrawingEntity
         {
             Kind = EntityKind.Text,
@@ -109,6 +115,22 @@ public sealed partial class SvgDrawingImporter
             TextHeight = style.FontSize * matrix.ScaleY,
             TextRotationDegrees = TextGeometry.NormalizeDegrees(Math.Atan2(matrix.B, matrix.A) * 180 / Math.PI)
         };
+        var alignment = _native ? element.Attribute("data-vertical-align") : null;
+        if (!multiline && width > 0 && (horizontal != TextJustification.Left || alignment is not null))
+        {
+            var vertical = TextVerticalAlignment.Bottom;
+            var lineHeight = 1d;
+            if (alignment is not null)
+            {
+                if (!Enum.TryParse(alignment.Value, out vertical) || !Enum.IsDefined(vertical))
+                    throw new InvalidDataException("Invalid vertical text alignment.");
+                lineHeight = Length((string?)element.Attribute("data-line-height-em"), 1);
+            }
+            var widthInEms = width / style.FontSize;
+            if (lineHeight <= 0 || !double.IsFinite(lineHeight) || widthInEms <= 0 || !double.IsFinite(widthInEms))
+                throw new InvalidDataException("Invalid SVG text metrics.");
+            entity.TextPlacement = new(horizontal, vertical, widthInEms, lineHeight);
+        }
         if (TextGeometry.Corners(entity).Any(p => !double.IsFinite(p.X) || !double.IsFinite(p.Y)))
             throw new InvalidDataException("Text bounds out of range.");
         Add(layer, entity);
