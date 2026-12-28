@@ -46,6 +46,8 @@ public sealed class DrawingTabViewModel : ViewModelBase
     public bool IsTemporary => IsStandalone && string.IsNullOrEmpty(SourcePath);
     public bool IsDirty { get; private set; }
     public string Name => Document.Name;
+    public int Revision => Document.Revision;
+    internal void NotifyRevisionChanged() => OnPropertyChanged(nameof(Revision));
     internal int EditVersion { get; private set; }
     internal int RecoveryVersion { get; set; }
     internal bool IsSaving { get; set; }
@@ -66,6 +68,7 @@ public sealed class DrawingTabViewModel : ViewModelBase
     {
         SourcePath = path;
         IsDirty = EditVersion != version;
+        NotifyRevisionChanged();
         OnPropertyChanged(nameof(SourcePath));
         OnPropertyChanged(nameof(IsTemporary));
         OnPropertyChanged(nameof(Name));

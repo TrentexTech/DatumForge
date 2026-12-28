@@ -583,6 +583,33 @@ public sealed class MainViewModelTests : IDisposable
         Assert.Single((await settings.LoadAsync()).RecentProjects);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SavesNotifyPropertiesOfTheDrawingRevision(bool standalone)
+    {
+        using var owner = new MainViewModel(new ProjectStore(), new UserSettingsStore(Path.Combine(_directory, "settings")));
+        if (standalone)
+        {
+            owner.NewTemporaryDrawing();
+            owner.RequestSavePathAsync = _ => Task.FromResult<string?>(Path.Combine(_directory, "Panel.dfdraw"));
+        }
+        else await owner.CreateProjectAsync(Path.Combine(_directory, "project"), "Workshop");
+        var tab = owner.SelectedDrawingTab!;
+        var initial = tab.Revision;
+        var revisions = new List<int>();
+        tab.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(tab.Revision)) revisions.Add(tab.Revision);
+        };
+        for (var i = 0; i < 2; i++)
+        {
+            owner.AddLayerCommand.Execute(null);
+            Assert.True(await owner.SaveActiveAsync());
+        }
+        Assert.Equal([initial + 1, initial + 2], revisions);
+    }
+
     [Fact]
     public async Task WelcomeSampleCanBeEditedSavedAndReopenedAndRemovalOnlyChangesHistory()
     {

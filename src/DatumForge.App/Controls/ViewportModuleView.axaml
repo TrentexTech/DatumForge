@@ -99,7 +99,7 @@
                                            Text="{Binding Owner.SelectedDrawingTab.Document.Units}" />
                                 <TextBlock Grid.Row="3" Classes="property-label" Text="Revision" />
                                 <TextBlock Grid.Row="3" Grid.Column="1" Classes="property-value" TextAlignment="Right"
-                                           Text="{Binding Owner.SelectedDrawingTab.Document.Revision}" />
+                                           Text="{Binding Owner.SelectedDrawingTab.Revision}" />
                             </Grid>
                         </StackPanel>
                         <Border Classes="panel-rule" />

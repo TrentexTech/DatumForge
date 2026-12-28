@@ -388,6 +388,9 @@ public partial class MainViewModel : ViewModelBase
     private async Task SaveProjectAsync(ProjectWorkspace workspace)
     {
         await _store.SaveAsync(workspace);
+        foreach (var project in ProjectTabs.Where(tab => tab.Workspace == workspace))
+            foreach (var drawing in project.Drawings)
+                drawing.NotifyRevisionChanged();
         _dirtyProjectIds.Remove(workspace.Project.Id);
     }
 
