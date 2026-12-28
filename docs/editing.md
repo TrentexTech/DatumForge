@@ -16,6 +16,10 @@ Click the **up arrow** at the right end of the ribbon to leave just the topic ta
 
 Choose a tool, click the same topic again, click outside the pop-up, or press **Esc** to close it. Clicking outside won't place a drawing point. Click the **down arrow** to keep the ribbon open. DatumForge remembers this preference across sessions.
 
+### Line weights
+
+**View → Weights** controls each layout. **Fixed on screen** keeps the layer preview thickness and dash spacing as you zoom. **Scale with zoom** magnifies the strokes with the model. **Hairlines** uses a single screen pixel for every line. All three keep the layer's physical thickness for SVG export.
+
 ## Creating a drawing
 
 Choose **New drawing** on the Welcome screen or File ribbon, or click **+** beside **Drawings**. Without an active project, **Untitled 1** opens immediately. Additional standalone drawings are numbered in sequence.

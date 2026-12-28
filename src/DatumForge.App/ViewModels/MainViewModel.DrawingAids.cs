@@ -9,6 +9,23 @@ namespace DatumForge.App.ViewModels;
 public partial class MainViewModel
 {
     public bool HasLayout => SelectedLayout is not null;
+    public bool ScreenWeights => SelectedLayout is { ShowLineWeights: true, ScaleLineWeights: false };
+    public bool ScaledWeights => SelectedLayout is { ShowLineWeights: true, ScaleLineWeights: true };
+    public bool Hairlines => SelectedLayout is { ShowLineWeights: false };
+
+    [RelayCommand]
+    private void SetLineWeights(string mode)
+    {
+        if (SelectedLayout is not { } layout || mode is not ("Screen" or "Scaled" or "Hairline")) return;
+        var show = mode != "Hairline";
+        var scale = mode == "Scaled";
+        if (layout.ShowLineWeights == show && layout.ScaleLineWeights == scale) return;
+        (layout.ShowLineWeights, layout.ScaleLineWeights) = (show, scale);
+        if (HasProject && SelectedDrawingTab?.IsStandalone == false) MarkActiveWorkDirty();
+        RefreshLayoutState();
+        StatusText = $"Line weights · {mode}";
+    }
+
     public bool GridVisible => SelectedLayout?.ShowGrid == true;
     public bool SnappingAidsEnabled => SelectedLayout?.SnappingAidsEnabled == true;
     public bool OrthoEnabled => SelectedLayout?.OrthographicTracking == true;
@@ -99,6 +116,9 @@ public partial class MainViewModel
     {
         LayoutRevision++;
         OnPropertyChanged(nameof(HasLayout));
+        OnPropertyChanged(nameof(ScreenWeights));
+        OnPropertyChanged(nameof(ScaledWeights));
+        OnPropertyChanged(nameof(Hairlines));
         OnPropertyChanged(nameof(GridVisible));
         OnPropertyChanged(nameof(GridToolTip));
         OnPropertyChanged(nameof(SnappingAidsEnabled));

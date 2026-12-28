@@ -723,6 +723,26 @@
                         <Border Classes="ribbon-divider" />
                         <HeaderedContentControl Classes="ribbon-group" Header="DRAWING AIDS" IsEnabled="{Binding HasLayout}">
                             <StackPanel>
+                                <Button x:Name="LineWeightMenu" Classes="ribbon-command" MinWidth="66"
+                                        ToolTip.Tip="Choose how line weights appear at different zoom levels" AutomationProperties.Name="Line weights">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M3,3 H21 M3,10 H21 M3,12 H21 M3,17 H21 M3,19 H21 M3,21 H21" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Weights" />
+                                    </StackPanel>
+                                    <Button.Flyout>
+                                        <MenuFlyout Placement="BottomEdgeAlignedLeft" VerticalOffset="4">
+                                            <MenuItem Header="Fixed on screen" ToggleType="Radio" GroupName="LineWeights"
+                                                      IsChecked="{Binding ScreenWeights, Mode=OneWay}"
+                                                      Command="{Binding SetLineWeightsCommand}" CommandParameter="Screen" />
+                                            <MenuItem Header="Scale with zoom" ToggleType="Radio" GroupName="LineWeights"
+                                                      IsChecked="{Binding ScaledWeights, Mode=OneWay}"
+                                                      Command="{Binding SetLineWeightsCommand}" CommandParameter="Scaled" />
+                                            <MenuItem Header="Hairlines" ToggleType="Radio" GroupName="LineWeights"
+                                                      IsChecked="{Binding Hairlines, Mode=OneWay}"
+                                                      Command="{Binding SetLineWeightsCommand}" CommandParameter="Hairline" />
+                                        </MenuFlyout>
+                                    </Button.Flyout>
+                                </Button>
                                 <StackPanel Orientation="Horizontal">
                                     <ToggleButton x:Name="RibbonGridToggle" Classes="ribbon-command drawing-aid split" MinWidth="54"
                                                   Command="{Binding ToggleGridCommand}" IsChecked="{Binding GridVisible, Mode=OneWay}"

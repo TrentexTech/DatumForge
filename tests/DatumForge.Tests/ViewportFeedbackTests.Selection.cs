@@ -331,7 +331,7 @@ public sealed partial class ViewportFeedbackTests
         => InViewport((window, viewport) =>
     {
         viewport.ActiveTool = "Select";
-        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 40 };
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 40, ScaleLineWeights = true };
         var drawing = viewport.Drawing!;
         var thick = drawing.Layers[0];
         thick.Color = "#FF0000";
@@ -394,7 +394,7 @@ public sealed partial class ViewportFeedbackTests
     public Task HoverTracksLineWeightChangesUnderAStationaryPointer() => InViewport((window, viewport) =>
     {
         viewport.ActiveTool = "Select";
-        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 4 };
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 4, ScaleLineWeights = true };
         var drawing = viewport.Drawing!;
         var layer = drawing.Layers[0];
         layer.Color = "#FF0000";
@@ -471,7 +471,7 @@ public sealed partial class ViewportFeedbackTests
     [Fact]
     public Task LayerChangesReachAllEntitiesOnTheNextFrame() => InViewport((window, viewport) =>
     {
-        viewport.Layout = new LayoutDefinition { ShowGrid = false };
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, ScaleLineWeights = true };
         var drawing = viewport.Drawing!;
         var layer = drawing.Layers[0];
         layer.Color = "#FF0000";

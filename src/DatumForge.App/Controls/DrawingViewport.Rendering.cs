@@ -370,7 +370,12 @@ public sealed partial class DrawingViewport
     }
 
     private double LayerStrokeWidth(DrawingLayer layer) =>
-        Layout?.ShowLineWeights == false ? 1 : Math.Max(1, layer.LineWeightMm * 3 * (Layout?.Zoom ?? 1));
+        Layout switch
+        {
+            { ShowLineWeights: false } => 1,
+            { ScaleLineWeights: true } => Math.Max(1, layer.LineWeightMm * 3 * Layout.Zoom),
+            _ => LayerStroke.ScreenWidth(layer.LineWeightMm)
+        };
 
     private Pen CreateLayerPen(DrawingLayer layer)
     {
@@ -491,13 +496,16 @@ public sealed partial class DrawingViewport
         if (points.Count < 2) return;
         var start = ToScreen(points[0]);
         var previous = start;
+        // Continue a dash through vertices, including portions outside the viewport.
+        var offset = 0d;
         for (var index = 1; index < points.Count; index++)
         {
             var next = ToScreen(points[index]);
-            DrawSegment(context, pen, previous, next);
+            DrawSegment(context, pen, previous, next, offset);
+            if (pen.DashStyle is not null) offset += double.Hypot(next.X - previous.X, next.Y - previous.Y);
             previous = next;
         }
-        if (closed) DrawSegment(context, pen, previous, start);
+        if (closed) DrawSegment(context, pen, previous, start, offset);
     }
 
     private static string TextContent(DrawingEntity entity) =>

@@ -275,7 +275,7 @@ public sealed partial class ViewportFeedbackTests
             Kind = EntityKind.Arc,
             Points = [new(0, 10), new(-10, 0), new(0, -10)]
         });
-        viewport.Layout = new LayoutDefinition { Zoom = 100, Pan = new(10, 0), ShowGrid = false };
+        viewport.Layout = new LayoutDefinition { Zoom = 100, Pan = new(10, 0), ShowGrid = false, ScaleLineWeights = true };
         using var pixels = CapturePixels(window);
         // The left semicircle has a screen radius of 1000 and a 75-pixel stroke.
         // Check a strip inside both antialiased edges, including the former joins.

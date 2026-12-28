@@ -12,6 +12,8 @@ public sealed class LayerStroke : Control
         .Where(type => type != CadLineType.Continuous)
         .ToDictionary(type => type, type => new ImmutableDashStyle(LinePatterns.Dashes(type), 0));
 
+    internal static double ScreenWidth(double millimeters) => Math.Clamp(millimeters * 6, 1, 12);
+
     internal static IDashStyle? Dashes(CadLineType type) => Patterns.GetValueOrDefault(type);
 
     public static readonly StyledProperty<CadLineType> LineTypeProperty =
@@ -30,7 +32,7 @@ public sealed class LayerStroke : Control
     public override void Render(DrawingContext context)
     {
         if (Weight <= 0) return;
-        var pen = new Pen(new SolidColorBrush(Color), Math.Clamp(Weight * 6, 1, 12), dashStyle: Dashes(LineType));
+        var pen = new Pen(new SolidColorBrush(Color), ScreenWidth(Weight), dashStyle: Dashes(LineType));
         var y = Bounds.Height / 2;
         context.DrawLine(pen, new Point(0, y), new Point(Bounds.Width, y));
     }

@@ -64,6 +64,7 @@ public sealed class LayoutDefinition
         ObjectSnapMode.Endpoint | ObjectSnapMode.Midpoint | ObjectSnapMode.Center |
         ObjectSnapMode.Intersection | ObjectSnapMode.Quadrant;
     public bool ShowLineWeights { get; set; } = true;
+    public bool ScaleLineWeights { get; set; }
     public double GridSpacing { get; set; } = 25;
     [JsonIgnore]
     public double Zoom { get; set; } = 1;

@@ -53,12 +53,36 @@ public sealed partial class ViewportFeedbackTests
     });
 
     [Fact]
+    public Task ScreenWeightsAndDashesStayStableAcrossZoomAndPolylineVertices() => InViewport((window, viewport) =>
+    {
+        var drawing = viewport.Drawing!;
+        var layer = drawing.Layers[0];
+        layer.LineWeightMm = .5;
+        layer.LineType = CadLineType.Dashed;
+        var line = new DrawingEntity { Kind = EntityKind.Polyline, LayerId = layer.Id };
+        drawing.Entities.Add(line);
+        string? reference = null;
+        foreach (var zoom in new[] { 1d, 8d, 64d })
+        {
+            viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = zoom };
+            line.Points = [new(-250 / zoom, 90 / zoom), new(-219 / zoom, 90 / zoom), new(200 / zoom, 90 / zoom)];
+            viewport.RevisionToken++;
+            using var frame = CapturePixels(window);
+            var pattern = new string(Enumerable.Range(50, 180).Select(x => frame.GetPixel(x, 110).Red > 120 ? '#' : '.').ToArray());
+            Assert.Equal(new string('#', 24) + new string('.', 15), pattern[..39]);
+            reference ??= pattern;
+            Assert.Equal(reference, pattern);
+            Assert.True(frame.GetPixel(60, 113).Red < 50);
+        }
+    });
+
+    [Fact]
     public Task ClippingADashedLineKeepsTheOriginalPatternPhase() => InViewport((window, viewport) =>
     {
         viewport.Layout = new LayoutDefinition { ShowGrid = false };
         var layer = viewport.Drawing!.Layers[0];
         layer.LineType = CadLineType.Dashed;
-        layer.LineWeightMm = 1;
+        layer.LineWeightMm = .5;
         // A three-pixel pen repeats every (8 + 5) * 3 pixels.
         foreach (var (start, y) in new[] { (-285, 140), (-285 - 39 * 100_000, 110) })
             viewport.Drawing.Entities.Add(new DrawingEntity
