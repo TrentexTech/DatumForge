@@ -44,6 +44,8 @@ Drawing format version 13 adds `Leader`. Its two points are the arrow tip and th
 
 Drawing format version 14 adds `CenterMark` (center and one arm tip) and `Centerline` (two endpoints). Their solid cross and center dash patterns take precedence over the layer line type. Saving upgrades older drawings to version 14, which earlier builds cannot open.
 
+[Mechanical drafting](mechanical.md) uses existing entity kinds. The optional `attachment` stores a first and optional second reference by source GUID and zero-based vertex index. Circles use center, west, east, south and north in that order. On projected edges, `vertical` selects which coordinate follows the source. Geometry is saved in full. Earlier version 14 builds can display the geometry but lose links on save and show the literal `<>` measurement placeholder. SVG retains the dimension template but carries no native links. Project layouts optionally store an isometric `trackingPlane`.
+
 Before overwriting an existing document, DatumForge copies the previous revision into `.datumforge/history/project` or `.datumforge/history/drawing` and appends metadata to `index.json`. The project setting `historyLimit` limits retained snapshot files per document.
 
 The format is pre-1.0 and may change. Do not build long-lived integrations without pinning a DatumForge release and validating `formatVersion`.

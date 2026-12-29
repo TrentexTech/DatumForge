@@ -32,10 +32,26 @@ internal static class DraftLinks
         {
             var edit = edits[i];
             if (edit.Points.SequenceEqual(originals[i].Points) && edit.Radius == originals[i].Radius) continue;
-            if (edit.Attachment == originals[i].Attachment) edit.Attachment = null;
             changed[edit.Id] = edit;
         }
         if (changed.Count == 0) return;
+        // Moving an entire view keeps its links. Moving a reference away from
+        // its source detaches it, so a later source edit cannot snap it back.
+        foreach (var target in changed.Values)
+        {
+            if (target.Attachment is not { First: { } first } link || target.Points.Count != 2) continue;
+            var source = Resolve(first);
+            var matches = source is { } p && target.Kind switch
+            {
+                EntityKind.Dimension when target.DimensionKind == DimensionKind.Linear =>
+                    link.Second is { } second && Resolve(second) is { } end &&
+                    EntityInspection.Distance(p, target.Points[0]) < 1e-8 && EntityInspection.Distance(end, target.Points[1]) < 1e-8,
+                EntityKind.Dimension => EntityInspection.Distance(p, target.Points[0]) < 1e-8 &&
+                    Math.Abs(changed[first.Source].Radius - target.Radius) < 1e-8,
+                _ => target.Points.All(q => Math.Abs(link.Vertical ? q.X - p.X : q.Y - p.Y) < 1e-8)
+            };
+            if (!matches) target.Attachment = null;
+        }
         var direct = edits.Select(e => e.Id).ToHashSet();
         var locked = drawing.Layers.Where(l => l.IsLocked).Select(l => l.Id).ToHashSet();
         List<DrawingEntity> before = [], after = [];

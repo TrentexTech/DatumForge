@@ -202,4 +202,19 @@ public sealed class MechanicalDrawingTests
         Run("UNDO");
         Assert.Equal(3, Drawing.Entities.Count);
     }
+
+    [Fact]
+    public void WholeViewMoveKeepsLinksAndSplitFreezesThemUntilUndo()
+    {
+        Run("LINE 0,0 30,0", "DHO 0,0 30,0 6", "SELECT ALL", "DRAFT LINK",
+            "SELECT #001", "DRAFT PROJECT Up 5 10", "SELECT ALL", "MOVE 0,0 10,10");
+        Assert.All(Drawing.Entities.Skip(1), e => Assert.NotNull(e.Attachment));
+        Run("SELECT #001", "SPLIT 25,10");
+        Assert.All(Drawing.Entities, e => Assert.Null(e.Attachment));
+        Run("UNDO");
+        Assert.All(Drawing.Entities.Skip(1), e => Assert.NotNull(e.Attachment));
+        Run("SELECT #001", "MOVE 0,0 5,0");
+        Assert.Equal(15, Drawing.Entities[1].Points[0].X);
+        Assert.Equal(15, Drawing.Entities[2].Points[0].X);
+    }
 }

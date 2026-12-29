@@ -14,6 +14,24 @@ public sealed partial class DrawingEditJournal
                 changes.Add(new(i, Clone(source), parts));
         }
         var edit = new ReplacePathsEdit(action, changes);
+        CommitPathEdit(drawing, edit, replacements.Keys, replacements.Values.SelectMany(parts => parts));
+    }
+
+    private void CommitPathEdit(DrawingDocument drawing, IDrawingEdit edit, IEnumerable<Guid> sources, IEnumerable<DrawingEntity> parts)
+    {
+        // Splitting, joining or trimming can reuse an ID for a different vertex list.
+        // Freeze dependent geometry in the same journal entry as the path change.
+        var ids = sources.ToHashSet();
+        foreach (var part in parts) part.Attachment = null;
+        var targets = drawing.Entities.Where(e => !ids.Contains(e.Id) && e.Attachment is { First: { } first } link &&
+            (ids.Contains(first.Source) || link.Second is { } second && ids.Contains(second.Source))).Select(Clone).ToArray();
+        if (targets.Length > 0)
+        {
+            var frozen = targets.Select(Clone).ToArray();
+            foreach (var target in frozen) target.Attachment = null;
+            var detach = new TransformEntitiesEdit("Detach", targets, frozen);
+            edit = new BatchEdit(edit.Description, [edit, detach], [], drawing.ActiveLayerId, drawing.ActiveLayerId, null);
+        }
         edit.Redo(drawing);
         Push(drawing, edit);
     }

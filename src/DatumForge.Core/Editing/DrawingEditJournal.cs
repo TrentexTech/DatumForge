@@ -246,8 +246,7 @@ public sealed partial class DrawingEditJournal
         var changes = new TransformEntitiesEdit(action, before, pair ? [first, second!] : [first]);
         var additions = new AddEntitiesEdit("Create", !pair && second is not null ? [second, join] : [join]);
         var edit = new CornerEdit(changes, additions, pair ? $"{action} two lines" : $"{action} {before[0].Kind}");
-        edit.Redo(drawing);
-        Push(drawing, edit);
+        CommitPathEdit(drawing, edit, before.Select(e => e.Id), second is null ? [first, join] : [first, second, join]);
         return drawing.Entities[^1];
     }
 
@@ -269,8 +268,7 @@ public sealed partial class DrawingEditJournal
     internal void ReplacePath(DrawingDocument drawing, string action, DrawingEntity source, DrawingEntity first, DrawingEntity? second)
     {
         var edit = new PathEdit(action, source.Clone(), first, second);
-        edit.Redo(drawing);
-        Push(drawing, edit);
+        CommitPathEdit(drawing, edit, [source.Id], second is null ? [first] : [first, second]);
     }
 
     private sealed record PathEdit(string Action, DrawingEntity Original, DrawingEntity First, DrawingEntity? Second) : IDrawingEdit

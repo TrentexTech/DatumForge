@@ -9,7 +9,7 @@ Select the source objects, then open **Annotate → Mechanical** to adjust the p
 
 Use original linework, rectangle corners, polyline vertices, three-point arc points or circles. Circles project the centerline and both extremes. Coincident stations use the first source. Draw the cross edges and decide which edges are hidden yourself.
 
-Source moves, transforms and property edits update the shared coordinate, leaving the view depth fixed. Direct geometry edits and copies of projected edges detach them. Locked targets, erased sources and topology changes leave the last geometry in place.
+Source moves, transforms and property edits update the shared coordinate, leaving the view depth fixed. Moving a whole view preserves matching links. Direct geometry edits and copies of projected edges detach them. Locked targets and erased sources leave the last geometry in place. Operations that replace a path, including split and trim, detach its references. Undo restores them.
 
 ## Hatching and plate sections
 
