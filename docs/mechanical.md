@@ -36,6 +36,7 @@ Dimensions and counted hole labels report the original size. A new linear dimens
 ## Orthographic views
 
 - `DRAFT PROJECT Down 20 50` starts projected edges 20 below the selection, extending 50 farther. Directions are Up, Down, Left and Right.
+- Projected views start at the source scale. After unlocking a projection that missed an edit, select a member of its view or the source view and choose **Refresh projection** (`DRAFT SYNC`). Existing linked edges return to their source coordinates while retaining depth. Dimensions on those edges update in the same undo step.
 - `DRAFT GUIDES Right 0 100` creates snap targets on a dotted, non-printing Construction layer. Hide the layer to clear the view.
 
 Use original linework, rectangle corners, polyline vertices, three-point arc points or circles. Circles project the centerline and both extremes. Coincident stations use the first source. Draw the cross edges and decide which edges are hidden yourself.

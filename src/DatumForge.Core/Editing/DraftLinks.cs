@@ -4,6 +4,12 @@ namespace DatumForge.Core.Editing;
 
 internal static class DraftLinks
 {
+    internal static void Project(DrawingEntity edge, CadPoint station, bool vertical)
+    {
+        for (var i = 0; i < edge.Points.Count; i++)
+            edge.Points[i] = vertical ? edge.Points[i] with { X = station.X } : edge.Points[i] with { Y = station.Y };
+    }
+
     // Circle features are center, west, east, south and north in drawing coordinates.
     internal static IReadOnlyList<CadPoint> Features(DrawingEntity entity)
     {
@@ -134,8 +140,7 @@ internal static class DraftLinks
                 }
                 else if (a is { } station && target.Kind is EntityKind.Line or EntityKind.Centerline)
                 {
-                    for (var j = 0; j < 2; j++)
-                        copy.Points[j] = link.Vertical ? copy.Points[j] with { X = station.X } : copy.Points[j] with { Y = station.Y };
+                    Project(copy, station, link.Vertical);
                 }
                 if (DrawingEditJournal.SameEntity(copy, target)) continue;
                 before.Add(target);

@@ -20,6 +20,7 @@ public sealed partial class DrawingCommandEngine
         if (args.Length == 0 || Drawing is null) return CommandResult.Failure(DraftUsage);
         var selected = Drawing.Entities.Where(e => Selection.Contains(e.Id)).ToArray();
         var operation = args[0].ToUpperInvariant();
+        if (operation == "SYNC" && args.Length == 1) return SyncProjection(selected);
         if (operation == "RELABEL" && args.Length == 2) return RelabelMarker(selected, args[1]);
         if (operation is "HIDEVIEW" or "SHOWVIEW")
         {
@@ -75,7 +76,8 @@ public sealed partial class DrawingCommandEngine
             foreach (var item in output) item.View = owner;
         if (operation == "SHEET") GroupView(output.Skip(2), "Title block");
         if (operation is "PROJECT" or "ISO")
-            GroupView(output, operation == "PROJECT" ? $"{args[1]} projection" : $"{args[1]} view");
+            GroupView(output, operation == "PROJECT" ? $"{args[1]} projection" : $"{args[1]} view",
+                operation == "PROJECT" ? selected[0].View?.Scale ?? 1 : 1);
         // A subsequent Move should reposition only the new view. Cut arrows and
         // detail references stay with the parent when it is a named view.
         var created = output;
@@ -116,6 +118,34 @@ public sealed partial class DrawingCommandEngine
             args.Length < 7 || Is(args[6], "On"));
     }
 
+    private CommandResult SyncProjection(DrawingEntity[] selected)
+    {
+        var views = selected.Where(e => e.View != null).Select(e => e.View!.Id).ToHashSet();
+        var sources = Drawing!.Entities.ToDictionary(e => e.Id);
+        bool Included(DrawingEntity e) => Selection.Contains(e.Id) || e.View != null && views.Contains(e.View.Id);
+        var edges = Drawing.Entities.Where(e => e.Kind is EntityKind.Line or EntityKind.Centerline &&
+            e.Attachment != null && (Included(e) || sources.TryGetValue(e.Attachment.First.Source, out var owner) && Included(owner))).ToArray();
+        if (edges.Length == 0) return CommandResult.Failure("Select a linked projection or its source view.");
+        var editable = Drawing.Layers.Where(l => !l.IsLocked && l.IsVisible).Select(l => l.Id).ToHashSet();
+        var changes = edges.Select(e => e.Clone()).ToArray();
+        foreach (var edge in changes)
+        {
+            var link = edge.Attachment!;
+            if (!edge.IsViewVisible || !editable.Contains(edge.LayerId))
+                return CommandResult.Failure("Show and unlock the projected edges first.");
+            if (!sources.TryGetValue(link.First.Source, out var source) || source.Attachment != null ||
+                DraftLinks.Features(source) is not { } features || (uint)link.First.Index >= (uint)features.Count)
+                return CommandResult.Failure("A projected edge has lost its source feature.");
+            DraftLinks.Project(edge, features[link.First.Index], link.Vertical);
+        }
+        var count = edges.Zip(changes).Count(pair => !DrawingEditJournal.SameEntity(pair.First, pair.Second));
+        if (count > 0) Journal.ApplyProperties(Drawing, edges, changes);
+        ReturnToSelect();
+        SetSelection(edges.Select(e => e.Id));
+        return new(true, true, $"Refreshed {count} of {edges.Length} projected edges.",
+            count > 0 ? CommandEffect.Properties : CommandEffect.Selection);
+    }
+
     private static DrawingEntity[] ProjectEdges(DrawingEntity[] sources, string[] args)
     {
         var direction = args[1].ToUpperInvariant();
@@ -126,6 +156,8 @@ public sealed partial class DrawingCommandEngine
         if (sources.Length == 0 || sources.Any(e => e.Attachment != null || DraftLinks.Features(e).Count == 0)
             || EntityGeometry.SelectionBounds(sources) is not { } box)
             throw new ExpressionError("Select original lines, rectangles, polylines, arcs or circles.");
+        if (sources.Select(e => e.View?.Scale ?? 1).Distinct().Count() > 1)
+            throw new ExpressionError("Choose source geometry at one view scale.");
         var vertical = direction is "UP" or "DOWN";
         var sign = direction is "UP" or "RIGHT" ? 1 : -1;
         var start = (direction switch { "UP" => box.Top, "DOWN" => box.Bottom, "RIGHT" => box.Right, _ => box.Left }) + sign * gap;

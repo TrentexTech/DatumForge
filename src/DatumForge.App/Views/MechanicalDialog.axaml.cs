@@ -22,6 +22,7 @@ public partial class MechanicalDialog : ModalDialog
         new("Relabel marker", "RELABEL", "Select a marker or its caption to change the letter on both views.", new Field("New letter", "C")),
         new("Projected edges", "PROJECT", "Select original geometry. Linked edges follow the source across views.",
             Direction, new("Gap", "20"), new("Depth", "50")),
+        new("Refresh projection", "SYNC", "Select a projected edge or a source view member. Refresh the linked edges after unlocking their layer."),
         new("Enlarged detail", "DETAIL", "Enter the final scale, for example 3:1. A plain number multiplies the source scale. Offsets move the detail center.",
             new("Detail letter", "B"), new("Detail scale", "3:1"), new("X offset", "150"), new("Y offset", "0")),
         new("Axial section", "AXIAL", "Select the end outline and bore circle. Include a concentric seat circle for a stepped bore. Measure depths and positions from the left end.",
@@ -247,7 +248,7 @@ public partial class MechanicalDialog : ModalDialog
             ActiveLayerId = drawing.ActiveLayerId,
             Layers = drawing.Layers.Select(l => l.Clone()).ToList(),
             Entities = drawing.Entities.Where(e => IsViewTool(tool.Code) || tool.Code is "SHEET" or "SPACE" or "DETAIL" or "AXIAL" or "ROW" or "LINK"
-                or "CUTMARK" or "DETAILMARK" or "RELABEL" ||
+                or "CUTMARK" or "DETAILMARK" or "RELABEL" or "SYNC" ||
                 _engine.Selection.Contains(e.Id))
                 .Select(e => e.Clone()).ToList()
         };

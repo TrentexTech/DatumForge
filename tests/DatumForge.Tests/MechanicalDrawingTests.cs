@@ -35,6 +35,25 @@ public sealed class MechanicalDrawingTests
     }
 
     [Fact]
+    public void RefreshAfterUnlockMovesTheProjectionAndItsDimensionsTogether()
+    {
+        Run("LINE 0,0 20,0", "SELECT ALL", "DRAFT VIEW Body 2", "DRAFT PROJECT Up 5 10", "DHO 0,5 20,5 3");
+        Assert.Equal(2, Drawing.Entities[3].MeasurementScale);
+        var layer = new DrawingLayer { Name = "Projected", IsLocked = true };
+        Drawing.Layers.Add(layer);
+        Drawing.Entities[1].LayerId = Drawing.Entities[2].LayerId = layer.Id;
+        Run("SELECT #001", "MOVE 0,0 4,0", "SELECT #001");
+        Assert.False(_engine.Execute("DRAFT SYNC").Success);
+        layer.IsLocked = false;
+        Run("SELECT #001", "DRAFT SYNC");
+        Assert.Equal(4, Drawing.Entities[1].Points[0].X);
+        Assert.Equal(4, Drawing.Entities[3].Points[0].X);
+        Run("UNDO");
+        Assert.Equal(0, Drawing.Entities[3].Points[0].X);
+        Assert.NotNull(Drawing.Entities[1].Attachment);
+    }
+
+    [Fact]
     public void ProjectionTracksSourceThroughUndoAndCopiesAreIndependent()
     {
         Run("C 5,10 3", "SELECT ALL", "DRAFT PROJECT right 2 12", "SELECT #001", "MOVE 0,0 2,4");
