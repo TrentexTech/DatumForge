@@ -12,6 +12,7 @@ public partial class MechanicalDialog : Window
     private sealed record Tool(string Name, string Code, string Hint, params Field[] Fields);
 
     private static readonly Field Direction = new("Direction", "Down", "Up", "Down", "Left", "Right");
+    private static readonly Field Side = new("Side", "Right", "Left", "Right");
     private static readonly Tool[] Tools =
     [
         new("Projected edges", "PROJECT", "Select original geometry. Linked edges follow the source across views.",
@@ -22,6 +23,16 @@ public partial class MechanicalDialog : Window
             new("Spacing", "3"), new("Angle (°)", "45")),
         new("Plate section", "SECTION", "Select a plate outline and through holes. A horizontal cut produces a hatched section below the part.",
             new("Cut Y or Mid", "Mid"), new("Plate thickness", "20"), new("Gap", "25"), new("Spacing", "3"), new("Section letter", "A")),
+        new("Counterbore", "COUNTERBORE", "Select one or more equal through circles.",
+            new("Recess diameter", "14"), new("Depth", "6"), Side),
+        new("Countersink", "COUNTERSINK", "Select one or more equal through circles.",
+            new("Mouth diameter", "16"), new("Included angle (°)", "90"), Side),
+        new("Tapped hole", "TAP", "Select equal pilot circles for metric through threads. Enter nominal size and pitch in mm.",
+            new("Nominal diameter (mm)", "10"), new("Pitch (mm)", "1.5"), Side),
+        new("Datum tag", "DATUM", "Select a line. Left and right are relative to its drawing direction.",
+            new("Letter", "A"), Side),
+        new("Machined surface", "FINISH", "Select a line. The symbol attaches at its midpoint.",
+            new("Ra (µm)", "3.2"), Side),
     ];
 
     private readonly DrawingCommandEngine _engine;

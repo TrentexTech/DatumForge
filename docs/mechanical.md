@@ -15,3 +15,13 @@ Source moves, transforms and property edits update the shared coordinate, leavin
 
 - `DRAFT HATCH 3 45` clips lines spaced 3 apart at 45° to selected rectangles, closed polylines and circles. Nested loops alternate material and void. Join loose segments before hatching.
 - `DRAFT SECTION Mid 20 25 3 A` cuts horizontally at mid-height (or enter a Y coordinate). A 20-thick section appears 25 below the selection with hatch spacing 3, cutting arrows and a section label. Select the outline and through cuts only. This assumes a uniform extrusion, so omit stepped recesses, blind holes and thread symbols. Both tools produce static linework.
+
+## Machining details
+
+Select equal pilot circles. The following commands add rims, center marks and one counted leader. Use Left or Right for the leader side.
+
+- `DRAFT COUNTERBORE 14 6 Right` specifies outer diameter and recess depth.
+- `DRAFT COUNTERSINK 16 90 Left` specifies outer diameter and included angle in degrees.
+- `DRAFT TAP 10 1.5 Right` draws a three-quarter thread arc for a through thread. Both nominal diameter and pitch are in millimeters, even in an inch drawing.
+
+Select a single line for `DRAFT DATUM A Left` or `DRAFT FINISH 3.2 Left`. Side follows the line from start to end. Surface roughness is Ra in µm. Symbols and notes are static drafting aids. Check dimensions, thread sizes and machining requirements against your part specification.

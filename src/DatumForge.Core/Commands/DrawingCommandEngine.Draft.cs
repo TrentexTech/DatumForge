@@ -25,6 +25,8 @@ public sealed partial class DrawingCommandEngine
             "PROJECT" or "GUIDES" when args.Length == 4 => ProjectEdges(selected, args),
             "HATCH" when args.Length == 3 => Hatch(selected, DraftNumber(args[1], true), DraftNumber(args[2])),
             "SECTION" when args.Length == 6 => Section(selected, args),
+            "COUNTERBORE" or "COUNTERSINK" or "TAP" when args.Length == 4 => Holes(selected, operation, args),
+            "DATUM" or "FINISH" when args.Length == 3 => EdgeSymbol(selected, operation, args),
             _ => throw new ExpressionError(DraftUsage)
         };
         if (output.Length == 0) return CommandResult.Failure("No geometry to create.");
@@ -46,7 +48,7 @@ public sealed partial class DrawingCommandEngine
         foreach (var entity in output)
         {
             entity.LayerId = layer.Id;
-            if (EntityInspection.Problem(entity) is { } error) return CommandResult.Failure(error);
+            if (EntityProperties.ValidateEdit(entity) is { } error) return CommandResult.Failure(error);
         }
         Journal.Import(Drawing, added, output, operation);
         ReturnToSelect();

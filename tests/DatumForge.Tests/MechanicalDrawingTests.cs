@@ -70,4 +70,32 @@ public sealed class MechanicalDrawingTests
         Run("UNDO");
         Assert.Equal(2, Drawing.Entities.Count);
     }
+
+    [Theory]
+    [InlineData("COUNTERBORE 14 6", EntityKind.Circle, "⌴ Ø14 ↧6")]
+    [InlineData("COUNTERSINK 16 90", EntityKind.Circle, "⌵ Ø16 × 90°")]
+    [InlineData("TAP 10 1.5", EntityKind.Arc, "M10 × 1.5 THRU")]
+    public void PatternsShareACountedLeader(string tool, EntityKind rim, string note)
+    {
+        Run("C 0,0 4", "C 30,0 4", "SELECT ALL");
+        Assert.False(_engine.Execute("DRAFT COUNTERSINK 16 180 Left").Success);
+        Run($"DRAFT {tool} Right");
+        Assert.Equal(2, Drawing.Entities.Skip(2).Count(e => e.Kind == rim));
+        Assert.Equal(2, Drawing.Entities.Count(e => e.Kind == EntityKind.CenterMark));
+        var leader = Assert.Single(Drawing.Entities, e => e.Kind == EntityKind.Leader);
+        Assert.StartsWith("2 × ", leader.Text);
+        Assert.Contains(note, leader.Text);
+        Run("UNDO");
+        Assert.Equal(2, Drawing.Entities.Count);
+    }
+
+    [Fact]
+    public void SymbolsUseTheSelectedEdge()
+    {
+        Run("LINE 3,4 13,14", "SELECT ALL", "DRAFT DATUM B Left");
+        Assert.Equal("B", Drawing.Entities.Last().Text);
+        Run("UNDO", "SELECT ALL", "DRAFT FINISH 1.6 Left");
+        Assert.Equal(new CadPoint(8, 9), Drawing.Entities[1].Points[1]);
+        Assert.Equal("Ra 1.6", Drawing.Entities.Last().Text);
+    }
 }
