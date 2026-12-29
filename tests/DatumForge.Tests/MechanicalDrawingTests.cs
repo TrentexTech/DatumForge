@@ -186,4 +186,20 @@ public sealed class MechanicalDrawingTests
         Assert.Equal(-Math.PI, arc.SweepAngle, 8);
         Assert.Equal(5 * Math.Sqrt(3) / 2, arc.End.X, 8);
     }
+
+    [Fact]
+    public void SheetFitsPrintableGeometryInDrawingUnitsAndUndoesAsOne()
+    {
+        Drawing.Units = DrawingUnits.Inches;
+        Run("RECT 0,0 16,8", "SELECT ALL", "DRAFT GUIDES Down 0 100");
+        Assert.False(_engine.Execute("DRAFT SHEET Letter 1 BH Plate Steel A").Success);
+        Run("DRAFT SHEET Letter Auto BH \"Bearing plate\" Steel A");
+        var corners = Drawing.Entities[3].Points;
+        Assert.Equal(22, corners[1].X - corners[0].X, 8);
+        Assert.Equal(17, corners[2].Y - corners[1].Y, 8);
+        Assert.Contains(Drawing.Entities, e => e.Text == "1:2");
+        Assert.Contains(Drawing.Entities, e => e.Text == "Bearing plate");
+        Run("UNDO");
+        Assert.Equal(3, Drawing.Entities.Count);
+    }
 }

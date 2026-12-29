@@ -41,6 +41,9 @@ public partial class MechanicalDialog : Window
             new("Side", "Positive", "Positive", "Negative"), new("Spacing", "10")),
         new("Isometric or oblique view", "ISO", "Select face geometry. Offsets move the view center. For depth, select a rectangle with details or a single round face.",
             new("Plane", "Top", "Top", "Left", "Right", "Cabinet"), new("X offset", "150"), new("Y offset", "0"), new("Depth", "0")),
+        new("Sheet and title block", "SHEET", "Frame visible printable geometry. Auto fits the sheet around it without resizing the part.",
+            new("Landscape sheet", "A3", "A4", "A3", "Letter"), new("Scale denominator or Auto", "Auto"),
+            new("Drawing number", "001"), new("Title", "PART"), new("Material", "—"), new("Revision", "A")),
     ];
 
     private readonly DrawingCommandEngine _engine;
@@ -106,7 +109,8 @@ public partial class MechanicalDialog : Window
             DimensionStyle = drawing.DimensionStyle,
             ActiveLayerId = drawing.ActiveLayerId,
             Layers = drawing.Layers.Select(l => l.Clone()).ToList(),
-            Entities = drawing.Entities.Where(e => _engine.Selection.Contains(e.Id)).Select(e => e.Clone()).ToList()
+            Entities = drawing.Entities.Where(e => tool.Code == "SHEET" || _engine.Selection.Contains(e.Id))
+                .Select(e => e.Clone()).ToList()
         };
         var session = new DrawingCommandEngine(preview)
         {

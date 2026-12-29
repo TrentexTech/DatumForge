@@ -6,7 +6,7 @@ namespace DatumForge.Core.Commands;
 
 public sealed partial class DrawingCommandEngine
 {
-    private const string DraftUsage = "Use DRAFT PROJECT or GUIDES with direction, gap and depth.";
+    private const string DraftUsage = "Choose a tool in Annotate → Mechanical or use DRAFT with PROJECT, GUIDES, HATCH, SECTION, COUNTERBORE, COUNTERSINK, TAP, DATUM, FINISH, LINK, UNLINK, TOLERANCE, SPACE, ISO or SHEET.";
 
     private static double DraftNumber(string value, bool positive = false)
     {
@@ -30,6 +30,7 @@ public sealed partial class DrawingCommandEngine
             "COUNTERBORE" or "COUNTERSINK" or "TAP" when args.Length == 4 => Holes(selected, operation, args),
             "DATUM" or "FINISH" when args.Length == 3 => EdgeSymbol(selected, operation, args),
             "ISO" when args.Length == 5 => ProjectFace(selected, args),
+            "SHEET" when args.Length == 7 => Sheet(args),
             _ => throw new ExpressionError(DraftUsage)
         };
         if (output.Length == 0) return CommandResult.Failure("No geometry to create.");
@@ -48,6 +49,7 @@ public sealed partial class DrawingCommandEngine
                 return CommandResult.Failure("Construction needs to be visible, unlocked and non-printing.");
         }
         if (layer is null) return CommandResult.Failure(NoLayerMessage);
+        if (operation == "SHEET" && !layer.IsPrintable) return CommandResult.Failure("Choose a printable layer for the sheet.");
         foreach (var entity in output)
         {
             entity.LayerId = layer.Id;

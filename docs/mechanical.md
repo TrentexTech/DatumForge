@@ -37,3 +37,7 @@ Select a single line for `DRAFT DATUM A Left` or `DRAFT FINISH 3.2 Left`. Side f
 `DRAFT ISO Top 150 0 20` projects a copy around the selection center, shifts it by X and Y, and adds 20 of depth. Choose Top, Left, Right or Cabinet (half-depth at 45°). Use zero depth for a flat face. Circles and arcs project to editable ellipses and elliptical arcs.
 
 Depth works on a single circular or elliptical face, or one rectangle with detail on its front face. Only the outside extrusion edges are generated. Interior details stay on the face. The view is a static 2D copy.
+
+## Sheet templates
+
+`DRAFT SHEET A3 Auto BH-160 "Bearing housing" "6061-T6" A` creates an editable landscape sheet and title block around visible printable geometry. Choose A4, A3 or Letter. Auto chooses a whole-number scale denominator of at least one. Supply a denominator instead of Auto to set the scale. The drawing stays at model size. Check label clearance in the preview and use the indicated scale when printing.
