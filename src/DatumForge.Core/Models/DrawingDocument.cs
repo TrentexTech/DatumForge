@@ -15,9 +15,9 @@ public static class DrawingUnitConversions
     };
 }
 
-public sealed class DrawingDocument
+public sealed partial class DrawingDocument
 {
-    public const int CurrentFormatVersion = 16;
+    public const int CurrentFormatVersion = 17;
     public int FormatVersion { get; set; } = CurrentFormatVersion;
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid? ProjectId { get; set; }
@@ -31,7 +31,15 @@ public sealed class DrawingDocument
     }
     public List<DrawingLayer> Layers { get; set; } = [];
     public Guid? ActiveLayerId { get; set; }
-    public List<DrawingEntity> Entities { get; set; } = [];
+    public List<DrawingEntity> Entities
+    {
+        get;
+        set
+        {
+            field = value;
+            _viewsDirty = true;
+        }
+    } = [];
     public int Revision { get; set; }
     public DateTimeOffset UpdatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
 
@@ -56,5 +64,10 @@ public sealed class DrawingDocument
     {
         GeometryRevision++;
         LastAppendStart = appended > 0 ? Entities.Count - appended : -1;
+        if (appended == 0) _viewsDirty = true;
+        else
+            for (var i = LastAppendStart; i < Entities.Count; i++)
+                if (Entities[i].View != null) { _viewsDirty = true; break; }
+        if (_viewsDirty) CollectViews();
     }
 }

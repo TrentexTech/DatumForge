@@ -7,20 +7,17 @@ public sealed partial class DrawingCommandEngine
 {
     private void GroupView(IEnumerable<DrawingEntity> entities, string name, double scale = 1)
     {
-        var names = Drawing!.Entities.Select(e => e.View?.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var unique = name;
-        for (var n = 2; names.Contains(unique); n++) unique = $"{name} {n}";
-        var view = new DrawingView(Guid.NewGuid(), unique, scale);
+        var names = Drawing!.Views.Select(v => v.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var view = new DrawingView(Guid.NewGuid(), DrawingView.UniqueName(name, names), scale);
         foreach (var entity in entities) entity.View = view;
     }
 
     private DrawingEntity[] ViewMembers(string? name = null)
     {
-        var views = Drawing!.Entities.Where(e => e.View != null &&
-            (name == null ? Selection.Contains(e.Id) : Is(e.View.Name, name)))
-            .Select(e => e.View!.Id).Distinct().Take(2).ToArray();
+        var views = Drawing!.Views.Where(v => name == null ? v.MemberIds.Any(Selection.Contains) : Is(v.Name, name))
+            .Take(2).ToArray();
         if (views.Length != 1) throw new ExpressionError("Pick a member of one view or supply a unique view name.");
-        return Drawing.Entities.Where(e => e.View?.Id == views[0]).ToArray();
+        return views[0].Members(Drawing).ToArray();
     }
 
     private static CadSelectionBounds ViewBounds(DrawingEntity[] members)

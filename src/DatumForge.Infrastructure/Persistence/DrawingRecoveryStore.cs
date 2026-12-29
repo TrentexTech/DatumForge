@@ -36,7 +36,7 @@ public sealed class DrawingRecoveryStore(string settingsDirectory) : IDisposable
             try
             {
                 await using var stream = File.OpenRead(path);
-                var drawing = await JsonSerializer.DeserializeAsync<DrawingDocument>(stream);
+                var drawing = await JsonSerializer.DeserializeAsync<DrawingDocument>(stream, RecoveryOptions);
                 if (drawing is null || drawing.Id != id || drawing.ProjectId is not null ||
                     drawing.FormatVersion > DrawingDocument.CurrentFormatVersion ||
                     drawing.Layers is not { Count: > 0 } || drawing.Layers.Any(layer => layer is null) ||
@@ -53,6 +53,8 @@ public sealed class DrawingRecoveryStore(string settingsDirectory) : IDisposable
         }
         return recovered;
     }
+
+    private static readonly JsonSerializerOptions RecoveryOptions = new() { PropertyNameCaseInsensitive = true };
 
     public async Task WriteAsync(DrawingDocument drawing)
     {
