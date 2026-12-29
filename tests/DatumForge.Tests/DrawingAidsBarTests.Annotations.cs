@@ -119,6 +119,32 @@ public sealed partial class DrawingAidsBarTests
         Assert.True(owner.Commands.SelectView(view.Id).Success);
         Assert.Equal(2, owner.Commands.Selection.Count);
     });
+    [Fact]
+    public Task CommandBarCompletesUniqueDraftAndSelectionPrefixesWithoutExecuting() => InWorkspace((window, owner, _) =>
+    {
+        var input = window.FindControl<TextBox>("CoordinateInput")!;
+        var hint = window.FindControl<TextBlock>("CommandHint")!;
+        input.Focus();
+        window.KeyTextInput("dra");
+        Press(window, PhysicalKey.Tab);
+        Assert.Equal("DRAFT ", input.Text);
+        window.KeyTextInput("axi");
+        Press(window, PhysicalKey.Tab);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("DRAFT AXIAL ", input.Text);
+        Assert.True(hint.IsVisible);
+        Assert.Contains("Seat depth", hint.Text);
+        input.Text = "";
+        window.KeyTextInput("select type cir");
+        Press(window, PhysicalKey.Tab);
+        Assert.Equal("select type Circle ", input.Text);
+        Assert.Empty(owner.ActiveDrawing!.Entities);
+        input.Text = "DRAFT AXIAL 1";
+        Press(window, PhysicalKey.Enter);
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(hint.IsVisible);
+        Assert.False(string.IsNullOrEmpty(window.FindControl<TextBlock>("CommandError")!.Text));
+    });
     [Theory]
     [InlineData("Text")]
     [InlineData("Leader")]

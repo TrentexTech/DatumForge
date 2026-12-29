@@ -43,6 +43,13 @@ public partial class MainWindow : Window
         StatusAids.NavigationRequested += Navigate;
         CoordinateInput.AddHandler(KeyDownEvent, CoordinateInput_OnKeyDown, RoutingStrategies.Tunnel);
         CoordinateInput.TextChanging += (_, _) => CommandError.Text = null;
+        CoordinateInput.TextChanged += (_, _) => UpdateCommandHint();
+        CoordinateInput.GotFocus += (_, _) => UpdateCommandHint();
+        CoordinateInput.LostFocus += (_, _) => UpdateCommandHint();
+        CommandError.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == TextBlock.TextProperty) UpdateCommandHint();
+        };
         DataContextChanged += (_, _) =>
         {
             if (DataContext is MainViewModel owner) App.ApplyTheme(owner.UserSettings.Preferences.Theme);
@@ -346,6 +353,15 @@ public partial class MainWindow : Window
 
     private void CoordinateInput_OnKeyDown(object? sender, KeyEventArgs e)
     {
+        if (e.Key == Key.Tab && e.KeyModifiers == KeyModifiers.None &&
+            CoordinateInput.CaretIndex == CoordinateInput.Text?.Length &&
+            CoordinateInput.SelectionStart == CoordinateInput.SelectionEnd &&
+            CommandSuggestion().Completion is { } completion)
+        {
+            RecallEntry(completion);
+            e.Handled = true;
+            return;
+        }
         if (ViewModel.Commands.Vertices.Count > 0 && string.IsNullOrEmpty(CoordinateInput.Text))
         {
             var canvas = ViewportModulesHost.Canvas;
@@ -534,7 +550,7 @@ public partial class MainWindow : Window
         {
             ViewModel.ActiveTool = "Select";
             ViewModel.Commands.SetSelection(result.Boundaries);
-            ViewModel.Commands.Execute(result.Command);
+            if (ViewModel.Commands.Execute(result.Command).Success) CurrentHistory?.Remember(result.Command);
         }
     }
     private async void Mechanical_OnClick(object? sender, RoutedEventArgs e)
@@ -544,7 +560,7 @@ public partial class MainWindow : Window
         if (await dialog.ShowDialog<string?>(this) is { } command && ViewModel.ActiveDrawing == drawing)
         {
             ViewModel.ActiveTool = "Select";
-            ViewModel.Commands.Execute(command);
+            if (ViewModel.Commands.Execute(command).Success) CurrentHistory?.Remember(command);
         }
     }
 

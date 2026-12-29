@@ -59,6 +59,13 @@ public partial class MechanicalDialog : Window
             new("Drawing number", "001"), new("Title", "PART"), new("Material", "—"), new("Revision", "A")),
     ];
 
+    internal static IEnumerable<string> Codes => Tools.Select(t => t.Code);
+
+    internal static string? Usage(string code)
+    {
+        var tool = Tools.FirstOrDefault(t => t.Code.Equals(code, StringComparison.OrdinalIgnoreCase));
+        return tool == null ? null : $"DRAFT {tool.Code}  " + string.Join("  ·  ", tool.Fields.Select(f => f.Name));
+    }
     private readonly DrawingCommandEngine _engine;
     private readonly List<Func<string>> _read = [];
     private string? _command;
