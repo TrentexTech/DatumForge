@@ -1,6 +1,18 @@
 # Mechanical drafting
 
-Select the source objects, then open **Annotate → Mechanical** to adjust the preview and apply, or use a single command. Distances use drawing units. Each operation is one undo step. Geometry remains editable and exports through the normal drawing pipeline.
+Select the source objects and open **Annotate → Mechanical**. Search by name or command, choose a tool in the list and check the preview. The command under the preview can be copied. Applying a tool adds the command to the current drawing's history. Distances use drawing units. Each operation is one undo step.
+
+## Views and detail scales
+
+Use **Name view** or `DRAFT VIEW Front` to group a selection. Objects remain individually editable. **Modify → Select → Select by view** recalls the visible members. Use `SELECT VIEW Front` by name or select one member and enter `SELECT VIEW`. Use a member when two copies have the same name.
+
+- `DRAFT CAPTION Auto 3.5` centers the view name below the geometry. Replace Auto with quoted text for a custom caption.
+- `DRAFT ALIGN X Front` moves the selected view horizontally to match the center X of Front. Use Y for a common center height. Captions travel with the view. Make all its layers visible and editable first.
+- `DRAFT UNGROUP` removes view membership. Dimensions retain their measurement scale.
+
+For an enlarged lug, select the features to reproduce, including any dimensions. Run `DRAFT DETAIL B 3 150 0` to place a 3:1 copy 150 units to the right. The tool adds a circle and letter at the source, then selects the enlarged geometry and its caption for **Move**. The detail includes whole selected objects. The circle identifies the source region and does not crop crossing geometry. The copy is independent of later edits to the source.
+
+Dimension and counted hole labels report the original size. The enlarged geometry measures three times larger with ordinary drawing tools. Use **View scale** in Properties or `SET VIEWSCALE 3` for a new dimension drawn on a 3:1 detail. Linking a dimension to features in the same view with `DRAFT LINK` adopts that view and its scale. A sheet's print scale is separate.
 
 ## Orthographic views
 
@@ -33,6 +45,12 @@ Choose a pattern sample, adjust spacing and angle, and click **Create hatch**. T
 
 `DRAFT SECTION Mid 20 25 3 A` cuts horizontally at mid-height (or enter a Y coordinate). A 20-thick section appears 25 below the selection with hatch spacing 3, cutting arrows and a section label. Select the outline and through cuts only. This assumes a uniform extrusion, so omit stepped recesses, blind holes and thread symbols. The new hatch follows the generated section outlines. Changes to the original view do not regenerate the section.
 
+### Axial section
+
+Select a closed end profile, a through-bore circle and a larger concentric seat circle. For example, with a Ø44 bore and Ø64 seat, `DRAFT AXIAL 88 20 6 50 25 3 A` creates an 88-unit body with a seat 20 deep from the left end and a Ø6 oil hole centered 50 from that end. The section starts 25 units to the right and uses hatch spacing 3. The last argument is the cut letter.
+
+The vertical cut through the bore center must cross one continuous outer profile. This model extrudes that height along the axis, with one optional end recess and one straight oil passage from above. Set seat depth to zero and omit the seat circle for a plain bore. Set oil diameter to zero for no passage. The generated view includes centerlines, a caption and an editable hatch. The cut arrows remain on the parent. Regenerate the section if the parent geometry changes.
+
 ## Machining details
 
 Select equal pilot circles. The following commands add rims, center marks and one counted leader. Use Left or Right for the leader side.
@@ -49,7 +67,7 @@ Select a single line for `DRAFT DATUM A Left` or `DRAFT FINISH 3.2 Left`. Side f
 - Select dimensions and use `DRAFT TOLERANCE ±0.02`, `DRAFT TOLERANCE H7` or `DRAFT TOLERANCE Clear`. This replaces any label override. In custom dimension labels `<>` means the current measurement. Units follow the suffix.
 - `DRAFT SPACE Positive 10` places parallel dimensions above or right of the reference points, sharing rows for adjacent spans. Negative uses below or left. Leader landings align separately on each side, spaced around their original mean height.
 
-At low zoom, the viewport tries nearby rows for overlapping leader and dimension labels, drawing a connector to a displaced label. This affects picking and display only. Use Space annotations to change the drawing and exported positions.
+The viewport reserves ordinary text before placing leader and dimension labels. Crowded labels try nearby rows and draw a connector if displaced. This affects picking and display only. **Space annotations** also moves leader landings clear of visible text in the saved drawing and SVG. Check the preview for crowded layouts.
 
 ## Isometric tracking
 
@@ -64,3 +82,5 @@ Depth works on a single circular or elliptical face, or one rectangle with detai
 ## Sheet templates
 
 `DRAFT SHEET A3 Auto BH-160 "Bearing housing" "6061-T6" A` creates an editable landscape sheet and title block around visible printable geometry. Choose A4, A3 or Letter. Auto chooses a whole-number scale denominator of at least one. Supply a denominator instead of Auto to set the scale. The drawing stays at model size. Check label clearance in the preview and use the indicated scale when printing.
+
+To extend the block, select its top horizontal edge, a rectangle, or the generated title block. **Extend title block** or `DRAFT ROW SCALES "Detail B 3:1" Auto` adds a fitted row above it. Auto uses one eighteenth of the width for the row height. Enter a height instead for custom spacing. Repeat with the new row selected to stack another row. Check clearance above the block before applying.

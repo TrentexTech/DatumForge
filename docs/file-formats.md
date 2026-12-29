@@ -44,7 +44,9 @@ Drawing format version 13 adds `Leader`. Its two points are the arrow tip and th
 
 Drawing format version 14 adds `CenterMark` (center and one arm tip) and `Centerline` (two endpoints). Their solid cross and center dash patterns take precedence over the layer line type.
 
-Drawing format version 15 adds `Hatch`. Its first point is the pattern origin. The remaining points store closed boundary snapshots in loop order. Each loop records its source ID, point count and whether it is a circle (center and radius tip). The hatch definition stores pattern, spacing, angle in degrees and associativity. Saving upgrades older drawings to version 15, which earlier builds cannot open. Existing independent hatch lines stay lines.
+Drawing format version 15 adds `Hatch`. Its first point is the pattern origin. The remaining points store closed boundary snapshots in loop order. Each loop records its source ID, point count and whether it is a circle (center and radius tip). The hatch definition stores pattern, spacing, angle in degrees and associativity. Existing independent hatch lines stay lines.
+
+Drawing format version 16 adds an optional `view` to each member with a shared ID, name and geometric scale. `measurementScale` defaults to 1 and divides displayed lengths for scaled dimensions and counted leaders. Angular values stay in degrees. DatumForge SVG groups and shapes carry view and measurement metadata. Import assigns new view IDs. Saving upgrades older drawings to version 16, which earlier builds cannot open.
 
 [Mechanical drafting](mechanical.md) also supports linked dimensions and projections. The optional `attachment` stores a first and optional second reference by source GUID and zero-based vertex index. Circles use center, west, east, south and north in that order. On projected edges, `vertical` selects which coordinate follows the source. Geometry is saved in full. For drawings still in version 14, earlier builds can display this geometry but lose links on save and show the literal `<>` measurement placeholder. SVG retains the dimension template without dimension links. Project layouts optionally store an isometric `trackingPlane`.
 

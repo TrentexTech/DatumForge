@@ -141,6 +141,9 @@ Open the arrow beside **Modify → Select** to change the selection without edit
 | Select all visible | Ctrl+A | `SELECT ALL` |
 | Select all editable | | `SELECT EDITABLE` |
 | Select last object | | `SELECT LAST` |
+| Select by type | | `SELECT TYPE Circle` |
+| Select by layer | | `SELECT LAYER "Outer rims"` |
+| Select by view | | `SELECT VIEW "Detail B"` |
 | Same type and layer | | `SELECT SIMILAR` |
 | Same type | | `SELECT SAME TYPE` |
 | Same layer | | `SELECT SAME LAYER` |
@@ -734,6 +737,8 @@ Press **Tab** or **Shift+Tab** to switch between length and angle as often as yo
 Direction entry works with **Line**, **Polyline**, **Spline**, **Bézier**, the three linear dimension tools, **Move**, **Copy**, and the **Mirror** axis. Each new polyline segment starts at the last vertex and uses the same horizontal zero direction. A typed angle overrides snapping and tracking for this point only. **Escape** clears both values while keeping the reference point.
 
 ## Command and coordinate entry
+
+At the end of a command prefix, **Tab** completes a unique match. For example, type `DRA`, press **Tab**, type `AXI` and press **Tab** to see the axial section arguments. The command bar also offers selection filters and object types. Combine filters with `SELECT TYPE Circle LAYER "Outer rims"`. Hidden objects are excluded, and a failed search keeps the current selection.
 
 The command bar below the viewport accepts tool names, distances, angles, and precise points. Press **Enter** to submit an entry.
 
