@@ -5,7 +5,7 @@
         Title="Mechanical drafting" Width="1000" Height="650" MinWidth="760" MinHeight="460"
         Classes="dialog" WindowStartupLocation="CenterOwner">
     <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
-        <TextBlock Classes="dialog-title" Text="Mechanical drafting" />
+        <TextBlock Classes="dialog-title" Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" />
         <Grid Grid.Row="1" ColumnDefinitions="216,240,*" ColumnSpacing="14">
             <Grid RowDefinitions="Auto,*" RowSpacing="8">
                 <TextBox x:Name="ToolSearch" Classes="form" PlaceholderText="Find a tool" AutomationProperties.Name="Find a drafting tool" />
@@ -16,6 +16,11 @@
                 <StackPanel Classes="dialog-sections">
                     <TextBlock x:Name="ToolName" Classes="panel-title" TextWrapping="Wrap" />
                     <TextBlock x:Name="Hint" Classes="panel-detail" TextWrapping="Wrap" />
+                    <StackPanel x:Name="ViewSource" Classes="form-field" IsVisible="False">
+                        <TextBlock Classes="field-label" Text="Drawing view" />
+                        <ComboBox x:Name="ViewPicker" Classes="form" AutomationProperties.Name="Drawing view" />
+                        <TextBlock x:Name="ViewSummary" Classes="panel-detail" TextWrapping="Wrap" />
+                    </StackPanel>
                     <StackPanel x:Name="Fields" Spacing="10" />
                 </StackPanel>
             </ScrollViewer>

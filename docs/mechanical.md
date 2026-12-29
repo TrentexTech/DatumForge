@@ -4,7 +4,15 @@ Select the source objects and open **Annotate → Mechanical**. Search by name o
 
 ## Views and detail scales
 
-Use **Name view** or `DRAFT VIEW Front` to group a selection. Objects remain individually editable. **Modify → Select → Select by view** recalls the visible members. Use `SELECT VIEW Front` by name or select one member and enter `SELECT VIEW`. Use a member when two copies have the same name.
+Select the geometry, annotations, centerlines and hatches for one perspective. Open **Annotate → Views → Create view**. Enter a unique name and the scale already drawn. For a lug drawn at three times actual size, enter 3. Creating the view leaves the geometry in place. The command equivalent is `DRAFT VIEW "Mounting lug" 3`. Omitting the scale in the command uses the selected measurements' common scale or 1.
+
+Click any member to edit it individually. **Properties → Select view** selects its visible companions. **Modify → Select → Select by view** and `SELECT VIEW "Mounting lug"` also recall a view. Use **Annotate → Views** to preview a change before applying it. For commands that operate on one view, select one of its members first.
+
+- `DRAFT ADDVIEW "Mounting lug"` adds the selection. `DRAFT REMOVEVIEW` releases just the selected members. Removing the last member retires the view. Undo restores it.
+- `DRAFT RENAMEVIEW "Left lug"` preserves the view ID. A copy gets a separate ID and an available name.
+- `DRAFT PLACEVIEW 100 50` moves the origin to X 100, Y 50. The origin starts at the center of the geometry bounds and stays fixed when adding annotations.
+- `DRAFT ROTATEVIEW 90` sets the orientation to 90° counterclockwise. `DRAFT SCALEVIEW 0.5` sets the scale to 1:2. Both act around the view origin. Rescaling keeps dimension values, text heights and hatch spacing. A whole-view transform requires visible, unlocked member layers.
+- `DRAFT HIDEVIEW "Left lug"` excludes the view from the canvas, snapping, selection, zoom to fit and SVG. `DRAFT SHOWVIEW "Left lug"` restores it. Layer visibility remains independent.
 
 - `DRAFT CAPTION Auto 3.5` centers the view name below the geometry. Replace Auto with quoted text for a custom caption.
 - `DRAFT ALIGN X Front` moves the selected view horizontally to match the center X of Front. Use Y for a common center height. Captions travel with the view. Make all its layers visible and editable first.
@@ -12,7 +20,7 @@ Use **Name view** or `DRAFT VIEW Front` to group a selection. Objects remain ind
 
 For an enlarged lug, select the features to reproduce, including any dimensions. Run `DRAFT DETAIL B 3 150 0` to place a 3:1 copy 150 units to the right. The tool adds a circle and letter at the source, then selects the enlarged geometry and its caption for **Move**. The detail includes whole selected objects. The circle identifies the source region and does not crop crossing geometry. The copy is independent of later edits to the source.
 
-Dimension and counted hole labels report the original size. The enlarged geometry measures three times larger with ordinary drawing tools. Use **View scale** in Properties or `SET VIEWSCALE 3` for a new dimension drawn on a 3:1 detail. Linking a dimension to features in the same view with `DRAFT LINK` adopts that view and its scale. A sheet's print scale is separate.
+Dimensions and counted hole labels report the original size. A new linear dimension inherits a view when both ends match visible features in that view unambiguously. A radial dimension follows its picked curve. Hatches made from boundaries in one view join that view. With ambiguous picks, add the dimension to the intended view explicitly or set **View scale** in Properties. Use `DRAFT LINK` to make the dimension track feature edits as well. A sheet's print scale is separate.
 
 ## Orthographic views
 

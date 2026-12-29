@@ -23,7 +23,16 @@ public partial class MechanicalDialog : Window
             new("Body length", "88"), new("Seat depth (0 for none)", "20"),
             new("Oil hole Ø (0 for none)", "6"), new("Oil hole position", "50"),
             new("Gap to right", "25"), new("Hatch spacing", "3"), new("Section letter", "A")),
-        new("Name view", "VIEW", "Select the objects that belong together. Select by view recalls the group.", new Field("View name", "Front")),
+        new("Create view", "VIEW", "Select objects on the sheet. Set the scale already drawn, for example 3 for a 3:1 detail.",
+            new("View name", "Front"), new("Drawn scale", "1")),
+        new("Add to view", "ADDVIEW", "Include the selection in an existing view. Measurements adopt its scale.", new Field("Destination view", "")),
+        new("Remove from view", "REMOVEVIEW", "Release only the selected members. Their sizes and positions stay the same."),
+        new("Rename view", "RENAMEVIEW", "Choose a unique name. Custom text stays unchanged.", new Field("New name", "")),
+        new("Position view", "PLACEVIEW", "Place the view origin at these sheet coordinates.", new("Origin X", "0"), new("Origin Y", "0")),
+        new("Rescale view", "SCALEVIEW", "Enter the new scale. Use 2 for 2:1 or 0.5 for 1:2. Measurements keep their true values.", new Field("New scale", "1")),
+        new("Rotate view", "ROTATEVIEW", "Set the angle counterclockwise about the view origin.", new Field("Angle (°)", "0")),
+        new("Hide view", "HIDEVIEW", "Hide this view without changing its layers. Hidden views are excluded from SVG export.", new Field("Visible view", "")),
+        new("Show view", "SHOWVIEW", "Restore a hidden view. Hidden layers stay hidden.", new Field("Hidden view", "")),
         new("Align view", "ALIGN", "Pick any member of the moving view. Match the center X or Y of another named view.",
             new("Coordinate", "X", "X", "Y"), new("Reference view", "Front")),
         new("Caption view", "CAPTION", "Pick any member of a view. Auto uses the view name.", new("Caption or Auto", "Auto"), new("Height", "3.5")),
@@ -73,15 +82,31 @@ public partial class MechanicalDialog : Window
 
     public MechanicalDialog() : this(new DrawingCommandEngine()) { }
 
-    public MechanicalDialog(DrawingCommandEngine engine)
+    private readonly bool _viewsOnly;
+    private bool _changingView;
+    private static bool IsViewTool(string code) => code.EndsWith("VIEW", StringComparison.Ordinal) ||
+        code is "ALIGN" or "CAPTION" or "UNGROUP";
+    private DrawingView? SourceView => ViewSource.IsVisible
+        ? _engine.Drawing?.Views.FirstOrDefault(v => v.Name == ViewPicker.SelectedItem as string) : null;
+    internal Guid? SourceViewId => SourceView?.Id;
+
+    public MechanicalDialog(DrawingCommandEngine engine, bool viewsOnly = false)
     {
         InitializeComponent();
         _engine = engine;
+        _viewsOnly = viewsOnly;
+        if (viewsOnly) Title = "Drawing views";
+        ViewPicker.SelectionChanged += (_, _) =>
+        {
+            if (!_changingView) ShowInputs(keepView: true);
+        };
         PreviewCanvas.Layout = new() { ShowGrid = false };
         PreviewCanvas.SizeChanged += (_, _) => PreviewCanvas.Navigate("ZoomAll");
         Operation.SelectionChanged += (_, _) => ShowInputs();
         ToolSearch.TextChanged += (_, _) => FilterTools();
         FilterTools();
+        if (viewsOnly && engine.Drawing is { } drawing && drawing.Views.Any(v => v.MemberIds.Any(engine.Selection.Contains)))
+            Operation.SelectedItem = "Position view";
     }
 
     private Tool? SelectedTool => Tools.FirstOrDefault(tool => tool.Name == Operation.SelectedItem as string);
@@ -90,20 +115,22 @@ public partial class MechanicalDialog : Window
     {
         var query = ToolSearch.Text?.Trim() ?? "";
         var previous = SelectedTool;
-        var matches = Tools.Where(t => t.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+        var matches = Tools.Where(t => !_viewsOnly || IsViewTool(t.Code))
+            .Where(t => t.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
             t.Code.Contains(query, StringComparison.OrdinalIgnoreCase)).Select(t => t.Name).ToArray();
         Operation.ItemsSource = matches;
         Operation.SelectedItem = previous != null && matches.Contains(previous.Name) ? previous.Name : matches.FirstOrDefault();
         if (matches.Length == 0) ShowInputs();
     }
 
-    private void ShowInputs()
+    private void ShowInputs(bool keepView = false)
     {
         Fields.Children.Clear();
         _read.Clear();
         Parameters.ScrollToHome();
         if (SelectedTool is not { } tool)
         {
+            ViewSource.IsVisible = false;
             ToolName.Text = "No matching tool";
             Hint.Text = "Try another name or command.";
             ApplyDraft.IsEnabled = false;
@@ -113,8 +140,47 @@ public partial class MechanicalDialog : Window
         }
         ToolName.Text = tool.Name;
         Hint.Text = tool.Hint;
-        foreach (var field in tool.Fields)
+        var views = _engine.Drawing?.Views ?? [];
+        var visible = views.Where(v => v.IsVisible).OrderBy(v => v.Name).ToArray();
+        ViewSource.IsVisible = tool.Code is "ALIGN" or "CAPTION" or "UNGROUP" or "RENAMEVIEW" or "PLACEVIEW" or "ROTATEVIEW" or "SCALEVIEW";
+        if (ViewSource.IsVisible && !keepView)
         {
+            _changingView = true;
+            var selected = visible.FirstOrDefault(v => v.MemberIds.Any(_engine.Selection.Contains));
+            ViewPicker.ItemsSource = visible.Select(v => v.Name).ToArray();
+            ViewPicker.SelectedItem = selected?.Name ?? ViewPicker.Items.Cast<string>().FirstOrDefault();
+            _changingView = false;
+        }
+        var source = SourceView;
+        ViewSummary.Text = source == null ? "Choose a visible view." :
+            $"{source.MemberIds.Length} objects · {source.Scale:G6}:1 · {source.RotationDegrees:G6}°";
+        foreach (var parameter in tool.Fields)
+        {
+            var field = parameter;
+            if (field.Name is "Destination view" or "Reference view" or "Visible view" or "Hidden view")
+            {
+                var choices = views.Where(v => v.IsVisible == (tool.Code != "SHOWVIEW") && v.Id != source?.Id)
+                    .Select(v => v.Name).Order().ToArray();
+                var combo = new ComboBox { ItemsSource = choices, SelectedIndex = choices.Length == 0 ? -1 : 0,
+                    PlaceholderText = "No matching view", Classes = { "form" } };
+                combo.SelectionChanged += (_, _) => Refresh();
+                _read.Add(() => combo.SelectedItem?.ToString() ?? "");
+                AddField(field.Name, combo);
+                continue;
+            }
+            if (source != null)
+                field = field with
+                {
+                    Value = field.Name switch
+                    {
+                        "Origin X" => source.Origin!.Value.X.ToString("R"),
+                        "Origin Y" => source.Origin!.Value.Y.ToString("R"),
+                        "New scale" => source.Scale.ToString("R"),
+                        "Angle (°)" => source.RotationDegrees.ToString("R"),
+                        "New name" => source.Name,
+                        _ => field.Value
+                    }
+                };
             Control input;
             if (field.Choices.Length > 0)
             {
@@ -130,14 +196,19 @@ public partial class MechanicalDialog : Window
                 _read.Add(() => box.Text?.Trim() ?? "");
                 input = box;
             }
-            AutomationProperties.SetName(input, field.Name);
+            AddField(field.Name, input);
+        }
+        Refresh();
+
+        void AddField(string label, Control input)
+        {
+            AutomationProperties.SetName(input, label);
             Fields.Children.Add(new StackPanel
             {
                 Classes = { "form-field" },
-                Children = { new TextBlock { Text = field.Name, Classes = { "field-label" } }, input }
+                Children = { new TextBlock { Text = label, Classes = { "field-label" } }, input }
             });
         }
-        Refresh();
     }
 
     private void Refresh()
@@ -151,7 +222,7 @@ public partial class MechanicalDialog : Window
             DimensionStyle = drawing.DimensionStyle,
             ActiveLayerId = drawing.ActiveLayerId,
             Layers = drawing.Layers.Select(l => l.Clone()).ToList(),
-            Entities = drawing.Entities.Where(e => tool.Code is "SHEET" or "SPACE" or "ALIGN" or "CAPTION" or "UNGROUP" or "DETAIL" or "AXIAL" or "ROW" ||
+            Entities = drawing.Entities.Where(e => IsViewTool(tool.Code) || tool.Code is "SHEET" or "SPACE" or "DETAIL" or "AXIAL" or "ROW" ||
                 _engine.Selection.Contains(e.Id))
                 .Select(e => e.Clone()).ToList()
         };
@@ -160,7 +231,8 @@ public partial class MechanicalDialog : Window
             MeasureTextInEms = _engine.MeasureTextInEms,
             LineHeightInEms = _engine.LineHeightInEms
         };
-        session.SetSelection(_engine.Selection);
+        if (SourceViewId is { } id) session.SelectView(id);
+        else session.SetSelection(_engine.Selection);
         var result = session.Execute(command);
         ApplyDraft.IsEnabled = result.Success;
         _command = result.Success ? command : null;

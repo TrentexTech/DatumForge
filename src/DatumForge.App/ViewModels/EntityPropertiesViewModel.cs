@@ -31,6 +31,15 @@ public sealed partial class EntityPropertiesViewModel : ViewModelBase
 
     public string Title { get; }
     public string Subtitle { get; }
+    public DrawingView? View { get; }
+    public string? ViewSummary { get; }
+    public bool HasView => View != null;
+
+    [RelayCommand]
+    private void SelectView()
+    {
+        if (View != null) _owner.Commands.SelectView(View.Id);
+    }
     public string[] LayerNames { get; }
     public bool Editable { get; }
     public int VertexCount { get; }
@@ -72,6 +81,11 @@ public sealed partial class EntityPropertiesViewModel : ViewModelBase
     {
         _owner = owner;
         _selected = selected;
+        if (selected[0].View is { } view && selected.All(e => e.View?.Id == view.Id))
+        {
+            View = view;
+            ViewSummary = $"{view.Name} · {view.MemberIds.Length} objects · {view.Scale:G6}:1 · {view.RotationDegrees:G6}°";
+        }
         Title = selected.Length != 1 ? $"{selected.Length} selected" : selected[0].Kind == EntityKind.Dimension
             ? $"{DimensionGeometry.Mode(selected[0])} dimension" : selected[0].Kind.ToString();
         Subtitle = selected.Length == 1 ? $"#{drawing.Entities.IndexOf(selected[0]) + 1:000}   ·   {owner.UnitSymbol}"

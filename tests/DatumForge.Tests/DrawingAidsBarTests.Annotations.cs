@@ -14,6 +14,35 @@ namespace DatumForge.Tests;
 public sealed partial class DrawingAidsBarTests
 {
     [Fact]
+    public Task ViewPickerPreviewsAndAppliesScaleWithoutSelectingMembersFirst() => InWorkspace((window, owner, _) =>
+    {
+        owner.RunScript("RECT 0,0 40,20\nSELECT ALL\nDRAFT VIEW Body\nDRAFT CAPTION Auto 3\nSELECT NONE");
+        owner.SelectedRibbonTab = "Annotate";
+        window.UpdateLayout();
+        Click(window, window.FindControl<Button>("ViewTools")!);
+        Dispatcher.UIThread.RunJobs();
+        var dialog = Assert.Single(window.OwnedWindows.OfType<MechanicalDialog>());
+        dialog.FindControl<ListBox>("Operation")!.SelectedItem = "Rescale view";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Body", dialog.FindControl<ComboBox>("ViewPicker")!.SelectedItem);
+        var scale = dialog.FindControl<StackPanel>("Fields")!.Children.Single()
+            .GetVisualDescendants().OfType<TextBox>().Single();
+        scale.Text = "2";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(1, Assert.Single(owner.ActiveDrawing!.Views).Scale);
+        Assert.Equal(2, Assert.Single(dialog.FindControl<DrawingViewport>("PreviewCanvas")!.Drawing!.Views).Scale);
+        Click(dialog, dialog.FindControl<Button>("ApplyDraft")!);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(2, Assert.Single(owner.ActiveDrawing.Views).Scale);
+        owner.Commands.Execute("SELECT LAST");
+        Assert.True(owner.PropertyEditor!.HasView);
+        owner.PropertyEditor.SelectViewCommand.Execute(null);
+        Assert.Equal(2, owner.Commands.Selection.Count);
+        owner.Commands.Execute("UNDO");
+        Assert.Equal(1, Assert.Single(owner.ActiveDrawing.Views).Scale);
+    });
+
+    [Fact]
     public Task HatchPickerPreviewsAndCreatesOneLinkedRegion() => InWorkspace((window, owner, _) =>
     {
         owner.RunScript("RECT 0,0 40,20\nC 5,5 2");

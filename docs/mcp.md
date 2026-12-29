@@ -40,8 +40,8 @@ Results include JSON text and structured data, except for the PNG image returned
 | Read tool | Arguments and result |
 | --- | --- |
 | `drawing.list` | List open drawings, the active tab and current edit and save permissions. |
-| `drawing.inspect` | Get active drawing metadata, layers, layout and history state. Optionally supply a single read-only `command` such as `INSPECT #001`, `FIND DUPLICATES` or `VALIDATE`. |
-| `entity.query` | Filter by `entityId`, `kind` or `layer` name. Results include object numbers and stored geometry. |
+| `drawing.inspect` | Get active drawing metadata, layers, layout, history and views with IDs, origins, scales, rotations, visibility and member counts. Optionally supply a single read-only `command` such as `INSPECT #001`, `FIND DUPLICATES` or `VALIDATE`. |
+| `entity.query` | Filter by `entityId`, `kind` or `layer` name. Results include object numbers, owning `viewId` when present and stored geometry. |
 | `selection.get` | Read the current selection in drawing order. |
 | `geometry.intersect` | Supply `first` and `second` as curve expressions such as `#001` and `XAXIS`. Supply `side` for two solutions using `LEFT`, `RIGHT`, `TOP` or `BOTTOM`. |
 | `viewport.capture` | Get a PNG of the active drawing viewport, up to 1600 × 1000 pixels. |

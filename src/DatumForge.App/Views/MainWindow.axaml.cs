@@ -285,13 +285,14 @@ public partial class MainWindow : Window
                 if (filter == "View")
                 {
                     item.Items.Clear();
-                    var views = drawing.Entities.Where(e => e.View != null && layers.ContainsKey(e.LayerId)).GroupBy(e => e.View!.Id);
-                    foreach (var view in views.OrderBy(g => g.First().View!.Name))
+                    var counts = drawing.Entities.Where(e => e.View != null && e.IsViewVisible && layers.ContainsKey(e.LayerId))
+                        .CountBy(e => e.View!.Id).ToDictionary();
+                    foreach (var view in drawing.Views.Where(v => counts.ContainsKey(v.Id)).OrderBy(v => v.Name))
                     {
-                        var choice = new MenuItem { Header = $"{view.First().View!.Name}  ({view.Count()})" };
+                        var choice = new MenuItem { Header = $"{view.Name}  ({counts[view.Id]})" };
                         choice.Click += (_, _) =>
                         {
-                            engine.SelectView(view.Key);
+                            engine.SelectView(view.Id);
                             Dispatcher.UIThread.Post(() => canvas?.Focus());
                         };
                         item.Items.Add(choice);
@@ -299,7 +300,7 @@ public partial class MainWindow : Window
                     item.IsEnabled = available && item.Items.Count > 0;
                     continue;
                 }
-                var groups = drawing.Entities.Where(entity => layers.ContainsKey(entity.LayerId))
+                var groups = drawing.Entities.Where(entity => entity.IsViewVisible && layers.ContainsKey(entity.LayerId))
                     .GroupBy(entity => filter == "Type" ? entity.Kind.ToString() : layers[entity.LayerId]);
                 item.Items.Clear();
                 foreach (var group in groups.OrderBy(g => g.Key))
@@ -557,10 +558,11 @@ public partial class MainWindow : Window
     private async void Mechanical_OnClick(object? sender, RoutedEventArgs e)
     {
         if (ViewModel.ActiveDrawing is not { } drawing) return;
-        var dialog = new MechanicalDialog(ViewModel.Commands);
+        var dialog = new MechanicalDialog(ViewModel.Commands, sender == ViewTools);
         if (await dialog.ShowDialog<string?>(this) is { } command && ViewModel.ActiveDrawing == drawing)
         {
             ViewModel.ActiveTool = "Select";
+            if (dialog.SourceViewId is { } id) ViewModel.Commands.SelectView(id);
             if (ViewModel.Commands.Execute(command).Success) CurrentHistory?.Remember(command);
         }
     }
