@@ -48,7 +48,9 @@ Drawing format version 15 adds `Hatch`. Its first point is the pattern origin. T
 
 Drawing format version 16 adds an optional `view` to each member with a shared ID, name and geometric scale. `measurementScale` defaults to 1 and divides displayed lengths for scaled dimensions and counted leaders. Angular values stay in degrees. DatumForge SVG groups and shapes carry view and measurement metadata. Import assigns new view IDs.
 
-Drawing format version 17 stores each view once in the drawing's `views` collection. Each record has an ID, unique name, scale, rotation in degrees, visibility and ordered `memberIds`. Geometry stays in sheet coordinates and retains its layer and draw order. A member can belong to one view. Loading version 16 consolidates inline records by ID and numbers duplicate names. Saving upgrades the file to version 17, which earlier builds cannot open.
+Drawing format version 17 stores each view once in the drawing's `views` collection. Each record has an ID, unique name, sheet-space `origin`, scale, rotation in degrees, visibility and ordered `memberIds`. Geometry stays in sheet coordinates and retains its layer and draw order. A member can belong to one view. Text can carry a `viewCaption` value to follow the view name or detail scale. Older captions remain plain text.
+
+Loading version 16 consolidates inline records by ID and numbers duplicate names. Saving upgrades the file to version 17, which earlier builds cannot open.
 
 [Mechanical drafting](mechanical.md) also supports linked dimensions and projections. The optional `attachment` stores a first and optional second reference by source GUID and zero-based vertex index. Circles use center, west, east, south and north in that order. On projected edges, `vertical` selects which coordinate follows the source. Geometry is saved in full. For drawings still in version 14, earlier builds can display this geometry but lose links on save and show the literal `<>` measurement placeholder. SVG retains the dimension template without dimension links. Project layouts optionally store an isometric `trackingPlane`.
 
