@@ -70,6 +70,12 @@ public static class EntityGeometry
 
     internal static IEnumerable<CadPoint> BoundsPoints(DrawingEntity entity)
     {
+        if (entity.Kind == EntityKind.Hatch)
+        {
+            foreach (var loop in HatchGeometry.Contours(entity))
+                foreach (var point in BoundsPoints(loop)) yield return point;
+            yield break;
+        }
         if (entity.Kind == EntityKind.CenterMark && entity.Points.Count == 2)
         {
             foreach (var tip in CenterGeometry.Tips(entity.Points[0], entity.Points[1])) yield return tip;

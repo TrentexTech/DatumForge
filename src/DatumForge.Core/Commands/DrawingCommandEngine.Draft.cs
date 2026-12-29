@@ -25,7 +25,7 @@ public sealed partial class DrawingCommandEngine
         var output = operation switch
         {
             "PROJECT" or "GUIDES" when args.Length == 4 => ProjectEdges(selected, args),
-            "HATCH" when args.Length == 3 => Hatch(selected, DraftNumber(args[1], true), DraftNumber(args[2])),
+            "HATCH" => [HatchArguments(selected, args)],
             "SECTION" when args.Length == 6 => Section(selected, args),
             "COUNTERBORE" or "COUNTERSINK" or "TAP" when args.Length == 4 => Holes(selected, operation, args),
             "DATUM" or "FINISH" when args.Length == 3 => EdgeSymbol(selected, operation, args),
@@ -62,6 +62,18 @@ public sealed partial class DrawingCommandEngine
     }
 
     private static DrawingEntity Edge(CadPoint a, CadPoint b) => new() { Kind = EntityKind.Line, Points = [a, b] };
+
+    private static DrawingEntity HatchArguments(DrawingEntity[] selected, string[] args)
+    {
+        var pattern = HatchPattern.Parallel;
+        if (args.Length is not (3 or 4 or 6 or 7) ||
+            args.Length >= 4 && (!Enum.TryParse(args[3], true, out pattern) || !Enum.IsDefined(pattern)) ||
+            args.Length == 7 && !Is(args[6], "On") && !Is(args[6], "Off"))
+            throw new ExpressionError("Use HATCH spacing angle [Parallel|Crosshatch|Steel|Brass|Solid [originX originY [On|Off]]].");
+        return Hatch(selected, DraftNumber(args[1], true), DraftNumber(args[2]), pattern,
+            args.Length >= 6 ? new(DraftNumber(args[4]), DraftNumber(args[5])) : null,
+            args.Length < 7 || Is(args[6], "On"));
+    }
 
     private static DrawingEntity[] ProjectEdges(DrawingEntity[] sources, string[] args)
     {

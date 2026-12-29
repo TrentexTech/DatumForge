@@ -37,6 +37,7 @@ public sealed partial class DrawingCommandEngine
             return new InspectionCommands(Drawing, Selection, expressions).Run(command, args);
         if (command == DrawingCommand.Select) return SelectEntities(args, expressions);
         if (command == DrawingCommand.Draft) return Draft(args);
+        if (command == DrawingCommand.Hatch) return Draft(["HATCH", .. args]);
         if (command == DrawingCommand.Stretch) return StretchArguments(args, expressions);
         if (DrawingCommands.IsPathConversion(command))
         {

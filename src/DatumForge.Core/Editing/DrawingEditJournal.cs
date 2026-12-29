@@ -354,7 +354,7 @@ public sealed partial class DrawingEditJournal
         a.Id == b.Id && a.Kind == b.Kind && a.LayerId == b.LayerId && a.Radius == b.Radius &&
         a.EllipseStart == b.EllipseStart && a.EllipseSweep == b.EllipseSweep &&
         a.Text == b.Text && a.TextHeight == b.TextHeight && a.TextRotationDegrees == b.TextRotationDegrees &&
-        a.TextPlacement == b.TextPlacement && a.Attachment == b.Attachment &&
+        a.TextPlacement == b.TextPlacement && a.Attachment == b.Attachment && a.Hatch == b.Hatch &&
         a.HoleCount == b.HoleCount && a.DimensionKind == b.DimensionKind && a.DimensionAxisDegrees == b.DimensionAxisDegrees && a.DimensionOffset == b.DimensionOffset &&
         a.Points.SequenceEqual(b.Points);
 
@@ -371,6 +371,7 @@ public sealed partial class DrawingEditJournal
     {
         entity.Kind = snapshot.Kind;
         entity.Attachment = snapshot.Attachment;
+        entity.Hatch = snapshot.Hatch;
         entity.LayerId = snapshot.LayerId;
         entity.Points = [.. snapshot.Points];
         entity.Radius = snapshot.Radius;

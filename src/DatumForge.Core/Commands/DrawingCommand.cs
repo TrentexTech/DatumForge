@@ -10,7 +10,7 @@ public enum DrawingCommand
     Move, Copy, Rotate, Scale, Mirror, Array, Stretch, Split, Trim, Extend, Offset, Fillet, Chamfer, Join, Explode,
     Undo, Redo, Erase, Grid, Snap, Ortho, Polar, Osnap, Layer,
     Let, Calc, Vars, Point,
-    Inspect, Measure, Check, Find, Validate, Set, Draft
+    Inspect, Measure, Check, Find, Validate, Set, Draft, Hatch
 }
 
 public static class DrawingCommands

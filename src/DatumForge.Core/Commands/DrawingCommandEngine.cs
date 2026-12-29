@@ -170,6 +170,7 @@ public sealed partial class DrawingCommandEngine
     private CommandResult ExecuteCommand(DrawingCommand command, string arguments, CommandExpressions expressions)
     {
         var inspection = DrawingCommands.IsInspection(command);
+        if (command == DrawingCommand.Hatch && arguments.Length == 0) arguments = "3 45";
         if (arguments.Length == 0 && command != DrawingCommand.Vars && !inspection)
             return Publish(ExecuteBare(command));
         CommandResult result;

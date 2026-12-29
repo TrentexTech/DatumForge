@@ -2,7 +2,7 @@ using System.Text.Json.Serialization;
 
 namespace DatumForge.Core.Models;
 
-public enum EntityKind { Line, Polyline, Circle, Arc, Rectangle, Text, Dimension, Ellipse, EllipticalArc, Spline, Bezier, Leader, CenterMark, Centerline }
+public enum EntityKind { Line, Polyline, Circle, Arc, Rectangle, Text, Dimension, Ellipse, EllipticalArc, Spline, Bezier, Leader, CenterMark, Centerline, Hatch }
 public enum DimensionKind { Linear, Radius, Diameter, Angular }
 public enum TextJustification { Left, Center, Right }
 public enum TextVerticalAlignment { Bottom, Middle, Top }
@@ -16,6 +16,8 @@ public sealed record DraftAttachment(FeaturePoint First, FeaturePoint? Second = 
 
 public sealed class DrawingEntity
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public HatchDefinition? Hatch { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public DraftAttachment? Attachment { get; set; }
     public Guid Id { get; set; } = Guid.NewGuid();

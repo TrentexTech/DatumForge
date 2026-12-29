@@ -42,7 +42,9 @@ Drawing format version 12 adds a drawing-wide `dimensionStyle` with filled arrow
 
 Drawing format version 13 adds `Leader`. Its two points are the arrow tip and the landing. Notes store `text`, and hole callouts store `holeCount` and `radius` for dimension formatting.
 
-Drawing format version 14 adds `CenterMark` (center and one arm tip) and `Centerline` (two endpoints). Their solid cross and center dash patterns take precedence over the layer line type. Saving upgrades older drawings to version 14, which earlier builds cannot open.
+Drawing format version 14 adds `CenterMark` (center and one arm tip) and `Centerline` (two endpoints). Their solid cross and center dash patterns take precedence over the layer line type.
+
+Drawing format version 15 adds `Hatch`. Its first point is the pattern origin. The remaining points store closed boundary snapshots in loop order. Each loop records its source ID, point count and whether it is a circle (center and radius tip). The hatch definition stores pattern, spacing, angle in degrees and associativity. Saving upgrades older drawings to version 15, which earlier builds cannot open. Existing independent hatch lines stay lines.
 
 [Mechanical drafting](mechanical.md) uses existing entity kinds. The optional `attachment` stores a first and optional second reference by source GUID and zero-based vertex index. Circles use center, west, east, south and north in that order. On projected edges, `vertical` selects which coordinate follows the source. Geometry is saved in full. Earlier version 14 builds can display the geometry but lose links on save and show the literal `<>` measurement placeholder. SVG retains the dimension template but carries no native links. Project layouts optionally store an isometric `trackingPlane`.
 

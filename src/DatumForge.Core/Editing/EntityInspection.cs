@@ -15,6 +15,8 @@ internal static class EntityInspection
         if (p.Any(point => !double.IsFinite(point.X) || !double.IsFinite(point.Y))) return "Nonfinite coordinate";
         switch (entity.Kind)
         {
+            case EntityKind.Hatch:
+                return HatchGeometry.Problem(entity);
             case EntityKind.EllipticalArc:
                 return CadEllipse.TryCreate(entity, out _) ? null : "Invalid elliptical arc axes, start or sweep";
             case EntityKind.Ellipse:
@@ -75,6 +77,7 @@ internal static class EntityInspection
     // Include the closing edge exactly once, including for legacy two-corner rectangles.
     public static IReadOnlyList<CadPoint> Path(DrawingEntity entity)
     {
+        if (entity.Kind == EntityKind.Hatch) return [];
         if (entity.Kind == EntityKind.EllipticalArc && CadEllipse.TryCreate(entity, out var arc))
             return [arc.Start, arc.End];
         if (entity.Kind != EntityKind.Rectangle) return entity.Points;
@@ -96,7 +99,7 @@ internal static class EntityInspection
     public static double? Length(DrawingEntity entity)
     {
         if (entity.Kind == EntityKind.CenterMark) return 4 * Distance(entity.Points[0], entity.Points[1]);
-        if (entity.Kind == EntityKind.Text) return null;
+        if (entity.Kind is EntityKind.Text or EntityKind.Hatch) return null;
         if (CadEllipse.TryCreate(entity, out var ellipse)) return ellipse.Length;
         if (entity.Kind == EntityKind.Dimension) return DimensionGeometry.TryCreate(entity, out var dim) ? dim.Length : null;
         if (ObjectSnapper.TryGetCurve(entity, out var arc)) return arc.Radius * Math.Abs(arc.SweepAngle);

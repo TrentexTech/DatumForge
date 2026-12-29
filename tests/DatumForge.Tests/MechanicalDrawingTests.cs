@@ -52,10 +52,11 @@ public sealed class MechanicalDrawingTests
         Run("RECT 0,0 20,10", "C 10,5 3", "SELECT ALL");
         Assert.False(_engine.Execute("DRAFT HATCH 1e-10 45").Success);
         Run("DRAFT HATCH 2 0");
-        var middle = Drawing.Entities.Skip(2).Where(e => e.Points[0].Y == 5).ToArray();
+        var hatch = Assert.Single(Drawing.Entities, e => e.Kind == EntityKind.Hatch);
+        var middle = HatchGeometry.Strokes(hatch).Where(e => e.Start.Y == 5).ToArray();
         Assert.Equal(2, middle.Length);
-        Assert.Equal(7, middle[0].Points[1].X);
-        Assert.Equal(13, middle[1].Points[0].X);
+        Assert.Equal(7, middle[0].End.X);
+        Assert.Equal(13, middle[1].Start.X);
         Run("UNDO");
         Assert.Equal(2, Drawing.Entities.Count);
     }
