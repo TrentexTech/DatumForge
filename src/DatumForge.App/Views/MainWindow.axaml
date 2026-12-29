@@ -754,6 +754,12 @@
                                         <TextBlock Classes="ribbon-command-label" Text="View manager" />
                                     </StackPanel>
                                 </Button>
+                                <Button x:Name="ObjectBrowserButton" Classes="ribbon-command" Click="ObjectBrowser_OnClick" AutomationProperties.Name="Object browser">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M3,4 H16 M3,10 H10 M3,16 H9 M18,17 L22,21 M19,13 A4,4 0 1 1 11,13 A4,4 0 1 1 19,13" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Objects" />
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
                         </HeaderedContentControl>
                         <Border Classes="ribbon-divider" />

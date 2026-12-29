@@ -45,8 +45,14 @@ public sealed partial class DrawingCommandEngine
         return new(true, true, $"Updated {changes.Length} objects.", CommandEffect.Properties);
     }
 
-    private static void LinkDimensions(DrawingEntity[] selection, DrawingEntity[] dimensions)
+    private void LinkDimensions(DrawingEntity[] selection, DrawingEntity[] dimensions)
     {
+        var automatic = selection.All(e => e.Kind == EntityKind.Dimension);
+        if (automatic)
+        {
+            var visible = Drawing!.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();
+            selection = Drawing.Entities.Where(e => e.IsViewVisible && visible.Contains(e.LayerId)).ToArray();
+        }
         var candidates = selection.SelectMany(source => DraftLinks.Features(source)
             .Select((point, index) => (source, point, index))).ToArray();
         if ((long)candidates.Length * dimensions.Length > 4000000)
@@ -56,10 +62,18 @@ public sealed partial class DrawingCommandEngine
             var radial = dimension.DimensionKind != DimensionKind.Linear;
             if (dimension.DimensionKind == DimensionKind.Angular)
             {
-                if (selection.Where(e => e.Kind == EntityKind.Line).ToArray() is not [var a, var b] ||
-                    AngularDimension.Link(dimension, a, b) is not { } link)
+                var lines = selection.Where(e => e.Kind == EntityKind.Line && InScope(e)).ToArray();
+                if (!automatic && lines.Length != 2 || (long)lines.Length * lines.Length * dimensions.Length > 4000000)
                     throw new ExpressionError("Select the two lines defining the measured angle.");
-                dimension.Attachment = link;
+                DraftAttachment? match = null;
+                for (var i = 0; i < lines.Length; i++)
+                    for (var j = i + 1; j < lines.Length; j++)
+                        if (AngularDimension.Link(dimension, lines[i], lines[j]) is { } link)
+                        {
+                            if (match != null) throw new ExpressionError("Ambiguous angle. Select the two measured lines.");
+                            match = link;
+                        }
+                dimension.Attachment = match ?? throw new ExpressionError("Select the two lines defining the measured angle.");
             }
             else dimension.Attachment = new(Match(dimension.Points[0]), radial ? null : Match(dimension.Points[1]));
 
@@ -72,11 +86,14 @@ public sealed partial class DrawingCommandEngine
                 dimension.View = view;
                 dimension.MeasurementScale = view.Scale;
             }
+            bool InScope(DrawingEntity source) => !automatic || source.View?.Id == dimension.View?.Id;
+
             FeaturePoint Match(CadPoint reference)
             {
                 FeaturePoint? match = null;
                 foreach (var (source, point, index) in candidates)
                 {
+                    if (!InScope(source)) continue;
                     var location = point;
                     if (radial)
                     {

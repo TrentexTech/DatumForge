@@ -77,7 +77,9 @@ Select a single line for `DRAFT DATUM A Left` or `DRAFT FINISH 3.2 Left`. Side f
 ## Dimensions and leader placement
 
 - Linear dimensions automatically follow unique endpoints, vertices, circle centers and quadrants. Radius and diameter dimensions follow the picked circle or arc. Angular dimensions follow two picked lines. Check **Linked** in Properties. Shared corners can inherit a scale without an unambiguous link.
-- To resolve ambiguity, select the dimension **and** its intended geometry, then use `DRAFT LINK`. Use `DRAFT UNLINK` to freeze a measurement. Copies and details keep internal dimension links when all sources are copied. Erasing a source freezes the measurement. Undo restores the link.
+- In **View → Objects**, search visible objects by sheet ID, type, layer, view, text or status. For example, enter `Lug Dimension Free` and choose **Select matches**. Changing the filter drops selected rows outside the results. **Locate** fits the selected objects on the sheet.
+- Select one or more dimensions and use **Link** or `DRAFT LINK` to match their visible sources in the same view. The browser previews sources in gold and lists their IDs. If a match is ambiguous, Ctrl-click the intended geometry too. For concentric holes, check the circle diameter in the list. A failed batch leaves every dimension untouched.
+- **Detach** or `DRAFT UNLINK` freezes a measurement. Copies and details keep internal dimension links when all sources are copied. Erasing a source freezes the measurement. Undo restores the link.
 - Select dimensions and use `DRAFT TOLERANCE ±0.02`, `DRAFT TOLERANCE H7` or `DRAFT TOLERANCE Clear`. This replaces any label override. In custom dimension labels `<>` means the current measurement. Units follow the suffix.
 - `DRAFT SPACE Positive 10` places parallel dimensions above or right of the reference points, sharing rows for adjacent spans. Negative uses below or left. Leader landings align separately on each side, spaced around their original mean height.
 

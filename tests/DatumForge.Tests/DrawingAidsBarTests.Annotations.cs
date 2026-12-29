@@ -14,6 +14,25 @@ namespace DatumForge.Tests;
 public sealed partial class DrawingAidsBarTests
 {
     [Fact]
+    public Task BrowserPreviewsAndRepairsAFreeDimensionById() => InWorkspace((window, owner, _) =>
+    {
+        owner.RunScript("C 0,0 5\nDDI #001 10,10\nSELECT LAST\nDRAFT UNLINK");
+        owner.SelectedRibbonTab = "View";
+        window.UpdateLayout();
+        Click(window, window.FindControl<Button>("ObjectBrowserButton")!);
+        Dispatcher.UIThread.RunJobs();
+        var dialog = Assert.Single(window.GetVisualDescendants().OfType<ObjectBrowserDialog>());
+        dialog.FindControl<TextBox>("Search")!.Text = "#002 free";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Single(dialog.FindControl<ListBox>("Objects")!.Items);
+        Assert.Contains("#001", dialog.FindControl<TextBlock>("Sources")!.Text);
+        Assert.Null(owner.ActiveDrawing!.Entities[1].Attachment);
+        Click(window, dialog.FindControl<Button>("Link")!);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(owner.ActiveDrawing.Entities[0].Id, owner.ActiveDrawing.Entities[1].Attachment!.First.Source);
+    });
+
+    [Fact]
     public Task ManagerCanInspectHiddenViewsAndLocateTheirMembers() => InWorkspace((window, owner, _) =>
     {
         owner.RunScript("RECT 0,0 40,20\nSELECT ALL\nDRAFT VIEW Body\nDRAFT HIDEVIEW Body\nC 120,0 4\nSELECT LAST\nDRAFT VIEW Lug");

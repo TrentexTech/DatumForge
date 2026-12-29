@@ -56,7 +56,7 @@ public partial class MechanicalDialog : ModalDialog
             new("Letter", "A"), Side),
         new("Machined surface", "FINISH", "Select a line. The symbol attaches at its midpoint.",
             new("Ra (µm)", "3.2"), Side),
-        new("Link dimensions", "LINK", "Select dimensions together with the geometry they measure. References must match unambiguously."),
+        new("Link dimensions", "LINK", "Select dimensions to find visible sources in their view. Include specific geometry to resolve ambiguity."),
         new("Detach references", "UNLINK", "Select linked dimensions or projected edges to freeze their current geometry."),
         new("Tolerance or fit", "TOLERANCE", "Replace the selected dimension labels with a live measurement and suffix. Use Clear to reset.",
             new Field("Tolerance or fit", "±0.02")),
@@ -241,7 +241,7 @@ public partial class MechanicalDialog : ModalDialog
             DimensionStyle = drawing.DimensionStyle,
             ActiveLayerId = drawing.ActiveLayerId,
             Layers = drawing.Layers.Select(l => l.Clone()).ToList(),
-            Entities = drawing.Entities.Where(e => IsViewTool(tool.Code) || tool.Code is "SHEET" or "SPACE" or "DETAIL" or "AXIAL" or "ROW" ||
+            Entities = drawing.Entities.Where(e => IsViewTool(tool.Code) || tool.Code is "SHEET" or "SPACE" or "DETAIL" or "AXIAL" or "ROW" or "LINK" ||
                 _engine.Selection.Contains(e.Id))
                 .Select(e => e.Clone()).ToList()
         };

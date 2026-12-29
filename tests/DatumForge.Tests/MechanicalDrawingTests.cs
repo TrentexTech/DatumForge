@@ -163,6 +163,19 @@ public sealed class MechanicalDrawingTests
     }
 
     [Fact]
+    public void BatchRepairStaysInViewAndHasOneUndoStep()
+    {
+        Run("C 0,0 5", "C 20,0 2", "SELECT ALL", "DRAFT VIEW Lug", "DHO 0,0 20,0 5",
+            "DDI #001 10,10", "SELECT #003 #004", "DRAFT UNLINK", "C 0,0 5", "SELECT #003 #004", "DRAFT LINK");
+        Assert.All(Drawing.Entities.Skip(2).Take(2), d => Assert.Equal(Drawing.Entities[0].Id, d.Attachment!.First.Source));
+        Run("UNDO");
+        Assert.All(Drawing.Entities.Skip(2).Take(2), d => Assert.Null(d.Attachment));
+        Run("SELECT #005", "DRAFT ADDVIEW Lug", "SELECT #003 #004");
+        Assert.False(_engine.Execute("DRAFT LINK").Success);
+        Assert.All(Drawing.Entities.Skip(2).Take(2), d => Assert.Null(d.Attachment));
+    }
+
+    [Fact]
     public void LinkedSpanTracksOneMovedEndpointAndRejectsAmbiguousSources()
     {
         Run("C 0,0 2", "C 20,0 2", "DHO 0,0 20,0 4", "C 20,0 4", "SELECT ALL");

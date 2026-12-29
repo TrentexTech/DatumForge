@@ -587,6 +587,21 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void ObjectBrowser_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel.ActiveDrawing is not { } drawing) return;
+        var dialog = new ObjectBrowserDialog(ViewModel.Commands);
+        if (await dialog.ShowDialog<ObjectBrowserDialog.Result?>(this) is not { } result || ViewModel.ActiveDrawing != drawing) return;
+        ViewModel.ActiveTool = "Select";
+        if (!ViewModel.Commands.SelectVisible(result.Ids).Success) return;
+        if (result.Action == "Locate") ViewportModulesHost.Canvas?.Navigate("ZoomSelection");
+        if (result.Action is "Link" or "Unlink")
+        {
+            var command = "DRAFT " + result.Action.ToUpperInvariant();
+            if (ViewModel.Commands.Execute(command).Success) CurrentHistory?.Remember(command);
+        }
+    }
+
     private async void ViewManager_OnClick(object? sender, RoutedEventArgs e)
     {
         if (ViewModel.ActiveDrawing is not { } drawing) return;

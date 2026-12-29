@@ -80,6 +80,15 @@ public sealed partial class DrawingCommandEngine
         return ids.Length == 0 ? CommandResult.Failure("No matching visible objects.") : ApplySelection(ids);
     }
 
+    public CommandResult SelectVisible(IEnumerable<Guid> ids)
+    {
+        if (Drawing is null) return Publish(CommandResult.Failure("Open a drawing first."));
+        var requested = ids.ToHashSet();
+        var layers = Drawing.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();
+        return Publish(ApplySelection(Drawing.Entities.Where(e => requested.Contains(e.Id) && e.IsViewVisible &&
+            layers.Contains(e.LayerId) && (!IsSelectingTargets || CanPickTarget(e))).Select(e => e.Id)));
+    }
+
     public CommandResult SelectView(Guid id)
     {
         if (Drawing is null) return Publish(CommandResult.Failure("Open a drawing first."));
