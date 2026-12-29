@@ -25,3 +25,9 @@ Select equal pilot circles. The following commands add rims, center marks and on
 - `DRAFT TAP 10 1.5 Right` draws a three-quarter thread arc for a through thread. Both nominal diameter and pitch are in millimeters, even in an inch drawing.
 
 Select a single line for `DRAFT DATUM A Left` or `DRAFT FINISH 3.2 Left`. Side follows the line from start to end. Surface roughness is Ra in µm. Symbols and notes are static drafting aids. Check dimensions, thread sizes and machining requirements against your part specification.
+
+## Dimensions and leader placement
+
+- Select linear dimensions **and** the measured geometry, then `DRAFT LINK`. Endpoints must match vertices, centers or circle quadrants. For a radius or diameter select the matching circle. Ambiguous selections are rejected. Use `DRAFT UNLINK` to freeze measurements. Links are native drawing data. They follow the same editing rules as projected edges.
+- Select dimensions and use `DRAFT TOLERANCE ±0.02`, `DRAFT TOLERANCE H7` or `DRAFT TOLERANCE Clear`. This replaces any label override. In custom dimension labels `<>` means the current measurement. Units follow the suffix.
+- `DRAFT SPACE Positive 10` places parallel dimensions above or right of the reference points, sharing rows for adjacent spans. Negative uses below or left. Leader landings align separately on each side, spaced around their original mean height.

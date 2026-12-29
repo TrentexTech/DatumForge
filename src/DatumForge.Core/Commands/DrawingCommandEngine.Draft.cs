@@ -20,6 +20,8 @@ public sealed partial class DrawingCommandEngine
         if (args.Length == 0 || Drawing is null) return CommandResult.Failure(DraftUsage);
         var selected = Drawing.Entities.Where(e => Selection.Contains(e.Id)).ToArray();
         var operation = args[0].ToUpperInvariant();
+        if (operation is "LINK" or "UNLINK" or "TOLERANCE" or "SPACE")
+            return EditAnnotations(selected, operation, args);
         var output = operation switch
         {
             "PROJECT" or "GUIDES" when args.Length == 4 => ProjectEdges(selected, args),

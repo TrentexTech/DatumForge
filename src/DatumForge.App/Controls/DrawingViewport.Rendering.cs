@@ -619,9 +619,7 @@ public sealed partial class DrawingViewport
         : 12;
 
     private string DimensionLabel(CadDimension dimension, string? textOverride) =>
-        string.IsNullOrWhiteSpace(textOverride)
-            ? DimensionGeometry.Label(dimension, Drawing?.Units ?? DrawingUnits.Millimeters, Drawing?.DimensionStyle)
-            : textOverride;
+        DimensionGeometry.DisplayLabel(dimension, Drawing?.Units ?? DrawingUnits.Millimeters, Drawing?.DimensionStyle, textOverride);
 
     private void DrawDimension(
         DrawingContext context,

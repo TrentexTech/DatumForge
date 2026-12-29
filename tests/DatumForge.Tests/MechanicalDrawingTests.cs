@@ -1,6 +1,8 @@
 using DatumForge.Core.Commands;
 using DatumForge.Core.Editing;
 using DatumForge.Core.Models;
+using DatumForge.Infrastructure.Export;
+using DatumForge.Infrastructure.Persistence;
 
 namespace DatumForge.Tests;
 
@@ -97,5 +99,60 @@ public sealed class MechanicalDrawingTests
         Run("UNDO", "SELECT ALL", "DRAFT FINISH 1.6 Left");
         Assert.Equal(new CadPoint(8, 9), Drawing.Entities[1].Points[1]);
         Assert.Equal("Ra 1.6", Drawing.Entities.Last().Text);
+    }
+
+    [Fact]
+    public void LinkedBoreKeepsItsFitInSvgWhenResized()
+    {
+        Run("C 0,0 5", "DDI #001 20,10", "SELECT ALL", "DRAFT LINK", "SELECT #002", "DRAFT TOLERANCE H7",
+            "SELECT #001", "SET RADIUS 8");
+        Assert.Equal(8, Drawing.Entities[1].Radius);
+        Assert.Contains("Ø16 H7 mm", SvgDrawingExporter.Create(Drawing).ToString());
+        Run("UNDO");
+        Assert.Equal(5, Drawing.Entities[1].Radius);
+        Run("REDO", "SELECT #002", "DRAFT UNLINK", "SELECT #001", "SET RADIUS 9");
+        Assert.Equal(8, Drawing.Entities[1].Radius);
+    }
+
+    [Fact]
+    public void LinkedSpanTracksOneMovedEndpointAndRejectsAmbiguousSources()
+    {
+        Run("C 0,0 2", "C 20,0 2", "DHO 0,0 20,0 4", "C 20,0 4", "SELECT ALL");
+        Assert.False(_engine.Execute("DRAFT LINK").Success);
+        Run("SELECT #001 #002 #003", "DRAFT LINK", "SELECT #002", "MOVE 0,0 3,4");
+        Assert.Equal(23, Drawing.Entities[2].Radius);
+        Assert.Equal(new CadPoint(23, 4), Drawing.Entities[2].Points[1]);
+        Run("UNDO");
+        Assert.Equal(20, Drawing.Entities[2].Radius);
+    }
+
+    [Fact]
+    public void SpacingSharesChainRowsAndAlignsLeaderLandings()
+    {
+        Run("DHO 0,0 20,0 1", "DHO 20,0 40,0 3", "DHO 0,0 40,0 2",
+            "LEADER 1,3 30,5 A", "LEADER 4,0 40,6 B", "SELECT ALL", "DRAFT SPACE Positive 8");
+        Assert.Equal([8d, 8, 16], Drawing.Entities.Take(3).Select(e => e.DimensionOffset));
+        Assert.Equal(new CadPoint(40, 9.5), Drawing.Entities[3].Points[1]);
+        Assert.Equal(new CadPoint(40, 1.5), Drawing.Entities[4].Points[1]);
+        Run("UNDO");
+        Assert.Equal(1, Drawing.Entities[0].DimensionOffset);
+    }
+
+    [Fact]
+    public async Task NativeLinksSurviveSaveAndReopen()
+    {
+        Run("C 0,0 5", "DDI #001 20,10", "SELECT ALL", "DRAFT LINK", "SELECT #001", "DRAFT PROJECT Up 1 5");
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            var path = Path.Combine(directory.FullName, "Links.dfdraw");
+            var store = new ProjectStore();
+            await store.SaveNewDrawingAsync(path, Drawing);
+            _engine.SetDrawing(await store.LoadDrawingAsync(path));
+            Run("SELECT #001", "SET RADIUS 9");
+            Assert.Equal(9, Drawing.Entities[1].Radius);
+            Assert.Equal(-9, Drawing.Entities[2].Points[0].X);
+        }
+        finally { directory.Delete(true); }
     }
 }

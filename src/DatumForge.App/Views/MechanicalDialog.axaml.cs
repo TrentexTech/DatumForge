@@ -33,6 +33,12 @@ public partial class MechanicalDialog : Window
             new("Letter", "A"), Side),
         new("Machined surface", "FINISH", "Select a line. The symbol attaches at its midpoint.",
             new("Ra (µm)", "3.2"), Side),
+        new("Link dimensions", "LINK", "Select dimensions together with the geometry they measure. References must match unambiguously."),
+        new("Detach references", "UNLINK", "Select linked dimensions or projected edges to freeze their current geometry."),
+        new("Tolerance or fit", "TOLERANCE", "Replace the selected dimension labels with a live measurement and suffix. Use Clear to reset.",
+            new Field("Tolerance or fit", "±0.02")),
+        new("Space annotations", "SPACE", "Select horizontal or vertical dimensions and leaders. Positive places dimensions above or right, negative below or left.",
+            new("Side", "Positive", "Positive", "Negative"), new("Spacing", "10")),
     ];
 
     private readonly DrawingCommandEngine _engine;

@@ -128,6 +128,15 @@ public static class DimensionGeometry
         return false;
     }
 
+    public static string DisplayLabel(CadDimension dimension, DrawingUnits units, DimensionStyle? style, string? text)
+    {
+        var value = Label(dimension, units, style);
+        if (string.IsNullOrWhiteSpace(text)) return value;
+        if (!text.Contains("<>", StringComparison.Ordinal)) return text;
+        var suffix = dimension.AngleArc is null && style?.HideUnits != true ? " " + UnitSymbol(units) : "";
+        return text.Replace("<>", value[..(value.Length - suffix.Length)]) + suffix;
+    }
+
     public static string Label(CadDimension dimension, DrawingUnits units, DimensionStyle? style = null)
     {
         var format = style?.Precision is >= 0 and <= 6 and var places ? $"F{places}" : "0.###";

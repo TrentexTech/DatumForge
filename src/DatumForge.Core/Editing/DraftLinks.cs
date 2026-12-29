@@ -51,17 +51,30 @@ internal static class DraftLinks
                 var copy = target.Clone();
                 if (dimensions)
                 {
-                    if (a is { } start) copy.Points[0] = start;
-                    if (b is { } end) copy.Points[1] = end;
-                    if (!DimensionGeometry.TryCreate(copy, out var line)) continue;
-                    copy.Radius = line.Length;
+                    if (copy.DimensionKind == DimensionKind.Linear)
+                    {
+                        if (a is { } start) copy.Points[0] = start;
+                        if (b is { } end) copy.Points[1] = end;
+                        if (!DimensionGeometry.TryCreate(copy, out var line)) continue;
+                        copy.Radius = line.Length;
+                    }
+                    else if (copy.DimensionKind is DimensionKind.Radius or DimensionKind.Diameter &&
+                        a is { } center && changed[first.Source] is { Kind: EntityKind.Circle } circle)
+                    {
+                        var old = copy.Points[0];
+                        var label = copy.Points[1];
+                        copy.Points[1] = new(label.X + (center.X - old.X), label.Y + (center.Y - old.Y));
+                        copy.Points[0] = center;
+                        copy.Radius = circle.Radius;
+                        if (!DimensionGeometry.TryCreate(copy, out _)) continue;
+                    }
                 }
                 else if (a is { } station && target.Kind is EntityKind.Line or EntityKind.Centerline)
                 {
                     for (var j = 0; j < 2; j++)
                         copy.Points[j] = link.Vertical ? copy.Points[j] with { X = station.X } : copy.Points[j] with { Y = station.Y };
                 }
-                if (copy.Points.SequenceEqual(target.Points)) continue;
+                if (DrawingEditJournal.SameEntity(copy, target)) continue;
                 before.Add(target);
                 after.Add(copy);
                 changed[copy.Id] = copy;
