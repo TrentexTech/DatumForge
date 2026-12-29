@@ -22,19 +22,25 @@ public sealed class SettingsWindowTests
         {
             var directory = Directory.CreateTempSubdirectory("DatumForge.Settings.");
             using var owner = new MainViewModel(new ProjectStore(), new UserSettingsStore(directory.FullName));
+            var main = new MainWindow { DataContext = owner };
+            main.Show();
             var window = new SettingsWindow(owner);
-            window.Show();
+            window.ShowDialog(main);
             try { test(window, owner, (SettingsViewModel)window.DataContext!); }
             finally
             {
                 window.Close();
+                main.Close();
                 directory.Delete(true);
             }
         }, CancellationToken.None);
     }
 
-    private static void Click(Window window, Control control)
+    private static MainWindow Host(SettingsWindow dialog) => Assert.IsType<MainWindow>(TopLevel.GetTopLevel(dialog));
+
+    private static void Click(SettingsWindow dialog, Control control)
     {
+        var window = Host(dialog);
         window.UpdateLayout();
         var mouse = control.TranslatePoint(new Rect(control.Bounds.Size).Center, window)!.Value;
         window.MouseMove(mouse);
@@ -43,8 +49,9 @@ public sealed class SettingsWindowTests
         window.UpdateLayout();
     }
 
-    private static void Press(Window window, PhysicalKey key, RawInputModifiers modifiers = RawInputModifiers.None)
+    private static void Press(SettingsWindow dialog, PhysicalKey key, RawInputModifiers modifiers = RawInputModifiers.None)
     {
+        var window = Host(dialog);
         window.KeyPressQwerty(key, modifiers);
         window.KeyReleaseQwerty(key, modifiers);
         window.UpdateLayout();
@@ -98,7 +105,7 @@ public sealed class SettingsWindowTests
                 Click(dialog, dark);
                 Assert.False(((SettingsViewModel)dialog.DataContext!).HasChanges);
                 Click(dialog, light);
-                dialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+                main.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
                 Assert.False(await result.WaitAsync(TimeSpan.FromSeconds(5)));
                 Assert.Equal(ThemeVariant.Dark, main.ActualThemeVariant);
                 Assert.Equal(darkText, Assert.IsAssignableFrom<ISolidColorBrush>(command.Foreground).Color);
@@ -146,7 +153,7 @@ public sealed class SettingsWindowTests
         foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
         {
             Application.Current!.RequestedThemeVariant = theme;
-            window.SetRenderScaling(theme == ThemeVariant.Light ? 1.25 : 1.5);
+            Host(window).SetRenderScaling(theme == ThemeVariant.Light ? 1.25 : 1.5);
             window.UpdateLayout();
             var header = window.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("panel-header"));
             var row = window.GetVisualDescendants().OfType<Border>().First(b => b.Classes.Contains("table-row"));
@@ -192,15 +199,15 @@ public sealed class SettingsWindowTests
             category.Focus(NavigationMethod.Tab);
             Assert.Same(window.FindResource(theme, "DfFocus"), picker.BorderBrush);
             Assert.Same(window.FindResource(theme, "DfStrongBorder"), outline.BorderBrush);
-            var point = search.TranslatePoint(new Rect(search.Bounds.Size).Center, window)!.Value;
-            window.MouseMove(point);
+            var point = search.TranslatePoint(new Rect(search.Bounds.Size).Center, Host(window))!.Value;
+            Host(window).MouseMove(point);
             Assert.Same(window.FindResource(theme, "DfHover"), outline.Background);
             search.IsEnabled = false;
             Assert.Same(window.FindResource(theme, "DfPanel"), outline.Background);
             search.IsEnabled = true;
             category.IsDropDownOpen = true;
             Avalonia.Threading.Dispatcher.UIThread.RunJobs();
-            var popup = window.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PopupBorder");
+            var popup = Host(window).GetVisualDescendants().OfType<Border>().Single(b => b.Name == "PopupBorder");
             Assert.Same(window.FindResource(theme, "DfHeader"), popup.Background);
             Assert.Equal(new CornerRadius(7), popup.CornerRadius);
             category.IsDropDownOpen = false;
@@ -240,7 +247,7 @@ public sealed class SettingsWindowTests
     });
 
     [Fact]
-    public Task InitializingAnotherDialogPreservesWorkspaceChoicesAndMcpClose() => InSettings((_, owner, _) =>
+    public Task InitializingAnotherDialogPreservesWorkspaceChoicesAndMcpClose() => InSettings((current, owner, _) =>
     {
         // Reproduce the overlap before either dialog has its own visual root.
         var first = new SettingsWindow(owner);
@@ -264,7 +271,9 @@ public sealed class SettingsWindowTests
             }
             finally { other.Close(); }
 
-            first.Show();
+            var main = Host(current);
+            current.Close();
+            first.ShowDialog(main);
             Click(first, first.FindControl<ListBoxItem>("McpPage")!);
             Assert.False(draft.HasChanges);
             Assert.True(first.FindControl<Button>("CloseMcpSettings")!.IsEffectivelyVisible);
@@ -331,9 +340,9 @@ public sealed class SettingsWindowTests
         Assert.Equal(18, settings.RecentItemLimit);
         Assert.Equal(10, owner.UserSettings.Preferences.RecentItemLimit);
         Press(window, PhysicalKey.F, RawInputModifiers.Control);
-        window.KeyTextInput("undo");
+        Host(window).KeyTextInput("undo");
         Assert.Equal("Undo", Assert.Single(settings.Shortcuts, item => item.MatchesFilter).Name);
-        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Host(window).KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         Assert.False(window.IsVisible);
         Assert.True(owner.IsArcEndSecond);
         Assert.Equal(10, owner.UserSettings.Preferences.RecentItemLimit);

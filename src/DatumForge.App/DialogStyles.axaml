@@ -1,6 +1,6 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Style Selector=":is(Window).dialog, :is(UserControl).dialog">
+    <Style Selector=":is(UserControl).dialog">
         <Setter Property="Background" Value="{DynamicResource DfWindow}" />
         <Setter Property="Foreground" Value="{DynamicResource DfText}" />
         <Setter Property="FontFamily" Value="{StaticResource DfUiFont}" />

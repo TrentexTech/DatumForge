@@ -161,7 +161,7 @@ Use [DialogStyles.axaml](../src/DatumForge.App/DialogStyles.axaml) for app-owned
 - Use [ModalDialog](../src/DatumForge.App/Views/ModalDialog.cs) with `Classes="dialog prompt"` for a centered prompt inside the workspace. The host blocks the editor and drawing shortcuts until the prompt closes, then restores focus. Use a `Grid.dialog-layout` with `Auto,*,Auto` rows for a `TextBlock.dialog-title`, a `ScrollViewer.dialog-body` and the footer. Prompts grow up to 640 units high. Keep the title and actions visible while the body scrolls.
 - Group fields in `StackPanel.dialog-sections`. Use `StackPanel.form-field` for a label, input and any correction. Use `Border.dialog-group` for a summary or preview. Keep the name of the affected object and the consequence of a destructive action readable.
 - Focus the first useful input or available choice. Put Cancel before the primary verb in `StackPanel.actions`. Esc cancels and Enter activates a safe default. [Delete layer](../src/DatumForge.App/Views/DeleteLayerDialog.axaml) has no destructive default. [Unsaved changes](../src/DatumForge.App/Views/UnsavedChangesDialog.axaml) keeps Discard separate and Save as the default.
-- For a resizable dialog with multiple sections, use `Classes="dialog"` and a `dialog-page` per section, as in [Settings](../src/DatumForge.App/Views/SettingsWindow.axaml). Keep the shared footer outside the scrolling pages.
+- For a modal with multiple sections, use `Classes="dialog"` and a `dialog-page` per section, as in [Settings](../src/DatumForge.App/Views/SettingsWindow.axaml). Keep the shared footer outside the scrolling pages.
 
 ## Menus and context menus
 

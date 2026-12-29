@@ -40,12 +40,13 @@ public sealed class McpServerTests
             var window = new MainWindow { DataContext = owner };
             window.Show();
             window.UpdateLayout();
-            static void Click(Window target, string name) =>
+            static void Click(Control target, string name) =>
                 target.FindControl<Button>(name)!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             SettingsWindow OpenMcp()
             {
                 Click(window, "SettingsButton");
-                var dialog = Assert.Single(window.OwnedWindows.OfType<SettingsWindow>());
+                Assert.Empty(window.OwnedWindows);
+                var dialog = Assert.IsType<SettingsWindow>(window.ActiveDialog);
                 // Finish opening the dialog before changing the initial section selection.
                 Dispatcher.UIThread.RunJobs();
                 dialog.FindControl<ListBoxItem>("McpPage")!.IsSelected = true;
@@ -66,7 +67,7 @@ public sealed class McpServerTests
             Assert.Equal("Off", settings.FindControl<TextBlock>("McpStatus")!.Text);
             var configuration = settings.FindControl<TextBox>("McpConfiguration")!;
             Click(settings, "CopyMcpConfiguration");
-            Assert.Equal(configuration.Text, await settings.Clipboard!.TryGetTextAsync());
+            Assert.Equal(configuration.Text, await window.Clipboard!.TryGetTextAsync());
             var json = JsonSerializer.Deserialize<JsonElement>(configuration.Text!);
             Assert.Contains("--mcp-stdio", json.GetProperty("mcpServers").GetProperty("datumforge").GetProperty("args").ToString());
             Assert.False(allowEdit.IsChecked);

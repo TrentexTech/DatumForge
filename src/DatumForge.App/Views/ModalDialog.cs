@@ -39,9 +39,9 @@ public class ModalDialog : UserControl
         var complete = _complete;
         _complete = null;
         main.HideModal();
-        Owner = null;
         IsVisible = false;
         Closed?.Invoke(this, EventArgs.Empty);
+        Owner = null;
         complete?.Invoke(value);
     }
 }

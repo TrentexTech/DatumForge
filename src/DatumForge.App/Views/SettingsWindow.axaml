@@ -1,12 +1,12 @@
-<Window xmlns="https://github.com/avaloniaui"
+<views:ModalDialog xmlns:views="using:DatumForge.App.Views" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:DatumForge.App.ViewModels"
         xmlns:mcp="using:DatumForge.App.Mcp"
         x:Class="DatumForge.App.Views.SettingsWindow"
         x:DataType="vm:SettingsViewModel"
-        Title="DatumForge settings" Width="920" Height="660" MinWidth="760" MinHeight="540"
-        Classes="dialog" WindowStartupLocation="CenterOwner">
-    <Window.Resources>
+        AutomationProperties.Name="DatumForge settings" Width="920" Height="650" MinWidth="760" MinHeight="540"
+        Classes="dialog">
+    <views:ModalDialog.Resources>
         <ResourceDictionary>
             <ResourceDictionary.MergedDictionaries>
                 <ResourceInclude Source="ArcOrderMenu.axaml" />
@@ -31,8 +31,8 @@
                 </Setter>
             </ControlTheme>
         </ResourceDictionary>
-    </Window.Resources>
-    <Window.Styles>
+    </views:ModalDialog.Resources>
+    <views:ModalDialog.Styles>
         <Style Selector="ListBox.navigation Path">
             <Setter Property="Width" Value="20" />
             <Setter Property="Height" Value="20" />
@@ -41,7 +41,7 @@
             <Setter Property="StrokeLineCap" Value="Round" />
             <Setter Property="StrokeJoin" Value="Round" />
         </Style>
-    </Window.Styles>
+    </views:ModalDialog.Styles>
 
     <Grid ColumnDefinitions="184,*" RowDefinitions="*,Auto" IsEnabled="{Binding !IsSaving}">
         <Border Grid.RowSpan="2" Background="{DynamicResource DfPanel}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,1,0" Padding="12,24">
@@ -311,4 +311,4 @@
             </Grid>
         </Border>
     </Grid>
-</Window>
+</views:ModalDialog>

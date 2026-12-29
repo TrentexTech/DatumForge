@@ -7,7 +7,7 @@ using DatumForge.App.ViewModels;
 
 namespace DatumForge.App.Views;
 
-public partial class SettingsWindow : Window
+public partial class SettingsWindow : ModalDialog
 {
     private ShortcutItemViewModel? _capturingShortcut;
 
@@ -17,21 +17,22 @@ public partial class SettingsWindow : Window
         McpConfiguration.Text = LocalMcpHost.ClientConfiguration();
         Opened += (_, _) =>
         {
-            McpControls.DataContext = (Owner as MainWindow)?.McpSession;
+            Owner!.Deactivated += OwnerDeactivated;
+            McpControls.DataContext = Owner.McpSession;
             McpControls.IsEnabled = McpControls.DataContext is not null;
         };
         Closed += (_, _) =>
         {
+            Owner!.Deactivated -= OwnerDeactivated;
+            StopCapturing();
             (McpControls.DataContext as LocalMcpSession)?.ClearUnusedPermissions();
             McpControls.DataContext = null;
         };
         AddHandler(KeyDownEvent, SettingsWindow_OnKeyDown, RoutingStrategies.Tunnel);
-        Deactivated += (_, _) => StopCapturing();
-        Closing += (_, e) =>
-        {
-            if (DataContext is SettingsViewModel { IsSaving: true }) e.Cancel = true;
-        };
     }
+
+    protected override bool CanDismiss => DataContext is not SettingsViewModel { IsSaving: true };
+    private void OwnerDeactivated(object? sender, EventArgs e) => StopCapturing();
 
     public SettingsWindow(MainViewModel mainViewModel) : this()
     {
@@ -58,9 +59,9 @@ public partial class SettingsWindow : Window
     {
         try
         {
-            if (Clipboard is not null)
+            if (Owner?.Clipboard is { } clipboard)
             {
-                await Clipboard.SetTextAsync(McpConfiguration.Text!);
+                await clipboard.SetTextAsync(McpConfiguration.Text!);
                 CopyMcpConfiguration.Content = "Copied";
                 return;
             }
