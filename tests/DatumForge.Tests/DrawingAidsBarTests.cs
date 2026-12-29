@@ -345,7 +345,7 @@ public sealed partial class DrawingAidsBarTests
             Assert.Equal(16, layout.RowSpacing);
             Assert.Empty(window.OwnedWindows);
             Assert.Same(window, TopLevel.GetTopLevel(dialog));
-            var heading = Assert.Single(layout.Children.OfType<TextBlock>());
+            var heading = layout.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("dialog-title"));
             Assert.Equal(20, heading.FontSize);
             Assert.Equal(FontWeight.SemiBold, heading.FontWeight);
             var body = Assert.Single(layout.Children.OfType<ScrollViewer>());
@@ -358,7 +358,8 @@ public sealed partial class DrawingAidsBarTests
             {
                 Application.Current!.RequestedThemeVariant = theme;
                 dialog.UpdateLayout();
-                Assert.Same(dialog.FindResource(theme, "DfWindow"), dialog.Background);
+                var frame = window.FindControl<Border>("ModalFrame")!;
+                Assert.Same(dialog.FindResource(theme, "DfChrome"), frame.Background);
                 Assert.Same(dialog.FindResource(theme, "DfText"), heading.Foreground);
                 Assert.True(body.Extent.Height <= body.Viewport.Height + 1);
                 Assert.Equal(dialog.Bounds.Size.Height - 24, footer.TranslatePoint(new Point(0, footer.Bounds.Height), dialog)!.Value.Y);

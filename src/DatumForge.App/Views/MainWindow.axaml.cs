@@ -92,10 +92,21 @@ public partial class MainWindow : Window
         dialog.Focus();
     }
 
+    private void ModalOverlay_OnTapped(object? sender, TappedEventArgs e)
+    {
+        if (e.Source != ModalOverlay || ActiveDialog is not { } dialog) return;
+        e.Handled = true;
+        if (dialog.RequiresDecision)
+            ModalFrame.Classes.Add("attention");
+        else
+            dialog.Close();
+    }
+
     internal void HideModal()
     {
         ModalOverlay.IsVisible = false;
         ModalCard.Child = null;
+        ModalFrame.Classes.Remove("attention");
         EditorSurface.IsEnabled = true;
         ApplyKeyBindings();
         var previous = _previousFocus;

@@ -11,6 +11,7 @@ public class ModalDialog : UserControl
     protected event EventHandler? Opened;
     protected event EventHandler? Closed;
     protected virtual bool CanDismiss => true;
+    public bool RequiresDecision { get; set; }
 
     public ModalDialog()
     {

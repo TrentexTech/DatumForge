@@ -3,9 +3,12 @@
         xmlns:vm="using:DatumForge.App.ViewModels"
         x:Class="DatumForge.App.Views.DeleteLayerDialog"
         x:DataType="vm:LayerDeletionViewModel"
-        AutomationProperties.Name="Delete layer" Width="438" Classes="dialog prompt">
+        AutomationProperties.Name="Delete layer" Width="438" Classes="dialog prompt" RequiresDecision="True">
     <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
-        <TextBlock Classes="dialog-title" Text="Delete this layer?" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBlock Classes="dialog-title" Text="Delete this layer?" />
+            <TextBlock Grid.Column="1" Classes="caution decision-hint" />
+        </Grid>
         <ScrollViewer Grid.Row="1" Classes="dialog-body">
             <StackPanel Classes="dialog-sections">
                 <Border Classes="dialog-group">

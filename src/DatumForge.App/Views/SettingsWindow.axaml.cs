@@ -42,7 +42,7 @@ public partial class SettingsWindow : ModalDialog
         {
             if (e.PropertyName == nameof(SettingsViewModel.Theme)) App.ApplyTheme(settings.Theme);
         };
-        // Closing via Cancel, Escape or the title bar discards the preview.
+        // Restore the persisted theme on every exit, including outside clicks.
         Closed += (_, _) => App.ApplyTheme(mainViewModel.UserSettings.Preferences.Theme);
     }
 

@@ -132,7 +132,7 @@ public sealed class SettingsWindowTests
                 Assert.True(dialog.FindControl<RadioButton>("LightTheme")!.IsChecked);
                 Click(dialog, dialog.FindControl<RadioButton>("DarkTheme")!);
                 Assert.Equal(ThemeVariant.Dark, main.ActualThemeVariant);
-                dialog.Close();
+                Click(dialog, main.FindControl<Button>("SettingsButton")!);
                 Assert.False(await result.WaitAsync(TimeSpan.FromSeconds(5)));
                 Assert.Equal(ThemeVariant.Light, main.ActualThemeVariant);
                 return true;

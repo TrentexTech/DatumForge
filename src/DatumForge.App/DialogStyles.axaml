@@ -1,7 +1,26 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Keep the shadow outside the clip, including when a page paints up to the edge. -->
+    <Style Selector="Border.modal-frame">
+        <Setter Property="Background" Value="{DynamicResource DfChrome}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfStrongBorder}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="BoxShadow" Value="0 3 10 0 #55000000, 0 16 44 0 #77000000" />
+    </Style>
+    <Style Selector="Border.modal-frame.attention">
+        <Setter Property="BorderBrush" Value="{DynamicResource DfWarning}" />
+    </Style>
+    <Style Selector="TextBlock.decision-hint">
+        <Setter Property="Text" Value="Decision required" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Border.modal-frame.attention TextBlock.decision-hint">
+        <Setter Property="IsVisible" Value="True" />
+    </Style>
     <Style Selector=":is(UserControl).dialog">
-        <Setter Property="Background" Value="{DynamicResource DfWindow}" />
         <Setter Property="Foreground" Value="{DynamicResource DfText}" />
         <Setter Property="FontFamily" Value="{StaticResource DfUiFont}" />
         <Setter Property="FontSize" Value="{StaticResource DfBodySize}" />
