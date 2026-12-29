@@ -30,7 +30,9 @@ public sealed partial class DrawingCommandEngine
         if (_holes.Length > 0)
         {
             var hole = _holes.MinBy(e => EntityGeometry.Distance(e.Points[0], target))!;
-            return LeaderGeometry.Callout(hole.Points[0], hole.Radius, _holes.Length, target);
+            var callout = LeaderGeometry.Callout(hole.Points[0], hole.Radius, _holes.Length, target);
+            if (callout != null) InheritView(callout);
+            return callout;
         }
         var landing = _leaderLanding ?? target;
         return Anchor is { } tip && tip != landing

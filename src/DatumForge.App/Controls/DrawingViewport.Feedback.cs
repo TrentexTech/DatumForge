@@ -94,7 +94,7 @@ public sealed partial class DrawingViewport
             {
                 if (_anchor is null) return Engine.RadialPrompt;
                 return Engine.TryPendingRadialDimension(point, out var radial, out _)
-                    ? $"Place  {DimensionGeometry.Label(radial, Drawing!.Units, Drawing.DimensionStyle)}" : "Choose a point away from the center";
+                    ? $"Place  {DimensionLabel(radial, null, Engine.PendingMeasurementScale(point))}" : "Choose a point away from the center";
             }
             if (ActiveTool == "Split") return _pathError ?? Engine.SplitPrompt;
             if (ActiveTool == "Chamfer")
@@ -139,9 +139,9 @@ public sealed partial class DrawingViewport
 
             string Length(double value) => DimensionGeometry.FormatLength(value, Drawing!.Units);
             if (Engine.ContinuingDimension && Engine.TryPendingDimension(point, out var span))
-                return $"Chain  {Length(span.Length)} · Enter to finish";
+                return $"Chain  {Length(span.Length / Engine.PendingMeasurementScale(point))} · Enter to finish";
             if (Engine.DimensionEnd is not null && Engine.TryPendingDimension(point, out var placed))
-                return $"Place  {Length(placed.Length)}    Offset  {Length(placed.Offset)}";
+                return $"Place  {Length(placed.Length / Engine.PendingMeasurementScale(point))}    Offset  {Length(placed.Offset)}";
             static string Degrees(double radians) => FormattableString.Invariant($"{radians * 180 / Math.PI:0.##;-0.##;0}°");
             var dx = point.X - anchor.X;
             var dy = point.Y - anchor.Y;

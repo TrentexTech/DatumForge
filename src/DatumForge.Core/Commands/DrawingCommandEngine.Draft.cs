@@ -26,7 +26,7 @@ public sealed partial class DrawingCommandEngine
             return ChangeViewVisibility(ViewMembers(args[1]), operation == "SHOWVIEW");
         }
         if (operation is "VIEW" or "ADDVIEW" or "REMOVEVIEW" or "RENAMEVIEW" or "UNGROUP" or "ALIGN"
-            or "PLACEVIEW" or "SCALEVIEW" or "ROTATEVIEW")
+            or "PLACEVIEW" or "SCALEVIEW" or "ROTATEVIEW" or "CALIBRATEVIEW")
             return EditView(selected, operation, args);
         if (operation is "LINK" or "UNLINK" or "TOLERANCE" or "SPACE")
             return EditAnnotations(selected, operation, args);

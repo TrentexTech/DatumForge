@@ -21,11 +21,14 @@ public sealed partial class DrawingCommandEngine
         var side = DraftSide(args[3]);
         var tapped = operation == "TAP";
         var unit = Drawing!.Units.MillimetersPerUnit();
-        var r = diameter / (tapped ? unit : 1) / 2;
+        var scale = sources[0].View?.Scale ?? 1;
+        if (sources.Any(s => (s.View?.Scale ?? 1) != scale))
+            throw new ExpressionError("Choose holes at one view scale.");
+        var r = diameter * scale / (tapped ? unit : 1) / 2;
         if (r <= sources[0].Radius) throw new ExpressionError("Outer diameter must exceed the pilot diameter.");
         if (operation == "COUNTERSINK" && detail >= 180) throw new ExpressionError("Enter an included angle below 180°.");
         if (tapped && detail >= diameter) throw new ExpressionError("Pitch must be less than the nominal diameter.");
-        var pilot = $"Ø{Size(2 * sources[0].Radius)} THRU";
+        var pilot = $"Ø{Size(2 * sources[0].Radius / scale)} THRU";
         var note = operation switch
         {
             "COUNTERBORE" => $"{pilot}  ⌴ Ø{Size(diameter)} ↧{Size(detail)}",

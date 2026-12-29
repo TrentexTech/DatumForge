@@ -102,6 +102,9 @@ public sealed partial class DrawingCommandEngine
                         return CommandResult.Failure("That view name is already in use.");
                     owner = members[0].View! with { Name = name };
                     break;
+                case "CALIBRATEVIEW" when args.Length == 2:
+                    owner = members[0].View! with { Scale = DraftNumber(args[1], true) };
+                    break;
                 case "REMOVEVIEW" when args.Length == 1:
                     if (CommonView(members) == null) return CommandResult.Failure("Select members of one view to remove.");
                     owner = null;
@@ -115,7 +118,8 @@ public sealed partial class DrawingCommandEngine
             var changes = members.Select(e => e.Clone()).ToArray();
             foreach (var change in changes)
             {
-                if (owner != null && change.View == null && Measured(change)) change.MeasurementScale = owner.Scale;
+                if (owner != null && (change.View == null || operation == "CALIBRATEVIEW") && Measured(change))
+                    change.MeasurementScale = owner.Scale;
                 change.View = owner;
             }
             if (members.Zip(changes).All(p => DrawingEditJournal.SameEntity(p.First, p.Second)))

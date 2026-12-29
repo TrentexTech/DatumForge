@@ -140,6 +140,26 @@ public sealed class DrawingViewTests
     }
 
     [Fact]
+    public void CalibratingAnExistingDetailKeepsGeometryAndReportsTrueSizesDuringPlacement()
+    {
+        Run("RECT 0,0 48,48", "C 24,24 13.5", "DHO 0,0 48,0 -8", "SELECT ALL",
+            "DRAFT VIEW Lug", "DRAFT CALIBRATEVIEW 3");
+        Assert.Equal(48, Drawing.Entities[2].Radius);
+        Assert.Equal(3, Drawing.Entities[2].MeasurementScale);
+        Run("DIMHORIZONTAL");
+        Assert.True(_engine.SubmitPoint(new(0, 0)).Success);
+        var placing = _engine.SubmitPoint(new(48, 0));
+        Assert.Contains("16 mm", placing.Message);
+        Assert.Equal(3, _engine.PendingMeasurementScale(new(10, -5)));
+        Assert.True(_engine.SubmitPoint(new(10, -5)).Success);
+        Assert.Equal(3, Drawing.Entities.Last().MeasurementScale);
+        Run("SELECT #002", "DRAFT COUNTERBORE 16 9 Right");
+        Assert.Equal(24, Drawing.Entities[^3].Radius);
+        Assert.Contains("Ø9 THRU", Drawing.Entities.Last().Text);
+        Assert.All(Drawing.Entities, e => Assert.Same(Drawing.Views.Single(), e.View));
+    }
+
+    [Fact]
     public void ExplodeAndJoinStayInTheView()
     {
         Run("RECT 0,0 30,15", "SELECT LAST", "DRAFT VIEW Body", "EXPLODE", "SELECT VIEW Body");

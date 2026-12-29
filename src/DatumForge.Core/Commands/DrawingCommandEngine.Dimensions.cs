@@ -64,7 +64,8 @@ public sealed partial class DrawingCommandEngine
         if (!TryPendingDimension(point, out var line)) return CommandResult.Failure(DimensionError);
         if (ContinuingDimension) return AddSpan(Anchor!.Value, point, line);
         DimensionEnd = point;
-        return CommandResult.Pending($"{DimensionGeometry.Label(line, Drawing!.Units, Drawing.DimensionStyle)} · Place the dimension line, type an offset or press Enter for zero offset.");
+        var label = DimensionGeometry.DisplayLabel(line, Drawing!.Units, Drawing.DimensionStyle, null, PendingMeasurementScale(point));
+        return CommandResult.Pending($"{label} · Place the dimension line, type an offset or press Enter for zero offset.");
     }
 
     private CommandResult FinishDimension(CadPoint? pick, double offset = 0)

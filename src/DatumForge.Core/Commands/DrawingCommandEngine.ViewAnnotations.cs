@@ -24,27 +24,34 @@ public sealed partial class DrawingCommandEngine
         if (entity.View != null) entity.MeasurementScale = entity.View.Scale;
     }
 
+    private readonly DrawingSpatialIndex _viewFeatures = new();
+
+    public double PendingMeasurementScale(CadPoint end)
+    {
+        if (Drawing == null || Drawing.Views.Count == 0) return 1;
+        if (_dimensionCurve != null) return _dimensionCurve.View?.Scale ?? 1;
+        return Anchor is { } start ? SpanView(start, DimensionEnd ?? end)?.Scale ?? 1 : 1;
+    }
+
     // Both picks must resolve to one visible view. Shared corners within the
     // same view are fine. Never guess a scale for overlapping or mixed views.
     private DrawingView? SpanView(CadPoint start, CadPoint end)
     {
         var visible = Drawing!.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();
-        DrawingView? owner = null;
-        bool first = false, second = false;
-        foreach (var source in Drawing.Entities)
+        var owner = At(start);
+        return owner != null && At(end)?.Id == owner.Id ? owner : null;
+
+        DrawingView? At(CadPoint pick)
         {
-            if (!source.IsViewVisible || !visible.Contains(source.LayerId)) continue;
-            foreach (var point in DraftLinks.Features(source))
+            DrawingView? match = null;
+            foreach (var source in _viewFeatures.Query(Drawing, CadSelectionBounds.Around(pick, 1e-8)))
             {
-                var a = EntityInspection.Distance(point, start) < 1e-8;
-                var b = EntityInspection.Distance(point, end) < 1e-8;
-                if (!a && !b) continue;
-                if (source.View == null || owner != null && owner.Id != source.View.Id) return null;
-                owner = source.View;
-                first |= a;
-                second |= b;
+                if (!source.IsViewVisible || !visible.Contains(source.LayerId) ||
+                    !DraftLinks.Features(source).Any(point => EntityInspection.Distance(point, pick) < 1e-8)) continue;
+                if (source.View == null || match != null && match.Id != source.View.Id) return null;
+                match = source.View;
             }
+            return match;
         }
-        return first && second ? owner : null;
     }
 }

@@ -418,6 +418,7 @@ public sealed partial class DrawingEditJournal
         a.Points.SequenceEqual(b.Points);
 
     private static bool HasFiniteGeometry(DrawingEntity entity) =>
+        entity.MeasurementScale > 0 && double.IsFinite(entity.MeasurementScale) &&
         double.IsFinite(entity.Radius) && double.IsFinite(entity.TextHeight) && double.IsFinite(entity.TextRotationDegrees)
         && entity.Points.All(point => double.IsFinite(point.X) && double.IsFinite(point.Y))
         && (entity.Kind != EntityKind.Bezier || BezierGeometry.Problem(entity.Points) is null)

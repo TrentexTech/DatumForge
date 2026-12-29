@@ -664,7 +664,7 @@ public sealed partial class DrawingViewport
         var arrowLength = Math.Min(9, screenLength / 3);
         var arrowWidth = Math.Min(4, screenLength / 6);
         DrawSegment(context, pen, first, second);
-        var label = DimensionLabel(dimension, entity?.Text, entity?.MeasurementScale ?? 1);
+        var label = DimensionLabel(dimension, entity?.Text, entity?.MeasurementScale ?? Engine.PendingMeasurementScale(end));
         if (dimension.Kind != DimensionKind.Linear)
         {
             if (dimension.Kind == DimensionKind.Diameter)

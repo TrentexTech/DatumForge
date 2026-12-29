@@ -30,6 +30,7 @@ public partial class MechanicalDialog : Window
         new("Rename view", "RENAMEVIEW", "Choose a unique name. Custom text stays unchanged.", new Field("New name", "")),
         new("Position view", "PLACEVIEW", "Place the view origin at these sheet coordinates.", new("Origin X", "0"), new("Origin Y", "0")),
         new("Rescale view", "SCALEVIEW", "Enter the new scale. Use 2 for 2:1 or 0.5 for 1:2. Measurements keep their true values.", new Field("New scale", "1")),
+        new("Calibrate view", "CALIBRATEVIEW", "Set the scale of geometry already drawn. This resets measurements to that scale without resizing the view.", new Field("Drawn scale", "1")),
         new("Rotate view", "ROTATEVIEW", "Set the angle counterclockwise about the view origin.", new Field("Angle (°)", "0")),
         new("Hide view", "HIDEVIEW", "Hide this view without changing its layers. Hidden views are excluded from SVG export.", new Field("Visible view", "")),
         new("Show view", "SHOWVIEW", "Restore a hidden view. Hidden layers stay hidden.", new Field("Hidden view", "")),
@@ -142,13 +143,14 @@ public partial class MechanicalDialog : Window
         Hint.Text = tool.Hint;
         var views = _engine.Drawing?.Views ?? [];
         var visible = views.Where(v => v.IsVisible).OrderBy(v => v.Name).ToArray();
-        ViewSource.IsVisible = tool.Code is "ALIGN" or "CAPTION" or "UNGROUP" or "RENAMEVIEW" or "PLACEVIEW" or "ROTATEVIEW" or "SCALEVIEW";
+        ViewSource.IsVisible = tool.Code is "ALIGN" or "CAPTION" or "UNGROUP" or "RENAMEVIEW"
+            or "PLACEVIEW" or "ROTATEVIEW" or "SCALEVIEW" or "CALIBRATEVIEW";
         if (ViewSource.IsVisible && !keepView)
         {
             _changingView = true;
             var selected = visible.FirstOrDefault(v => v.MemberIds.Any(_engine.Selection.Contains));
             ViewPicker.ItemsSource = visible.Select(v => v.Name).ToArray();
-            ViewPicker.SelectedItem = selected?.Name ?? ViewPicker.Items.Cast<string>().FirstOrDefault();
+            ViewPicker.SelectedItem = selected?.Name ?? visible.FirstOrDefault()?.Name;
             _changingView = false;
         }
         var source = SourceView;
@@ -161,8 +163,13 @@ public partial class MechanicalDialog : Window
             {
                 var choices = views.Where(v => v.IsVisible == (tool.Code != "SHOWVIEW") && v.Id != source?.Id)
                     .Select(v => v.Name).Order().ToArray();
-                var combo = new ComboBox { ItemsSource = choices, SelectedIndex = choices.Length == 0 ? -1 : 0,
-                    PlaceholderText = "No matching view", Classes = { "form" } };
+                var combo = new ComboBox
+                {
+                    ItemsSource = choices,
+                    SelectedIndex = choices.Length == 0 ? -1 : 0,
+                    PlaceholderText = "No matching view",
+                    Classes = { "form" }
+                };
                 combo.SelectionChanged += (_, _) => Refresh();
                 _read.Add(() => combo.SelectedItem?.ToString() ?? "");
                 AddField(field.Name, combo);
@@ -175,7 +182,7 @@ public partial class MechanicalDialog : Window
                     {
                         "Origin X" => source.Origin!.Value.X.ToString("R"),
                         "Origin Y" => source.Origin!.Value.Y.ToString("R"),
-                        "New scale" => source.Scale.ToString("R"),
+                        "New scale" or "Drawn scale" => source.Scale.ToString("R"),
                         "Angle (°)" => source.RotationDegrees.ToString("R"),
                         "New name" => source.Name,
                         _ => field.Value
