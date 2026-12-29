@@ -10,7 +10,7 @@ public sealed partial class DrawingCommandEngine
 
     private static double DraftNumber(string value, bool positive = false)
     {
-        if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) &&
+        if (double.TryParse(value.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var n) &&
             double.IsFinite(n) && (!positive || n > 0)) return n;
         throw new ExpressionError(positive ? "Enter a positive size." : "Enter a finite number.");
     }

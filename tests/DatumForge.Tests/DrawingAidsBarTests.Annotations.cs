@@ -257,9 +257,18 @@ public sealed partial class DrawingAidsBarTests
         var dialog = Assert.Single(window.OwnedWindows.OfType<MechanicalDialog>());
         Assert.Single(owner.ActiveDrawing!.Entities);
         Assert.Equal(3, dialog.FindControl<DrawingViewport>("PreviewCanvas")!.Drawing!.Entities.Count);
+        var gap = dialog.FindControl<StackPanel>("Fields")!.GetVisualDescendants().OfType<TextBox>()
+            .Single(t => Avalonia.Automation.AutomationProperties.GetName(t) == "Gap");
+        gap.Text = "-1";
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(dialog.FindControl<Button>("ApplyDraft")!.IsEnabled);
+        gap.Text = "12,5";
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(dialog.FindControl<Button>("ApplyDraft")!.IsEnabled);
         Click(dialog, dialog.FindControl<Button>("ApplyDraft")!);
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(3, owner.ActiveDrawing.Entities.Count);
+        Assert.Equal(-12.5, owner.ActiveDrawing.Entities[1].Points[0].Y);
         owner.Commands.Execute("UNDO");
         Assert.Single(owner.ActiveDrawing.Entities);
     });

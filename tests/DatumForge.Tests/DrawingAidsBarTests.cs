@@ -3658,7 +3658,7 @@ public sealed partial class DrawingAidsBarTests
             {
                 Click(window, bar.FindControl<Button>("GridSettings")!);
                 Dispatcher.UIThread.RunJobs();
-                var input = window.GetVisualDescendants().OfType<TextBox>().Single();
+                var input = window.GetVisualDescendants().OfType<TextBox>().Single(t => AutomationProperties.GetName(t) == "Grid spacing");
                 Assert.True(input.IsFocused);
                 Assert.Equal(30, input.MinHeight);
                 window.KeyTextInput("-1");
@@ -3696,7 +3696,7 @@ public sealed partial class DrawingAidsBarTests
                 window.KeyTextInput("181");
                 Press(window, PhysicalKey.Enter);
                 Assert.Equal(30, owner.SelectedLayout.PolarIncrementDegrees);
-                var angleInput = window.GetVisualDescendants().OfType<TextBox>().Single();
+                var angleInput = window.GetVisualDescendants().OfType<TextBox>().Single(t => AutomationProperties.GetName(t) == "Polar increment");
                 Assert.True(angleInput.IsFocused);
                 Press(window, PhysicalKey.Escape);
                 Assert.False(angleInput.IsAttachedToVisualTree());
