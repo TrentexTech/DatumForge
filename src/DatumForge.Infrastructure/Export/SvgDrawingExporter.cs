@@ -159,6 +159,8 @@ public sealed partial class SvgDrawingExporter
         var p = entity.Points;
         switch (entity.Kind)
         {
+            case EntityKind.Hatch:
+                return Hatch(entity);
             case EntityKind.Line:
                 return Line(p[0], p[1]);
             case EntityKind.Spline:

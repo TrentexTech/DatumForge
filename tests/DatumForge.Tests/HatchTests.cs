@@ -1,6 +1,8 @@
 using DatumForge.Core.Commands;
 using DatumForge.Core.Editing;
 using DatumForge.Core.Models;
+using DatumForge.Infrastructure.Export;
+using DatumForge.Infrastructure.Import;
 using DatumForge.Infrastructure.Persistence;
 
 namespace DatumForge.Tests;
@@ -148,5 +150,40 @@ public sealed class HatchTests
         Assert.False(Drawing.Entities.Last().Hatch!.Associative);
         Run("SELECT #002", "MOVE 0,0 0,30");
         Assert.False(Drawing.Entities[1].Hatch!.Associative);
+    }
+
+    [Theory]
+    [InlineData("Solid")]
+    [InlineData("Crosshatch")]
+    public void SvgRetainsEditableHatchAndMapsSourcesIntoTheDestination(string pattern)
+    {
+        Run("RECT 0,0 40,40", "C 20,20 5", "SELECT ALL", $"HATCH 3 35 {pattern} 1 4");
+        var svg = SvgDrawingExporter.Create(Drawing);
+        Assert.Contains(pattern == "Solid" ? "fill-rule=\"evenodd\"" : "<line ", svg.ToString());
+        var imported = SvgDrawingImporter.Parse(svg.ToString()).Drawing;
+        var destination = new DrawingDocument { Layers = [new DrawingLayer()] };
+        _engine.SetDrawing(destination);
+        Assert.True(_engine.ImportGeometry(imported).Success);
+        Assert.Equal(3, Drawing.Entities.Count);
+        Assert.Equal(pattern, Hatch.Hatch!.Pattern.ToString());
+        Assert.True(Hatch.Hatch.Associative);
+        Assert.Equal(Drawing.Entities[1].Id, Hatch.Hatch.Loops[1].SourceId);
+        Run("SELECT #002", "SET RADIUS 7");
+        Assert.False(HatchGeometry.Contains(Hatch, new(26, 20)));
+        var inches = SvgDrawingImporter.Parse(svg.ToString(), DrawingUnits.Inches).Drawing;
+        Assert.Equal(3 / 25.4, inches.Entities.Last().Hatch!.Spacing, 8);
+    }
+
+    [Fact]
+    public void MissingSvgBoundariesDetachWithoutLosingGeometry()
+    {
+        Run("C 0,0 5", "SELECT ALL", "HATCH");
+        var svg = SvgDrawingExporter.Create(Drawing);
+        svg.Descendants().Single(e => e.Name.LocalName == "circle").Remove();
+        var copy = Assert.Single(SvgDrawingImporter.Parse(svg.ToString()).Drawing.Entities);
+        Assert.False(copy.Hatch!.Associative);
+        Assert.True(HatchGeometry.Contains(copy, default));
+        svg.Descendants().Single(e => e.Attribute("data-hatch") != null).SetAttributeValue("data-loops", "invalid");
+        Assert.Throws<InvalidDataException>(() => SvgDrawingImporter.Parse(svg.ToString()));
     }
 }

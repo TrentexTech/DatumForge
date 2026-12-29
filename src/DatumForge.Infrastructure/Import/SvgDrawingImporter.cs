@@ -83,6 +83,7 @@ public sealed partial class SvgDrawingImporter
             foreach (var e in root.Descendants())
                 if (e.Attribute("id") is { } id) _definitions.TryAdd(id.Value, e);
         Visit(root, new Style(), Viewport(root, native ? units.MillimetersPerUnit() : null), 0);
+        RestoreHatchLinks();
         if (_drawing.Entities.Count == 0) throw new InvalidDataException("No supported visible geometry in this SVG.");
         var used = _drawing.Entities.Select(e => e.LayerId).ToHashSet();
         _drawing.Layers = _layers.Values.Where(layer => used.Contains(layer.Id)).ToList();
@@ -141,6 +142,8 @@ public sealed partial class SvgDrawingImporter
             }
             if (name is "svg" or "g" or "a")
             {
+                if (_native && !style.Hidden && element.Attribute("data-hatch") is not null &&
+                    NativeHatch(element, style, matrix)) return;
                 if (_native && !style.Hidden && element.Attribute("data-references") is not null &&
                     NativeDimension(element, style, matrix)) return;
                 foreach (var child in element.Elements()) Visit(child, style, matrix, depth + 1);
@@ -153,7 +156,14 @@ public sealed partial class SvgDrawingImporter
                 return;
             }
             if (Layer(style, matrix, name == "text") is { } layer)
+            {
+                var previous = _drawing.Entities.Count;
                 Shape(name, element, style, matrix, layer);
+                if (_native && _drawing.Entities.Count == previous + 1 &&
+                    (string?)element.Attribute("id") is { } id && id.StartsWith("entity-", StringComparison.Ordinal) &&
+                    Guid.TryParseExact(id.AsSpan(7), "N", out var source))
+                    _boundaryIds.TryAdd(source, _drawing.Entities[previous].Id);
+            }
         }
         catch (InvalidDataException ex) when (name is not ("svg" or "g" or "a"))
         {
