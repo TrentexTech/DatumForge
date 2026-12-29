@@ -18,6 +18,19 @@ public sealed record DrawingView(Guid Id, string Name, double Scale = 1,
     // Keep a stable sheet pivot even when adding annotations or editing an edge.
     public CadPoint? Origin { get; init; }
 
+    internal void RefreshCaption(DrawingEntity entity, Func<string, double>? measure = null)
+    {
+        if (entity.Kind != EntityKind.Text || entity.ViewCaption == ViewCaptionKind.None || entity.Points.Count == 0) return;
+        var text = entity.ViewCaption == ViewCaptionKind.Detail
+            ? FormattableString.Invariant($"{Name.ToUpperInvariant()}  {Scale:G12}:1") : Name;
+        if (entity.Text == text) return;
+        var anchor = TextGeometry.Anchor(entity);
+        entity.Text = text;
+        if (entity.TextPlacement is { } box)
+            entity.TextPlacement = box with { WidthInEms = measure?.Invoke(text) ?? TextGeometry.Width(text, 1) };
+        TextGeometry.SetAnchor(entity, anchor);
+    }
+
     internal static CadPoint Center(DrawingEntity[] members) =>
         EntityGeometry.SelectionCenter(members.Where(e => e.Kind is not
             (EntityKind.Text or EntityKind.Dimension or EntityKind.Leader))) ??
@@ -67,7 +80,11 @@ public sealed partial class DrawingDocument : IJsonOnDeserialized
                     MemberIds = [.. group.Select(e => e.Id)],
                     Origin = view.Origin ?? DrawingView.Center(group.ToArray())
                 };
-            foreach (var member in group) member.View = view;
+            foreach (var member in group)
+            {
+                member.View = view;
+                view.RefreshCaption(member);
+            }
             views.Add(view);
         }
         _views = views;

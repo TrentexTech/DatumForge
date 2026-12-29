@@ -6,6 +6,7 @@ public enum EntityKind { Line, Polyline, Circle, Arc, Rectangle, Text, Dimension
 public enum DimensionKind { Linear, Radius, Diameter, Angular }
 public enum TextJustification { Left, Center, Right }
 public enum TextVerticalAlignment { Bottom, Middle, Top }
+public enum ViewCaptionKind { None, Name, Detail }
 
 // Keep the line box in font units so resizing and reopening need no installed font.
 public sealed record TextPlacement(TextJustification Horizontal, TextVerticalAlignment Vertical,
@@ -23,6 +24,8 @@ public sealed class DrawingEntity
     internal DrawingView? LegacyView { get => null; set => View = value; }
     [JsonIgnore]
     public bool IsViewVisible => View?.IsVisible != false;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public ViewCaptionKind ViewCaption { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public HatchDefinition? Hatch { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

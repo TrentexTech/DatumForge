@@ -15,7 +15,7 @@ Click any member to edit it individually. **Properties → Select view** selects
 - `DRAFT ROTATEVIEW 90` sets the orientation to 90° counterclockwise. `DRAFT SCALEVIEW 0.5` sets the scale to 1:2. Both act around the view origin. Rescaling keeps dimension values, text heights and hatch spacing. A whole-view transform requires visible, unlocked member layers.
 - `DRAFT HIDEVIEW "Left lug"` excludes the view from the canvas, snapping, selection, zoom to fit and SVG. `DRAFT SHOWVIEW "Left lug"` restores it. Layer visibility remains independent.
 
-- `DRAFT CAPTION Auto 3.5` centers the view name below the geometry. Replace Auto with quoted text for a custom caption.
+- `DRAFT CAPTION Auto 3.5` centers the view name below the geometry. Automatic captions follow renames and generated detail captions also follow scale changes. Editing the text turns it into a custom caption. Use quoted text instead of Auto to create a custom caption directly.
 - `DRAFT ALIGN X Front` moves the selected view horizontally to match the center X of Front. Use Y for a common center height. Captions travel with the view. Make all its layers visible and editable first.
 - `DRAFT UNGROUP` removes view membership. Dimensions retain their measurement scale.
 

@@ -372,9 +372,8 @@ public sealed partial class DrawingEditJournal
         if (copy.Kind != EntityKind.Text) return;
         var anchor = TextGeometry.Anchor(copy);
         copy.TextHeight = TextGeometry.Height(source);
-        if (copy.Text == FormattableString.Invariant($"{source.View!.Name.ToUpperInvariant()}  {previous:G12}:1"))
-            copy.Text = FormattableString.Invariant($"{source.View.Name.ToUpperInvariant()}  {scale:G12}:1");
         TextGeometry.SetAnchor(copy, anchor);
+        copy.View!.RefreshCaption(copy);
     }
 
     internal int TransformView(DrawingDocument drawing, DrawingEntity[] members, double value, bool rotate)
@@ -410,7 +409,7 @@ public sealed partial class DrawingEditJournal
 
     internal static bool SameEntity(DrawingEntity a, DrawingEntity b) =>
         a.Id == b.Id && a.Kind == b.Kind && a.LayerId == b.LayerId && a.Radius == b.Radius && a.View == b.View &&
-        a.MeasurementScale == b.MeasurementScale &&
+        a.MeasurementScale == b.MeasurementScale && a.ViewCaption == b.ViewCaption &&
         a.EllipseStart == b.EllipseStart && a.EllipseSweep == b.EllipseSweep &&
         a.Text == b.Text && a.TextHeight == b.TextHeight && a.TextRotationDegrees == b.TextRotationDegrees &&
         a.TextPlacement == b.TextPlacement && a.Attachment == b.Attachment && a.Hatch == b.Hatch &&
@@ -435,6 +434,7 @@ public sealed partial class DrawingEditJournal
         entity.MeasurementScale = snapshot.MeasurementScale;
         entity.Hatch = snapshot.Hatch;
         entity.View = snapshot.View;
+        entity.ViewCaption = snapshot.ViewCaption;
         entity.LayerId = snapshot.LayerId;
         entity.Points = [.. snapshot.Points];
         entity.Radius = snapshot.Radius;

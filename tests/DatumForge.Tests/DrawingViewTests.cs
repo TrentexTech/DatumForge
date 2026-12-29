@@ -63,6 +63,36 @@ public sealed class DrawingViewTests
     }
 
     [Fact]
+    public void AutomaticCaptionsFollowTheViewUntilManuallyEdited()
+    {
+        Run("RECT 0,0 30,12", "SELECT LAST", "DRAFT VIEW Body", "DRAFT CAPTION Auto 4");
+        var anchor = TextGeometry.Anchor(Drawing.Entities.Last());
+        Run("DRAFT RENAMEVIEW Bracket");
+        Assert.Equal("Bracket", Drawing.Entities.Last().Text);
+        Assert.Equal(anchor, TextGeometry.Anchor(Drawing.Entities.Last()));
+        Run("SELECT LAST", "SET TEXT Custom", "DRAFT RENAMEVIEW Top");
+        Assert.Equal("Custom", Drawing.Entities.Last().Text);
+        Run("UNDO", "UNDO", "SELECT LAST", "DRAFT RENAMEVIEW Side");
+        Assert.Equal("Side", Drawing.Entities.Last().Text);
+        Run("SELECT #001", "DRAFT DETAIL A 3 80 0", "DRAFT CALIBRATEVIEW 2");
+        Assert.Equal("DETAIL A  2:1", Drawing.Entities.Last().Text);
+    }
+
+    [Fact]
+    public void MovingAWholeViewNeverLeavesLockedMembersBehind()
+    {
+        Run("RECT 0,0 30,12", "C 10,5 2", "SELECT ALL", "DRAFT VIEW Body");
+        var locked = new DrawingLayer { IsLocked = true };
+        Drawing.Layers.Add(locked);
+        Drawing.Entities[1].LayerId = locked.Id;
+        Run("SELECT VIEW Body");
+        Assert.False(_engine.Execute("MOVE 0,0 10,0").Success);
+        Assert.Equal(0, Drawing.Entities[0].Points[0].X);
+        Run("SELECT #001", "MOVE 0,0 10,0");
+        Assert.Equal(10, Drawing.Entities[0].Points[0].X);
+    }
+
+    [Fact]
     public void AnnotationsAndHatchesJoinTheirSourceViewAtTrueScale()
     {
         Run("RECT 0,0 30,15", "C 12,9 3", "SELECT ALL", "DRAFT VIEW Lug 3", "HATCH 3 45",

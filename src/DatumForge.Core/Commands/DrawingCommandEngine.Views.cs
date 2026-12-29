@@ -121,6 +121,8 @@ public sealed partial class DrawingCommandEngine
                 if (owner != null && (change.View == null || operation == "CALIBRATEVIEW") && Measured(change))
                     change.MeasurementScale = owner.Scale;
                 change.View = owner;
+                if (owner == null) change.ViewCaption = ViewCaptionKind.None;
+                else owner.RefreshCaption(change, MeasureTextInEms);
             }
             if (members.Zip(changes).All(p => DrawingEditJournal.SameEntity(p.First, p.Second)))
                 return CommandResult.Failure("No change to the view.");
@@ -173,6 +175,7 @@ public sealed partial class DrawingCommandEngine
         var detailBounds = ViewBounds(copies);
         var caption = Caption(new(center.X + offset.X, detailBounds.Bottom - 2 * height),
             $"DETAIL {letter}  {Size(ratio)}:1", height);
+        caption.ViewCaption = ViewCaptionKind.Detail;
         GroupView([.. copies, caption], $"Detail {letter}", ratio);
         return [circle, tag, .. copies, caption];
     }
@@ -186,6 +189,7 @@ public sealed partial class DrawingCommandEngine
         var caption = Caption(new((box.Left + box.Right) / 2, box.Bottom - 2 * height),
             Is(args[1], "Auto") ? view.Name : args[1], height);
         caption.View = view;
+        if (Is(args[1], "Auto")) caption.ViewCaption = ViewCaptionKind.Name;
         return caption;
     }
 }

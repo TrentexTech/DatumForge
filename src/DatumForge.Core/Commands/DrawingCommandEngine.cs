@@ -373,6 +373,14 @@ public sealed partial class DrawingCommandEngine
         if (Drawing is null) return CommandResult.Failure("Open a drawing first.");
         if (!IsFinite(reference) || !IsFinite(target)) return CommandResult.Failure("Point out of range.");
         var selected = ids.ToArray();
+        if (Drawing.Views.Count > 0 && Drawing.Layers.Any(l => l.IsLocked))
+        {
+            var locked = Drawing.Layers.Where(l => l.IsLocked).Select(l => l.Id).ToHashSet();
+            var requested = selected.ToHashSet();
+            if (Drawing.Entities.Any(e => e.View is { } view && locked.Contains(e.LayerId) &&
+                requested.Contains(e.Id) && view.MemberIds.All(requested.Contains)))
+                return CommandResult.Failure("Unlock all member layers to transform a complete view.");
+        }
         var (count, action) = kind switch
         {
             EntityTransformKind.Move => (Journal.Move(Drawing, selected, reference, target), "Moved"),
