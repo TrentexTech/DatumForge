@@ -4,6 +4,10 @@ namespace DatumForge.Core.Editing;
 
 public static class LeaderGeometry
 {
+    // A negative index identifies an arbitrary position on the rim.
+    internal static DraftAttachment HoleLink(DrawingEntity primary, DrawingEntity[] holes) =>
+        new(new(primary.Id, -1)) { OtherHoles = holes.Length == 1 ? default : [.. holes.Where(h => h != primary).Select(h => h.Id)] };
+
     public static bool Valid(DrawingEntity entity) =>
         entity.Points.Count == 2 && entity.Points[0] != entity.Points[1] &&
         double.IsFinite(EntityGeometry.Distance(entity.Points[0], entity.Points[1])) &&

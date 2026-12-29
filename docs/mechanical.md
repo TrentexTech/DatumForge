@@ -40,7 +40,7 @@ Dimensions and counted hole labels report the original size. A new linear dimens
 
 Use original linework, rectangle corners, polyline vertices, three-point arc points or circles. Circles project the centerline and both extremes. Coincident stations use the first source. Draw the cross edges and decide which edges are hidden yourself.
 
-Source moves, transforms and property edits update the shared coordinate, leaving the view depth fixed. Moving a whole view preserves matching links. Direct geometry edits and copies of projected edges detach them. Locked targets and erased sources leave the last geometry in place. Operations that replace a path, including split and trim, detach its references. Undo restores them.
+Source moves, transforms and property edits update the shared coordinate, leaving the view depth fixed. Moving a whole view preserves matching links. Moving an edge off its station detaches it. Copy the sources together with their edges to retain internal links. Locked targets and erased sources leave the last geometry in place. Operations that replace a path, including split and trim, detach its references. Undo restores them.
 
 ## Hatching and plate sections
 
@@ -81,6 +81,8 @@ Select equal pilot circles. The following commands add rims, center marks and on
 Select a single line for `DRAFT DATUM A Left` or `DRAFT FINISH 3.2 Left`. Side follows the line from start to end. Surface roughness is Ra in µm. Symbols and notes are static drafting aids. Check dimensions, thread sizes and machining requirements against your part specification.
 
 ## Dimensions and leader placement
+
+Snap a note arrow to a unique vertex, circle center or rim to keep the tip attached as the source moves. The landing stays in place. Select equal circles before **Leader** to create a counted callout that follows the nearest rim and updates its diameter. If a hole is erased or sizes diverge, the callout freezes at its last value. Check for **Free** leaders in **View → Objects**. To reconnect, select the leader and all matching circles and choose **Link**. Counterbore, countersink and tap notes have attached arrows and retain their literal machining specifications.
 
 - Linear dimensions automatically follow unique endpoints, vertices, circle centers and quadrants. Radius and diameter dimensions follow the picked circle or arc. Angular dimensions follow two picked lines. Check **Linked** in Properties. Shared corners can inherit a scale without an unambiguous link.
 - In **View → Objects**, search visible objects by sheet ID, type, layer, view, text or status. For example, enter `Lug Dimension Free` and choose **Select matches**. Changing the filter drops selected rows outside the results. **Locate** fits the selected objects on the sheet.

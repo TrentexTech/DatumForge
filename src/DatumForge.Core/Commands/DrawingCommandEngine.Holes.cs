@@ -50,6 +50,8 @@ public sealed partial class DrawingCommandEngine
         var leader = LeaderGeometry.Callout(anchor, tapped ? sources[0].Radius : r, 1,
             new(anchor.X + side * length, anchor.Y + length)) ?? throw new ExpressionError("Invalid leader length.");
         leader.HoleCount = 0;
+        var rimSource = (tapped ? sources.AsEnumerable() : output).First(e => e.Kind == EntityKind.Circle && e.Points[0] == anchor);
+        leader.Attachment = LeaderGeometry.HoleLink(rimSource, [rimSource]);
         leader.Radius = 0;
         leader.Text = sources.Length == 1 ? note : $"{sources.Length} × {note}";
         output.Add(leader);

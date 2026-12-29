@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Text.Json.Serialization;
 
 namespace DatumForge.Core.Models;
@@ -16,7 +17,19 @@ public sealed record TextPlacement(TextJustification Horizontal, TextVerticalAli
     double WidthInEms, double HeightInEms);
 
 public sealed record FeaturePoint(Guid Source, int Index);
-public sealed record DraftAttachment(FeaturePoint First, FeaturePoint? Second = null, bool Vertical = false);
+public sealed record DraftAttachment(FeaturePoint First, FeaturePoint? Second = null, bool Vertical = false)
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public ImmutableArray<Guid> OtherHoles { get; init; }
+
+    public IEnumerable<Guid> Sources()
+    {
+        yield return First.Source;
+        if (Second != null) yield return Second.Source;
+        if (!OtherHoles.IsDefaultOrEmpty)
+            foreach (var id in OtherHoles) yield return id;
+    }
+}
 
 public sealed class DrawingEntity
 {
@@ -48,7 +61,7 @@ public sealed class DrawingEntity
     public double EllipseStart { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public double EllipseSweep { get; set; }
-    // A leader with a hole count measures a copied radius. Other leaders carry literal text.
+    // Counted leaders retain the last measured radius when detached.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int HoleCount { get; set; }
     public string? Text { get; set; }

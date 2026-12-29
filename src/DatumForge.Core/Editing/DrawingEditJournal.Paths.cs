@@ -33,8 +33,8 @@ public sealed partial class DrawingEditJournal
 
     private static IDrawingEdit DetachReferences(DrawingDocument drawing, IDrawingEdit edit, HashSet<Guid> ids)
     {
-        var targets = drawing.Entities.Where(e => !ids.Contains(e.Id) && e.Attachment is { First: { } first } link &&
-            (ids.Contains(first.Source) || link.Second is { } second && ids.Contains(second.Source))).Select(Clone).ToArray();
+        var targets = drawing.Entities.Where(e => !ids.Contains(e.Id) && e.Attachment is { } link &&
+            link.Sources().Any(ids.Contains)).Select(Clone).ToArray();
         if (targets.Length > 0)
         {
             var frozen = targets.Select(Clone).ToArray();

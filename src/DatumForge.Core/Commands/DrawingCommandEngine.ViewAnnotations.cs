@@ -13,8 +13,20 @@ public sealed partial class DrawingCommandEngine
 
     private void InheritView(DrawingEntity entity)
     {
+        if (entity.Kind == EntityKind.Leader)
+        {
+            if (entity.HoleCount > 0)
+            {
+                var nearest = _holes.MinBy(h => EntityGeometry.Distance(h.Points[0], entity.Points[1]))!;
+                entity.Attachment = LeaderGeometry.HoleLink(nearest, _holes);
+                entity.View = CommonView(_holes);
+                entity.MeasurementScale = entity.View?.Scale ?? 1;
+            }
+            else AttachLeader(entity, [], creating: true);
+            return;
+        }
         if (!Measured(entity)) return;
-        entity.View = entity.Kind == EntityKind.Leader ? CommonView(_holes) : entity.DimensionKind switch
+        entity.View = entity.DimensionKind switch
         {
             DimensionKind.Linear => SpanView(entity.Points[0], entity.Points[1], entity),
             DimensionKind.Angular => FirstAngleLine != null && _secondAngleLine != null ?

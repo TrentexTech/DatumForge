@@ -18,7 +18,7 @@ public partial class ObjectBrowserDialog : ModalDialog
                 EntityKind.Circle => $" Ø{2 * Entity.Radius:G6}",
                 _ => ""
             };
-            var status = Entity.Attachment != null ? " · Linked" : Entity.Kind == EntityKind.Dimension ? " · Free" : "";
+            var status = Entity.Attachment != null ? " · Linked" : Entity.Kind is EntityKind.Dimension or EntityKind.Leader ? " · Free" : "";
             if (Entity.Marker is { } marker) status += $" · {marker.Kind} {marker.Letter} marker";
             return $"{Id}  {Entity.Kind}{detail}{status}\n{Layer}  ·  {Entity.View?.Name ?? "Sheet"}  {Entity.Text}";
         }
@@ -75,7 +75,7 @@ public partial class ObjectBrowserDialog : ModalDialog
         Link.IsEnabled = false;
         Feedback.Text = "Ctrl-click to combine objects. Select a dimension to check for matching geometry.";
         var proposed = false;
-        if (targets.Any(e => e.Kind == EntityKind.Dimension))
+        if (targets.Any(e => e.Kind is EntityKind.Dimension or EntityKind.Leader))
         {
             var session = new DrawingCommandEngine(preview);
             session.SetSelection(selected);
@@ -84,8 +84,7 @@ public partial class ObjectBrowserDialog : ModalDialog
             proposed = result.Success && result.Effect == CommandEffect.Properties;
             Feedback.Text = proposed ? "Check the proposed sources, then choose Link to apply." : result.Message;
         }
-        _sources = targets.SelectMany(e => new[] { e.Attachment?.First.Source, e.Attachment?.Second?.Source })
-            .OfType<Guid>().Distinct().ToArray();
+        _sources = targets.SelectMany(e => e.Attachment?.Sources() ?? []).Distinct().ToArray();
         SelectSources.IsEnabled = _sources.Any(_rows.ContainsKey);
         var labels = _sources.Take(12).Select(id => _rows.TryGetValue(id, out var row) ? row.Id : "hidden or missing");
         Sources.Text = $"Cyan · selection     Gold · {(proposed ? "proposed" : "current")} sources  {string.Join(", ", labels)}";

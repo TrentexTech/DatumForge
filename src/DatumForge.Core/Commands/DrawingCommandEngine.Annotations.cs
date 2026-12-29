@@ -8,7 +8,7 @@ public sealed partial class DrawingCommandEngine
 {
     private CommandResult EditAnnotations(DrawingEntity[] selection, string operation, string[] args)
     {
-        var originals = operation == "LINK" ? selection.Where(e => e.Kind == EntityKind.Dimension).ToArray() : selection;
+        var originals = operation == "LINK" ? selection.Where(e => e.Kind is EntityKind.Dimension or EntityKind.Leader).ToArray() : selection;
         if (originals.Length == 0) return CommandResult.Failure("Select objects to edit.");
         var editable = Drawing!.Layers.Where(l => !l.IsLocked && l.IsVisible).Select(l => l.Id).ToHashSet();
         if (originals.Any(e => !editable.Contains(e.LayerId))) return CommandResult.Failure("Unlock the selected objects first.");
@@ -16,7 +16,12 @@ public sealed partial class DrawingCommandEngine
         switch (operation)
         {
             case "LINK" when args.Length == 1:
-                LinkDimensions(selection, changes);
+                var geometry = selection.Where(e => e.Kind is not (EntityKind.Dimension or EntityKind.Leader)).ToArray();
+                foreach (var leader in changes.Where(e => e.Kind == EntityKind.Leader))
+                    if (!AttachLeader(leader, geometry))
+                        return CommandResult.Failure("Select the source at the arrow tip. Include all equal circles for a counted callout.");
+                if (changes.Any(e => e.Kind == EntityKind.Dimension))
+                    LinkDimensions(geometry, changes.Where(e => e.Kind == EntityKind.Dimension).ToArray());
                 break;
             case "UNLINK" when args.Length == 1:
                 foreach (var target in changes) target.Attachment = null;
@@ -38,7 +43,7 @@ public sealed partial class DrawingCommandEngine
         foreach (var change in changes)
             if (EntityProperties.ValidateEdit(change) is { } problem) return CommandResult.Failure(problem);
         if (originals.Zip(changes).All(pair => DrawingEditJournal.SameEntity(pair.First, pair.Second)))
-            return operation == "LINK" ? new(true, true, "Dimensions already linked.")
+            return operation == "LINK" ? new(true, true, "Annotations already linked.")
                 : CommandResult.Failure("No change to the selected objects.");
         Journal.ApplyProperties(Drawing, originals, changes);
         ReturnToSelect();
@@ -47,7 +52,7 @@ public sealed partial class DrawingCommandEngine
 
     private void LinkDimensions(DrawingEntity[] selection, DrawingEntity[] dimensions)
     {
-        var automatic = selection.All(e => e.Kind == EntityKind.Dimension);
+        var automatic = selection.Length == 0;
         if (automatic)
         {
             var visible = Drawing!.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();

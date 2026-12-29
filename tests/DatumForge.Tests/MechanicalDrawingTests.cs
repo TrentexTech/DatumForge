@@ -163,6 +163,34 @@ public sealed class MechanicalDrawingTests
     }
 
     [Fact]
+    public void CountedHoleLeaderFollowsRimAndDetachesWhenSizesDiverge()
+    {
+        Run("C 0,0 2", "C 20,0 2", "SELECT ALL", "LEADER 40,0", "SELECT #001 #002", "SET RADIUS 3");
+        var leader = Drawing.Entities.Last();
+        Assert.Equal(3, leader.Radius);
+        Assert.Equal(new CadPoint(23, 0), leader.Points[0]);
+        Assert.Equal(2, leader.Attachment!.Sources().Count());
+        Run("SELECT #001", "SET RADIUS 4");
+        Assert.Null(leader.Attachment);
+        Run("UNDO", "SELECT #001", "ERASE");
+        Assert.Null(leader.Attachment);
+        Run("UNDO");
+        Assert.NotNull(leader.Attachment);
+    }
+
+    [Fact]
+    public void LeaderFollowsEndpointAndCopiesOnlyKeepInternalLinks()
+    {
+        Run("LINE 0,0 20,0", "LEADER 0,0 30,10 Deburr", "SELECT #001", "MOVE 0,0 3,4");
+        Assert.Equal(new CadPoint(3, 4), Drawing.Entities[1].Points[0]);
+        Assert.Equal(new CadPoint(30, 10), Drawing.Entities[1].Points[1]);
+        Run("SELECT ALL", "COPY 0,0 0,20");
+        Assert.Equal(Drawing.Entities[2].Id, Drawing.Entities[3].Attachment!.First.Source);
+        Run("SELECT #002", "COPY 0,0 0,40");
+        Assert.Null(Drawing.Entities.Last().Attachment);
+    }
+
+    [Fact]
     public void BatchRepairStaysInViewAndHasOneUndoStep()
     {
         Run("C 0,0 5", "C 20,0 2", "SELECT ALL", "DRAFT VIEW Lug", "DHO 0,0 20,0 5",

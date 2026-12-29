@@ -47,6 +47,16 @@ internal static class DraftLinks
                 continue;
             }
             if (target.Points.Count != 2) continue;
+            if (target.Kind == EntityKind.Leader)
+            {
+                var attached = first.Index == -1
+                    ? Source(first) is { Kind: EntityKind.Circle } hole &&
+                        Math.Abs(EntityGeometry.Distance(hole.Points[0], target.Points[0]) - hole.Radius) < 1e-8 &&
+                        (target.HoleCount == 0 || Math.Abs(target.Radius - hole.Radius) < 1e-8 && EqualHoles(link, hole))
+                    : Resolve(first, true) is { } tip && EntityGeometry.Distance(tip, target.Points[0]) < 1e-8;
+                if (!attached) target.Attachment = null;
+                continue;
+            }
             if (target.Kind == EntityKind.Dimension && target.DimensionKind is DimensionKind.Radius or DimensionKind.Diameter)
             {
                 if (Source(first) is not { } curve || !ObjectSnapper.TryGetCurve(curve, out var arc) ||
@@ -72,14 +82,32 @@ internal static class DraftLinks
         {
             foreach (var target in drawing.Entities)
             {
-                if (target.Attachment is not { First: { } first } link || dimensions != (target.Kind == EntityKind.Dimension)
+                if (target.Attachment is not { First: { } first } link || dimensions != (target.Kind is EntityKind.Dimension or EntityKind.Leader)
                     || direct.Contains(target.Id) || locked.Contains(target.LayerId) ||
                     target.Points.Count != (target.DimensionKind == DimensionKind.Angular ? 3 : 2)) continue;
                 var a = Resolve(first);
                 var b = link.Second is { } second ? Resolve(second) : null;
-                if (a is null && b is null) continue;
+                if (a is null && b is null && !(target.Kind == EntityKind.Leader && link.Sources().Any(changed.ContainsKey))) continue;
                 var copy = target.Clone();
-                if (dimensions)
+                if (target.Kind == EntityKind.Leader)
+                {
+                    if (first.Index == -1 && Source(first) is { Kind: EntityKind.Circle } hole &&
+                        drawing.Entities.Find(e => e.Id == first.Source) is { } old && EqualHoles(link, hole))
+                    {
+                        var center = hole.Points[0];
+                        var angle = Math.Atan2(target.Points[0].Y - old.Points[0].Y, target.Points[0].X - old.Points[0].X);
+                        copy.Points[0] = new(center.X + hole.Radius * Math.Cos(angle), center.Y + hole.Radius * Math.Sin(angle));
+                        if (copy.HoleCount > 0) copy.Radius = hole.Radius;
+                    }
+                    else if (a is { } tip) copy.Points[0] = tip;
+                    else copy.Attachment = null;
+                    if (!LeaderGeometry.Valid(copy))
+                    {
+                        copy = target.Clone();
+                        copy.Attachment = null;
+                    }
+                }
+                else if (dimensions)
                 {
                     if (copy.DimensionKind == DimensionKind.Angular && link.Second is { } other)
                     {
@@ -118,6 +146,9 @@ internal static class DraftLinks
         if (before.Count == 0) return;
         originals = [.. originals, .. before];
         edits = [.. edits, .. after];
+
+        bool EqualHoles(DraftAttachment link, DrawingEntity hole) => link.OtherHoles.IsDefaultOrEmpty ||
+            link.OtherHoles.All(id => Source(new(id, 0)) is { Kind: EntityKind.Circle } other && Math.Abs(other.Radius - hole.Radius) < 1e-8);
 
         DrawingEntity? Source(FeaturePoint point) => changed.GetValueOrDefault(point.Source) ??
             drawing.Entities.Find(e => e.Id == point.Source);
