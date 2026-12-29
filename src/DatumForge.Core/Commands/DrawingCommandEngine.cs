@@ -152,11 +152,10 @@ public sealed partial class DrawingCommandEngine
             var entity = source.Entities[i].Clone();
             if (!layers.TryGetValue(entity.LayerId, out var layer) || EntityInspection.Problem(entity) is not null)
                 return CommandResult.Failure($"Invalid imported entity {i + 1}.");
-            entity.Id = Guid.NewGuid();
-            entity.Attachment = null;
             entity.LayerId = layer.Id;
             entities[i] = entity;
         }
+        HatchLinks.AssignCopyIds(entities, entities.Length);
         Journal.Import(Drawing, layers.Values.ToArray(), entities);
         ReturnToSelect();
         SetSelection(entities.Select(e => e.Id));

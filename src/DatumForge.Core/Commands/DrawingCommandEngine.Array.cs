@@ -58,7 +58,7 @@ public sealed partial class DrawingCommandEngine
         var sources = Drawing!.Entities.Where(e => Selection.Contains(e.Id)).ToArray();
         var copies = pattern.Copies(sources, placement, out var error);
         if (error is not null) return CommandResult.Failure(error);
-        var count = Journal.AppendCopies(Drawing, $"{pattern.Mode} array", copies);
+        var count = Journal.AppendCopies(Drawing, $"{pattern.Mode} array", copies, sources.Length);
         ReturnToSelect();
         return CommandResult.Edited($"{pattern.Mode} array added {count} {(count == 1 ? "object" : "objects")}.");
     }

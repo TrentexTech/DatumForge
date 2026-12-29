@@ -42,8 +42,9 @@ public sealed partial class DrawingEditJournal
             .ToArray();
 
         if (removed.Length == 0) return 0;
-        drawing.Entities.RemoveAll(entity => requestedIds.Contains(entity.Id) && !lockedLayerIds.Contains(entity.LayerId));
-        Push(drawing, new EraseEntitiesEdit(removed));
+        var edit = WithHatchChanges(drawing, new EraseEntitiesEdit(removed), removed.Select(r => r.Entity.Id).ToHashSet());
+        edit.Redo(drawing);
+        Push(drawing, edit);
         return removed.Length;
     }
 
@@ -66,7 +67,7 @@ public sealed partial class DrawingEditJournal
             var removed = drawing.Entities.Select((entity, i) => new IndexedEntity(i, entity))
                 .Where(item => item.Entity.LayerId == layerId)
                 .Select(item => new IndexedEntity(item.Index, Clone(item.Entity))).ToArray();
-            contents = new EraseEntitiesEdit(removed);
+            contents = WithHatchChanges(drawing, new EraseEntitiesEdit(removed), removed.Select(r => r.Entity.Id).ToHashSet());
         }
         else if (drawing.Entities.Any(entity => entity.LayerId == layerId)) return false;
 
@@ -111,14 +112,10 @@ public sealed partial class DrawingEditJournal
         return AppendCopies(drawing, "Copy", copies);
     }
 
-    internal int AppendCopies(DrawingDocument drawing, string action, DrawingEntity[] copies)
+    internal int AppendCopies(DrawingDocument drawing, string action, DrawingEntity[] copies, int? groupSize = null)
     {
         if (copies.Length == 0) return 0;
-        foreach (var copy in copies)
-        {
-            copy.Id = Guid.NewGuid();
-            copy.Attachment = null;
-        }
+        HatchLinks.AssignCopyIds(copies, groupSize ?? copies.Length);
         drawing.Entities.AddRange(copies);
         Push(drawing, new AddEntitiesEdit(action, copies.Select(Clone).ToArray()), copies.Length);
         return copies.Length;
@@ -341,6 +338,7 @@ public sealed partial class DrawingEditJournal
         if (after.Length == 0) return 0;
         var count = entities.Length;
         DraftLinks.Expand(drawing, ref entities, ref after);
+        HatchLinks.Expand(drawing, ref entities, ref after);
         var before = entities.Select(Clone).ToArray();
         for (var i = 0; i < entities.Length; i++) ApplySnapshot(entities[i], after[i]);
         Push(drawing, new TransformEntitiesEdit(description, before, after));
@@ -350,6 +348,7 @@ public sealed partial class DrawingEditJournal
     internal void ApplyProperties(DrawingDocument drawing, DrawingEntity[] originals, DrawingEntity[] changes)
     {
         DraftLinks.Expand(drawing, ref originals, ref changes);
+        HatchLinks.Expand(drawing, ref originals, ref changes);
         var before = originals.Select(Clone).ToArray();
         for (var i = 0; i < changes.Length; i++) ApplySnapshot(originals[i], changes[i]);
         Push(drawing, new TransformEntitiesEdit("Edit properties of", before, changes, IsPropertyEdit: true));

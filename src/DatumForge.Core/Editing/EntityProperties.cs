@@ -26,6 +26,11 @@ public static class EntityProperties
             if (EntityInspection.Problem(entity) is not null) return [];
             var current = Fields(entity, vertex).Select(f =>
                 new EntityProperty(f.Key, f.Label, f.Value.ToString("R", CultureInfo.InvariantCulture))).ToList();
+            if (entity.Hatch is { } hatch)
+            {
+                current.Add(new("PATTERN", "Pattern", hatch.Pattern.ToString()));
+                current.Add(new("ASSOCIATIVE", "Associative", hatch.Associative ? "On" : "Off"));
+            }
             if (entity.Kind == EntityKind.Text)
             {
                 var box = entity.TextPlacement;
@@ -119,6 +124,11 @@ public static class EntityProperties
         var p = entity.Points;
         switch (entity.Kind)
         {
+            case EntityKind.Hatch when entity.Hatch is { } hatch:
+                yield return new("SPACING", "Spacing", hatch.Spacing, n => entity.Hatch = hatch with { Spacing = n }, true);
+                yield return new("ANGLE", "Angle (°)", hatch.Angle, n => entity.Hatch = hatch with { Angle = n });
+                foreach (var field in Position("Origin", p[0], point => p[0] = point)) yield return field;
+                break;
             case EntityKind.Leader:
                 foreach (var field in Position("Tip", p[0], point => p[0] = point)) yield return field;
                 foreach (var field in Position("Label", p[1], point => p[1] = point)) yield return field;

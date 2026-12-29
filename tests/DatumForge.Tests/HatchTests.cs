@@ -101,4 +101,52 @@ public sealed class HatchTests
         Run("UNDO");
         Assert.Equal(id, Hatch.Id);
     }
+
+    [Fact]
+    public void BoundaryEditsReclipTheHatchInTheSameUndoStep()
+    {
+        Run("RECT 0,0 30,30", "C 15,15 2", "SELECT ALL", "HATCH 3 0", "SELECT #002", "SET RADIUS 6");
+        Assert.False(HatchGeometry.Contains(Hatch, new(19, 15)));
+        Run("UNDO");
+        Assert.True(HatchGeometry.Contains(Hatch, new(19, 15)));
+        Run("REDO", "SELECT #002", "MOVE 0,0 8,0");
+        Assert.True(HatchGeometry.Contains(Hatch, new(15, 15)));
+        Run("SELECT #002", "ERASE");
+        Assert.False(Hatch.Hatch!.Associative);
+        Assert.False(HatchGeometry.Contains(Hatch, new(23, 15)));
+        Run("UNDO");
+        Assert.True(Hatch.Hatch!.Associative);
+    }
+
+    [Fact]
+    public void HatchPropertiesPreviewPrivatelyAndReattachmentRefreshesTheBoundary()
+    {
+        Run("RECT 0,0 30,20", "SELECT ALL", "HATCH");
+        Assert.True(_engine.PreviewProperty("PATTERN", "Solid", out var preview).Success);
+        Assert.Equal(HatchPattern.Solid, Assert.Single(preview).Hatch!.Pattern);
+        Assert.Equal(HatchPattern.Parallel, Hatch.Hatch!.Pattern);
+        Run("SET ANGLE 30", "SET SPACING 4", "SET ORIGINX 5", "SET PATTERN Steel", "SET ASSOCIATIVE Off");
+        Assert.Equal(5, Hatch.Points[0].X);
+        Assert.Equal(30, Hatch.Hatch.Angle);
+        Assert.Equal(4, Hatch.Hatch.Spacing);
+        Assert.False(_engine.Execute("SET SPACING 0").Success);
+        Run("SELECT #001", "SET WIDTH 50");
+        Assert.False(HatchGeometry.Contains(Hatch, new(42, 10)));
+        Run("SELECT LAST", "SET ASSOCIATIVE On");
+        Assert.True(HatchGeometry.Contains(Hatch, new(42, 10)));
+    }
+
+    [Fact]
+    public void CopiesRelinkOnlyWithinTheCopiedGroup()
+    {
+        Run("C 0,0 9", "SELECT ALL", "HATCH", "SELECT ALL", "COPY 0,0 40,0");
+        Assert.Equal(Drawing.Entities[2].Id, Drawing.Entities[3].Hatch!.Loops[0].SourceId);
+        Run("SELECT #003", "SET RADIUS 15");
+        Assert.Equal(15, HatchGeometry.Contours(Drawing.Entities[3]).Single().Radius);
+        Assert.Equal(9, HatchGeometry.Contours(Drawing.Entities[1]).Single().Radius);
+        Run("SELECT #002", "COPY 0,0 0,20");
+        Assert.False(Drawing.Entities.Last().Hatch!.Associative);
+        Run("SELECT #002", "MOVE 0,0 0,30");
+        Assert.False(Drawing.Entities[1].Hatch!.Associative);
+    }
 }

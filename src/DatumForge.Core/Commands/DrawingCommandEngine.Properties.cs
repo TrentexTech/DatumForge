@@ -44,6 +44,10 @@ public sealed partial class DrawingCommandEngine
                 !TryAlignment(row, out vertical) || !TryAlignment(column, out horizontal))
                 return CommandResult.Failure("Use SET ALIGNMENT bottom|middle|top left|center|right.");
         }
+        else if (key is "PATTERN" or "ASSOCIATIVE")
+        {
+            if (selected.Any(e => e.Hatch == null)) return CommandResult.Failure("Select only hatches.");
+        }
         else if (key != "TEXT")
         {
             try { number = expressions.Evaluate(value); }
@@ -58,6 +62,20 @@ public sealed partial class DrawingCommandEngine
             var original = selected[i];
             var copy = changes[i];
             if (destination is not null) copy.LayerId = destination.Id;
+            else if (key == "PATTERN")
+            {
+                if (!Enum.TryParse<HatchPattern>(value, true, out var pattern) || !Enum.IsDefined(pattern))
+                    return CommandResult.Failure("Choose Parallel, Crosshatch, Steel, Brass or Solid.");
+                copy.Hatch = copy.Hatch! with { Pattern = pattern };
+                if (HatchGeometry.Problem(copy) is { } error) return CommandResult.Failure(error);
+            }
+            else if (key == "ASSOCIATIVE")
+            {
+                if (Is(value, "Off")) copy.Hatch = copy.Hatch! with { Associative = false };
+                else if (!Is(value, "On")) return CommandResult.Failure("Choose On or Off.");
+                else if (!HatchLinks.Refresh(copy, Drawing.Entities.ToDictionary(e => e.Id)))
+                    return CommandResult.Failure("The original boundaries are missing or no longer form a valid hatch.");
+            }
             else if (key == "ALIGNMENT")
             {
                 var previous = original.TextPlacement;

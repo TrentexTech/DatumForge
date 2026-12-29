@@ -32,8 +32,26 @@ public sealed partial class DrawingEditJournal
             var detach = new TransformEntitiesEdit("Detach", targets, frozen);
             edit = new BatchEdit(edit.Description, [edit, detach], [], drawing.ActiveLayerId, drawing.ActiveLayerId, null);
         }
+        edit = WithHatchChanges(drawing, edit, ids, parts);
         edit.Redo(drawing);
         Push(drawing, edit);
+    }
+
+    private static IDrawingEdit WithHatchChanges(DrawingDocument drawing, IDrawingEdit edit,
+        HashSet<Guid> ids, IEnumerable<DrawingEntity>? parts = null)
+    {
+        var targets = drawing.Entities.Where(e => e.Hatch is { Associative: true } h && !ids.Contains(e.Id)
+            && h.Loops.Any(l => ids.Contains(l.SourceId)) && !drawing.Layers.Any(l => l.Id == e.LayerId && l.IsLocked))
+            .Select(Clone).ToArray();
+        if (targets.Length == 0) return edit;
+        var byId = drawing.Entities.Where(e => !ids.Contains(e.Id)).ToDictionary(e => e.Id);
+        if (parts != null)
+            foreach (var part in parts) byId[part.Id] = part;
+        var changes = targets.Select(Clone).ToArray();
+        foreach (var copy in changes)
+            if (!HatchLinks.Refresh(copy, byId)) copy.Hatch = copy.Hatch! with { Associative = false };
+        var update = new TransformEntitiesEdit("Update hatch", targets, changes);
+        return new BatchEdit(edit.Description, [edit, update], [], drawing.ActiveLayerId, drawing.ActiveLayerId, null);
     }
 
     private sealed record PathChange(int Index, DrawingEntity Original, DrawingEntity[] Parts);
