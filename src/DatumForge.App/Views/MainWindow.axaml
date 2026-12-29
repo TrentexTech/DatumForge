@@ -329,6 +329,8 @@
                                         <MenuFlyout Opening="SelectionMenu_OnOpening" Placement="BottomEdgeAlignedLeft" VerticalOffset="4" HorizontalOffset="-56">
                                             <MenuItem Header="Select all visible" Tag="{x:Static commands:SelectionAction.All}" Click="SelectObjects_OnClick" />
                                             <MenuItem Header="Select all editable" Tag="{x:Static commands:SelectionAction.Editable}" Click="SelectObjects_OnClick" />
+                                            <MenuItem Header="Select by type" Tag="Type" />
+                                            <MenuItem Header="Select by layer" Tag="Layer" />
                                             <MenuItem Header="Select last object" Tag="{x:Static commands:SelectionAction.Last}" Click="SelectObjects_OnClick" />
                                             <Separator />
                                             <MenuItem Header="Same type and layer" Tag="{x:Static commands:SelectionAction.Similar}" Click="SelectObjects_OnClick" />

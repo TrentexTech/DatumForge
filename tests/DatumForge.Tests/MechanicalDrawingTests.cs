@@ -218,4 +218,24 @@ public sealed class MechanicalDrawingTests
         Assert.Equal(15, Drawing.Entities[1].Points[0].X);
         Assert.Equal(15, Drawing.Entities[2].Points[0].X);
     }
+
+    [Fact]
+    public void FilterSelectionCombinesLayerAndTypeWithoutLosingSelectionOnMiss()
+    {
+        Run("C 0,0 3", "C 10,0 4", "RECT 0,0 4,6");
+        var rims = new DrawingLayer { Name = "Outer rims" };
+        Drawing.Layers.Add(rims);
+        Drawing.Entities[0].LayerId = Drawing.Entities[2].LayerId = rims.Id;
+        Run("SELECT TYPE circle");
+        Assert.Equal(2, _engine.Selection.Count);
+        Run("SELECT LAYER \"Outer rims\" TYPE Circle");
+        Assert.Equal(Drawing.Entities[0].Id, Assert.Single(_engine.Selection));
+        Run("SELECT LAYER \"outer rims\"");
+        Assert.Equal(2, _engine.Selection.Count);
+        rims.IsVisible = false;
+        Assert.False(_engine.Execute("SELECT TYPE rectangle").Success);
+        Assert.Equal(2, _engine.Selection.Count);
+        Run("SELECT TYPE circle");
+        Assert.Equal(Drawing.Entities[1].Id, Assert.Single(_engine.Selection));
+    }
 }

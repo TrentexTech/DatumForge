@@ -34,6 +34,17 @@ public sealed partial class DrawingCommandEngine
             return ApplySelection(ids);
         }
 
+        if (args.Length is 2 or 4 && (Is(args[0], "Type") || Is(args[0], "Layer")))
+        {
+            string? type = null, layer = null;
+            for (var i = 0; i < args.Length; i += 2)
+            {
+                if (Is(args[i], "Type") && type == null) type = args[i + 1];
+                else if (Is(args[i], "Layer") && layer == null) layer = args[i + 1];
+                else return CommandResult.Failure("Use SELECT TYPE Circle LAYER \"Cut edges\".");
+            }
+            return FilterObjects(type, layer);
+        }
         SelectionAction? action = string.Join(' ', args).ToUpperInvariant() switch
         {
             "ALL" => SelectionAction.All,
@@ -51,6 +62,16 @@ public sealed partial class DrawingCommandEngine
             "Use SELECT ALL, EDITABLE, LAST, NONE, INVERT, PREVIOUS, SAME TYPE, SAME LAYER, SIMILAR or a list of names and IDs such as SELECT #001 #002.");
     }
 
+    private CommandResult FilterObjects(string? type, string? layer)
+    {
+        if (type != null && !Enum.GetNames<EntityKind>().Any(k => Is(k, type)))
+            return CommandResult.Failure($"Unknown object type '{type}'.");
+        var visible = Drawing!.Layers.Where(l => l.IsVisible && (layer == null || Is(l.Name, layer)))
+            .Select(l => l.Id).ToHashSet();
+        var ids = Drawing.Entities.Where(e => visible.Contains(e.LayerId) && (type == null || Is(e.Kind.ToString(), type))
+            && (!IsSelectingTargets || CanPickTarget(e))).Select(e => e.Id).ToArray();
+        return ids.Length == 0 ? CommandResult.Failure("No matching visible objects.") : ApplySelection(ids);
+    }
     public CommandResult SelectObjects(SelectionAction action) => Publish(SelectGroup(action));
 
     private CommandResult SelectGroup(SelectionAction action)

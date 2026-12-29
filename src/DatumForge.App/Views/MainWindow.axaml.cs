@@ -272,6 +272,26 @@ public partial class MainWindow : Window
         var available = canvas?.CanQuickSelect ?? (ViewModel.HasDrawing && !engine.HasPendingInput);
         foreach (var item in menu.Items.OfType<MenuItem>())
         {
+            if (item.Tag is string filter && ViewModel.ActiveDrawing is { } drawing)
+            {
+                var layers = drawing.Layers.Where(l => l.IsVisible).ToDictionary(l => l.Id, l => l.Name);
+                var groups = drawing.Entities.Where(entity => layers.ContainsKey(entity.LayerId))
+                    .GroupBy(entity => filter == "Type" ? entity.Kind.ToString() : layers[entity.LayerId]);
+                item.Items.Clear();
+                foreach (var group in groups.OrderBy(g => g.Key))
+                {
+                    var choice = new MenuItem { Header = $"{group.Key}  ({group.Count()})" };
+                    var command = $"SELECT {filter} \"{group.Key.Replace("\"", "\"\"")}\"";
+                    choice.Click += (_, _) =>
+                    {
+                        engine.Execute(command);
+                        Dispatcher.UIThread.Post(() => canvas?.Focus());
+                    };
+                    item.Items.Add(choice);
+                }
+                item.IsEnabled = available && item.Items.Count > 0;
+                continue;
+            }
             if (item.Tag is not SelectionAction action) continue;
             item.InputGesture = DrawingViewport.SelectionGesture(this, action);
             item.IsEnabled = available && action switch
