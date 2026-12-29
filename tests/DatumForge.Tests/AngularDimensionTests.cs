@@ -182,6 +182,32 @@ public sealed class AngularDimensionTests
     }
 
     [Fact]
+    public void LinkedAnglesKeepThePickedSectorAndFollowTheIntersection()
+    {
+        Run("LINE 0,0 20,0");
+        Run("LINE 0,0 10,10");
+        var angle = Run("DAN #001 #002 -3,4").CreatedEntity!;
+        Assert.NotNull(angle.Attachment);
+        Run("SELECT #002");
+        Run("SET ENDX 0");
+        Assert.Equal("90", Run("MEASURE ANGLE #003").Message);
+        Run("UNDO");
+        Assert.Equal("135", Run("MEASURE ANGLE #003").Message);
+        Run("SELECT #002");
+        Run("MOVE 0,0 5,0");
+        Assert.Equal(new CadPoint(5, 0), angle.Points[1]);
+        Assert.Equal(5, angle.Radius);
+        Run("SELECT LAST");
+        Run("DRAFT UNLINK");
+        Assert.Null(angle.Attachment);
+        Run("SELECT ALL");
+        Run("DRAFT LINK");
+        Run("MIRROR 0,0 1,0");
+        Assert.NotNull(angle.Attachment);
+        Assert.Equal("135", Run("MEASURE ANGLE #003").Message);
+    }
+
+    [Fact]
     public void EditingAndMirroringPreserveTheSweepAndLeaveSourcesAlone()
     {
         var source = Run("LINE 0,0 20,0").CreatedEntity!;

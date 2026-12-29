@@ -74,7 +74,7 @@ Select a single line for `DRAFT DATUM A Left` or `DRAFT FINISH 3.2 Left`. Side f
 
 ## Dimensions and leader placement
 
-- Linear dimensions automatically follow unique endpoints, vertices, circle centers and quadrants. Radius and diameter dimensions follow the picked circle or arc. Check **Linked** in Properties. Shared corners can inherit a scale without an unambiguous link.
+- Linear dimensions automatically follow unique endpoints, vertices, circle centers and quadrants. Radius and diameter dimensions follow the picked circle or arc. Angular dimensions follow two picked lines. Check **Linked** in Properties. Shared corners can inherit a scale without an unambiguous link.
 - To resolve ambiguity, select the dimension **and** its intended geometry, then use `DRAFT LINK`. Use `DRAFT UNLINK` to freeze a measurement. Copies and details keep internal dimension links when all sources are copied. Erasing a source freezes the measurement. Undo restores the link.
 - Select dimensions and use `DRAFT TOLERANCE ±0.02`, `DRAFT TOLERANCE H7` or `DRAFT TOLERANCE Clear`. This replaces any label override. In custom dimension labels `<>` means the current measurement. Units follow the suffix.
 - `DRAFT SPACE Positive 10` places parallel dimensions above or right of the reference points, sharing rows for adjacent spans. Negative uses below or left. Leader landings align separately on each side, spaced around their original mean height.

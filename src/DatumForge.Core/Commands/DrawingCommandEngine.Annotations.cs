@@ -53,10 +53,15 @@ public sealed partial class DrawingCommandEngine
             throw new ExpressionError("Link fewer dimensions at a time.");
         foreach (var dimension in dimensions)
         {
-            if (dimension.DimensionKind == DimensionKind.Angular)
-                throw new ExpressionError("Select linear, radius or diameter dimensions.");
             var radial = dimension.DimensionKind != DimensionKind.Linear;
-            dimension.Attachment = new(Match(dimension.Points[0]), radial ? null : Match(dimension.Points[1]));
+            if (dimension.DimensionKind == DimensionKind.Angular)
+            {
+                if (selection.Where(e => e.Kind == EntityKind.Line).ToArray() is not [var a, var b] ||
+                    AngularDimension.Link(dimension, a, b) is not { } link)
+                    throw new ExpressionError("Select the two lines defining the measured angle.");
+                dimension.Attachment = link;
+            }
+            else dimension.Attachment = new(Match(dimension.Points[0]), radial ? null : Match(dimension.Points[1]));
 
             var owners = selection.Where(e => e.Id == dimension.Attachment.First.Source ||
                 e.Id == dimension.Attachment.Second?.Source).Select(e => e.View).Distinct().ToArray();

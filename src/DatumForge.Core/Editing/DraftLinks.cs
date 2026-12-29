@@ -39,7 +39,14 @@ internal static class DraftLinks
         // its source detaches it, so a later source edit cannot snap it back.
         foreach (var target in changed.Values)
         {
-            if (target.Attachment is not { First: { } first } link || target.Points.Count != 2) continue;
+            if (target.Attachment is not { First: { } first } link) continue;
+            if (target.DimensionKind == DimensionKind.Angular)
+            {
+                target.Attachment = link.Second is { } other && Source(first) is { } a && Source(other) is { } b
+                    ? AngularDimension.Link(target, a, b) : null;
+                continue;
+            }
+            if (target.Points.Count != 2) continue;
             if (target.Kind == EntityKind.Dimension && target.DimensionKind is DimensionKind.Radius or DimensionKind.Diameter)
             {
                 if (Source(first) is not { } curve || !ObjectSnapper.TryGetCurve(curve, out var arc) ||
@@ -66,14 +73,19 @@ internal static class DraftLinks
             foreach (var target in drawing.Entities)
             {
                 if (target.Attachment is not { First: { } first } link || dimensions != (target.Kind == EntityKind.Dimension)
-                    || direct.Contains(target.Id) || locked.Contains(target.LayerId) || target.Points.Count != 2) continue;
+                    || direct.Contains(target.Id) || locked.Contains(target.LayerId) ||
+                    target.Points.Count != (target.DimensionKind == DimensionKind.Angular ? 3 : 2)) continue;
                 var a = Resolve(first);
                 var b = link.Second is { } second ? Resolve(second) : null;
                 if (a is null && b is null) continue;
                 var copy = target.Clone();
                 if (dimensions)
                 {
-                    if (copy.DimensionKind == DimensionKind.Linear)
+                    if (copy.DimensionKind == DimensionKind.Angular && link.Second is { } other)
+                    {
+                        if (!AngularDimension.Refresh(copy, Source(first), Source(other))) copy.Attachment = null;
+                    }
+                    else if (copy.DimensionKind == DimensionKind.Linear)
                     {
                         if (a is { } start) copy.Points[0] = start;
                         if (b is { } end) copy.Points[1] = end;

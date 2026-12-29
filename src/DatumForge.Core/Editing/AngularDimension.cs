@@ -7,6 +7,54 @@ internal readonly record struct AngularDimension(CadPoint First, CadPoint Vertex
 {
     private const double MinAngle = 1e-10;
 
+    // Store the endpoint direction for each ray in counterclockwise order.
+    // The chosen sector can extend either line beyond its endpoints.
+    internal static DraftAttachment? Link(DrawingEntity dimension, DrawingEntity a, DrawingEntity b)
+    {
+        if (a.Kind != EntityKind.Line || b.Kind != EntityKind.Line || dimension.Points.Count != 3 ||
+            !TryFromLines(a, b, out var rays) || EntityInspection.Distance(rays.Vertex, dimension.Points[1]) > 1e-8)
+            return null;
+        var start = dimension.Points[0];
+        var end = dimension.Points[2];
+        if (Match(a, start) is { } first && Match(b, end) is { } second) return new(first, second);
+        if (Match(b, start) is { } other && Match(a, end) is { } last) return new(other, last);
+        return null;
+
+        FeaturePoint? Match(DrawingEntity line, CadPoint point)
+        {
+            var length = EntityInspection.Distance(rays.Vertex, point);
+            for (var i = 0; i < 2; i++)
+                if (EntityInspection.Distance(point, Ray(line, i, rays.Vertex, length)) < 1e-8)
+                    return new(line.Id, i);
+            return null;
+        }
+    }
+
+    internal static bool Refresh(DrawingEntity dimension, DrawingEntity? first, DrawingEntity? second)
+    {
+        if (first is not { Kind: EntityKind.Line } || second is not { Kind: EntityKind.Line } ||
+            dimension.Attachment is not { First.Index: 0 or 1, Second.Index: 0 or 1 } link ||
+            !TryFromLines(first, second, out var rays)) return false;
+        var a = Ray(first, link.First.Index, rays.Vertex, dimension.Radius);
+        var b = Ray(second, link.Second.Index, rays.Vertex, dimension.Radius);
+        if (!TryCreate(a, rays.Vertex, b, dimension.Radius, out var placed)) return false;
+        if (placed.AngleArc!.Value.SweepAngle > Math.PI)
+        {
+            (a, b) = (b, a);
+            dimension.Attachment = new(link.Second, link.First);
+        }
+        dimension.Points = [a, rays.Vertex, b];
+        return true;
+    }
+
+    private static CadPoint Ray(DrawingEntity line, int index, CadPoint vertex, double radius)
+    {
+        var from = line.Points[1 - index];
+        var to = line.Points[index];
+        var scale = radius / EntityInspection.Distance(from, to);
+        return new(vertex.X + (to.X - from.X) * scale, vertex.Y + (to.Y - from.Y) * scale);
+    }
+
     public static bool TryFromLines(DrawingEntity first, DrawingEntity second, out AngularDimension rays)
     {
         rays = default;

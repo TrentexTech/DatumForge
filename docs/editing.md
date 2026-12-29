@@ -463,7 +463,7 @@ DHO -200,-150 200,150 0,-210
 DVE -200,-150 200,150 275,0
 ```
 
-Click a dimension label, dimension line or extension line to select it. Edit **Offset** in Properties or use `SET OFFSET -15` to reposition it. A dimension stores its own reference points. Moving the original shape separately leaves those points in place. Rotate and Mirror transform the measurement axis along with the points. Scale changes the measurement and offset together.
+Click a dimension label, dimension line or extension line to select it. Edit **Offset** in Properties or use `SET OFFSET -15` to reposition it. When both points match unique features in the same view or on the ungrouped drawing, the dimension follows those features. Check **Linked** in Properties. Use [Link dimensions](mechanical.md) to choose between overlapping sources. Rotate and Mirror transform the measurement axis along with the points.
 
 ### Radius and diameter dimensions
 
@@ -485,7 +485,7 @@ DRA Bend -300,150
 DDI Bore 275,150
 ```
 
-Click the label or leader to edit the dimension in Properties. The label coordinates control the leader, and changing them leaves the measured size intact. Each dimension stores its own copy of the measurement. Editing the original curve later leaves the annotation unchanged. Select both objects to transform them together.
+Click the label or leader to edit the dimension in Properties. The label coordinates control the leader, and changing them leaves the measured size intact. The dimension follows the picked curve. Select it and use `DRAFT UNLINK` to freeze its measurement.
 
 ### Angular dimensions
 
@@ -513,7 +513,7 @@ DAN3 Reflex = 70,0 60,0 60,10 55,-5
 MEASURE ANGLE Reflex
 ```
 
-These examples produce 45°, 135° and 270°. Select the arc, a ray or the label to edit the annotation in Properties. Angular dimensions keep their own geometry. Editing a source line later leaves the dimension unchanged.
+These examples produce 45°, 135° and 270°. Select the arc, a ray or the label to edit the annotation in Properties. Two-line angles follow the intersection and the selected rays. Making the lines parallel freezes the last valid measurement. Three-point angles start unlinked.
 
 ### Text
 
@@ -1074,6 +1074,6 @@ Hover over a different edge to change the reference. Click to accept the project
 
 ## Undo and redo
 
-Each drawing has its own undo history for creating, erasing and transforming objects, editing entity properties, moving objects between layers, and deleting layers. Use **Ctrl+Z** to undo and **Ctrl+Y** or **Ctrl+Shift+Z** to redo while the viewport has focus. A new edit clears that drawing's redo stack.
+Each drawing has its own undo history for geometry, annotation, view and layer edits. A change to a source and its linked dimensions takes one step. Use **Ctrl+Z** to undo and **Ctrl+Y** or **Ctrl+Shift+Z** to redo while the viewport has focus. A new edit clears that drawing's redo stack.
 
 The in-memory edit journal is distinct from saved project history. Saving still creates durable project and drawing snapshots under `.datumforge/history`.
