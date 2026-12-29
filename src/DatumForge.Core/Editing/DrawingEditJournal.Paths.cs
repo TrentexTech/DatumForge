@@ -26,6 +26,13 @@ public sealed partial class DrawingEditJournal
         // Freeze dependent geometry in the same journal entry as the path change.
         var ids = sources.ToHashSet();
         foreach (var part in parts) part.Attachment = null;
+        edit = WithHatchChanges(drawing, edit, ids, parts);
+        edit.Redo(drawing);
+        Push(drawing, edit);
+    }
+
+    private static IDrawingEdit DetachReferences(DrawingDocument drawing, IDrawingEdit edit, HashSet<Guid> ids)
+    {
         var targets = drawing.Entities.Where(e => !ids.Contains(e.Id) && e.Attachment is { First: { } first } link &&
             (ids.Contains(first.Source) || link.Second is { } second && ids.Contains(second.Source))).Select(Clone).ToArray();
         if (targets.Length > 0)
@@ -35,14 +42,13 @@ public sealed partial class DrawingEditJournal
             var detach = new TransformEntitiesEdit("Detach", targets, frozen);
             edit = new BatchEdit(edit.Description, [edit, detach], [], drawing.ActiveLayerId, drawing.ActiveLayerId, null);
         }
-        edit = WithHatchChanges(drawing, edit, ids, parts);
-        edit.Redo(drawing);
-        Push(drawing, edit);
+        return edit;
     }
 
     private static IDrawingEdit WithHatchChanges(DrawingDocument drawing, IDrawingEdit edit,
         HashSet<Guid> ids, IEnumerable<DrawingEntity>? parts = null)
     {
+        edit = DetachReferences(drawing, edit, ids);
         var targets = drawing.Entities.Where(e => e.Hatch is { Associative: true } h && !ids.Contains(e.Id)
             && h.Loops.Any(l => ids.Contains(l.SourceId)) && !drawing.Layers.Any(l => l.Id == e.LayerId && l.IsLocked))
             .Select(Clone).ToArray();

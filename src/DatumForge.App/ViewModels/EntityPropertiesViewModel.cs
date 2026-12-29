@@ -90,6 +90,8 @@ public sealed partial class EntityPropertiesViewModel : ViewModelBase
             ? $"{DimensionGeometry.Mode(selected[0])} dimension" : selected[0].Kind.ToString();
         Subtitle = selected.Length == 1 ? $"#{drawing.Entities.IndexOf(selected[0]) + 1:000}   ·   {owner.UnitSymbol}"
             : $"{(selected.All(e => e.Kind == selected[0].Kind) ? selected[0].Kind.ToString() : "Mixed types")}   ·   {owner.UnitSymbol}";
+        if (selected is [{ Kind: EntityKind.Dimension } dimension])
+            Subtitle += dimension.Attachment == null ? "   ·   Unlinked" : "   ·   Linked";
         VertexCount = selected.Min(EntityProperties.VertexCount);
         Vertex = Math.Clamp(vertex, 1, Math.Max(1, VertexCount));
         var editable = drawing.Layers.Where(l => l.IsVisible && !l.IsLocked).ToDictionary(l => l.Id);

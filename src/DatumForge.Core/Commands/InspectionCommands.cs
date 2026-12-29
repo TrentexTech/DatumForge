@@ -75,9 +75,10 @@ internal sealed class InspectionCommands(DrawingDocument drawing, IReadOnlySet<G
         if (layer is { IsVisible: false }) text += " (hidden)";
         if (layer is { IsLocked: true }) text += " (locked)";
         if (entity.View is { } view)
-            text += $" · View {view.Name} · {Number(view.Scale)}:1 · {Number(view.RotationDegrees)}°" +
+            text += $" · View {view.Name} · {DrawingView.FormatScale(view.Scale)} · {Number(view.RotationDegrees)}°" +
                 (view.IsVisible ? "" : " (hidden)");
         if (Problem(entity) is { } problem) return $"{text} · Invalid · {problem}";
+        if (entity.Kind == EntityKind.Dimension && entity.Attachment != null) text += " · Linked";
         if (entity.Kind == EntityKind.Hatch && entity.Hatch is { } hatch)
         {
             text += $" · {hatch.Pattern} · {hatch.Loops.Length} loops · {(hatch.Associative ? "Associative" : "Detached")}";

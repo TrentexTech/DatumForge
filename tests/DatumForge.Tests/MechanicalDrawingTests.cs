@@ -103,6 +103,53 @@ public sealed class MechanicalDrawingTests
     }
 
     [Fact]
+    public void DimensionsLinkOnCreationAndDetachOnEraseInOneUndoStep()
+    {
+        Run("C 0,0 2", "C 20,0 2", "DHO 0,0 20,0 6", "DDI #002 30,10", "SELECT #002", "MOVE 0,0 4,3");
+        Assert.Equal(24, Drawing.Entities[2].Radius);
+        Assert.Equal(new CadPoint(24, 3), Drawing.Entities[3].Points[0]);
+        Run("SELECT #002", "ERASE");
+        Assert.All(Drawing.Entities, e => Assert.Null(e.Attachment));
+        Run("UNDO");
+        Assert.All(Drawing.Entities.Skip(2), e => Assert.NotNull(e.Attachment));
+        Run("REDO");
+        Assert.All(Drawing.Entities, e => Assert.Null(e.Attachment));
+    }
+
+    [Fact]
+    public void SharedEndpointsDoNotSilentlyChooseASource()
+    {
+        Run("LINE 0,0 10,0", "LINE 0,0 0,5", "SELECT ALL", "DRAFT VIEW Lug 2", "DHO 0,0 10,0 5");
+        Assert.Null(Drawing.Entities.Last().Attachment);
+        Assert.Equal(2, Drawing.Entities.Last().MeasurementScale);
+        Run("SELECT #001 #003", "DRAFT LINK", "SELECT #001", "MOVE 0,0 8,0");
+        Assert.Equal(new CadPoint(8, 0), Drawing.Entities.Last().Points[0]);
+    }
+
+    [Fact]
+    public void DetailsAssociateWithTheirOwnCopiedGeometry()
+    {
+        Run("C 0,0 5", "DDI #001 20,10", "SELECT ALL", "DRAFT DETAIL A 3:1 100 0");
+        var copy = Drawing.Entities[4];
+        var annotation = Drawing.Entities[5];
+        Assert.Equal(copy.Id, annotation.Attachment!.First.Source);
+        Run("SELECT #005", "SET RADIUS 21");
+        Assert.Equal(7, annotation.Radius / annotation.MeasurementScale);
+        Assert.Equal(5, Drawing.Entities[1].Radius);
+        Run("SELECT #006", "COPY 0,0 30,0");
+        Assert.Null(Drawing.Entities.Last().Attachment);
+    }
+
+    [Fact]
+    public void ArcRadiusFollowsItsCurveAndSupportsRelinking()
+    {
+        Run("ARC 5,0 0,5 -5,0", "DRA #001", "SELECT LAST", "DRAFT UNLINK", "SELECT ALL", "DRAFT LINK",
+            "SELECT #001", "MOVE 0,0 6,4");
+        Assert.Equal(6, Drawing.Entities[1].Points[0].X, 8);
+        Assert.Equal(4, Drawing.Entities[1].Points[0].Y, 8);
+    }
+
+    [Fact]
     public void LinkedBoreKeepsItsFitInSvgWhenResized()
     {
         Run("C 0,0 5", "DDI #001 20,10", "SELECT ALL", "DRAFT LINK", "SELECT #002", "DRAFT TOLERANCE H7",

@@ -23,7 +23,7 @@ For an enlarged lug, select the features to reproduce, including any dimensions.
 
 The tool adds a circle and letter at the source, then selects the enlarged geometry and its caption for **Move**. The detail preserves text height and hatch spacing. It includes whole selected objects. The circle identifies the source region and does not crop crossing geometry. The copy is independent of later edits to the source.
 
-Dimensions and counted hole labels report the original size. A new linear dimension inherits a view when both ends match visible features in that view unambiguously. A radial dimension follows its picked curve. Hatches made from boundaries in one view join that view. With ambiguous picks, add the dimension to the intended view explicitly or set **View scale** in Properties. Use `DRAFT LINK` to make the dimension track feature edits as well. A sheet's print scale is separate.
+Dimensions and counted hole labels report the original size. A new linear dimension inherits a view when both ends match visible features in that view. A radial dimension follows its picked curve. Hatches made from boundaries in one view join that view. With overlapping views, add the dimension to the intended view explicitly or set **View scale** in Properties. A sheet's print scale is separate.
 
 ## Orthographic views
 
@@ -74,7 +74,8 @@ Select a single line for `DRAFT DATUM A Left` or `DRAFT FINISH 3.2 Left`. Side f
 
 ## Dimensions and leader placement
 
-- Select linear dimensions **and** the measured geometry, then `DRAFT LINK`. Endpoints must match vertices, centers or circle quadrants. For a radius or diameter select the matching circle. Ambiguous selections are rejected. Use `DRAFT UNLINK` to freeze measurements. Links are native drawing data. They follow the same editing rules as projected edges.
+- Linear dimensions automatically follow unique endpoints, vertices, circle centers and quadrants. Radius and diameter dimensions follow the picked circle or arc. Check **Linked** in Properties. Shared corners can inherit a scale without an unambiguous link.
+- To resolve ambiguity, select the dimension **and** its intended geometry, then use `DRAFT LINK`. Use `DRAFT UNLINK` to freeze a measurement. Copies and details keep internal dimension links when all sources are copied. Erasing a source freezes the measurement. Undo restores the link.
 - Select dimensions and use `DRAFT TOLERANCE ±0.02`, `DRAFT TOLERANCE H7` or `DRAFT TOLERANCE Clear`. This replaces any label override. In custom dimension labels `<>` means the current measurement. Units follow the suffix.
 - `DRAFT SPACE Positive 10` places parallel dimensions above or right of the reference points, sharing rows for adjacent spans. Negative uses below or left. Leader landings align separately on each side, spaced around their original mean height.
 

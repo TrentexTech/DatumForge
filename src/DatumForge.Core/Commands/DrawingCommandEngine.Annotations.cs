@@ -38,7 +38,8 @@ public sealed partial class DrawingCommandEngine
         foreach (var change in changes)
             if (EntityProperties.ValidateEdit(change) is { } problem) return CommandResult.Failure(problem);
         if (originals.Zip(changes).All(pair => DrawingEditJournal.SameEntity(pair.First, pair.Second)))
-            return CommandResult.Failure("No change to the selected objects.");
+            return operation == "LINK" ? new(true, true, "Dimensions already linked.")
+                : CommandResult.Failure("No change to the selected objects.");
         Journal.ApplyProperties(Drawing, originals, changes);
         ReturnToSelect();
         return new(true, true, $"Updated {changes.Length} objects.", CommandEffect.Properties);
@@ -71,9 +72,15 @@ public sealed partial class DrawingCommandEngine
                 FeaturePoint? match = null;
                 foreach (var (source, point, index) in candidates)
                 {
-                    if (radial && (source.Kind != EntityKind.Circle || index != 0 ||
-                        Math.Abs(source.Radius - dimension.Radius) > 1e-8)) continue;
-                    if (EntityInspection.Distance(point, reference) > 1e-8) continue;
+                    var location = point;
+                    if (radial)
+                    {
+                        if (index != 0 || !ObjectSnapper.TryGetCurve(source, out var curve) ||
+                            source.Kind == EntityKind.Arc && dimension.DimensionKind != DimensionKind.Radius ||
+                            Math.Abs(curve.Radius - dimension.Radius) > 1e-8) continue;
+                        location = curve.Center;
+                    }
+                    if (EntityInspection.Distance(location, reference) > 1e-8) continue;
                     if (match != null && match.Source != source.Id)
                         throw new ExpressionError("Ambiguous reference. Select only the measured source objects and dimensions.");
                     match ??= new(source.Id, index);

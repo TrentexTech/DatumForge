@@ -24,16 +24,23 @@ internal static class HatchLinks
                 }
                 var old = copy.Id;
                 copy.Id = Guid.NewGuid();
-                copy.Attachment = null;
                 ids[old] = copy.Id;
             }
             foreach (var copy in group)
+            {
+                if (copy.Attachment is { } link)
+                    copy.Attachment = copy.Kind == EntityKind.Dimension && ids.ContainsKey(link.First.Source) &&
+                        (link.Second == null || ids.ContainsKey(link.Second.Source))
+                        ? new(link.First with { Source = ids[link.First.Source] },
+                            link.Second is { } second ? second with { Source = ids[second.Source] } : null)
+                        : null;
                 if (copy.Hatch is { } h)
                     copy.Hatch = h with
                     {
                         Associative = h.Associative && h.Loops.All(l => ids.ContainsKey(l.SourceId)),
                         Loops = [.. h.Loops.Select(l => l with { SourceId = ids.GetValueOrDefault(l.SourceId) })]
                     };
+            }
         }
     }
 

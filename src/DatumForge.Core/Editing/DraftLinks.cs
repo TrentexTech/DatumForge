@@ -40,14 +40,20 @@ internal static class DraftLinks
         foreach (var target in changed.Values)
         {
             if (target.Attachment is not { First: { } first } link || target.Points.Count != 2) continue;
-            var source = Resolve(first);
+            if (target.Kind == EntityKind.Dimension && target.DimensionKind is DimensionKind.Radius or DimensionKind.Diameter)
+            {
+                if (Source(first) is not { } curve || !ObjectSnapper.TryGetCurve(curve, out var arc) ||
+                    EntityInspection.Distance(arc.Center, target.Points[0]) >= 1e-8 ||
+                    Math.Abs(arc.Radius - target.Radius) >= 1e-8)
+                    target.Attachment = null;
+                continue;
+            }
+            var source = Resolve(first, includeUnchanged: true);
             var matches = source is { } p && target.Kind switch
             {
                 EntityKind.Dimension when target.DimensionKind == DimensionKind.Linear =>
-                    link.Second is { } second && Resolve(second) is { } end &&
+                    link.Second is { } second && Resolve(second, includeUnchanged: true) is { } end &&
                     EntityInspection.Distance(p, target.Points[0]) < 1e-8 && EntityInspection.Distance(end, target.Points[1]) < 1e-8,
-                EntityKind.Dimension => EntityInspection.Distance(p, target.Points[0]) < 1e-8 &&
-                    Math.Abs(changed[first.Source].Radius - target.Radius) < 1e-8,
                 _ => target.Points.All(q => Math.Abs(link.Vertical ? q.X - p.X : q.Y - p.Y) < 1e-8)
             };
             if (!matches) target.Attachment = null;
@@ -75,8 +81,9 @@ internal static class DraftLinks
                         copy.Radius = line.Length;
                     }
                     else if (copy.DimensionKind is DimensionKind.Radius or DimensionKind.Diameter &&
-                        a is { } center && changed[first.Source] is { Kind: EntityKind.Circle } circle)
+                        changed.TryGetValue(first.Source, out var source) && ObjectSnapper.TryGetCurve(source, out var circle))
                     {
+                        var center = circle.Center;
                         var old = copy.Points[0];
                         var label = copy.Points[1];
                         copy.Points[1] = new(label.X + (center.X - old.X), label.Y + (center.Y - old.Y));
@@ -100,9 +107,13 @@ internal static class DraftLinks
         originals = [.. originals, .. before];
         edits = [.. edits, .. after];
 
-        CadPoint? Resolve(FeaturePoint point)
+        DrawingEntity? Source(FeaturePoint point) => changed.GetValueOrDefault(point.Source) ??
+            drawing.Entities.Find(e => e.Id == point.Source);
+
+        CadPoint? Resolve(FeaturePoint point, bool includeUnchanged = false)
         {
-            if (!changed.TryGetValue(point.Source, out var source)) return null;
+            var source = includeUnchanged ? Source(point) : changed.GetValueOrDefault(point.Source);
+            if (source == null) return null;
             var features = Features(source);
             return point.Index >= 0 && point.Index < features.Count ? features[point.Index] : null;
         }

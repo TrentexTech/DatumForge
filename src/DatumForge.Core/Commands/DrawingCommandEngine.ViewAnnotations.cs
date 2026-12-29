@@ -13,14 +13,16 @@ public sealed partial class DrawingCommandEngine
 
     private void InheritView(DrawingEntity entity)
     {
-        if (!Measured(entity) || Drawing!.Views.Count == 0) return;
+        if (!Measured(entity)) return;
         entity.View = entity.Kind == EntityKind.Leader ? CommonView(_holes) : entity.DimensionKind switch
         {
-            DimensionKind.Linear => SpanView(entity.Points[0], entity.Points[1]),
+            DimensionKind.Linear => SpanView(entity.Points[0], entity.Points[1], entity),
             DimensionKind.Angular => FirstAngleLine != null && _secondAngleLine != null ?
                 CommonView([FirstAngleLine, _secondAngleLine]) : null,
             _ => _dimensionCurve?.View
         };
+        if (entity.Kind == EntityKind.Dimension && _dimensionCurve is { } source)
+            entity.Attachment = new(new(source.Id, 0));
         if (entity.View != null) entity.MeasurementScale = entity.View.Scale;
     }
 
@@ -35,23 +37,35 @@ public sealed partial class DrawingCommandEngine
 
     // Both picks must resolve to one visible view. Shared corners within the
     // same view are fine. Never guess a scale for overlapping or mixed views.
-    private DrawingView? SpanView(CadPoint start, CadPoint end)
+    private DrawingView? SpanView(CadPoint start, CadPoint end, DrawingEntity? dimension = null)
     {
         var visible = Drawing!.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();
-        var owner = At(start);
-        return owner != null && At(end)?.Id == owner.Id ? owner : null;
+        var a = At(start);
+        var b = At(end);
+        if (a.owner?.Id != b.owner?.Id) return null;
+        if (dimension != null && a.feature != null && b.feature != null)
+            dimension.Attachment = new(a.feature, b.feature);
+        return a.owner;
 
-        DrawingView? At(CadPoint pick)
+        (DrawingView? owner, FeaturePoint? feature) At(CadPoint pick)
         {
             DrawingView? match = null;
+            FeaturePoint? feature = null;
+            var shared = false;
             foreach (var source in _viewFeatures.Query(Drawing, CadSelectionBounds.Around(pick, 1e-8)))
             {
-                if (!source.IsViewVisible || !visible.Contains(source.LayerId) ||
-                    !DraftLinks.Features(source).Any(point => EntityInspection.Distance(point, pick) < 1e-8)) continue;
-                if (source.View == null || match != null && match.Id != source.View.Id) return null;
-                match = source.View;
+                if (!source.IsViewVisible || !visible.Contains(source.LayerId)) continue;
+                var features = DraftLinks.Features(source);
+                for (var i = 0; i < features.Count; i++)
+                {
+                    if (EntityInspection.Distance(features[i], pick) >= 1e-8) continue;
+                    if (feature != null && source.View?.Id != match?.Id) return default;
+                    if (feature != null && source.Id != feature.Source) shared = true;
+                    feature ??= new(source.Id, i);
+                    match = source.View;
+                }
             }
-            return match;
+            return (match, shared ? null : feature);
         }
     }
 }
