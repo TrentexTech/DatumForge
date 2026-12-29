@@ -18,6 +18,10 @@ public partial class MechanicalDialog : Window
             Direction, new("Gap", "20"), new("Depth", "50")),
         new("Construction guides", "GUIDES", "Select original geometry. The dotted Construction layer does not print.",
             Direction, new("Gap", "0"), new("Length", "100")),
+        new("Hatch", "HATCH", "Select closed boundaries together. Nested loops leave openings.",
+            new("Spacing", "3"), new("Angle (°)", "45")),
+        new("Plate section", "SECTION", "Select a plate outline and through holes. A horizontal cut produces a hatched section below the part.",
+            new("Cut Y or Mid", "Mid"), new("Plate thickness", "20"), new("Gap", "25"), new("Spacing", "3"), new("Section letter", "A")),
     ];
 
     private readonly DrawingCommandEngine _engine;

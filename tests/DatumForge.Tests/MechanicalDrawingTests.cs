@@ -43,4 +43,31 @@ public sealed class MechanicalDrawingTests
         Assert.Null(Drawing.Entities.Last().Attachment);
         Assert.NotNull(Drawing.Entities[1].Attachment);
     }
+
+    [Fact]
+    public void HatchExcludesTrueCircleAndRejectsExcessiveRows()
+    {
+        Run("RECT 0,0 20,10", "C 10,5 3", "SELECT ALL");
+        Assert.False(_engine.Execute("DRAFT HATCH 1e-10 45").Success);
+        Run("DRAFT HATCH 2 0");
+        var middle = Drawing.Entities.Skip(2).Where(e => e.Points[0].Y == 5).ToArray();
+        Assert.Equal(2, middle.Length);
+        Assert.Equal(7, middle[0].Points[1].X);
+        Assert.Equal(13, middle[1].Points[0].X);
+        Run("UNDO");
+        Assert.Equal(2, Drawing.Entities.Count);
+    }
+
+    [Fact]
+    public void SectionCutsThroughMaterialAtSpecifiedOrdinate()
+    {
+        Run("PL 0,0 40,0 40,20 0,20 CLOSE", "C 12,10 5", "SELECT ALL");
+        Assert.False(_engine.Execute("DRAFT SECTION 25 8 10 2 B").Success);
+        Run("DRAFT SECTION 13 8 10 2 B");
+        Assert.Equal(new CadPoint(8, -10), Drawing.Entities[2].Points[2]);
+        Assert.Equal(new CadPoint(16, -18), Drawing.Entities[3].Points[0]);
+        Assert.Contains(Drawing.Entities, e => e.Text == "SECTION B–B");
+        Run("UNDO");
+        Assert.Equal(2, Drawing.Entities.Count);
+    }
 }

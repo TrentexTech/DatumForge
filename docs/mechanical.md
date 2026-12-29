@@ -10,3 +10,8 @@ Select the source objects, then open **Annotate → Mechanical** to adjust the p
 Use original linework, rectangle corners, polyline vertices, three-point arc points or circles. Circles project the centerline and both extremes. Coincident stations use the first source. Draw the cross edges and decide which edges are hidden yourself.
 
 Source moves, transforms and property edits update the shared coordinate, leaving the view depth fixed. Direct geometry edits and copies of projected edges detach them. Locked targets, erased sources and topology changes leave the last geometry in place.
+
+## Hatching and plate sections
+
+- `DRAFT HATCH 3 45` clips lines spaced 3 apart at 45° to selected rectangles, closed polylines and circles. Nested loops alternate material and void. Join loose segments before hatching.
+- `DRAFT SECTION Mid 20 25 3 A` cuts horizontally at mid-height (or enter a Y coordinate). A 20-thick section appears 25 below the selection with hatch spacing 3, cutting arrows and a section label. Select the outline and through cuts only. This assumes a uniform extrusion, so omit stepped recesses, blind holes and thread symbols. Both tools produce static linework.

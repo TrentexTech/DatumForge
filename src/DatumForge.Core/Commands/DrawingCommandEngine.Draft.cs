@@ -23,6 +23,8 @@ public sealed partial class DrawingCommandEngine
         var output = operation switch
         {
             "PROJECT" or "GUIDES" when args.Length == 4 => ProjectEdges(selected, args),
+            "HATCH" when args.Length == 3 => Hatch(selected, DraftNumber(args[1], true), DraftNumber(args[2])),
+            "SECTION" when args.Length == 6 => Section(selected, args),
             _ => throw new ExpressionError(DraftUsage)
         };
         if (output.Length == 0) return CommandResult.Failure("No geometry to create.");
