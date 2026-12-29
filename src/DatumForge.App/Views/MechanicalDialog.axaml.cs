@@ -29,14 +29,14 @@ public partial class MechanicalDialog : ModalDialog
             new("Body length", "88"), new("Seat depth (0 for none)", "20"),
             new("Oil hole Ø (0 for none)", "6"), new("Oil hole position", "50"),
             new("Gap to right", "25"), new("Hatch spacing", "3"), new("Section letter", "A")),
-        new("Create view", "VIEW", "Select objects on the sheet. Set the scale already drawn, for example 3 for a 3:1 detail.",
+        new("Create view", "VIEW", "Select objects on the sheet. Enter the drawn scale, such as 3:4, or NTS for an illustration.",
             new("View name", "Front"), new("Drawn scale", "1")),
         new("Add to view", "ADDVIEW", "Include the selection in an existing view. Measurements adopt its scale.", new Field("Destination view", "")),
         new("Remove from view", "REMOVEVIEW", "Release only the selected members. Their sizes and positions stay the same."),
         new("Rename view", "RENAMEVIEW", "Choose a unique name. Custom text stays unchanged.", new Field("New name", "")),
         new("Position view", "PLACEVIEW", "Place the view origin at these sheet coordinates.", new("Origin X", "0"), new("Origin Y", "0")),
         new("Rescale view", "SCALEVIEW", "Enter the new scale. Use 2 for 2:1 or 0.5 for 1:2. Measurements keep their true values.", new Field("New scale", "1")),
-        new("Calibrate view", "CALIBRATEVIEW", "Set the scale of geometry already drawn. This resets measurements to that scale without resizing the view.", new Field("Drawn scale", "1")),
+        new("Calibrate view", "CALIBRATEVIEW", "Set the drawn scale without resizing. Enter NTS to mark an illustration, or a ratio to restore measurements.", new Field("Drawn scale", "1")),
         new("Rotate view", "ROTATEVIEW", "Set the angle counterclockwise about the view origin.", new Field("Angle (°)", "0")),
         new("Hide view", "HIDEVIEW", "Hide this view without changing its layers. Hidden views are excluded from SVG export.", new Field("Visible view", "")),
         new("Show view", "SHOWVIEW", "Restore a hidden view. Hidden layers stay hidden.", new Field("Hidden view", "")),
@@ -173,7 +173,7 @@ public partial class MechanicalDialog : ModalDialog
         _manual = false;
         _fitSelection = source != null && tool.Code is not ("ALIGN" or "PLACEVIEW") || tool.Code == "DETAIL";
         ViewSummary.Text = source == null ? "Choose a visible view." :
-            $"{source.MemberIds.Length} objects · {DrawingView.FormatScale(source.Scale)} · {source.RotationDegrees:G6}°";
+            $"{source.MemberIds.Length} objects · {source.DisplayScale} · {source.RotationDegrees:G6}°";
         foreach (var parameter in tool.Fields)
         {
             var field = parameter;
@@ -200,7 +200,8 @@ public partial class MechanicalDialog : ModalDialog
                     {
                         "Origin X" => source.Origin!.Value.X.ToString("R"),
                         "Origin Y" => source.Origin!.Value.Y.ToString("R"),
-                        "New scale" or "Drawn scale" => source.Scale.ToString("R"),
+                        "Drawn scale" => source.DisplayScale,
+                        "New scale" => DrawingView.FormatScale(source.Scale),
                         "Angle (°)" => source.RotationDegrees.ToString("R"),
                         "New name" => source.Name,
                         _ => field.Value

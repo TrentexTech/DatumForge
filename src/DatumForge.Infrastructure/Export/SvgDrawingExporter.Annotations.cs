@@ -134,7 +134,7 @@ public sealed partial class SvgDrawingExporter
         var anchor = dimension.Midpoint;
         CadPoint normal;
         var inline = false;
-        var label = DimensionGeometry.DisplayLabel(dimension, _units, _style, entity.Text, entity.MeasurementScale);
+        var label = DimensionGeometry.DisplayLabel(dimension, _units, _style, entity.DimensionLabel, entity.MeasurementScale);
         var height = _style.LabelHeightMm * mm;
         var lines = label.ReplaceLineEndings("\n").Split('\n');
         var width = lines.Max(line => TextGeometry.Width(line, height));

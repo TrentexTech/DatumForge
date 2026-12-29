@@ -100,7 +100,9 @@ public sealed partial class DrawingCommandEngine
                     var scales = members.Where(Measured).Select(e => e.MeasurementScale).Distinct().Take(2).ToArray();
                     if (args.Length == 2 && scales.Length > 1)
                         return CommandResult.Failure("Specify a single view scale for these dimensions.");
-                    owner = new(Guid.NewGuid(), name, args.Length == 3 ? ViewScale(args[2]) : scales.FirstOrDefault(1));
+                    var nts = args.Length == 3 && Is(args[2], "NTS");
+                    owner = new(Guid.NewGuid(), name, args.Length == 3 && !nts ? ViewScale(args[2]) : scales.FirstOrDefault(1))
+                    { NotToScale = nts };
                     break;
                 case "ADDVIEW" when args.Length == 2:
                     owner = Drawing.Views.FirstOrDefault(v => Is(v.Name, name));
@@ -115,7 +117,8 @@ public sealed partial class DrawingCommandEngine
                     owner = members[0].View! with { Name = name };
                     break;
                 case "CALIBRATEVIEW" when args.Length == 2:
-                    owner = members[0].View! with { Scale = ViewScale(args[1]) };
+                    owner = Is(args[1], "NTS") ? members[0].View! with { NotToScale = true }
+                        : members[0].View! with { Scale = ViewScale(args[1]), NotToScale = false };
                     break;
                 case "REMOVEVIEW" when args.Length == 1:
                     if (CommonView(members) == null) return CommandResult.Failure("Select members of one view to remove.");
@@ -130,7 +133,7 @@ public sealed partial class DrawingCommandEngine
             var changes = members.Select(e => e.Clone()).ToArray();
             foreach (var change in changes)
             {
-                if (owner != null && (change.View == null || operation == "CALIBRATEVIEW") && Measured(change))
+                if (owner is { NotToScale: false } && (change.View == null || operation == "CALIBRATEVIEW") && Measured(change))
                     change.MeasurementScale = owner.Scale;
                 change.View = owner;
                 if (owner == null && change.ViewCaption != ViewCaptionKind.None)
@@ -158,6 +161,8 @@ public sealed partial class DrawingCommandEngine
         if (sources.Length == 0 || sources.All(e => e.Kind is EntityKind.Dimension or EntityKind.Text or EntityKind.Leader))
             throw new ExpressionError("Select the detail geometry.");
         var scales = sources.Select(e => e.View?.Scale ?? 1).Distinct().ToArray();
+        if (sources.Any(e => e.View?.NotToScale == true))
+            throw new ExpressionError("Calibrate the illustrative view before creating a scaled detail.");
         if (scales.Length != 1)
             throw new ExpressionError("Use source geometry at a single view scale.");
         // A ratio is an absolute drawing scale. Keep bare multipliers for existing scripts.
@@ -213,6 +218,7 @@ public sealed partial class DrawingCommandEngine
             Is(args[1], "Auto") ? view.Name : args[1], height);
         caption.View = view;
         if (Is(args[1], "Auto")) caption.ViewCaption = ViewCaptionKind.Name;
+        view.RefreshCaption(caption, MeasureTextInEms);
         return caption;
     }
 }

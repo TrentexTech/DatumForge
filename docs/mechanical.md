@@ -14,6 +14,8 @@ Click any member to edit it individually. **Properties → Select view** selects
 - `DRAFT RENAMEVIEW "Left lug"` preserves the view ID. A copy gets a separate ID and an available name.
 - `DRAFT PLACEVIEW 100 50` moves the origin to X 100, Y 50. The origin starts at the center of the geometry bounds and stays fixed when adding annotations.
 - If an existing view was drawn at 3:1 but has no scale information, use **Calibrate view** or `DRAFT CALIBRATEVIEW 3`. This sets the scale for current and future measurements without moving the geometry. It replaces any manual scale overrides on dimensions and counted leaders.
+- Use a ratio such as `3:4` for a reduced drawing. `INSPECT` shows sheet geometry alongside calibrated lengths, areas, diameters and displayed dimension labels. Coordinate calculations and `MEASURE` still use sheet geometry.
+- Enter `NTS` as the drawn scale in **Create view** or **Calibrate view** for an illustration. Automatic captions, calculated dimension labels and counted callouts indicate NTS. Literal notes stay unchanged. Calibrate with a numeric scale to restore measurements before making details or projections.
 - `DRAFT ROTATEVIEW 90` sets the orientation to 90° counterclockwise. `DRAFT SCALEVIEW 0.5` sets the scale to 1:2. Both act around the view origin. Rescaling keeps dimension values, text heights and hatch spacing. A whole-view transform requires visible, unlocked member layers.
 - `DRAFT HIDEVIEW "Left lug"` excludes the view from the canvas, snapping, selection, zoom to fit and SVG. `DRAFT SHOWVIEW "Left lug"` restores it. Layer visibility remains independent.
 

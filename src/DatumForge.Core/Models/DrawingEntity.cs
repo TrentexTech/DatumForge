@@ -65,6 +65,8 @@ public sealed class DrawingEntity
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int HoleCount { get; set; }
     public string? Text { get; set; }
+    [JsonIgnore]
+    public string? DimensionLabel => View?.NotToScale == true && (string.IsNullOrEmpty(Text) || Text.Contains("<>")) ? "NTS" : Text;
     public double TextHeight { get; set; }
     public double TextRotationDegrees { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

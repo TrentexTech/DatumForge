@@ -26,7 +26,7 @@ public sealed partial class DrawingViewport
         if (entity.Kind == EntityKind.Leader && Drawing is not null)
             return (0, 24 + TextEnvelope(LeaderGeometry.Label(entity, Drawing.Units, Drawing.DimensionStyle), MaxLabelSize));
         if (DimensionGeometry.TryCreate(entity, out var dimension))
-            return (0, LabelOffset + TextEnvelope(DimensionLabel(dimension, entity.Text), MaxLabelSize));
+            return (0, LabelOffset + TextEnvelope(DimensionLabel(dimension, entity.DimensionLabel, entity.MeasurementScale), MaxLabelSize));
         return default;
     }
 

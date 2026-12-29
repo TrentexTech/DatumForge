@@ -18,22 +18,39 @@ public sealed record DrawingView(Guid Id, string Name, double Scale = 1,
     // Keep a stable sheet pivot even when adding annotations or editing an edge.
     public CadPoint? Origin { get; init; }
 
-    public static string FormatScale(double scale) => scale < 1 && double.IsFinite(1 / scale)
-        ? FormattableString.Invariant($"1:{1 / scale:G12}")
-        : FormattableString.Invariant($"{scale:G12}:1");
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool NotToScale { get; init; }
+
+    [JsonIgnore]
+    public string DisplayScale => NotToScale ? "NTS" : FormatScale(Scale);
+
+    public static string FormatScale(double scale)
+    {
+        // Prefer the simplest exact drafting ratio. Keep decimal precision for
+        // arbitrary calibration factors that have no small denominator.
+        for (var denominator = 1; denominator <= 1000; denominator++)
+        {
+            var numerator = Math.Round(scale * denominator);
+            if (numerator is > 0 and <= 1000000 && Math.Abs(numerator / denominator - scale) <= scale * 1e-12)
+                return FormattableString.Invariant($"{numerator:0}:{denominator}");
+        }
+        return scale < 1 && double.IsFinite(1 / scale)
+            ? FormattableString.Invariant($"1:{1 / scale:G12}")
+            : FormattableString.Invariant($"{scale:G12}:1");
+    }
 
     internal void RefreshCaption(DrawingEntity entity, Func<string, double>? measure = null)
     {
         if (entity.Kind != EntityKind.Text || entity.ViewCaption == ViewCaptionKind.None || entity.Points.Count == 0) return;
         var text = entity.ViewCaption == ViewCaptionKind.Detail
-            ? $"{Name.ToUpperInvariant()}  {FormatScale(Scale)}" : Name;
+            ? $"{Name.ToUpperInvariant()}  {DisplayScale}" : NotToScale ? $"{Name}  NTS" : Name;
         if (entity.Marker is { } marker)
         {
             var title = $"{marker.Kind} {marker.Letter}";
             var suffix = Name.Equals(title, StringComparison.OrdinalIgnoreCase) ? "" : $"  {Name}";
             text = marker.Kind == MarkerKind.Section
-                ? $"SECTION {marker.Letter}–{marker.Letter}{suffix}"
-                : $"DETAIL {marker.Letter}{suffix}  {FormatScale(Scale)}";
+                ? $"SECTION {marker.Letter}–{marker.Letter}{suffix}" + (NotToScale ? "  NTS" : "")
+                : $"DETAIL {marker.Letter}{suffix}  {DisplayScale}";
         }
         if (entity.Text == text) return;
         var anchor = TextGeometry.Anchor(entity);

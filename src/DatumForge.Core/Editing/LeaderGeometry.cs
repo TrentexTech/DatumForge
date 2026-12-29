@@ -17,6 +17,7 @@ public static class LeaderGeometry
     public static string Label(DrawingEntity entity, DrawingUnits units, DimensionStyle style)
     {
         if (entity.HoleCount == 0) return entity.Text ?? "";
+        if (entity.View?.NotToScale == true) return "NTS";
         var prefix = entity.HoleCount > 1 ? $"{entity.HoleCount} × " : "";
         var diameter = new CadDimension(default, default, default, 2 * entity.Radius / entity.MeasurementScale, Kind: DimensionKind.Diameter);
         return prefix + DimensionGeometry.Label(diameter, units, style);

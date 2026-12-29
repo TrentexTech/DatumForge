@@ -56,6 +56,8 @@ Version 18 groups the source geometry and destination caption of a drawing marke
 
 Leaders can have a feature attachment. Index −1 identifies a circle rim and `otherHoles` lists the remaining circle IDs in a counted callout. A detached leader keeps its points, text and last measured radius.
 
+An illustrative view uses `notToScale` (SVG `data-view-nts`). It retains a numeric scale for geometry transforms and suppresses computed dimension values until recalibrated.
+
 [Mechanical drafting](mechanical.md) also supports linked dimensions and projections. The optional `attachment` stores a first and optional second reference by source GUID and zero-based vertex index. Circles use center, west, east, south and north in that order. A radial link uses the picked curve and resolves its center and radius. Two-line angles store the source lines in ray order. Index 0 points toward the line start and 1 toward its end. On projected edges, `vertical` selects which coordinate follows the source. Geometry is saved in full. For drawings still in version 14, earlier builds can display this geometry but lose links on save and show the literal `<>` measurement placeholder. SVG retains the dimension template without dimension links. Project layouts optionally store an isometric `trackingPlane`.
 
 Before overwriting an existing document, DatumForge copies the previous revision into `.datumforge/history/project` or `.datumforge/history/drawing` and appends metadata to `index.json`. The project setting `historyLimit` limits retained snapshot files per document.

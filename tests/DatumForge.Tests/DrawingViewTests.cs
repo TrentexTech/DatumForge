@@ -23,6 +23,25 @@ public sealed class DrawingViewTests
     }
 
     [Fact]
+    public void RatiosAndIllustrationsSurviveCaptionInspectionUndoAndSvg()
+    {
+        Run("C 0,0 6", "SELECT ALL", "DRAFT VIEW Oblique 3:4", "DRAFT CAPTION Auto 3", "DDI #001 12,12");
+        Assert.Equal("3:4", Drawing.Views.Single().DisplayScale);
+        Assert.Contains("True diameter 16", _engine.Execute("INSPECT #001").Message);
+        Assert.Contains("Ø16", _engine.Execute("INSPECT #003").Message);
+        Run("SELECT VIEW Oblique", "DRAFT CALIBRATEVIEW NTS");
+        Assert.Equal("Oblique  NTS", Drawing.Entities[1].Text);
+        Assert.Equal("NTS", Drawing.Entities[2].DimensionLabel);
+        Assert.DoesNotContain("True diameter", _engine.Execute("INSPECT #001").Message);
+        Assert.True(SvgDrawingImporter.Parse(SvgDrawingExporter.Create(Drawing).ToString()).Drawing.Views.Single().NotToScale);
+        Run("UNDO");
+        Assert.Equal("3:4", Drawing.Views.Single().DisplayScale);
+        Run("REDO", "SELECT VIEW Oblique", "DRAFT CALIBRATEVIEW 2:3");
+        Assert.Equal("2:3", Drawing.Views.Single().DisplayScale);
+        Assert.Equal("Oblique", Drawing.Entities[1].Text);
+    }
+
+    [Fact]
     public void SectionMarkerAndCaptionRelabelAsOneEdit()
     {
         Run("RECT 0,0 40,20", "SELECT LAST", "DRAFT VIEW Body", "DRAFT SECTION Mid 8 10 2 B", "SELECT MARKER");

@@ -664,7 +664,7 @@ public sealed partial class DrawingViewport
         var arrowLength = Math.Min(9, screenLength / 3);
         var arrowWidth = Math.Min(4, screenLength / 6);
         DrawSegment(context, pen, first, second);
-        var label = DimensionLabel(dimension, entity?.Text, entity?.MeasurementScale ?? Engine.PendingMeasurementScale(end));
+        var label = DimensionLabel(dimension, entity?.DimensionLabel, entity?.MeasurementScale ?? Engine.PendingMeasurementScale(end));
         if (dimension.Kind != DimensionKind.Linear)
         {
             if (dimension.Kind == DimensionKind.Diameter)
@@ -721,7 +721,7 @@ public sealed partial class DrawingViewport
         DrawArc(context, pen, arc);
         DrawArm(dimension.Start, arc.Start, arc.StartAngle, 1);
         DrawArm(dimension.End, arc.End, arc.StartAngle + arc.SweepAngle, -1);
-        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, DimensionLabel(dimension, entity?.Text),
+        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, DimensionLabel(dimension, entity?.DimensionLabel),
             ToScreen(dimension.Midpoint), Radial(arc.StartAngle + arc.SweepAngle / 2), entity);
     }
 

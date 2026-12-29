@@ -114,6 +114,7 @@ public sealed partial class SvgDrawingExporter
                 shape.SetAttributeValue("data-view-id", view.Id);
                 shape.SetAttributeValue("data-view-name", view.Name);
                 shape.SetAttributeValue("data-view-scale", N(view.Scale));
+                if (view.NotToScale) shape.SetAttributeValue("data-view-nts", "true");
                 shape.SetAttributeValue("data-view-rotation", N(view.RotationDegrees));
             }
             group!.Add(shape);

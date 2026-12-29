@@ -75,10 +75,12 @@ internal sealed class InspectionCommands(DrawingDocument drawing, IReadOnlySet<G
         if (layer is { IsVisible: false }) text += " (hidden)";
         if (layer is { IsLocked: true }) text += " (locked)";
         if (entity.View is { } view)
-            text += $" · View {view.Name} · {DrawingView.FormatScale(view.Scale)} · {Number(view.RotationDegrees)}°" +
+            text += $" · View {view.Name} · {view.DisplayScale} · {Number(view.RotationDegrees)}°" +
                 (view.IsVisible ? "" : " (hidden)");
         if (Problem(entity) is { } problem) return $"{text} · Invalid · {problem}";
-        if (entity.Kind == EntityKind.Dimension && entity.Attachment != null) text += " · Linked";
+        if (entity.Attachment != null) text += " · Linked";
+        if (entity.Kind == EntityKind.Dimension && DimensionGeometry.TryCreate(entity, out var dimension))
+            text += $" · Label {DimensionGeometry.DisplayLabel(dimension, drawing.Units, drawing.DimensionStyle, entity.DimensionLabel, entity.MeasurementScale)}";
         if (entity.Kind == EntityKind.Hatch && entity.Hatch is { } hatch)
         {
             text += $" · {hatch.Pattern} · {hatch.Loops.Length} loops · {(hatch.Associative ? "Associative" : "Detached")}";
@@ -127,6 +129,12 @@ internal sealed class InspectionCommands(DrawingDocument drawing, IReadOnlySet<G
         }
         if (Length(entity) is { } length) text += $" · Length {Number(length)}";
         if (Area(entity) is { } area) text += $" · Area {Number(area)}";
+        if (entity.View is { NotToScale: false, Scale: not 1 } calibrated && entity.Kind != EntityKind.Dimension)
+        {
+            if (Length(entity) is { } drawn) text += $" · True length {Number(drawn / calibrated.Scale)}";
+            if (Area(entity) is { } surface) text += $" · True area {Number(surface / calibrated.Scale / calibrated.Scale)}";
+            if (ObjectSnapper.TryGetCurve(entity, out var curve)) text += $" · True diameter {Number(2 * curve.Radius / calibrated.Scale)}";
+        }
         return $"{text} · {drawing.Units} · ID {entity.Id}";
     }
 

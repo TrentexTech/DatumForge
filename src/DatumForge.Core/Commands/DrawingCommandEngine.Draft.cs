@@ -156,7 +156,7 @@ public sealed partial class DrawingCommandEngine
         if (sources.Length == 0 || sources.Any(e => e.Attachment != null || DraftLinks.Features(e).Count == 0)
             || EntityGeometry.SelectionBounds(sources) is not { } box)
             throw new ExpressionError("Select original lines, rectangles, polylines, arcs or circles.");
-        if (sources.Select(e => e.View?.Scale ?? 1).Distinct().Count() > 1)
+        if (sources.Any(e => e.View?.NotToScale == true) || sources.Select(e => e.View?.Scale ?? 1).Distinct().Count() > 1)
             throw new ExpressionError("Choose source geometry at one view scale.");
         var vertical = direction is "UP" or "DOWN";
         var sign = direction is "UP" or "RIGHT" ? 1 : -1;

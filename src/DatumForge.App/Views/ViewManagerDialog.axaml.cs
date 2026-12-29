@@ -11,7 +11,7 @@ public partial class ViewManagerDialog : ModalDialog
     private sealed record Row(DrawingView View)
     {
         public override string ToString() =>
-            $"{View.Name}\n{DrawingView.FormatScale(View.Scale)}  ·  {View.RotationDegrees:G5}°  ·  {View.MemberIds.Length} objects  ·  {(View.IsVisible ? "Visible" : "Hidden")}";
+            $"{View.Name}\n{View.DisplayScale}  ·  {View.RotationDegrees:G5}°  ·  {View.MemberIds.Length} objects  ·  {(View.IsVisible ? "Visible" : "Hidden")}";
     }
 
     private readonly DrawingCommandEngine _engine;
@@ -60,7 +60,8 @@ public partial class ViewManagerDialog : ModalDialog
         Edit.IsEnabled = SelectMembers.IsEnabled = Locate.IsEnabled = view.IsVisible && members.Any(e => visible.Contains(e.LayerId));
         if (!Locate.IsEnabled) Feedback.Text = view.IsVisible ? "Show a member layer to select this view." : "Show the view to locate or edit it.";
         Summary.Text = $"{view.Name}  ·  Origin ({view.Origin?.X:G6}, {view.Origin?.Y:G6})";
-        foreach (var member in members) member.View = null;
+        var shown = view with { IsVisible = true };
+        foreach (var member in members) member.View = shown;
         var layers = drawing.Layers.Select(l => l.Clone()).ToList();
         foreach (var layer in layers) layer.IsVisible = true;
         PreviewCanvas.Drawing = new DrawingDocument

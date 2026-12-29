@@ -122,7 +122,8 @@ public sealed partial class SvgDrawingImporter
                 var rotation = element.Attribute("data-view-rotation") is { } r ? Length(r.Value) : 0;
                 if (!double.IsFinite(rotation) || string.IsNullOrWhiteSpace(name) || name.Any(char.IsControl))
                     throw new InvalidDataException("Invalid drawing view.");
-                _views.Add(id, view = new DrawingView(Guid.NewGuid(), name, scale, rotation));
+                _views.Add(id, view = new DrawingView(Guid.NewGuid(), name, scale, rotation)
+                { NotToScale = (string?)element.Attribute("data-view-nts") == "true" });
             }
             entity.View = view;
         }
