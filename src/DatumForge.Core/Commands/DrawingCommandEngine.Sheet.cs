@@ -6,6 +6,37 @@ namespace DatumForge.Core.Commands;
 
 public sealed partial class DrawingCommandEngine
 {
+    private DrawingEntity[] TitleRow(DrawingEntity[] selection, string[] args)
+    {
+        if (selection.Length == 0) throw new ExpressionError("Select the title block or its top horizontal edge.");
+        var horizontal = selection.Where(e => e.Kind == EntityKind.Line && e.Points.Count == 2 &&
+            Math.Abs(e.Points[0].Y - e.Points[1].Y) < 1e-8).OrderByDescending(e => e.Points[0].Y).FirstOrDefault();
+        var reference = horizontal ?? (selection.Length == 1 && selection[0].Kind == EntityKind.Rectangle ? selection[0] : null);
+        if (reference == null || EntityGeometry.SelectionBounds([reference]) is not { } box)
+            throw new ExpressionError("Select a horizontal line, rectangle or generated title block.");
+        var width = box.Right - box.Left;
+        var height = Is(args[3], "Auto") ? width / 18 : DraftNumber(args[3], true);
+        if (width <= 0 || height > width / 3) throw new ExpressionError("Choose a shorter row height.");
+        var split = box.Left + width * .28;
+        var top = box.Top + height;
+        var mid = box.Top + height / 2;
+        DrawingEntity Cell(double left, double right, string text)
+        {
+            if (string.IsNullOrWhiteSpace(text)) throw new ExpressionError("Enter both field name and value.");
+            var placement = MeasurePlacement(text, TextJustification.Center, TextVerticalAlignment.Middle);
+            var size = Math.Min(height * .4, (right - left - height * .5) / placement.WidthInEms);
+            if (size < height * .18) throw new ExpressionError("Shorten the text to keep the row readable.");
+            return Caption(new((left + right) / 2, mid), text, size);
+        }
+        DrawingEntity[] row =
+        [
+            Edge(new(box.Left, box.Top), new(box.Left, top)), Edge(new(box.Left, top), new(box.Right, top)),
+            Edge(new(box.Right, box.Top), new(box.Right, top)), Edge(new(split, box.Top), new(split, top)),
+            Cell(box.Left, split, args[1]), Cell(split, box.Right, args[2])
+        ];
+        foreach (var item in row) item.View = reference.View;
+        return row;
+    }
     private DrawingEntity[] Sheet(string[] args)
     {
         var paper = args[1].ToUpperInvariant();

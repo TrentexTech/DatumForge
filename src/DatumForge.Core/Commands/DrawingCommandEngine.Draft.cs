@@ -34,6 +34,7 @@ public sealed partial class DrawingCommandEngine
             "COUNTERBORE" or "COUNTERSINK" or "TAP" when args.Length == 4 => Holes(selected, operation, args),
             "DATUM" or "FINISH" when args.Length == 3 => EdgeSymbol(selected, operation, args),
             "ISO" when args.Length == 5 => ProjectFace(selected, args),
+            "ROW" when args.Length == 4 => TitleRow(selected, args),
             "SHEET" when args.Length == 7 => Sheet(args),
             _ => throw new ExpressionError(DraftUsage)
         };
@@ -59,6 +60,7 @@ public sealed partial class DrawingCommandEngine
             entity.LayerId = layer.Id;
             if (EntityProperties.ValidateEdit(entity) is { } error) return CommandResult.Failure(error);
         }
+        if (operation == "SHEET") GroupView(output.Skip(2), "Title block");
         if (operation is "PROJECT" or "ISO")
             GroupView(output, operation == "PROJECT" ? $"{args[1]} projection" : $"{args[1]} view");
         Journal.Import(Drawing, added, output, operation);

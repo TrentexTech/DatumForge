@@ -335,4 +335,22 @@ public sealed class MechanicalDrawingTests
         Run("UNDO");
         Assert.Equal(10, Drawing.Entities[0].Points[1].Y);
     }
+
+    [Fact]
+    public void TitleRowsFitAnExistingBlockAndStackWithoutDuplicatingSharedEdges()
+    {
+        Run("RECT 0,0 180,32", "SELECT LAST", "DRAFT ROW SCALE \"Detail B 3:1\" Auto");
+        Assert.Equal(7, Drawing.Entities.Count);
+        Assert.Equal(42, Drawing.Entities[2].Points[0].Y);
+        Assert.Equal(37, TextGeometry.Anchor(Drawing.Entities[6]).Y, 8);
+        Run("DRAFT ROW REV A 8");
+        Assert.Equal(50, Drawing.Entities[8].Points[0].Y);
+        Run("UNDO");
+        Assert.Equal(7, Drawing.Entities.Count);
+        Run("DRAFT SHEET A3 Auto BH-160 Body Steel A", "DRAFT ROW CHECKED AB Auto");
+        Assert.Equal("Title block", Drawing.Entities.Last().View!.Name);
+        Run("SELECT VIEW \"Title block\"");
+        Assert.Contains(Drawing.Entities.Last().Id, _engine.Selection);
+        Assert.DoesNotContain(Drawing.Entities[7].Id, _engine.Selection);
+    }
 }
