@@ -67,4 +67,38 @@ public sealed class HatchTests
         Assert.False(_engine.Execute("HATCH").Success);
         Assert.Single(Drawing.Entities);
     }
+
+    [Fact]
+    public void HitTestingRespectsHolesOriginAndBoundaryPriority()
+    {
+        Run("RECT 0,0 20,20", "C 10,10 4", "SELECT ALL", "HATCH 3 0 Solid -200 -200");
+        Assert.Same(Hatch, EntityHitTester.HitTest(Drawing, new(5, 5), .1));
+        Assert.Null(EntityHitTester.HitTest(Drawing, new(10, 10), .1));
+        Assert.Same(Drawing.Entities[0], EntityHitTester.HitTest(Drawing, new(0, 7), .1));
+        Assert.Contains(Hatch.Id, EntityRectangleSelector.Select(Drawing, new(3, 3), new(5, 5), true));
+        Assert.DoesNotContain(Hatch.Id, EntityRectangleSelector.Select(Drawing, new(9, 9), new(11, 11), true));
+        Assert.Contains(Hatch.Id, EntityRectangleSelector.Select(Drawing, new(-1, -1), new(21, 21), false));
+        Run("EXPLODE");
+        Assert.Equal(4, Drawing.Entities.Select(e => e.Id).Distinct().Count());
+        Run("UNDO");
+        Assert.Equal(HatchPattern.Solid, Hatch.Hatch!.Pattern);
+    }
+
+    [Fact]
+    public void PatternCanBeSelectedExplodedAndRestored()
+    {
+        Run("RECT 0,0 10,10", "SELECT ALL", "HATCH 2 0");
+        var id = Hatch.Id;
+        Assert.Same(Hatch, EntityHitTester.HitTest(Drawing, new(4, 5), .1));
+        Assert.Null(EntityHitTester.HitTest(Drawing, new(4, 6), .1));
+        Run("EXPLODE");
+        Assert.Equal(6, Drawing.Entities.Count);
+        Assert.All(Drawing.Entities.Skip(1), e => Assert.Equal(EntityKind.Line, e.Kind));
+        Run("UNDO");
+        Assert.Equal(id, Hatch.Id);
+        Run("SELECT LAST", "ERASE");
+        Assert.Single(Drawing.Entities);
+        Run("UNDO");
+        Assert.Equal(id, Hatch.Id);
+    }
 }

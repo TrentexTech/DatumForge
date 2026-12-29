@@ -71,7 +71,7 @@ public static class ObjectSnapper
         if (modes == ObjectSnapMode.None) return guided;
         var nearby = index?.Query(drawing, CadSelectionBounds.Around(pointer, tolerance),
             includeArcCenters: modes.HasFlag(ObjectSnapMode.Center)) ?? drawing.Entities;
-        var entities = nearby.Where(entity => entity.Id != exclude && visibleLayerIds.Contains(entity.LayerId)).ToArray();
+        var entities = nearby.Where(entity => entity.Kind != EntityKind.Hatch && entity.Id != exclude && visibleLayerIds.Contains(entity.LayerId)).ToArray();
         var candidates = entities.SelectMany(entity => EntityCandidates(entity, modes, pointer, reference, tolerance));
 
         if (modes.HasFlag(ObjectSnapMode.Intersection))
@@ -385,7 +385,7 @@ public static class ObjectSnapper
             yield break;
         }
 
-        if (entity.Kind is EntityKind.Bezier or EntityKind.Spline or EntityKind.Circle or EntityKind.Ellipse or EntityKind.EllipticalArc or EntityKind.Arc or EntityKind.Text || entity.Points.Count < 2) yield break;
+        if (entity.Kind is EntityKind.Hatch or EntityKind.Bezier or EntityKind.Spline or EntityKind.Circle or EntityKind.Ellipse or EntityKind.EllipticalArc or EntityKind.Arc or EntityKind.Text || entity.Points.Count < 2) yield break;
         if (entity.Kind == EntityKind.Dimension)
         {
             var path = DimensionGeometry.Path(entity);

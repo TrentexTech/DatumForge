@@ -9,6 +9,11 @@ public readonly record struct EntityGrip(Guid EntityId, int Index, CadPoint Posi
     {
         var points = entity.Points;
         if (points.Count == 0) yield break;
+        if (entity.Kind == EntityKind.Hatch)
+        {
+            yield return new(entity.Id, 0, points[0]);
+            yield break;
+        }
         if (entity.Kind == EntityKind.Text)
         {
             yield return new(entity.Id, 0, TextGeometry.Anchor(entity));

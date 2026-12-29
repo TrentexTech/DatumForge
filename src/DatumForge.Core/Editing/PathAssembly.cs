@@ -9,7 +9,7 @@ internal static class PathAssembly
         !EntitySplitter.Near(EntityInspection.Path(entity)[0], EntityInspection.Path(entity)[^1]);
 
     internal static bool CanExplode(DrawingEntity entity) =>
-        entity.Kind is EntityKind.Polyline or EntityKind.Spline or EntityKind.Bezier or EntityKind.Rectangle or EntityKind.Circle or EntityKind.Arc or EntityKind.Ellipse or EntityKind.EllipticalArc &&
+        entity.Kind is EntityKind.Hatch or EntityKind.Polyline or EntityKind.Spline or EntityKind.Bezier or EntityKind.Rectangle or EntityKind.Circle or EntityKind.Arc or EntityKind.Ellipse or EntityKind.EllipticalArc &&
         EntityInspection.Problem(entity) is null;
 
     private static IReadOnlyList<CadPoint> StraightPath(DrawingEntity entity)
@@ -24,6 +24,25 @@ internal static class PathAssembly
 
     internal static DrawingEntity[]? Explode(DrawingEntity entity)
     {
+        if (entity.Kind == EntityKind.Hatch)
+        {
+            var parts = entity.Hatch?.Pattern == HatchPattern.Solid
+                ? HatchGeometry.Contours(entity).ToArray()
+                : HatchGeometry.Strokes(entity).Select(s => new DrawingEntity
+                {
+                    Kind = EntityKind.Line,
+                    Points = [s.Start, s.End],
+                    Radius = EntityInspection.Distance(s.Start, s.End)
+                }).ToArray();
+            if (parts.Length == 0) return null;
+            foreach (var part in parts)
+            {
+                part.Id = Guid.NewGuid();
+                part.LayerId = entity.LayerId;
+            }
+            parts[0].Id = entity.Id;
+            return parts;
+        }
         if (entity.Kind == EntityKind.Bezier && entity.Points.Count > 4)
         {
             var spans = BezierGeometry.Spans(entity.Points).Select(span => new DrawingEntity

@@ -33,7 +33,7 @@ public sealed partial class DrawingViewport
     private bool MayBeVisible(DrawingEntity entity, double thickness)
     {
         // Arcs can bulge past all three picks. Text and dimension labels have their own bounds.
-        if (entity.Kind is EntityKind.CenterMark or EntityKind.Bezier or EntityKind.Spline or EntityKind.Arc or EntityKind.Ellipse or EntityKind.EllipticalArc or EntityKind.Text or EntityKind.Leader or EntityKind.Dimension) return true;
+        if (entity.Kind is EntityKind.Hatch or EntityKind.CenterMark or EntityKind.Bezier or EntityKind.Spline or EntityKind.Arc or EntityKind.Ellipse or EntityKind.EllipticalArc or EntityKind.Text or EntityKind.Leader or EntityKind.Dimension) return true;
         var margin = thickness / 2 + 5; // includes selection grips and hover strokes
         if (entity.Kind == EntityKind.Circle)
             return MarkerVisible(ToScreen(entity.Points[0]), margin + entity.Radius * (Layout?.Zoom ?? 1));

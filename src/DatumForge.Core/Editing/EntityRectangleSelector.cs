@@ -75,6 +75,7 @@ public static class EntityRectangleSelector
 
     private static bool IsContained(DrawingEntity entity, CadSelectionBounds bounds)
     {
+        if (entity.Kind == EntityKind.Hatch) return EntityGeometry.BoundsPoints(entity).All(p => bounds.Contains(p));
         if (entity.Kind is EntityKind.Spline or EntityKind.Bezier)
             return entity.Points.Count >= 3 && EntityGeometry.BoundsPoints(entity).All(p => bounds.Contains(p));
         if (CadEllipse.TryCreate(entity, out var ellipse))
@@ -98,6 +99,10 @@ public static class EntityRectangleSelector
 
     private static bool Intersects(DrawingEntity entity, CadSelectionBounds bounds)
     {
+        if (entity.Kind == EntityKind.Hatch)
+            return entity.Hatch?.Pattern == HatchPattern.Solid
+                ? HatchGeometry.Contains(entity, new(bounds.Left, bounds.Bottom)) || HatchGeometry.Contours(entity).Any(e => Intersects(e, bounds))
+                : HatchGeometry.Strokes(entity).Any(s => bounds.Contains(s.Start) || SegmentIntersects(bounds, s.Start, s.End));
         if (entity.Kind is EntityKind.Spline or EntityKind.Bezier)
         {
             if (entity.Points.Count > 0 && bounds.Contains(entity.Points[0])) return true;

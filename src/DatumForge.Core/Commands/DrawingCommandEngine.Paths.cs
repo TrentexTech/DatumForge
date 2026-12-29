@@ -30,7 +30,7 @@ public sealed partial class DrawingCommandEngine
         }
 
         if (sources.Length == 0 || !sources.All(PathAssembly.CanExplode))
-            return CommandResult.Failure("Choose polylines, splines, Bézier curves, rectangles, circles, arcs or ellipses to explode.");
+            return CommandResult.Failure("Choose hatches, polylines, splines, Bézier curves, rectangles, circles, arcs or ellipses to explode.");
         var pieces = new Dictionary<Guid, DrawingEntity[]>();
         var approximate = sources.Any(e => e.Kind is EntityKind.Ellipse or EntityKind.EllipticalArc or EntityKind.Arc or EntityKind.Spline ||
             e.Kind == EntityKind.Bezier && e.Points.Count == 4);

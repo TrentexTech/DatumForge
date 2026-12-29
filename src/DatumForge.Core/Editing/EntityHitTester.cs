@@ -23,6 +23,8 @@ public static class EntityHitTester
 
         var candidates = index?.Query(drawing, CadSelectionBounds.Around(point, queryRadius)) ?? drawing.Entities;
         DrawingEntity? nearest = null;
+        DrawingEntity? hatch = null;
+        var hatchGap = double.PositiveInfinity;
         var bestGap = double.PositiveInfinity;
         // Reverse paint order breaks ties. A direct hit cannot be beaten.
         for (var i = candidates.Count - 1; i >= 0; i--)
@@ -35,17 +37,27 @@ public static class EntityHitTester
             if (distance > Math.Max(tolerance, radius)) continue;
             var gap = Math.Max(0, distance - radius);
             if (!double.IsFinite(gap) || gap >= bestGap || filter is not null && !filter(entity)) continue;
+            // Dense hatching must not hide a selectable source edge.
+            if (entity.Kind == EntityKind.Hatch)
+            {
+                if (gap < hatchGap) (hatch, hatchGap) = (entity, gap);
+                continue;
+            }
             if (gap == 0) return entity;
             nearest = entity;
             bestGap = gap;
         }
-        return nearest;
+        return nearest ?? hatch;
     }
 
     private static double DistanceToGeometry(DrawingEntity entity, CadPoint point)
     {
         return entity.Kind switch
         {
+            EntityKind.Hatch when entity.Hatch?.Pattern == HatchPattern.Solid =>
+                HatchGeometry.Contains(entity, point) ? 0 : double.PositiveInfinity,
+            EntityKind.Hatch => HatchGeometry.Strokes(entity).Select(s => SegmentDistance(s.Start, s.End, point))
+                .DefaultIfEmpty(double.PositiveInfinity).Min(),
             EntityKind.Ellipse or EntityKind.EllipticalArc when CadEllipse.TryCreate(entity, out var ellipse) => Distance(ellipse.Nearest(point), point),
             EntityKind.Circle => Math.Abs(Distance(entity.Points[0], point) - entity.Radius),
             EntityKind.Arc when entity.Points.Count > 2 &&

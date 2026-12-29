@@ -13,6 +13,7 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
         var positions = new Dictionary<DrawingEntity, int>();
         foreach (var (index, entity) in drawing.Entities.Index())
         {
+            if (entity.Kind == EntityKind.Hatch) continue;
             var bounds = DrawingSpatialIndex.BoundsOf(entity, out _).Inflate(tolerance);
             foreach (var other in _index.Query(drawing, bounds))
             {

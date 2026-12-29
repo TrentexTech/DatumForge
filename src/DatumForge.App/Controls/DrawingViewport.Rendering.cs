@@ -457,6 +457,9 @@ public sealed partial class DrawingViewport
         IReadOnlyList<CadPoint> points = entity.Points;
         switch (entity.Kind)
         {
+            case EntityKind.Hatch:
+                DrawHatch(context, pen, entity);
+                break;
             case EntityKind.Arc when points.Count > 2 &&
                                      ArcGeometry.TryCreate(points[0], points[1], points[2], out var arc):
                 DrawArc(context, pen, arc);

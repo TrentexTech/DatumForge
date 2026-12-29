@@ -168,6 +168,8 @@ public sealed partial class DrawingEditJournal
             }
             if (entity.DimensionAxisDegrees is { } axis)
                 DimensionGeometry.SetAxis(entity, axis + angle * 180 / Math.PI);
+            if (entity.Hatch is { } hatch)
+                entity.Hatch = hatch with { Angle = TextGeometry.NormalizeDegrees(hatch.Angle + angle * 180 / Math.PI) };
             if (entity.Kind == EntityKind.Text)
                 entity.TextRotationDegrees = TextGeometry.NormalizeDegrees(
                     entity.TextRotationDegrees + angle * 180 / Math.PI);
@@ -193,6 +195,7 @@ public sealed partial class DrawingEditJournal
                 entity.Points[i] = EntityGeometry.ScalePoint(center, entity.Points[i], factor);
             entity.Radius *= factor;
             entity.DimensionOffset *= factor;
+            if (entity.Hatch is { } hatch) entity.Hatch = hatch with { Spacing = hatch.Spacing * factor };
             if (entity.Kind == EntityKind.Text)
                 entity.TextHeight = TextGeometry.Height(entity) * factor;
         });
@@ -211,6 +214,8 @@ public sealed partial class DrawingEditJournal
 
         return TransformedCopies(entities, entity =>
         {
+            if (entity.Hatch is { } hatch)
+                entity.Hatch = hatch with { Angle = TextGeometry.MirroredRotation(hatch.Angle, axisStart, axisEnd) + 180 };
             if (entity.Kind == EntityKind.Dimension)
             {
                 // A reflection reverses orientation. Keep the same measured sector.
@@ -362,6 +367,7 @@ public sealed partial class DrawingEditJournal
         double.IsFinite(entity.Radius) && double.IsFinite(entity.TextHeight) && double.IsFinite(entity.TextRotationDegrees)
         && entity.Points.All(point => double.IsFinite(point.X) && double.IsFinite(point.Y))
         && (entity.Kind != EntityKind.Bezier || BezierGeometry.Problem(entity.Points) is null)
+        && (entity.Kind != EntityKind.Hatch || HatchGeometry.Problem(entity) is null)
         && (entity.Kind != EntityKind.Spline || SplineGeometry.Problem(entity.Points) is null)
         && (entity.Kind != EntityKind.EllipticalArc || CadEllipse.TryCreate(entity, out _))
         && (entity.Kind != EntityKind.Leader || LeaderGeometry.Valid(entity))
