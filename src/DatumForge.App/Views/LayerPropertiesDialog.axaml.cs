@@ -6,7 +6,7 @@ using DatumForge.App.ViewModels;
 
 namespace DatumForge.App.Views;
 
-public partial class LayerPropertiesDialog : Window
+public partial class LayerPropertiesDialog : ModalDialog
 {
     private static readonly string[] Colors =
     [

@@ -6,7 +6,7 @@ using DatumForge.Infrastructure.Persistence;
 
 namespace DatumForge.App.Views;
 
-public partial class SaveDrawingDialog : Window
+public partial class SaveDrawingDialog : ModalDialog
 {
     private readonly MainViewModel? _owner;
 
@@ -48,7 +48,8 @@ public partial class SaveDrawingDialog : Window
     {
         try
         {
-            var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+            if (Owner == null) return;
+            var folders = await Owner.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
             {
                 Title = "Choose a folder for the drawing",
                 AllowMultiple = false

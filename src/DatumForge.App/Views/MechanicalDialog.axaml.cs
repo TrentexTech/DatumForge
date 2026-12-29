@@ -6,7 +6,7 @@ using DatumForge.Core.Models;
 
 namespace DatumForge.App.Views;
 
-public partial class MechanicalDialog : Window
+public partial class MechanicalDialog : ModalDialog
 {
     private sealed record Field(string Name, string Value, params string[] Choices);
     private sealed record Tool(string Name, string Code, string Hint, params Field[] Fields);
@@ -96,7 +96,7 @@ public partial class MechanicalDialog : Window
         InitializeComponent();
         _engine = engine;
         _viewsOnly = viewsOnly;
-        if (viewsOnly) Title = "Drawing views";
+        if (viewsOnly) Heading.Text = "Drawing views";
         ViewPicker.SelectionChanged += (_, _) =>
         {
             if (!_changingView) ShowInputs(keepView: true);

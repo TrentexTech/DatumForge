@@ -1,7 +1,7 @@
-<Window xmlns="https://github.com/avaloniaui"
+<views:ModalDialog xmlns:views="using:DatumForge.App.Views" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="DatumForge.App.Views.DimensionStyleDialog"
-        Title="Dimension style" Width="410" Classes="dialog prompt" WindowStartupLocation="CenterOwner">
+        AutomationProperties.Name="Dimension style" Width="410" Classes="dialog prompt">
     <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
         <TextBlock Classes="dialog-title" Text="Dimension style" />
         <ScrollViewer Grid.Row="1" Classes="dialog-body">
@@ -29,4 +29,4 @@
             <Button x:Name="ApplyStyle" Content="Apply" Classes="action primary" IsDefault="True" Click="Apply_OnClick" />
         </StackPanel>
     </Grid>
-</Window>
+</views:ModalDialog>

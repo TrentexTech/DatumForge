@@ -306,9 +306,30 @@ public sealed partial class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task ModalBlocksDrawingShortcutsAndRestoresFocusOnEscape() => InWorkspace((window, owner, _) =>
+    {
+        owner.Commands.Execute("LINE 0,0 20,0");
+        var editor = window.FindControl<TextBox>("CoordinateInput")!;
+        Assert.True(editor.Focus());
+        var dialog = new DatumForge.App.Views.UnsavedChangesDialog("Drawing 1");
+        var result = dialog.ShowDialog<DatumForge.App.Views.UnsavedChangesChoice>(window);
+        Assert.Empty(window.OwnedWindows);
+        Assert.False(editor.IsEffectivelyEnabled);
+        Assert.True(dialog.IsKeyboardFocusWithin);
+        window.KeyPressQwerty(PhysicalKey.Z, RawInputModifiers.Control);
+        window.KeyReleaseQwerty(PhysicalKey.Z, RawInputModifiers.Control);
+        Assert.Single(owner.ActiveDrawing!.Entities);
+        Press(window, PhysicalKey.Escape);
+        Assert.True(result.IsCompletedSuccessfully);
+        Assert.True(editor.IsFocused);
+        Assert.True(editor.IsEffectivelyEnabled);
+        Assert.NotEmpty(window.KeyBindings);
+    });
+
+    [Fact]
     public Task DrawingDialogsShareLayoutAndSafeDefaultsInBothThemes() => InWorkspace((window, owner, _) =>
     {
-        Window[] dialogs =
+        DatumForge.App.Views.ModalDialog[] dialogs =
         [
             new DatumForge.App.Views.NewDrawingDialog(owner),
             new DatumForge.App.Views.SaveDrawingDialog(owner, owner.SelectedDrawingTab!),
@@ -322,8 +343,8 @@ public sealed partial class DrawingAidsBarTests
             var layout = Assert.IsType<Grid>(dialog.Content);
             Assert.Equal(new Thickness(24), layout.Margin);
             Assert.Equal(16, layout.RowSpacing);
-            Assert.False(dialog.ShowInTaskbar);
-            Assert.False(dialog.CanResize);
+            Assert.Empty(window.OwnedWindows);
+            Assert.Same(window, TopLevel.GetTopLevel(dialog));
             var heading = Assert.Single(layout.Children.OfType<TextBlock>());
             Assert.Equal(20, heading.FontSize);
             Assert.Equal(FontWeight.SemiBold, heading.FontWeight);
@@ -340,7 +361,7 @@ public sealed partial class DrawingAidsBarTests
                 Assert.Same(dialog.FindResource(theme, "DfWindow"), dialog.Background);
                 Assert.Same(dialog.FindResource(theme, "DfText"), heading.Foreground);
                 Assert.True(body.Extent.Height <= body.Viewport.Height + 1);
-                Assert.Equal(dialog.ClientSize.Height - 24, footer.TranslatePoint(new Point(0, footer.Bounds.Height), dialog)!.Value.Y);
+                Assert.Equal(dialog.Bounds.Size.Height - 24, footer.TranslatePoint(new Point(0, footer.Bounds.Height), dialog)!.Value.Y);
             }
             if (dialog is DatumForge.App.Views.NewDrawingDialog)
                 Assert.True(dialog.FindControl<RadioButton>("StandaloneOption")!.IsFocused);
@@ -363,12 +384,12 @@ public sealed partial class DrawingAidsBarTests
         Assert.Equal(summary, text.Text);
         Assert.True(scroll.Extent.Height > scroll.Viewport.Height);
         Assert.True(scroll.Focus(NavigationMethod.Tab));
-        Press(dialog, PhysicalKey.PageDown);
+        Press(window, PhysicalKey.PageDown);
         dialog.UpdateLayout();
         Assert.True(scroll.Offset.Y > 0);
         Assert.Equal(position, save.TranslatePoint(default, dialog)!.Value);
-        Assert.True(position.Y + save.Bounds.Height <= dialog.ClientSize.Height - 24);
-        dialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        Assert.True(position.Y + save.Bounds.Height <= dialog.Bounds.Size.Height - 24);
+        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
         Assert.True(result.IsCompletedSuccessfully);
@@ -904,14 +925,14 @@ public sealed partial class DrawingAidsBarTests
         Assert.True(Left(cancel) - Left(discard) - discard.Bounds.Width > 8);
         Assert.Same(dialog.FindResource(dialog.ActualThemeVariant, "DfPrimary"), save.Background);
         Assert.Same(dialog.FindResource(dialog.ActualThemeVariant, "DfControl"), discard.Background);
-        var point = save.TranslatePoint(new Rect(save.Bounds.Size).Center, dialog)!.Value;
-        dialog.MouseMove(point);
+        var point = save.TranslatePoint(new Rect(save.Bounds.Size).Center, window)!.Value;
+        window.MouseMove(point);
         Assert.Same(dialog.FindResource(dialog.ActualThemeVariant, "DfPrimaryHover"), save.Background);
-        dialog.MouseDown(point, MouseButton.Left);
+        window.MouseDown(point, MouseButton.Left);
         Assert.Same(dialog.FindResource(dialog.ActualThemeVariant, "DfPrimaryPressed"), save.Background);
-        dialog.MouseMove(new Point(1, 1), RawInputModifiers.LeftMouseButton);
-        dialog.MouseUp(new Point(1, 1), MouseButton.Left);
-        dialog.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        window.MouseMove(new Point(1, 1), RawInputModifiers.LeftMouseButton);
+        window.MouseUp(new Point(1, 1), MouseButton.Left);
+        window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
         window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
         Assert.True(result.IsCompletedSuccessfully);
@@ -2181,7 +2202,7 @@ public sealed partial class DrawingAidsBarTests
         void CancelPrompt()
         {
             Dispatcher.UIThread.RunJobs();
-            var prompt = Assert.Single(window.OwnedWindows.OfType<DatumForge.App.Views.UnsavedChangesDialog>());
+            var prompt = Assert.Single(window.GetVisualDescendants().OfType<DatumForge.App.Views.UnsavedChangesDialog>());
             prompt.Close(DatumForge.App.Views.UnsavedChangesChoice.Cancel);
             Dispatcher.UIThread.RunJobs();
             Assert.Equal("C 0,0 65", editor.Text);
@@ -2447,7 +2468,7 @@ public sealed partial class DrawingAidsBarTests
                 window.KeyPressQwerty(PhysicalKey.S, RawInputModifiers.Control);
                 window.KeyReleaseQwerty(PhysicalKey.S, RawInputModifiers.Control);
                 Dispatcher.UIThread.RunJobs();
-                var dialog = window.OwnedWindows.OfType<DatumForge.App.Views.SaveDrawingDialog>().Single();
+                var dialog = window.GetVisualDescendants().OfType<DatumForge.App.Views.SaveDrawingDialog>().Single();
                 var folder = dialog.FindControl<TextBox>("Folder")!;
                 var create = dialog.FindControl<Button>("SaveFile")!;
                 Assert.True(folder.IsEffectivelyVisible);
@@ -2459,7 +2480,7 @@ public sealed partial class DrawingAidsBarTests
                 folder.Text = directory.FullName;
                 dialog.FindControl<TextBox>("FileName")!.Text = "Sketch.dfdraw";
                 Dispatcher.UIThread.RunJobs();
-                Click(dialog, create);
+                Click(window, create);
                 await owner.SaveCommand.ExecutionTask!.WaitAsync(TimeSpan.FromSeconds(10));
                 Assert.True(owner.SelectedProjectTab!.IsLooseDrawings);
                 Assert.False(owner.HasWarning);
@@ -2511,13 +2532,13 @@ public sealed partial class DrawingAidsBarTests
                 {
                     window.Close();
                     Dispatcher.UIThread.RunJobs();
-                    var prompt = window.OwnedWindows.OfType<DatumForge.App.Views.UnsavedChangesDialog>().Single();
-                    Click(prompt, prompt.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == choice));
+                    var prompt = window.GetVisualDescendants().OfType<DatumForge.App.Views.UnsavedChangesDialog>().Single();
+                    Click(window, prompt.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == choice));
                     Dispatcher.UIThread.RunJobs();
                 }
                 TryExit("Save");
-                var saveAs = window.OwnedWindows.OfType<DatumForge.App.Views.SaveDrawingDialog>().Single();
-                Click(saveAs, saveAs.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Cancel"));
+                var saveAs = window.GetVisualDescendants().OfType<DatumForge.App.Views.SaveDrawingDialog>().Single();
+                Click(window, saveAs.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Cancel"));
                 Dispatcher.UIThread.RunJobs();
                 Assert.True(window.IsVisible);
                 Assert.True(owner.HasUnsavedWork);
@@ -2549,8 +2570,8 @@ public sealed partial class DrawingAidsBarTests
 
         void Choose(string choice)
         {
-            var prompt = window.OwnedWindows.OfType<DatumForge.App.Views.UnsavedChangesDialog>().Single();
-            Click(prompt, prompt.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == choice));
+            var prompt = window.GetVisualDescendants().OfType<DatumForge.App.Views.UnsavedChangesDialog>().Single();
+            Click(window, prompt.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == choice));
             Dispatcher.UIThread.RunJobs();
         }
 
@@ -2565,8 +2586,8 @@ public sealed partial class DrawingAidsBarTests
         Assert.Equal(2, owner.DrawingTabs.Count);
         CloseTab("Untitled 2");
         Choose("Save");
-        var picker = window.OwnedWindows.OfType<DatumForge.App.Views.SaveDrawingDialog>().Single();
-        picker.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        var picker = window.GetVisualDescendants().OfType<DatumForge.App.Views.SaveDrawingDialog>().Single();
+        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();
         Assert.True(owner.HasUnsavedWork);
@@ -2903,7 +2924,7 @@ public sealed partial class DrawingAidsBarTests
         window.KeyTextInput("50");
         Click(window, add);
         Dispatcher.UIThread.RunJobs();
-        var dialog = window.OwnedWindows.OfType<DatumForge.App.Views.NewDrawingDialog>().Single();
+        var dialog = window.GetVisualDescendants().OfType<DatumForge.App.Views.NewDrawingDialog>().Single();
         var name = dialog.FindControl<TextBox>("DrawingName")!;
         var create = dialog.FindControl<Button>("CreateDrawing")!;
         Assert.Equal("Drawing 2", name.Text);
@@ -2915,15 +2936,15 @@ public sealed partial class DrawingAidsBarTests
         Dispatcher.UIThread.RunJobs();
         Assert.Contains("invalid", name.Classes);
         Assert.False(create.IsEffectivelyEnabled);
-        Click(dialog, standaloneOption);
+        Click(window, standaloneOption);
         Dispatcher.UIThread.RunJobs();
         Assert.False(name.IsEffectivelyVisible);
         Assert.True(create.IsEffectivelyEnabled);
-        Click(dialog, projectOption);
+        Click(window, projectOption);
         Assert.False(create.IsEffectivelyEnabled);
         name.Text = "Roof plan";
         Dispatcher.UIThread.RunJobs();
-        Click(dialog, create);
+        Click(window, create);
         Dispatcher.UIThread.RunJobs();
         window.UpdateLayout();
         Assert.Equal(2, tabs.ItemCount);
@@ -3006,7 +3027,7 @@ public sealed partial class DrawingAidsBarTests
             window.UpdateLayout();
             Click(window, Delete("Layer 1"));
             Dispatcher.UIThread.RunJobs();
-            return window.OwnedWindows.OfType<DatumForge.App.Views.DeleteLayerDialog>().Single();
+            return window.GetVisualDescendants().OfType<DatumForge.App.Views.DeleteLayerDialog>().Single();
         }
 
         Assert.False(Delete("Layer 0").IsEffectivelyVisible);
@@ -3027,16 +3048,16 @@ public sealed partial class DrawingAidsBarTests
         var confirm = dialog.FindControl<Button>("ConfirmDelete")!;
         Assert.False(confirm.IsDefault);
         Assert.Same(dialog.FindResource(dialog.ActualThemeVariant, "DfDanger"), confirm.Background);
-        dialog.MouseMove(confirm.TranslatePoint(new Rect(confirm.Bounds.Size).Center, dialog)!.Value);
+        window.MouseMove(confirm.TranslatePoint(new Rect(confirm.Bounds.Size).Center, window)!.Value);
         Assert.Same(dialog.FindResource(dialog.ActualThemeVariant, "DfDangerHover"), confirm.Background);
         Assert.Same(owner.Layers[0], dialog.FindControl<ComboBox>("DestinationLayer")!.SelectedItem);
         Assert.False(dialog.FindControl<CheckBox>("RemoveObjects")!.IsChecked);
-        dialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         Assert.Equal(2, owner.Layers.Count);
         Assert.Equal(sourceId, line.LayerId);
         dialog = Open();
-        Click(dialog, dialog.FindControl<Button>("ConfirmDelete")!);
+        Click(window, dialog.FindControl<Button>("ConfirmDelete")!);
         Dispatcher.UIThread.RunJobs();
         Assert.False(dialog.IsVisible);
         Assert.Equal(Assert.Single(owner.Layers).Layer.Id, line.LayerId);
@@ -3045,9 +3066,9 @@ public sealed partial class DrawingAidsBarTests
         Assert.Equal(sourceId, owner.ActiveLayer!.Layer.Id);
         Assert.Equal(sourceId, line.LayerId);
         dialog = Open();
-        Click(dialog, dialog.FindControl<CheckBox>("RemoveObjects")!);
+        Click(window, dialog.FindControl<CheckBox>("RemoveObjects")!);
         Assert.False(dialog.FindControl<ComboBox>("DestinationLayer")!.IsEffectivelyEnabled);
-        Click(dialog, dialog.FindControl<Button>("ConfirmDelete")!);
+        Click(window, dialog.FindControl<Button>("ConfirmDelete")!);
         Assert.Empty(owner.ActiveDrawing.Entities);
         Assert.Single(owner.Layers);
         owner.UndoCommand.Execute(null);
@@ -3109,7 +3130,7 @@ public sealed partial class DrawingAidsBarTests
         {
             Click(window, panel.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetName(b) == $"Edit {layer.Name}"));
             Dispatcher.UIThread.RunJobs();
-            return window.OwnedWindows.OfType<DatumForge.App.Views.LayerPropertiesDialog>().Single();
+            return window.GetVisualDescendants().OfType<DatumForge.App.Views.LayerPropertiesDialog>().Single();
         }
 
         owner.SelectToolCommand.Execute("Line");
@@ -3125,9 +3146,9 @@ public sealed partial class DrawingAidsBarTests
         Assert.Contains("invalid", dialog.FindControl<TextBox>("ColorInput")!.Classes);
         Assert.DoesNotContain("invalid", dialog.FindControl<TextBox>("WeightInput")!.Classes);
         Assert.False(apply.IsEffectivelyEnabled);
-        Click(dialog, dialog.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetName(b) == "#46D9F0"));
-        Click(dialog, dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == $"{0.70:0.00}"));
-        Click(dialog, dialog.FindControl<ListBox>("LineTypesList")!.ContainerFromItem(CadLineType.Center)!);
+        Click(window, dialog.GetVisualDescendants().OfType<Button>().Single(b => AutomationProperties.GetName(b) == "#46D9F0"));
+        Click(window, dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == $"{0.70:0.00}"));
+        Click(window, dialog.FindControl<ListBox>("LineTypesList")!.ContainerFromItem(CadLineType.Center)!);
         Dispatcher.UIThread.RunJobs();
         var presets = dialog.GetVisualDescendants().OfType<Button>().Where(b => b.Classes.Contains("current")).ToArray();
         Assert.Equal(2, presets.Length);
@@ -3139,7 +3160,7 @@ public sealed partial class DrawingAidsBarTests
         Assert.Equal(CadLineType.Center, stroke.LineType);
         Assert.Equal("Layer 0", layer.Name);
         Assert.Equal(CadLineType.Continuous, layer.Layer.LineType);
-        Click(dialog, apply);
+        Click(window, apply);
         Dispatcher.UIThread.RunJobs();
         Assert.False(dialog.IsVisible);
         Assert.Equal("Centerlines", layer.Name);
@@ -3152,7 +3173,7 @@ public sealed partial class DrawingAidsBarTests
         dialog = Edit();
         Assert.Equal(CadLineType.Center, dialog.FindControl<ListBox>("LineTypesList")!.SelectedItem);
         dialog.FindControl<TextBox>("LayerName")!.Text = "Cancelled";
-        dialog.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
+        window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         Assert.False(dialog.IsVisible);
         Assert.Equal("Centerlines", layer.Name);

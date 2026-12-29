@@ -4,7 +4,7 @@ using DatumForge.Core.Models;
 
 namespace DatumForge.App.Views;
 
-public partial class DimensionStyleDialog : Window
+public partial class DimensionStyleDialog : ModalDialog
 {
     public DimensionStyleDialog() : this(DimensionStyle.Classic) { }
 

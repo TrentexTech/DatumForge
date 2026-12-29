@@ -88,7 +88,7 @@ internal sealed partial class McpWorkspace(MainWindow window, bool edit, bool sa
             return await Dispatcher.UIThread.InvokeAsync(async () =>
             {
                 request.Token.ThrowIfCancellationRequested();
-                if (!window.IsVisible || window.OwnedWindows.Any(w => w.IsVisible))
+                if (!window.IsVisible || window.ActiveDialog != null || window.OwnedWindows.Any(w => w.IsVisible))
                     return Error("Wait until the desktop window is available and dialogs are closed.");
                 if (drawingId.HasValue && (Owner.ActiveDrawing?.Id != drawingId ||
                     Owner.ProjectTabs.SelectMany(p => p.Drawings).Count(t => t.Document.Id == drawingId) != 1))

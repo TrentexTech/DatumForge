@@ -5,7 +5,7 @@ using DatumForge.Infrastructure.Persistence;
 
 namespace DatumForge.App.Views;
 
-public partial class NewDrawingDialog : Window
+public partial class NewDrawingDialog : ModalDialog
 {
     private readonly MainViewModel? _owner;
     private readonly ProjectWorkspace? _workspace;

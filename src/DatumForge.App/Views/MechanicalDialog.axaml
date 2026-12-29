@@ -1,11 +1,11 @@
-<Window xmlns="https://github.com/avaloniaui"
+<views:ModalDialog xmlns:views="using:DatumForge.App.Views" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="using:DatumForge.App.Controls"
         x:Class="DatumForge.App.Views.MechanicalDialog"
-        Title="Mechanical drafting" Width="1000" Height="650" MinWidth="760" MinHeight="460"
-        Classes="dialog" WindowStartupLocation="CenterOwner">
+        AutomationProperties.Name="Mechanical drafting" Width="1000" Height="650" MinWidth="760" MinHeight="460"
+        Classes="dialog">
     <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
-        <TextBlock Classes="dialog-title" Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" />
+        <TextBlock Classes="dialog-title" x:Name="Heading" Text="Mechanical drafting" />
         <Grid Grid.Row="1" ColumnDefinitions="216,240,*" ColumnSpacing="14">
             <Grid RowDefinitions="Auto,*" RowSpacing="8">
                 <TextBox x:Name="ToolSearch" Classes="form" PlaceholderText="Find a tool" AutomationProperties.Name="Find a drafting tool" />
@@ -35,4 +35,4 @@
             <Button x:Name="ApplyDraft" Content="Apply" Classes="action primary" Click="Apply_OnClick" IsDefault="True" />
         </StackPanel>
     </Grid>
-</Window>
+</views:ModalDialog>

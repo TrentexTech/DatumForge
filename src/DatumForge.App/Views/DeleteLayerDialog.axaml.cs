@@ -4,7 +4,7 @@ using DatumForge.App.ViewModels;
 
 namespace DatumForge.App.Views;
 
-public partial class DeleteLayerDialog : Window
+public partial class DeleteLayerDialog : ModalDialog
 {
     public DeleteLayerDialog() => InitializeComponent();
 

@@ -1,8 +1,8 @@
-<Window xmlns="https://github.com/avaloniaui"
+<views:ModalDialog xmlns:views="using:DatumForge.App.Views" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="using:DatumForge.App.Controls"
         x:Class="DatumForge.App.Views.NewDrawingDialog"
-        Title="New drawing" Width="460" Classes="dialog prompt" WindowStartupLocation="CenterOwner">
+        AutomationProperties.Name="New drawing" Width="460" Classes="dialog prompt">
     <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
         <TextBlock Classes="dialog-title" Text="New drawing" />
         <ScrollViewer Grid.Row="1" Classes="dialog-body">
@@ -34,4 +34,4 @@
             <Button x:Name="CreateDrawing" Content="Create drawing" Classes="action primary" IsDefault="True" Click="Create_OnClick" />
         </StackPanel>
     </Grid>
-</Window>
+</views:ModalDialog>

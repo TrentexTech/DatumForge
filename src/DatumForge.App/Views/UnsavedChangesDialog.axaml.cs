@@ -9,7 +9,7 @@ public enum UnsavedChangesChoice
     Discard
 }
 
-public partial class UnsavedChangesDialog : Window
+public partial class UnsavedChangesDialog : ModalDialog
 {
     public UnsavedChangesDialog()
     {

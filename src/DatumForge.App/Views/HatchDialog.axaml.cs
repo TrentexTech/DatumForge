@@ -11,7 +11,7 @@ using DatumForge.Core.Models;
 
 namespace DatumForge.App.Views;
 
-public partial class HatchDialog : Window
+public partial class HatchDialog : ModalDialog
 {
     public sealed record Result(Guid[] Boundaries, string Command);
 

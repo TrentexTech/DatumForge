@@ -1,9 +1,9 @@
-<Window xmlns="https://github.com/avaloniaui"
+<views:ModalDialog xmlns:views="using:DatumForge.App.Views" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:DatumForge.App.ViewModels"
         x:Class="DatumForge.App.Views.DeleteLayerDialog"
         x:DataType="vm:LayerDeletionViewModel"
-        Title="Delete layer" Width="438" Classes="dialog prompt" WindowStartupLocation="CenterOwner">
+        AutomationProperties.Name="Delete layer" Width="438" Classes="dialog prompt">
     <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
         <TextBlock Classes="dialog-title" Text="Delete this layer?" />
         <ScrollViewer Grid.Row="1" Classes="dialog-body">
@@ -50,4 +50,4 @@
                     Classes="action danger" Click="Confirm_OnClick" />
         </StackPanel>
     </Grid>
-</Window>
+</views:ModalDialog>

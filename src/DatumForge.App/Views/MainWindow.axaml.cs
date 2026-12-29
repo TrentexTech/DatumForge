@@ -78,6 +78,31 @@ public partial class MainWindow : Window
     }
 
     internal Mcp.LocalMcpSession McpSession { get; } = new();
+    internal ModalDialog? ActiveDialog => ModalCard.Child as ModalDialog;
+    private IInputElement? _previousFocus;
+
+    internal void ShowModal(ModalDialog dialog)
+    {
+        _previousFocus = FocusManager?.GetFocusedElement();
+        KeyBindings.Clear();
+        EditorSurface.IsEnabled = false;
+        ModalCard.Child = dialog;
+        ModalOverlay.IsVisible = true;
+        UpdateLayout();
+        dialog.Focus();
+    }
+
+    internal void HideModal()
+    {
+        ModalOverlay.IsVisible = false;
+        ModalCard.Child = null;
+        EditorSurface.IsEnabled = true;
+        ApplyKeyBindings();
+        var previous = _previousFocus;
+        _previousFocus = null;
+        previous?.Focus();
+    }
+
     private MainViewModel ViewModel => (MainViewModel)DataContext!;
 
     private void Minimize_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) =>
@@ -159,6 +184,12 @@ public partial class MainWindow : Window
 
     private async void MainWindow_OnClosing(object? sender, WindowClosingEventArgs e)
     {
+        if (ActiveDialog is { } modal)
+        {
+            e.Cancel = true;
+            modal.Close();
+            return;
+        }
         if (_closeApproved || (!ViewModel.HasUnsavedWork && !Scripts.HasUnsavedScript))
         {
             SaveWindowSettings();
@@ -393,6 +424,7 @@ public partial class MainWindow : Window
 
     private void MainWindow_OnKeyDown(object? sender, KeyEventArgs e)
     {
+        if (ActiveDialog != null) return;
         if (e.Key == Key.F && e.KeyModifiers == KeyModifiers.Control && _openRibbonTopic is null &&
             ViewModel.IsWelcomeVisible && !ViewModel.HasNoRecentItems)
         {

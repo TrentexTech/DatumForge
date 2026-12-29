@@ -1,12 +1,12 @@
-<Window xmlns="https://github.com/avaloniaui"
+<views:ModalDialog xmlns:views="using:DatumForge.App.Views" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:DatumForge.App.ViewModels"
         xmlns:controls="using:DatumForge.App.Controls"
         xmlns:models="clr-namespace:DatumForge.Core.Models;assembly=DatumForge.Core"
         x:Class="DatumForge.App.Views.LayerPropertiesDialog"
         x:DataType="vm:LayerEditorViewModel"
-        Title="Layer properties" Width="450" Classes="dialog prompt" WindowStartupLocation="CenterOwner">
-    <Window.Styles>
+        AutomationProperties.Name="Layer properties" Width="450" Classes="dialog prompt">
+    <views:ModalDialog.Styles>
         <Style Selector="UniformGrid Button">
             <Setter Property="Padding" Value="2" />
             <Setter Property="Margin" Value="2" />
@@ -14,7 +14,7 @@
             <Setter Property="HorizontalAlignment" Value="Stretch" />
             <Setter Property="ToolTip.Placement" Value="Top" />
         </Style>
-    </Window.Styles>
+    </views:ModalDialog.Styles>
     <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
         <TextBlock Classes="dialog-title" Text="Layer properties" />
         <ScrollViewer Grid.Row="1" Classes="dialog-body">
@@ -81,4 +81,4 @@
                     IsEnabled="{Binding Error, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
         </StackPanel>
     </Grid>
-</Window>
+</views:ModalDialog>

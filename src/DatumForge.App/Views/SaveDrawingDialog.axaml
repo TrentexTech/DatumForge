@@ -1,8 +1,8 @@
-<Window xmlns="https://github.com/avaloniaui"
+<views:ModalDialog xmlns:views="using:DatumForge.App.Views" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="using:DatumForge.App.Controls"
         x:Class="DatumForge.App.Views.SaveDrawingDialog"
-        Title="Save as" Width="460" Classes="dialog prompt" WindowStartupLocation="CenterOwner">
+        AutomationProperties.Name="Save as" Width="460" Classes="dialog prompt">
     <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
         <TextBlock x:Name="Heading" Classes="dialog-title" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
                    ToolTip.Tip="{Binding #Heading.Text}" />
@@ -29,4 +29,4 @@
             <Button x:Name="SaveFile" Content="Save" Classes="action primary" IsDefault="True" Click="Save_OnClick" />
         </StackPanel>
     </Grid>
-</Window>
+</views:ModalDialog>

@@ -1,7 +1,7 @@
-<Window xmlns="https://github.com/avaloniaui"
+<views:ModalDialog xmlns:views="using:DatumForge.App.Views" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="DatumForge.App.Views.UnsavedChangesDialog"
-        Title="Unsaved changes" Width="500" Classes="dialog prompt" WindowStartupLocation="CenterOwner">
+        AutomationProperties.Name="Unsaved changes" Width="500" Classes="dialog prompt">
     <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
         <TextBlock Classes="dialog-title" Text="Save changes before closing?" />
         <Border Grid.Row="1" Classes="dialog-group warning">
@@ -21,4 +21,4 @@
             </StackPanel>
         </Grid>
     </Grid>
-</Window>
+</views:ModalDialog>

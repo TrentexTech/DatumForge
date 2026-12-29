@@ -21,7 +21,7 @@ public sealed partial class DrawingAidsBarTests
         window.UpdateLayout();
         Click(window, window.FindControl<Button>("ViewTools")!);
         Dispatcher.UIThread.RunJobs();
-        var dialog = Assert.Single(window.OwnedWindows.OfType<MechanicalDialog>());
+        var dialog = Assert.Single(window.GetVisualDescendants().OfType<MechanicalDialog>());
         dialog.FindControl<ListBox>("Operation")!.SelectedItem = "Rescale view";
         Dispatcher.UIThread.RunJobs();
         Assert.Equal("Body", dialog.FindControl<ComboBox>("ViewPicker")!.SelectedItem);
@@ -31,7 +31,7 @@ public sealed partial class DrawingAidsBarTests
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(1, Assert.Single(owner.ActiveDrawing!.Views).Scale);
         Assert.Equal(2, Assert.Single(dialog.FindControl<DrawingViewport>("PreviewCanvas")!.Drawing!.Views).Scale);
-        Click(dialog, dialog.FindControl<Button>("ApplyDraft")!);
+        Click(window, dialog.FindControl<Button>("ApplyDraft")!);
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(2, Assert.Single(owner.ActiveDrawing.Views).Scale);
         owner.Commands.Execute("SELECT LAST");
@@ -51,14 +51,14 @@ public sealed partial class DrawingAidsBarTests
         window.UpdateLayout();
         Click(window, window.FindControl<Button>("HatchTool")!);
         Dispatcher.UIThread.RunJobs();
-        var dialog = Assert.Single(window.OwnedWindows.OfType<HatchDialog>());
+        var dialog = Assert.Single(window.GetVisualDescendants().OfType<HatchDialog>());
         var apply = dialog.FindControl<Button>("ApplyHatch")!;
         var canvas = dialog.FindControl<DrawingViewport>("PreviewCanvas")!;
         Assert.False(apply.IsEnabled);
-        Click(dialog, canvas);
+        Click(window, canvas);
         var steel = dialog.GetVisualDescendants().OfType<RadioButton>()
             .Single(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Steel");
-        Click(dialog, steel);
+        Click(window, steel);
         var spacing = dialog.FindControl<TextBox>("LineSpacing")!;
         spacing.Text = "-1";
         Dispatcher.UIThread.RunJobs();
@@ -70,7 +70,7 @@ public sealed partial class DrawingAidsBarTests
         Assert.Equal(HatchPattern.Steel, preview.Hatch!.Pattern);
         Assert.Equal(2, preview.Hatch.Loops.Length);
         Assert.Equal(2, owner.ActiveDrawing!.Entities.Count);
-        Click(dialog, apply);
+        Click(window, apply);
         Dispatcher.UIThread.RunJobs();
         var hatch = owner.ActiveDrawing.Entities.Last();
         Assert.Equal(HatchPattern.Steel, hatch.Hatch!.Pattern);
@@ -88,12 +88,12 @@ public sealed partial class DrawingAidsBarTests
         owner.SelectedRibbonTab = "Annotate";
         Click(window, window.FindControl<Button>("HatchTool")!);
         Dispatcher.UIThread.RunJobs();
-        var dialog = Assert.Single(window.OwnedWindows.OfType<HatchDialog>());
+        var dialog = Assert.Single(window.GetVisualDescendants().OfType<HatchDialog>());
         var canvas = dialog.FindControl<DrawingViewport>("PreviewCanvas")!;
         Assert.Single(canvas.PropertyPreview!);
-        Click(dialog, dialog.FindControl<CheckBox>("Associative")!);
+        Click(window, dialog.FindControl<CheckBox>("Associative")!);
         Assert.False(Assert.Single(canvas.PropertyPreview!).Hatch!.Associative);
-        Click(dialog, dialog.GetVisualDescendants().OfType<Button>().Single(b => b.IsCancel));
+        Click(window, dialog.GetVisualDescendants().OfType<Button>().Single(b => b.IsCancel));
         Dispatcher.UIThread.RunJobs();
         Assert.Empty(window.OwnedWindows);
         Assert.Equal(original, Assert.Single(owner.Commands.Selection));
@@ -130,7 +130,7 @@ public sealed partial class DrawingAidsBarTests
         owner.SelectedRibbonTab = "Annotate";
         Click(window, window.FindControl<Button>("MechanicalTools")!);
         Dispatcher.UIThread.RunJobs();
-        var dialog = Assert.Single(window.OwnedWindows.OfType<MechanicalDialog>());
+        var dialog = Assert.Single(window.GetVisualDescendants().OfType<MechanicalDialog>());
         var search = dialog.FindControl<TextBox>("ToolSearch")!;
         var apply = dialog.FindControl<Button>("ApplyDraft")!;
         search.Text = "missing tool";
@@ -141,7 +141,7 @@ public sealed partial class DrawingAidsBarTests
         var operations = dialog.FindControl<ListBox>("Operation")!;
         Assert.Equal("Enlarged detail", operations.SelectedItem);
         Assert.True(apply.IsEnabled);
-        Click(dialog, apply);
+        Click(window, apply);
         Dispatcher.UIThread.RunJobs();
         var view = owner.ActiveDrawing!.Entities.Last().View!;
         Assert.Equal("Detail B", view.Name);
@@ -393,10 +393,10 @@ public sealed partial class DrawingAidsBarTests
         owner.ActiveTool = "Select";
         Click(window, window.FindControl<Button>("EditDimensionStyle")!);
         Dispatcher.UIThread.RunJobs();
-        var dialog = Assert.Single(window.OwnedWindows.OfType<DimensionStyleDialog>());
-        Click(dialog, dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Technical"));
+        var dialog = Assert.Single(window.GetVisualDescendants().OfType<DimensionStyleDialog>());
+        Click(window, dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Technical"));
         dialog.FindControl<ComboBox>("LabelHeight")!.SelectedItem = 5d;
-        Click(dialog, dialog.FindControl<Button>("ApplyStyle")!);
+        Click(window, dialog.FindControl<Button>("ApplyStyle")!);
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(DimensionStyle.Technical with { LabelHeightMm = 5 }, owner.ActiveDrawing!.DimensionStyle);
         var canvas = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
@@ -415,7 +415,7 @@ public sealed partial class DrawingAidsBarTests
         window.UpdateLayout();
         Click(window, window.FindControl<Button>("MechanicalTools")!);
         Dispatcher.UIThread.RunJobs();
-        var dialog = Assert.Single(window.OwnedWindows.OfType<MechanicalDialog>());
+        var dialog = Assert.Single(window.GetVisualDescendants().OfType<MechanicalDialog>());
         Assert.Single(owner.ActiveDrawing!.Entities);
         Assert.Equal(3, dialog.FindControl<DrawingViewport>("PreviewCanvas")!.Drawing!.Entities.Count);
         var gap = dialog.FindControl<StackPanel>("Fields")!.GetVisualDescendants().OfType<TextBox>()
@@ -426,7 +426,7 @@ public sealed partial class DrawingAidsBarTests
         gap.Text = "12,5";
         Dispatcher.UIThread.RunJobs();
         Assert.True(dialog.FindControl<Button>("ApplyDraft")!.IsEnabled);
-        Click(dialog, dialog.FindControl<Button>("ApplyDraft")!);
+        Click(window, dialog.FindControl<Button>("ApplyDraft")!);
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(3, owner.ActiveDrawing.Entities.Count);
         Assert.Equal(-12.5, owner.ActiveDrawing.Entities[1].Points[0].Y);

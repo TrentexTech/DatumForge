@@ -1,9 +1,9 @@
-<Window xmlns="https://github.com/avaloniaui"
+<views:ModalDialog xmlns:views="using:DatumForge.App.Views" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="using:DatumForge.App.Controls"
         x:Class="DatumForge.App.Views.HatchDialog"
-        Title="Hatch" Width="840" Height="600" MinWidth="720" MinHeight="480"
-        Classes="dialog" WindowStartupLocation="CenterOwner">
+        AutomationProperties.Name="Hatch" Width="840" Height="600" MinWidth="720" MinHeight="480"
+        Classes="dialog">
     <Grid Classes="dialog-layout" RowDefinitions="Auto,Auto,*,Auto">
         <TextBlock Classes="dialog-title" Text="Hatch" />
         <UniformGrid Grid.Row="1" x:Name="Patterns" Columns="5" Rows="1" />
@@ -50,4 +50,4 @@
             <Button x:Name="ApplyHatch" Content="Create hatch" Classes="action primary" Click="Apply_OnClick" IsDefault="True" />
         </StackPanel>
     </Grid>
-</Window>
+</views:ModalDialog>

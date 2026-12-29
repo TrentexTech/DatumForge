@@ -1,16 +1,13 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Style Selector=":is(Window).dialog">
+    <Style Selector=":is(Window).dialog, :is(UserControl).dialog">
         <Setter Property="Background" Value="{DynamicResource DfWindow}" />
         <Setter Property="Foreground" Value="{DynamicResource DfText}" />
         <Setter Property="FontFamily" Value="{StaticResource DfUiFont}" />
         <Setter Property="FontSize" Value="{StaticResource DfBodySize}" />
-        <Setter Property="ShowInTaskbar" Value="False" />
     </Style>
-    <!-- Small dialogs grow to fit until their body needs to scroll. Settings is resizable. -->
-    <Style Selector=":is(Window).dialog.prompt">
-        <Setter Property="CanResize" Value="False" />
-        <Setter Property="SizeToContent" Value="Height" />
+    <!-- Keep actions visible as longer prompts scroll. -->
+    <Style Selector=":is(UserControl).dialog.prompt">
         <Setter Property="MaxHeight" Value="640" />
     </Style>
     <Style Selector="Grid.dialog-layout, Grid.dialog-page">
