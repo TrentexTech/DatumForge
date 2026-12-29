@@ -41,3 +41,5 @@ Depth works on a single circular or elliptical face, or one rectangle with detai
 ## Sheet templates
 
 `DRAFT SHEET A3 Auto BH-160 "Bearing housing" "6061-T6" A` creates an editable landscape sheet and title block around visible printable geometry. Choose A4, A3 or Letter. Auto chooses a whole-number scale denominator of at least one. Supply a denominator instead of Auto to set the scale. The drawing stays at model size. Check label clearance in the preview and use the indicated scale when printing.
+
+At low zoom, the viewport tries nearby rows for overlapping leader and dimension labels, drawing a connector to a displaced label. This affects picking and display only. Use Space annotations to change the drawing and exported positions.

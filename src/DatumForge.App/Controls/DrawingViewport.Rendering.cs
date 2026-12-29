@@ -28,6 +28,7 @@ public sealed partial class DrawingViewport
         context.FillRectangle(background, viewport);
         DrawGrid(context);
         _dimensionLabels.Clear();
+        _labelLayout.Reset(viewport);
 
         if (Drawing is not { } drawing) return;
         var transform = TransformPreview();
@@ -751,9 +752,20 @@ public sealed partial class DrawingViewport
         DrawSegment(context, pen, tip, right);
     }
 
-    private static FormattedText AnnotationText(string label, IBrush brush, double size) =>
-        new(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-            new Typeface("Inter", FontStyle.Normal, FontWeight.SemiBold, FontStretch.Normal), size, brush);
+    private readonly AnnotationLayout _labelLayout = new();
+    private readonly Dictionary<(string, double, Color, double), FormattedText> _annotationCache = [];
+    internal IReadOnlyList<(Rect Bounds, DrawingEntity Entity)> PaintedLabels => _dimensionLabels;
+
+    private FormattedText AnnotationText(string label, IBrush brush, double size)
+    {
+        FormattedText Format(IBrush ink) => new(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+            new Typeface("Inter", FontStyle.Normal, FontWeight.SemiBold, FontStretch.Normal), size, ink);
+        if (brush is not ISolidColorBrush solid || label.Length > 256) return Format(brush);
+        var key = (label, size, solid.Color, solid.Opacity);
+        if (_annotationCache.TryGetValue(key, out var cached)) return cached;
+        if (_annotationCache.Count >= 512) _annotationCache.Clear();
+        return _annotationCache[key] = Format(new ImmutableSolidColorBrush(solid.Color, solid.Opacity));
+    }
 
     private void DrawDimensionLabel(
         DrawingContext context,
@@ -774,6 +786,17 @@ public sealed partial class DrawingViewport
         var origin = new Point(center.X - text.Width / 2, center.Y - text.Height / 2);
         var box = new Rect(origin.X - 3, origin.Y - 1, text.Width + 6, text.Height + 2);
         if (!new Rect(Bounds.Size).Intersects(box.Inflate(2))) return;
+        if (entity is not null)
+        {
+            var placed = _labelLayout.Place(box, normal);
+            if (placed != box)
+            {
+                var offset = placed.Position - box.Position;
+                origin += offset;
+                box = placed;
+                context.DrawLine(new Pen(brush, 1), midpoint, box.Center);
+            }
+        }
         var background = ParseBrush(Layout?.BackgroundColor, "#101419");
         background.Opacity = inline ? 1 : 0.92;
         context.FillRectangle(background, box);
