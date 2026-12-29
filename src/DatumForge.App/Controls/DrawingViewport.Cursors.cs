@@ -341,6 +341,7 @@ public sealed partial class DrawingViewport
             "EllipticalArc" => "M3,10 A7,4 0 1 1 10,14 M9,10 H11",
             "Ellipse" => "M3,10 A7,4 0 1 1 17,10 A7,4 0 1 1 3,10 Z M9,10 H11",
             "Arc" => "M4,13 A6,6 0 0 1 16,13",
+            "Hatch" => "M4,4 H16 V16 H4 Z M4,10 L10,4 M4,16 L16,4 M10,16 L16,10",
             "Rectangle" => "M4,6 H16 V14 H4 Z",
             "CenterMark" => "M2,10 H18 M10,2 V18 M6,6 H7 M13,14 H14",
             "Centerline" => "M2,15 L7,10 M9,8 L10,7 M12,5 L15,2 M6,18 L18,6",

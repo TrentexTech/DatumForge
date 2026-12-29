@@ -41,7 +41,7 @@
                                Text="Click inside an outline to pick a region. Scroll to zoom." />
                     <Button Grid.Column="1" x:Name="RestoreSelection" Classes="action" Content="Use selection" Click="Selection_OnClick" />
                 </Grid>
-                <controls:DrawingViewport x:Name="PreviewCanvas" Grid.Row="1" />
+                <controls:DrawingViewport x:Name="PreviewCanvas" Grid.Row="1" ActiveTool="Hatch" />
                 <TextBlock Grid.Row="2" x:Name="Feedback" TextWrapping="Wrap" Classes="panel-detail" />
             </Grid>
         </Grid>
