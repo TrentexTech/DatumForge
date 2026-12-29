@@ -59,6 +59,7 @@ public partial class MainWindow
             ? CommandSuggestion().Hint : null;
         CommandHint.IsVisible = !string.IsNullOrEmpty(CommandHint.Text);
     }
+
     private void ToggleCommandFocus()
     {
         if (CoordinateInput.IsKeyboardFocusWithin) ViewportModulesHost.Canvas?.Focus();

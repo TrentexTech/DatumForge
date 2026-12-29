@@ -59,6 +59,8 @@ public sealed partial class DrawingCommandEngine
 
             var owners = selection.Where(e => e.Id == dimension.Attachment.First.Source ||
                 e.Id == dimension.Attachment.Second?.Source).Select(e => e.View).Distinct().ToArray();
+            if (owners.Length > 1 && owners.Select(v => v?.Scale ?? 1).Distinct().Count() > 1)
+                throw new ExpressionError("Link dimensions to features at a single view scale.");
             if (owners is [DrawingView view])
             {
                 dimension.View = view;

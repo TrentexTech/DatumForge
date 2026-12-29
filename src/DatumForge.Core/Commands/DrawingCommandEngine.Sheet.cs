@@ -37,6 +37,7 @@ public sealed partial class DrawingCommandEngine
         foreach (var item in row) item.View = reference.View;
         return row;
     }
+
     private DrawingEntity[] Sheet(string[] args)
     {
         var paper = args[1].ToUpperInvariant();

@@ -353,4 +353,27 @@ public sealed class MechanicalDrawingTests
         Assert.Contains(Drawing.Entities.Last().Id, _engine.Selection);
         Assert.DoesNotContain(Drawing.Entities[7].Id, _engine.Selection);
     }
+
+    [Fact]
+    public void DetailMovesIndependentlyAndLinkedDimensionsUseTheParentScale()
+    {
+        Run("RECT 0,0 20,10", "SELECT LAST", "DRAFT VIEW Front", "DRAFT DETAIL D 3 80 0");
+        var marker = Drawing.Entities[1];
+        var detail = Drawing.Entities[3];
+        Assert.Equal(2, _engine.Selection.Count);
+        Run("MOVE 0,0 0,10");
+        Assert.Equal(new CadPoint(10, 5), marker.Points[0]);
+        Assert.Equal(new CadPoint(60, 0), detail.Points[0]);
+        Run("DHO 60,0 120,0 -8", "SELECT #004 #006", "DRAFT LINK");
+        var dim = Drawing.Entities.Last();
+        Assert.Equal(3, dim.MeasurementScale);
+        Assert.Equal(detail.View, dim.View);
+        Run("SELECT VIEW Front", "MOVE 0,0 4,5");
+        Assert.Equal(new CadPoint(14, 10), marker.Points[0]);
+        Assert.Equal(new CadPoint(60, 0), dim.Points[0]);
+        Run("SELECT #006", "SET VIEWSCALE 2");
+        Assert.Equal(2, dim.MeasurementScale);
+        Run("UNDO");
+        Assert.Equal(3, dim.MeasurementScale);
+    }
 }

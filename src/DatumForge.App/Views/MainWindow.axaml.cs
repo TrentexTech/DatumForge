@@ -553,6 +553,7 @@ public partial class MainWindow : Window
             if (ViewModel.Commands.Execute(result.Command).Success) CurrentHistory?.Remember(result.Command);
         }
     }
+
     private async void Mechanical_OnClick(object? sender, RoutedEventArgs e)
     {
         if (ViewModel.ActiveDrawing is not { } drawing) return;

@@ -63,9 +63,18 @@ public sealed partial class DrawingCommandEngine
         if (operation == "SHEET") GroupView(output.Skip(2), "Title block");
         if (operation is "PROJECT" or "ISO")
             GroupView(output, operation == "PROJECT" ? $"{args[1]} projection" : $"{args[1]} view");
+        // A subsequent Move should reposition only the new view. Cut arrows and
+        // detail references stay with the parent when it is a named view.
+        var created = output;
+        if (operation is "DETAIL" or "SECTION" or "AXIAL")
+        {
+            created = output.Where(e => e.View != null).ToArray();
+            if (selected.Select(e => e.View).Distinct().ToArray() is [DrawingView parent])
+                foreach (var marker in output.Where(e => e.View == null)) marker.View = parent;
+        }
         Journal.Import(Drawing, added, output, operation);
         ReturnToSelect();
-        SetSelection(output.Select(e => e.Id));
+        SetSelection(created.Select(e => e.Id));
         return new(true, true, $"{operation} created {output.Length} objects.", CommandEffect.Script);
     }
 

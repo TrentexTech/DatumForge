@@ -73,6 +73,10 @@ public sealed partial class DrawingCommandEngine
         var offset = new CadPoint(DraftNumber(args[3]), DraftNumber(args[4]));
         if (scale <= 1 || sources.Length == 0 || sources.All(e => e.Kind is EntityKind.Dimension or EntityKind.Text or EntityKind.Leader))
             throw new ExpressionError("Select the detail geometry and enter an enlargement greater than one.");
+        var scales = sources.Select(e => e.View?.Scale ?? 1).Distinct().ToArray();
+        if (scales.Length != 1 || !double.IsFinite(scales[0] * scale))
+            throw new ExpressionError("Use source geometry at a single view scale.");
+        var ratio = scales[0] * scale;
         var box = ViewBounds(sources);
         var center = new CadPoint((box.Left + box.Right) / 2, (box.Bottom + box.Top) / 2);
         var copies = DrawingEditJournal.ScaledCopies(sources, center, new(center.X + 1, center.Y), new(center.X + scale, center.Y));
@@ -95,15 +99,18 @@ public sealed partial class DrawingCommandEngine
         var radius = double.Hypot(box.Right - box.Left, box.Top - box.Bottom) / 2 + height;
         var circle = new DrawingEntity
         {
-            Kind = EntityKind.Circle, Radius = radius, Points = [center, new(center.X + radius, center.Y)]
+            Kind = EntityKind.Circle,
+            Radius = radius,
+            Points = [center, new(center.X + radius, center.Y)]
         };
         var tag = Caption(new(center.X, center.Y + radius + height), letter, height);
         var detailBounds = ViewBounds(copies);
         var caption = Caption(new(center.X + offset.X, detailBounds.Bottom - 2 * height),
-            $"DETAIL {letter}  {Size(scale)}:1", height);
-        GroupView([.. copies, caption], $"Detail {letter}", scale);
+            $"DETAIL {letter}  {Size(ratio)}:1", height);
+        GroupView([.. copies, caption], $"Detail {letter}", ratio);
         return [circle, tag, .. copies, caption];
     }
+
     private DrawingEntity ViewCaption(string[] args)
     {
         var members = ViewMembers();

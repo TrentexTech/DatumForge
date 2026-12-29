@@ -66,6 +66,7 @@ public partial class MechanicalDialog : Window
         var tool = Tools.FirstOrDefault(t => t.Code.Equals(code, StringComparison.OrdinalIgnoreCase));
         return tool == null ? null : $"DRAFT {tool.Code}  " + string.Join("  ·  ", tool.Fields.Select(f => f.Name));
     }
+
     private readonly DrawingCommandEngine _engine;
     private readonly List<Func<string>> _read = [];
     private string? _command;

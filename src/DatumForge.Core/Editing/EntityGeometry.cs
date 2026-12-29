@@ -23,6 +23,7 @@ public static class EntityGeometry
         foreach (var corner in corners) bounds = bounds.Include(corner);
         return bounds;
     }
+
     internal static CadSelectionBounds? SelectionBounds(IEnumerable<DrawingEntity> entities)
     {
         CadSelectionBounds? bounds = null;

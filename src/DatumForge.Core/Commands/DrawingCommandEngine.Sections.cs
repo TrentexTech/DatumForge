@@ -92,6 +92,7 @@ public sealed partial class DrawingCommandEngine
         }
         return [.. result];
     }
+
     private DrawingEntity[] Section(DrawingEntity[] sources, string[] args)
     {
         if (EntityGeometry.SelectionBounds(sources) is not { } box)
