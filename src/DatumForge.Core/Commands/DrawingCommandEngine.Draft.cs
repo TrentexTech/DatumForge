@@ -29,6 +29,7 @@ public sealed partial class DrawingCommandEngine
             "DETAIL" when args.Length == 5 => Detail(selected, args),
             "CAPTION" when args.Length == 3 => [ViewCaption(args)],
             "HATCH" => [HatchArguments(selected, args)],
+            "AXIAL" when args.Length == 8 => AxialSection(selected, args),
             "SECTION" when args.Length == 6 => Section(selected, args),
             "COUNTERBORE" or "COUNTERSINK" or "TAP" when args.Length == 4 => Holes(selected, operation, args),
             "DATUM" or "FINISH" when args.Length == 3 => EdgeSymbol(selected, operation, args),

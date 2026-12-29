@@ -298,4 +298,32 @@ public sealed class MechanicalDrawingTests
         Assert.Equal(3, Drawing.Entities.Count);
         Assert.False(_engine.Execute("DRAFT DETAIL C 0 0 0").Success);
     }
+
+    [Fact]
+    public void AxialSectionClipsBothBoreStepsAndOilPassageAndKeepsArrowsAtSource()
+    {
+        Run("RECT -80,-48 80,48", "C 0,0 22", "C 0,0 32", "SELECT ALL");
+        Assert.False(_engine.Execute("DRAFT AXIAL 88 90 6 50 20 3 A").Success);
+        Assert.False(_engine.Execute("DRAFT AXIAL 88 20 6 86 20 3 A").Success);
+        Run("DRAFT AXIAL 88 20 6 50 20 3 A");
+        var hatch = Assert.Single(Drawing.Entities, e => e.Kind == EntityKind.Hatch);
+        Assert.Equal(3, hatch.Hatch!.Loops.Length);
+        Assert.False(HatchGeometry.Contains(hatch, new(110, 30)));
+        Assert.True(HatchGeometry.Contains(hatch, new(130, 30)));
+        Assert.False(HatchGeometry.Contains(hatch, new(150, 40)));
+        Assert.True(HatchGeometry.Contains(hatch, new(150, -40)));
+        Assert.False(HatchGeometry.Contains(hatch, new(180, 20)));
+        Run("SELECT VIEW \"Section A\"");
+        Assert.Equal(7, _engine.Selection.Count);
+        Assert.Equal(2, Drawing.Entities.Count(e => e.Text == "A" && e.View == null));
+        Run("UNDO");
+        Assert.Equal(3, Drawing.Entities.Count);
+    }
+
+    [Fact]
+    public void PlainAxialSectionAlsoWorksWithCircularStock()
+    {
+        Run("C 10,10 24", "C 10,10 8", "SELECT ALL", "DRAFT AXIAL 40 0 0 0 12 2 B");
+        Assert.Equal(2, Drawing.Entities.Single(e => e.Hatch != null).Hatch!.Loops.Length);
+    }
 }
