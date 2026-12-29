@@ -238,4 +238,40 @@ public sealed class MechanicalDrawingTests
         Run("SELECT TYPE circle");
         Assert.Equal(Drawing.Entities[1].Id, Assert.Single(_engine.Selection));
     }
+
+    [Fact]
+    public async Task NamedViewsAlignWithCaptionsAndKeepIndependentCopies()
+    {
+        Run("RECT 0,0 40,20", "SELECT LAST", "DRAFT VIEW Front", "RECT 80,50 100,60",
+            "SELECT LAST", "DRAFT VIEW Top", "DRAFT CAPTION Auto 3", "DRAFT ALIGN X Front");
+        Assert.Equal(2, _engine.Selection.Count);
+        Assert.Equal(10, Drawing.Entities[1].Points[0].X);
+        Assert.Equal(20, TextGeometry.Anchor(Drawing.Entities[2]).X, 7);
+        Run("UNDO");
+        Assert.Equal(80, Drawing.Entities[1].Points[0].X);
+        Run("REDO", "SELECT VIEW Top", "COPY 0,0 40,0", "SELECT LAST", "SELECT VIEW");
+        Assert.Equal(2, _engine.Selection.Count);
+        Assert.NotEqual(Drawing.Entities[1].View!.Id, Drawing.Entities[3].View!.Id);
+        Run("DRAFT UNGROUP");
+        Assert.Null(Drawing.Entities[3].View);
+        Run("UNDO");
+        var path = Path.GetTempFileName();
+        try
+        {
+            var store = new ProjectStore();
+            await store.SaveDrawingAsync(path, Drawing);
+            _engine.SetDrawing(await store.LoadDrawingAsync(path));
+            Run("SELECT #002", "SELECT VIEW");
+            Assert.Equal(2, _engine.Selection.Count);
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void SectionViewSelectionLeavesCutArrowsOnTheParent()
+    {
+        Run("RECT 0,0 40,20", "SELECT LAST", "DRAFT SECTION Mid 8 10 2 B", "SELECT VIEW \"Section B\"");
+        Assert.Equal(3, _engine.Selection.Count);
+        Assert.DoesNotContain(Drawing.Entities.Single(e => e.Kind == EntityKind.Centerline).Id, _engine.Selection);
+    }
 }

@@ -34,6 +34,13 @@ public sealed partial class DrawingCommandEngine
             return ApplySelection(ids);
         }
 
+        if (args.Length is 1 or 2 && Is(args[0], "View"))
+        {
+            var members = ViewMembers(args.Length == 2 ? args[1] : null);
+            var layers = Drawing!.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();
+            return ApplySelection(members.Where(e => layers.Contains(e.LayerId) && (!IsSelectingTargets || CanPickTarget(e)))
+                .Select(e => e.Id));
+        }
         if (args.Length is 2 or 4 && (Is(args[0], "Type") || Is(args[0], "Layer")))
         {
             string? type = null, layer = null;

@@ -20,11 +20,13 @@ public sealed partial class DrawingCommandEngine
         if (args.Length == 0 || Drawing is null) return CommandResult.Failure(DraftUsage);
         var selected = Drawing.Entities.Where(e => Selection.Contains(e.Id)).ToArray();
         var operation = args[0].ToUpperInvariant();
+        if (operation is "VIEW" or "UNGROUP" or "ALIGN") return EditView(selected, args);
         if (operation is "LINK" or "UNLINK" or "TOLERANCE" or "SPACE")
             return EditAnnotations(selected, operation, args);
         var output = operation switch
         {
             "PROJECT" or "GUIDES" when args.Length == 4 => ProjectEdges(selected, args),
+            "CAPTION" when args.Length == 3 => [ViewCaption(args)],
             "HATCH" => [HatchArguments(selected, args)],
             "SECTION" when args.Length == 6 => Section(selected, args),
             "COUNTERBORE" or "COUNTERSINK" or "TAP" when args.Length == 4 => Holes(selected, operation, args),
@@ -55,6 +57,8 @@ public sealed partial class DrawingCommandEngine
             entity.LayerId = layer.Id;
             if (EntityProperties.ValidateEdit(entity) is { } error) return CommandResult.Failure(error);
         }
+        if (operation is "PROJECT" or "ISO")
+            GroupView(output, operation == "PROJECT" ? $"{args[1]} projection" : $"{args[1]} view");
         Journal.Import(Drawing, added, output, operation);
         ReturnToSelect();
         SetSelection(output.Select(e => e.Id));

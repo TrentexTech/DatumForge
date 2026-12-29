@@ -42,6 +42,7 @@ public sealed partial class DrawingCommandEngine
         List<DrawingEntity> result = [.. material, Hatch(material, spacing, 45),
             new() { Kind = EntityKind.Centerline, Points = [new(left, cut), new(right, cut)] },
             Caption(new((left + right) / 2, bottom - 2 * height), $"SECTION {letter}–{letter}", height)];
+        GroupView(result.Where(e => e.Kind != EntityKind.Centerline), $"Section {letter}");
         foreach (var x in new[] { left, right })
         {
             result.Add(Edge(new(x, cut), new(x, cut + 2 * height)));

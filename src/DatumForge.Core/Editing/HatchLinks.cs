@@ -12,9 +12,16 @@ internal static class HatchLinks
         for (var start = 0; start < copies.Length; start += groupSize)
         {
             ids.Clear();
+            var views = new Dictionary<Guid, DrawingView>();
             var group = copies.AsSpan(start, groupSize);
             foreach (var copy in group)
             {
+                if (copy.View is { } view)
+                {
+                    if (!views.TryGetValue(view.Id, out var clone))
+                        views.Add(view.Id, clone = view with { Id = Guid.NewGuid() });
+                    copy.View = clone;
+                }
                 var old = copy.Id;
                 copy.Id = Guid.NewGuid();
                 copy.Attachment = null;

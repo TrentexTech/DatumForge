@@ -14,8 +14,11 @@ public sealed record TextPlacement(TextJustification Horizontal, TextVerticalAli
 public sealed record FeaturePoint(Guid Source, int Index);
 public sealed record DraftAttachment(FeaturePoint First, FeaturePoint? Second = null, bool Vertical = false);
 
+public sealed record DrawingView(Guid Id, string Name, double Scale = 1);
 public sealed class DrawingEntity
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DrawingView? View { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public HatchDefinition? Hatch { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

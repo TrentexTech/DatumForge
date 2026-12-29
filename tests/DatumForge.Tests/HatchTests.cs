@@ -52,7 +52,7 @@ public sealed class HatchTests
             var store = new ProjectStore();
             await store.SaveNewDrawingAsync(path, Drawing);
             _engine.SetDrawing(await store.LoadDrawingAsync(path));
-            Assert.Equal(15, Drawing.FormatVersion);
+            Assert.Equal(DrawingDocument.CurrentFormatVersion, Drawing.FormatVersion);
             Assert.Equal(new CadPoint(-25, 6), Hatch.Points[0]);
             Assert.Equal(Drawing.Entities[1].Id, Hatch.Hatch!.Loops[1].SourceId);
             Assert.True(HatchGeometry.Contains(Hatch, new(20, 20)));
