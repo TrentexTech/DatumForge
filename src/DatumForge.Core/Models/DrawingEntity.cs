@@ -28,6 +28,8 @@ public sealed class DrawingEntity
     public Guid LayerId { get; set; }
     // Ellipses store the center and first axis tip here, and the perpendicular radius in Radius.
     public List<CadPoint> Points { get; set; } = [];
+    // Ratio of drawn length to the value shown by a dimension or counted leader.
+    public double MeasurementScale { get; set; } = 1;
     public double Radius { get; set; }
     // Parameters in radians on the local unit circle before scaling by the two radii.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]

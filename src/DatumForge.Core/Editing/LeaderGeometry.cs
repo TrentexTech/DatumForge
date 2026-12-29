@@ -14,7 +14,7 @@ public static class LeaderGeometry
     {
         if (entity.HoleCount == 0) return entity.Text ?? "";
         var prefix = entity.HoleCount > 1 ? $"{entity.HoleCount} × " : "";
-        var diameter = new CadDimension(default, default, default, 2 * entity.Radius, Kind: DimensionKind.Diameter);
+        var diameter = new CadDimension(default, default, default, 2 * entity.Radius / entity.MeasurementScale, Kind: DimensionKind.Diameter);
         return prefix + DimensionGeometry.Label(diameter, units, style);
     }
 

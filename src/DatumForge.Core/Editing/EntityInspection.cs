@@ -11,6 +11,8 @@ internal static class EntityInspection
 
     public static string? Problem(DrawingEntity entity)
     {
+        if (!double.IsFinite(entity.MeasurementScale) || entity.MeasurementScale <= 0)
+            return "Invalid measurement scale";
         var p = entity.Points;
         if (p.Any(point => !double.IsFinite(point.X) || !double.IsFinite(point.Y))) return "Nonfinite coordinate";
         switch (entity.Kind)

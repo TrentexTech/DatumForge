@@ -623,8 +623,8 @@ public sealed partial class DrawingViewport
         ? Math.Clamp(drawing.DimensionStyle.LabelHeightMm * zoom / drawing.Units.MillimetersPerUnit(), 12, MaxLabelSize)
         : 12;
 
-    private string DimensionLabel(CadDimension dimension, string? textOverride) =>
-        DimensionGeometry.DisplayLabel(dimension, Drawing?.Units ?? DrawingUnits.Millimeters, Drawing?.DimensionStyle, textOverride);
+    private string DimensionLabel(CadDimension dimension, string? textOverride, double scale = 1) =>
+        DimensionGeometry.DisplayLabel(dimension, Drawing?.Units ?? DrawingUnits.Millimeters, Drawing?.DimensionStyle, textOverride, scale);
 
     private void DrawDimension(
         DrawingContext context,
@@ -651,7 +651,7 @@ public sealed partial class DrawingViewport
         var arrowLength = Math.Min(9, screenLength / 3);
         var arrowWidth = Math.Min(4, screenLength / 6);
         DrawSegment(context, pen, first, second);
-        var label = DimensionLabel(dimension, entity?.Text);
+        var label = DimensionLabel(dimension, entity?.Text, entity?.MeasurementScale ?? 1);
         if (dimension.Kind != DimensionKind.Linear)
         {
             if (dimension.Kind == DimensionKind.Diameter)

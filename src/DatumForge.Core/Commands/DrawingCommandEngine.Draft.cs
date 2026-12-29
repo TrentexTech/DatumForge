@@ -26,6 +26,7 @@ public sealed partial class DrawingCommandEngine
         var output = operation switch
         {
             "PROJECT" or "GUIDES" when args.Length == 4 => ProjectEdges(selected, args),
+            "DETAIL" when args.Length == 5 => Detail(selected, args),
             "CAPTION" when args.Length == 3 => [ViewCaption(args)],
             "HATCH" => [HatchArguments(selected, args)],
             "SECTION" when args.Length == 6 => Section(selected, args),

@@ -65,6 +65,45 @@ public sealed partial class DrawingCommandEngine
         return new(true, true, $"{members[0].View?.Name ?? "Ungrouped"} · {ids.Length} objects", CommandEffect.Properties);
     }
 
+    private DrawingEntity[] Detail(DrawingEntity[] sources, string[] args)
+    {
+        var letter = args[1].ToUpperInvariant();
+        if (letter.Length != 1 || !char.IsAsciiLetter(letter[0])) throw new ExpressionError("Use a single detail letter.");
+        var scale = DraftNumber(args[2], true);
+        var offset = new CadPoint(DraftNumber(args[3]), DraftNumber(args[4]));
+        if (scale <= 1 || sources.Length == 0 || sources.All(e => e.Kind is EntityKind.Dimension or EntityKind.Text or EntityKind.Leader))
+            throw new ExpressionError("Select the detail geometry and enter an enlargement greater than one.");
+        var box = ViewBounds(sources);
+        var center = new CadPoint((box.Left + box.Right) / 2, (box.Bottom + box.Top) / 2);
+        var copies = DrawingEditJournal.ScaledCopies(sources, center, new(center.X + 1, center.Y), new(center.X + scale, center.Y));
+        copies = DrawingEditJournal.TranslatedCopies(copies, default, offset);
+        if (copies.Length == 0) throw new ExpressionError("Use a nonzero offset and a valid detail scale.");
+        HatchLinks.AssignCopyIds(copies, copies.Length);
+        for (var i = 0; i < copies.Length; i++)
+        {
+            var copy = copies[i];
+            if (copy.Kind is EntityKind.Dimension or EntityKind.Leader)
+                copy.MeasurementScale *= scale;
+            if (copy.Kind == EntityKind.Text)
+            {
+                var anchor = TextGeometry.Anchor(copy);
+                copy.TextHeight = TextGeometry.Height(sources[i]);
+                TextGeometry.SetAnchor(copy, anchor);
+            }
+        }
+        var height = Drawing!.DimensionStyle.LabelHeightMm / Drawing.Units.MillimetersPerUnit();
+        var radius = double.Hypot(box.Right - box.Left, box.Top - box.Bottom) / 2 + height;
+        var circle = new DrawingEntity
+        {
+            Kind = EntityKind.Circle, Radius = radius, Points = [center, new(center.X + radius, center.Y)]
+        };
+        var tag = Caption(new(center.X, center.Y + radius + height), letter, height);
+        var detailBounds = ViewBounds(copies);
+        var caption = Caption(new(center.X + offset.X, detailBounds.Bottom - 2 * height),
+            $"DETAIL {letter}  {Size(scale)}:1", height);
+        GroupView([.. copies, caption], $"Detail {letter}", scale);
+        return [circle, tag, .. copies, caption];
+    }
     private DrawingEntity ViewCaption(string[] args)
     {
         var members = ViewMembers();

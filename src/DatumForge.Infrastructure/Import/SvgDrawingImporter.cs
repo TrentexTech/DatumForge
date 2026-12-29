@@ -99,7 +99,31 @@ public sealed partial class SvgDrawingImporter
 
     private void Warn(string message) => _warnings.Add(message);
 
+    private readonly Dictionary<Guid, DrawingView> _views = [];
     private void Visit(XElement element, Style parent, Matrix transform, int depth)
+    {
+        var first = _drawing.Entities.Count;
+        VisitElement(element, parent, transform, depth);
+        if (!_native || _drawing.Entities.Count != first + 1) return;
+        var entity = _drawing.Entities[first];
+        if (element.Attribute("data-measurement-scale") is { } ratio && entity.Kind is EntityKind.Dimension or EntityKind.Leader)
+        {
+            var value = Length(ratio.Value);
+            if (value <= 0 || !double.IsFinite(value)) throw new InvalidDataException("Invalid measurement scale.");
+            entity.MeasurementScale = value;
+        }
+        if (Guid.TryParse((string?)element.Attribute("data-view-id"), out var id) &&
+            (string?)element.Attribute("data-view-name") is { Length: > 0 } name)
+        {
+            var scale = Length((string?)element.Attribute("data-view-scale"));
+            if (scale <= 0 || !double.IsFinite(scale)) throw new InvalidDataException("Invalid view scale.");
+            if (!_views.TryGetValue(id, out var view))
+                _views.Add(id, view = new DrawingView(Guid.NewGuid(), name, scale));
+            entity.View = view;
+        }
+    }
+
+    private void VisitElement(XElement element, Style parent, Matrix transform, int depth)
     {
         if (depth > 64) throw new InvalidDataException("SVG groups are nested too deeply.");
         if (++_visits > 250_000) throw new InvalidDataException("SVG exceeds the element limit.");

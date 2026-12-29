@@ -356,6 +356,7 @@ public sealed partial class DrawingEditJournal
 
     internal static bool SameEntity(DrawingEntity a, DrawingEntity b) =>
         a.Id == b.Id && a.Kind == b.Kind && a.LayerId == b.LayerId && a.Radius == b.Radius && a.View == b.View &&
+        a.MeasurementScale == b.MeasurementScale &&
         a.EllipseStart == b.EllipseStart && a.EllipseSweep == b.EllipseSweep &&
         a.Text == b.Text && a.TextHeight == b.TextHeight && a.TextRotationDegrees == b.TextRotationDegrees &&
         a.TextPlacement == b.TextPlacement && a.Attachment == b.Attachment && a.Hatch == b.Hatch &&
@@ -376,6 +377,7 @@ public sealed partial class DrawingEditJournal
     {
         entity.Kind = snapshot.Kind;
         entity.Attachment = snapshot.Attachment;
+        entity.MeasurementScale = snapshot.MeasurementScale;
         entity.Hatch = snapshot.Hatch;
         entity.View = snapshot.View;
         entity.LayerId = snapshot.LayerId;

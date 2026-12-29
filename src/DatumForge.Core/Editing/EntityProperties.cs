@@ -122,6 +122,9 @@ public static class EntityProperties
     private static IEnumerable<Field> Fields(DrawingEntity entity, int vertex)
     {
         var p = entity.Points;
+        if (entity.Kind == EntityKind.Dimension && entity.DimensionKind != DimensionKind.Angular ||
+            entity.Kind == EntityKind.Leader && entity.HoleCount > 0)
+            yield return new("VIEWSCALE", "View scale", entity.MeasurementScale, n => entity.MeasurementScale = n, true);
         switch (entity.Kind)
         {
             case EntityKind.Hatch when entity.Hatch is { } hatch:

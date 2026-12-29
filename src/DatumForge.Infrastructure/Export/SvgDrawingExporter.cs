@@ -108,6 +108,13 @@ public sealed partial class SvgDrawingExporter
             var shape = Shape(entity, layer);
             shape.SetAttributeValue("id", $"entity-{entity.Id:N}");
             if (entity.Kind == EntityKind.Rectangle) shape.SetAttributeValue("data-kind", "Rectangle");
+            if (entity.MeasurementScale != 1) shape.SetAttributeValue("data-measurement-scale", N(entity.MeasurementScale));
+            if (entity.View is { } view)
+            {
+                shape.SetAttributeValue("data-view-id", view.Id);
+                shape.SetAttributeValue("data-view-name", view.Name);
+                shape.SetAttributeValue("data-view-scale", N(view.Scale));
+            }
             group!.Add(shape);
         }
         if (_bounds is not { } extents)

@@ -57,6 +57,13 @@ public sealed partial class DrawingCommandEngine
             var radial = dimension.DimensionKind != DimensionKind.Linear;
             dimension.Attachment = new(Match(dimension.Points[0]), radial ? null : Match(dimension.Points[1]));
 
+            var owners = selection.Where(e => e.Id == dimension.Attachment.First.Source ||
+                e.Id == dimension.Attachment.Second?.Source).Select(e => e.View).Distinct().ToArray();
+            if (owners is [DrawingView view])
+            {
+                dimension.View = view;
+                dimension.MeasurementScale = view.Scale;
+            }
             FeaturePoint Match(CadPoint reference)
             {
                 FeaturePoint? match = null;

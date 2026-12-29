@@ -128,9 +128,10 @@ public static class DimensionGeometry
         return false;
     }
 
-    public static string DisplayLabel(CadDimension dimension, DrawingUnits units, DimensionStyle? style, string? text)
+    public static string DisplayLabel(CadDimension dimension, DrawingUnits units, DimensionStyle? style, string? text,
+        double measurementScale = 1)
     {
-        var value = Label(dimension, units, style);
+        var value = Label(dimension with { Length = dimension.Length / measurementScale }, units, style);
         if (string.IsNullOrWhiteSpace(text)) return value;
         if (!text.Contains("<>", StringComparison.Ordinal)) return text;
         var suffix = dimension.AngleArc is null && style?.HideUnits != true ? " " + UnitSymbol(units) : "";

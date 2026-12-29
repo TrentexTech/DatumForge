@@ -274,4 +274,28 @@ public sealed class MechanicalDrawingTests
         Assert.Equal(3, _engine.Selection.Count);
         Assert.DoesNotContain(Drawing.Entities.Single(e => e.Kind == EntityKind.Centerline).Id, _engine.Selection);
     }
+
+    [Fact]
+    public void DetailEnlargesGeometryAndKeepsRealMeasurementsAndPaperText()
+    {
+        Run("RECT 0,0 20,10", "C 5,5 2", "DHO 0,0 20,0 -5", "SELECT ALL", "DRAFT DETAIL C 3 80 0");
+        var detail = Drawing.Entities.Where(e => e.View?.Name == "Detail C").ToArray();
+        Assert.Equal(4, detail.Length);
+        Assert.Equal(6, detail[1].Radius);
+        Assert.Equal(new CadPoint(75, 5), detail[1].Points[0]);
+        Assert.Equal("DETAIL C  3:1", detail.Last().Text);
+        Assert.Equal("C", Drawing.Entities[4].Text);
+        Assert.Equal(3, detail[2].MeasurementScale);
+        var svg = SvgDrawingExporter.Create(Drawing);
+        var native = DatumForge.Infrastructure.Import.SvgDrawingImporter.Parse(svg.ToString()).Drawing;
+        var dim = native.Entities.Single(e => e.Kind == EntityKind.Dimension && e.View != null);
+        Assert.Equal(3, dim.MeasurementScale);
+        Assert.True(DimensionGeometry.TryCreate(dim, out var line));
+        Assert.Equal("20 mm", DimensionGeometry.DisplayLabel(line, Drawing.Units, null, null, dim.MeasurementScale));
+        Run("SELECT VIEW \"Detail C\"");
+        Assert.Equal(4, _engine.Selection.Count);
+        Run("UNDO");
+        Assert.Equal(3, Drawing.Entities.Count);
+        Assert.False(_engine.Execute("DRAFT DETAIL C 0 0 0").Success);
+    }
 }
