@@ -20,6 +20,7 @@ public sealed partial class DrawingCommandEngine
         if (args.Length == 0 || Drawing is null) return CommandResult.Failure(DraftUsage);
         var selected = Drawing.Entities.Where(e => Selection.Contains(e.Id)).ToArray();
         var operation = args[0].ToUpperInvariant();
+        if (operation == "RELABEL" && args.Length == 2) return RelabelMarker(selected, args[1]);
         if (operation is "HIDEVIEW" or "SHOWVIEW")
         {
             if (args.Length != 2) return CommandResult.Failure("Use DRAFT HIDEVIEW name or SHOWVIEW name.");
@@ -34,6 +35,8 @@ public sealed partial class DrawingCommandEngine
         {
             "PROJECT" or "GUIDES" when args.Length == 4 => ProjectEdges(selected, args),
             "DETAIL" when args.Length == 5 => Detail(selected, args),
+            "DETAILMARK" when args.Length == 3 => MarkExistingView(selected, args, MarkerKind.Detail),
+            "CUTMARK" when args.Length == 5 => MarkExistingView(selected, args, MarkerKind.Section),
             "CAPTION" when args.Length == 3 => [ViewCaption(args)],
             "HATCH" => [HatchArguments(selected, args)],
             "AXIAL" when args.Length == 8 => AxialSection(selected, args),
@@ -76,11 +79,22 @@ public sealed partial class DrawingCommandEngine
         // A subsequent Move should reposition only the new view. Cut arrows and
         // detail references stay with the parent when it is a named view.
         var created = output;
-        if (operation is "DETAIL" or "SECTION" or "AXIAL")
+        if (operation is "DETAIL" or "SECTION" or "AXIAL" or "DETAILMARK" or "CUTMARK")
         {
             created = output.Where(e => e.View != null).ToArray();
-            if (selected.Select(e => e.View).Distinct().ToArray() is [DrawingView parent])
-                foreach (var marker in output.Where(e => e.View == null)) marker.View = parent;
+            var pieces = output.Where(e => e.View == null).ToArray();
+            var kind = operation is "DETAIL" or "DETAILMARK" ? MarkerKind.Detail : MarkerKind.Section;
+            var marker = new DrawingMarker(Guid.NewGuid(), kind, pieces.First(e => e.Kind == EntityKind.Text).Text!);
+            var caption = created.Last(e => e.Kind == EntityKind.Text);
+            caption.Marker = marker;
+            caption.ViewCaption = kind == MarkerKind.Detail ? ViewCaptionKind.Detail : ViewCaptionKind.Section;
+            caption.View!.RefreshCaption(caption, MeasureTextInEms);
+            foreach (var piece in pieces)
+            {
+                piece.Marker = marker;
+                piece.View = CommonView(selected);
+            }
+            if (operation is "DETAILMARK" or "CUTMARK") created = pieces;
         }
         Journal.Import(Drawing, added, output, operation);
         ReturnToSelect();

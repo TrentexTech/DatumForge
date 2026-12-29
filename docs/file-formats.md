@@ -50,7 +50,9 @@ Drawing format version 16 adds an optional `view` to each member with a shared I
 
 Drawing format version 17 stores each view once in the drawing's `views` collection. Each record has an ID, unique name, sheet-space `origin`, scale, rotation in degrees, visibility and ordered `memberIds`. Geometry stays in sheet coordinates and retains its layer and draw order. A member can belong to one view. Text can carry a `viewCaption` value to follow the view name or detail scale. Older captions remain plain text.
 
-Loading version 16 consolidates inline records by ID and numbers duplicate names. Saving upgrades the file to version 17, which earlier builds cannot open.
+Loading version 16 consolidates inline records by ID and numbers duplicate names. Saving upgrades the file to version 18, which earlier builds cannot open.
+
+Version 18 groups the source geometry and destination caption of a drawing marker by a shared `marker` ID, kind and letter. The target caption retains its own view membership. Older section and detail graphics stay independent.
 
 [Mechanical drafting](mechanical.md) also supports linked dimensions and projections. The optional `attachment` stores a first and optional second reference by source GUID and zero-based vertex index. Circles use center, west, east, south and north in that order. A radial link uses the picked curve and resolves its center and radius. Two-line angles store the source lines in ray order. Index 0 points toward the line start and 1 toward its end. On projected edges, `vertical` selects which coordinate follows the source. Geometry is saved in full. For drawings still in version 14, earlier builds can display this geometry but lose links on save and show the literal `<>` measurement placeholder. SVG retains the dimension template without dimension links. Project layouts optionally store an isometric `trackingPlane`.
 

@@ -21,6 +21,12 @@ Click any member to edit it individually. **Properties → Select view** selects
 - `DRAFT ALIGN X Front` moves the selected view horizontally to match the center X of Front. Use Y for a common center height. Captions travel with the view. Make all its layers visible and editable first.
 - `DRAFT UNGROUP` removes view membership. Dimensions retain their measurement scale.
 
+### Section and detail markers
+
+Generated sections and details share a marker between the source graphics and destination caption. Pick a letter, boundary, cutting line or caption and choose **Annotate → Mechanical → Relabel marker** (`DRAFT RELABEL C`). Both ends change together. A default view name follows the new letter. A custom name stays intact. `SELECT MARKER` selects the source graphics together for moving. Editing label text manually releases that label.
+
+To mark an existing view, select the source geometry, then choose **Detail marker** (`DRAFT DETAILMARK Lug B`) or **Section marker** (`DRAFT CUTMARK Side A Horizontal Mid`). A horizontal cut takes a Y coordinate, a vertical cut takes X. These tools add the source symbol and an automatic caption below the destination. They leave the existing destination geometry unchanged.
+
 For an enlarged lug, select the features to reproduce, including any dimensions. Run `DRAFT DETAIL B 3:1 150 0` to place a 3:1 copy 150 units to the right. A ratio sets the final scale even on a reduced source. A plain number multiplies the source scale, so `3` on a 1:2 view produces 1.5:1. Create, calibrate and rescale view also accept ratios.
 
 The tool adds a circle and letter at the source, then selects the enlarged geometry and its caption for **Move**. The detail preserves text height and hatch spacing. It includes whole selected objects. The circle identifies the source region and does not crop crossing geometry. The copy is independent of later edits to the source.

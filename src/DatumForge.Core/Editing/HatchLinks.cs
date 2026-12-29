@@ -13,9 +13,16 @@ internal static class HatchLinks
         {
             ids.Clear();
             var views = new Dictionary<Guid, DrawingView>();
+            var markers = new Dictionary<Guid, DrawingMarker>();
             var group = copies.AsSpan(start, groupSize);
             foreach (var copy in group)
             {
+                if (copy.Marker is { } marker)
+                {
+                    if (!markers.TryGetValue(marker.Id, out var clone))
+                        markers.Add(marker.Id, clone = marker with { Id = Guid.NewGuid() });
+                    copy.Marker = clone;
+                }
                 if (copy.View is { } view)
                 {
                     if (!views.TryGetValue(view.Id, out var clone))

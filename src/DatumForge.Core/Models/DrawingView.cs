@@ -27,6 +27,14 @@ public sealed record DrawingView(Guid Id, string Name, double Scale = 1,
         if (entity.Kind != EntityKind.Text || entity.ViewCaption == ViewCaptionKind.None || entity.Points.Count == 0) return;
         var text = entity.ViewCaption == ViewCaptionKind.Detail
             ? $"{Name.ToUpperInvariant()}  {FormatScale(Scale)}" : Name;
+        if (entity.Marker is { } marker)
+        {
+            var title = $"{marker.Kind} {marker.Letter}";
+            var suffix = Name.Equals(title, StringComparison.OrdinalIgnoreCase) ? "" : $"  {Name}";
+            text = marker.Kind == MarkerKind.Section
+                ? $"SECTION {marker.Letter}–{marker.Letter}{suffix}"
+                : $"DETAIL {marker.Letter}{suffix}  {FormatScale(Scale)}";
+        }
         if (entity.Text == text) return;
         var anchor = TextGeometry.Anchor(entity);
         entity.Text = text;
@@ -122,9 +130,14 @@ public sealed partial class DrawingDocument : IJsonOnDeserialized
         // Version 16 embedded the same descriptor in each member. Copies could
         // share a name but have different IDs. Preserve them as separate views.
         foreach (var entity in Entities)
+        {
+            if (entity.Marker is { } marker && (marker.Id == Guid.Empty || !Enum.IsDefined(marker.Kind) ||
+                marker.Letter is not { Length: 1 } || !char.IsAsciiLetterUpper(marker.Letter[0])))
+                throw new JsonException("Invalid drawing marker.");
             if (entity.View is { } view && (view.Id == Guid.Empty || !DrawingView.ValidName(view.Name) ||
                 !(view.Scale > 0) || !double.IsFinite(view.Scale) || !double.IsFinite(view.RotationDegrees)))
                 throw new JsonException("Invalid drawing view properties.");
+        }
         CollectViews();
     }
 }

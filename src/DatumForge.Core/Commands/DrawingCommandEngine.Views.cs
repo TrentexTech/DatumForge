@@ -133,8 +133,12 @@ public sealed partial class DrawingCommandEngine
                 if (owner != null && (change.View == null || operation == "CALIBRATEVIEW") && Measured(change))
                     change.MeasurementScale = owner.Scale;
                 change.View = owner;
-                if (owner == null) change.ViewCaption = ViewCaptionKind.None;
-                else owner.RefreshCaption(change, MeasureTextInEms);
+                if (owner == null && change.ViewCaption != ViewCaptionKind.None)
+                {
+                    change.ViewCaption = ViewCaptionKind.None;
+                    change.Marker = null;
+                }
+                else owner?.RefreshCaption(change, MeasureTextInEms);
             }
             if (members.Zip(changes).All(p => DrawingEditJournal.SameEntity(p.First, p.Second)))
                 return CommandResult.Failure("No change to the view.");
@@ -172,6 +176,7 @@ public sealed partial class DrawingCommandEngine
             var copy = copies[i];
             if (copy.Hatch is { } hatch) copy.Hatch = hatch with { Spacing = sources[i].Hatch!.Spacing };
             copy.ViewCaption = ViewCaptionKind.None;
+            copy.Marker = null;
             if (copy.Kind is EntityKind.Dimension or EntityKind.Leader)
                 copy.MeasurementScale *= scale;
             if (copy.Kind == EntityKind.Text)

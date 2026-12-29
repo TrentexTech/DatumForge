@@ -77,7 +77,11 @@ public static class EntityProperties
         if (key == "TEXT" && (entity.Kind == EntityKind.Text || entity is { Kind: EntityKind.Leader, HoleCount: 0 }))
         {
             if (string.IsNullOrWhiteSpace(text) || text.Any(char.IsControl)) return "Enter single-line text.";
-            if (entity.Text != text) entity.ViewCaption = ViewCaptionKind.None;
+            if (entity.Text != text)
+            {
+                entity.ViewCaption = ViewCaptionKind.None;
+                entity.Marker = null;
+            }
             entity.Text = text;
         }
         else

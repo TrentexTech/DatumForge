@@ -6,7 +6,10 @@ public enum EntityKind { Line, Polyline, Circle, Arc, Rectangle, Text, Dimension
 public enum DimensionKind { Linear, Radius, Diameter, Angular }
 public enum TextJustification { Left, Center, Right }
 public enum TextVerticalAlignment { Bottom, Middle, Top }
-public enum ViewCaptionKind { None, Name, Detail }
+public enum ViewCaptionKind { None, Name, Detail, Section }
+
+public enum MarkerKind { Detail, Section }
+public sealed record DrawingMarker(Guid Id, MarkerKind Kind, string Letter);
 
 // Keep the line box in font units so resizing and reopening need no installed font.
 public sealed record TextPlacement(TextJustification Horizontal, TextVerticalAlignment Vertical,
@@ -26,6 +29,8 @@ public sealed class DrawingEntity
     public bool IsViewVisible => View?.IsVisible != false;
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public ViewCaptionKind ViewCaption { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DrawingMarker? Marker { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public HatchDefinition? Hatch { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

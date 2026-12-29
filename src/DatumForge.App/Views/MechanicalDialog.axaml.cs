@@ -15,6 +15,11 @@ public partial class MechanicalDialog : ModalDialog
     private static readonly Field Side = new("Side", "Right", "Left", "Right");
     private static readonly Tool[] Tools =
     [
+        new("Detail marker", "DETAILMARK", "Select the source area. Add a boundary and a linked caption to an existing view.",
+            new("Destination view", ""), new("Detail letter", "B")),
+        new("Section marker", "CUTMARK", "Select the source outline. Place a cutting plane and link its arrows to an existing view.",
+            new("Destination view", ""), new("Section letter", "A"), new("Cut direction", "Horizontal", "Horizontal", "Vertical"), new("Cut coordinate or Mid", "Mid")),
+        new("Relabel marker", "RELABEL", "Select a marker or its caption to change the letter on both views.", new Field("New letter", "C")),
         new("Projected edges", "PROJECT", "Select original geometry. Linked edges follow the source across views.",
             Direction, new("Gap", "20"), new("Depth", "50")),
         new("Enlarged detail", "DETAIL", "Enter the final scale, for example 3:1. A plain number multiplies the source scale. Offsets move the detail center.",
@@ -241,7 +246,8 @@ public partial class MechanicalDialog : ModalDialog
             DimensionStyle = drawing.DimensionStyle,
             ActiveLayerId = drawing.ActiveLayerId,
             Layers = drawing.Layers.Select(l => l.Clone()).ToList(),
-            Entities = drawing.Entities.Where(e => IsViewTool(tool.Code) || tool.Code is "SHEET" or "SPACE" or "DETAIL" or "AXIAL" or "ROW" or "LINK" ||
+            Entities = drawing.Entities.Where(e => IsViewTool(tool.Code) || tool.Code is "SHEET" or "SPACE" or "DETAIL" or "AXIAL" or "ROW" or "LINK"
+                or "CUTMARK" or "DETAILMARK" or "RELABEL" ||
                 _engine.Selection.Contains(e.Id))
                 .Select(e => e.Clone()).ToList()
         };

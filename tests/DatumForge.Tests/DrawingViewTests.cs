@@ -23,6 +23,36 @@ public sealed class DrawingViewTests
     }
 
     [Fact]
+    public void SectionMarkerAndCaptionRelabelAsOneEdit()
+    {
+        Run("RECT 0,0 40,20", "SELECT LAST", "DRAFT VIEW Body", "DRAFT SECTION Mid 8 10 2 B", "SELECT MARKER");
+        Assert.Equal(9, _engine.Selection.Count);
+        Run("DRAFT RELABEL C");
+        Assert.Contains(Drawing.Views, v => v.Name == "Section C");
+        Assert.Contains(Drawing.Entities, e => e.Text == "SECTION C–C");
+        Assert.Equal(2, Drawing.Entities.Count(e => e.Text == "C" && e.View?.Name == "Body"));
+        Run("UNDO");
+        Assert.Contains(Drawing.Entities, e => e.Text == "SECTION B–B");
+        Assert.Contains(Drawing.Views, v => v.Name == "Section B");
+    }
+
+    [Theory]
+    [InlineData("DETAILMARK Lug D", "DETAIL D  Lug  3:1", 2)]
+    [InlineData("CUTMARK Lug D Vertical 8", "SECTION D–D  Lug", 9)]
+    public void MarkAnExistingViewAndRetainTheConnection(string command, string caption, int count)
+    {
+        Run("C 90,0 10", "SELECT LAST", "DRAFT VIEW Lug 3", "RECT 0,0 20,10", "SELECT LAST", $"DRAFT {command}");
+        Assert.Equal(count, _engine.Selection.Count);
+        Assert.Equal(caption, Drawing.Entities.Last().Text);
+        var saved = JsonSerializer.Deserialize<DrawingDocument>(JsonSerializer.Serialize(Drawing))!;
+        Assert.Equal(count + 1, saved.Entities.Count(e => e.Marker == saved.Entities.Last().Marker));
+        Run("SELECT LAST", "DRAFT RELABEL E");
+        Assert.Contains(" E", Drawing.Entities.Last().Text);
+        Run("UNDO", "UNDO");
+        Assert.Equal(2, Drawing.Entities.Count);
+    }
+
+    [Fact]
     public void LegacyMembersBecomeOneOwnedViewAndBadReferencesAreRejected()
     {
         Run("RECT 0,0 30,15", "C 10,10 1");

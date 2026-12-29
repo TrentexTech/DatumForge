@@ -21,6 +21,16 @@ public sealed partial class DrawingCommandEngine
     private CommandResult SelectEntities(string[] args, CommandExpressions expressions)
     {
         // Preserve existing scripts that named objects after a new selection option.
+        if (args.Length == 1 && Is(args[0], "Marker") && !expressions.IsEntity(args[0]))
+        {
+            var markers = Drawing!.Entities.Where(e => Selection.Contains(e.Id) && e.Marker != null)
+                .Select(e => e.Marker!.Id).ToHashSet();
+            if (markers.Count == 0) return CommandResult.Failure("Select a cut, detail boundary, letter or linked caption.");
+            var visibleLayers = Drawing.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();
+            return ApplySelection(Drawing.Entities.Where(e => e.Marker != null && markers.Contains(e.Marker.Id) &&
+                e.ViewCaption == ViewCaptionKind.None && e.IsViewVisible && visibleLayers.Contains(e.LayerId) &&
+                (!IsSelectingTargets || CanPickTarget(e))).Select(e => e.Id));
+        }
         if (args.Length > 0 && args.All(expressions.IsEntity))
         {
             var visible = Drawing!.Layers.Where(layer => layer.IsVisible).Select(layer => layer.Id).ToHashSet();

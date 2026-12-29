@@ -19,6 +19,7 @@ public partial class ObjectBrowserDialog : ModalDialog
                 _ => ""
             };
             var status = Entity.Attachment != null ? " · Linked" : Entity.Kind == EntityKind.Dimension ? " · Free" : "";
+            if (Entity.Marker is { } marker) status += $" · {marker.Kind} {marker.Letter} marker";
             return $"{Id}  {Entity.Kind}{detail}{status}\n{Layer}  ·  {Entity.View?.Name ?? "Sheet"}  {Entity.Text}";
         }
     }
