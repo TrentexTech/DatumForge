@@ -661,6 +661,19 @@
                                 </Button>
                             </StackPanel>
                         </HeaderedContentControl>
+                        <Border Classes="ribbon-divider" />
+                        <HeaderedContentControl Classes="ribbon-group" Header="DRAFTING">
+                            <StackPanel>
+                                <Button x:Name="MechanicalTools" Classes="ribbon-command" MinWidth="84" Click="Mechanical_OnClick"
+                                        IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Mechanical drawing tools"
+                                        ToolTip.Tip="Preview and apply mechanical drafting tools to the selection">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M2,2 H13 V10 H2 Z M2,15 H13 V22 H2 Z M17,2 H22 V10 H17 Z M2,12 V13 M13,12 V13 M15,2 H16 M15,10 H16" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Mechanical" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </HeaderedContentControl>
                     </StackPanel>
                 </ScrollViewer>
 

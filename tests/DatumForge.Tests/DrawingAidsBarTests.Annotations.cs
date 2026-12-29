@@ -245,4 +245,22 @@ public sealed partial class DrawingAidsBarTests
         owner.UndoCommand.Execute(null);
         Assert.Equal(DimensionStyle.Classic, owner.ActiveDrawing.DimensionStyle);
     });
+
+    [Fact]
+    public Task MechanicalPreviewAppliesOneUndoableProjection() => InWorkspace((window, owner, _) =>
+    {
+        owner.RunScript("RECT 0,0 40,20\nSELECT ALL");
+        owner.SelectedRibbonTab = "Annotate";
+        window.UpdateLayout();
+        Click(window, window.FindControl<Button>("MechanicalTools")!);
+        Dispatcher.UIThread.RunJobs();
+        var dialog = Assert.Single(window.OwnedWindows.OfType<MechanicalDialog>());
+        Assert.Single(owner.ActiveDrawing!.Entities);
+        Assert.Equal(3, dialog.FindControl<DrawingViewport>("PreviewCanvas")!.Drawing!.Entities.Count);
+        Click(dialog, dialog.FindControl<Button>("ApplyDraft")!);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(3, owner.ActiveDrawing.Entities.Count);
+        owner.Commands.Execute("UNDO");
+        Assert.Single(owner.ActiveDrawing.Entities);
+    });
 }

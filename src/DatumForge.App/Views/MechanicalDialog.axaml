@@ -1,0 +1,27 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:DatumForge.App.Controls"
+        x:Class="DatumForge.App.Views.MechanicalDialog"
+        Title="Mechanical drafting" Width="780" Height="552" MinWidth="610" MinHeight="410"
+        Classes="dialog" WindowStartupLocation="CenterOwner">
+    <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
+        <TextBlock Classes="dialog-title" Text="Mechanical drafting" />
+        <Grid Grid.Row="1" ColumnDefinitions="252,*" ColumnSpacing="16">
+            <ScrollViewer Classes="dialog-body">
+                <StackPanel Classes="dialog-sections">
+                    <ComboBox x:Name="Operation" Classes="form" AutomationProperties.Name="Operation" />
+                    <TextBlock x:Name="Hint" Classes="panel-detail" TextWrapping="Wrap" />
+                    <StackPanel x:Name="Fields" Spacing="10" />
+                </StackPanel>
+            </ScrollViewer>
+            <Grid Grid.Column="1" RowDefinitions="*,Auto" RowSpacing="10">
+                <controls:DrawingViewport x:Name="PreviewCanvas" IsHitTestVisible="False" />
+                <TextBlock Grid.Row="1" x:Name="Feedback" TextWrapping="Wrap" Classes="panel-detail" />
+            </Grid>
+        </Grid>
+        <StackPanel Grid.Row="2" Classes="actions">
+            <Button Content="Cancel" Classes="action" Click="Cancel_OnClick" IsCancel="True" />
+            <Button x:Name="ApplyDraft" Content="Apply" Classes="action primary" Click="Apply_OnClick" IsDefault="True" />
+        </StackPanel>
+    </Grid>
+</Window>

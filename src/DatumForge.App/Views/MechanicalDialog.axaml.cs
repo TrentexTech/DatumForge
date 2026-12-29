@@ -1,0 +1,113 @@
+using Avalonia.Automation;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using DatumForge.Core.Commands;
+using DatumForge.Core.Models;
+
+namespace DatumForge.App.Views;
+
+public partial class MechanicalDialog : Window
+{
+    private sealed record Field(string Name, string Value, params string[] Choices);
+    private sealed record Tool(string Name, string Code, string Hint, params Field[] Fields);
+
+    private static readonly Field Direction = new("Direction", "Down", "Up", "Down", "Left", "Right");
+    private static readonly Tool[] Tools =
+    [
+        new("Projected edges", "PROJECT", "Select original geometry. Linked edges follow the source across views.",
+            Direction, new("Gap", "20"), new("Depth", "50")),
+        new("Construction guides", "GUIDES", "Select original geometry. The dotted Construction layer does not print.",
+            Direction, new("Gap", "0"), new("Length", "100")),
+    ];
+
+    private readonly DrawingCommandEngine _engine;
+    private readonly List<Func<string>> _read = [];
+    private string? _command;
+
+    public MechanicalDialog() : this(new DrawingCommandEngine()) { }
+
+    public MechanicalDialog(DrawingCommandEngine engine)
+    {
+        InitializeComponent();
+        _engine = engine;
+        PreviewCanvas.Layout = new() { ShowGrid = false };
+        PreviewCanvas.SizeChanged += (_, _) => PreviewCanvas.Navigate("ZoomAll");
+        Operation.ItemsSource = Tools.Select(tool => tool.Name).ToArray();
+        Operation.SelectionChanged += (_, _) => ShowInputs();
+        Operation.SelectedIndex = 0;
+    }
+
+    private void ShowInputs()
+    {
+        if (Operation.SelectedIndex < 0) return;
+        var tool = Tools[Operation.SelectedIndex];
+        Hint.Text = tool.Hint;
+        Fields.Children.Clear();
+        _read.Clear();
+        foreach (var field in tool.Fields)
+        {
+            Control input;
+            if (field.Choices.Length > 0)
+            {
+                var combo = new ComboBox { ItemsSource = field.Choices, SelectedItem = field.Value, Classes = { "form" } };
+                combo.SelectionChanged += (_, _) => Refresh();
+                _read.Add(() => combo.SelectedItem?.ToString() ?? "");
+                input = combo;
+            }
+            else
+            {
+                var box = new TextBox { Text = field.Value, Classes = { "form" } };
+                box.TextChanged += (_, _) => Refresh();
+                _read.Add(() => box.Text?.Trim() ?? "");
+                input = box;
+            }
+            AutomationProperties.SetName(input, field.Name);
+            Fields.Children.Add(new StackPanel
+            {
+                Classes = { "form-field" },
+                Children = { new TextBlock { Text = field.Name, Classes = { "field-label" } }, input }
+            });
+        }
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        if (_engine.Drawing is not { } drawing || Operation.SelectedIndex < 0) return;
+        var tool = Tools[Operation.SelectedIndex];
+        var args = _read.Select(read => "\"" + read().Replace("\"", "\"\"") + "\"");
+        var command = $"DRAFT {tool.Code} {string.Join(' ', args)}";
+        var preview = new DrawingDocument
+        {
+            Units = drawing.Units,
+            DimensionStyle = drawing.DimensionStyle,
+            ActiveLayerId = drawing.ActiveLayerId,
+            Layers = drawing.Layers.Select(l => l.Clone()).ToList(),
+            Entities = drawing.Entities.Where(e => _engine.Selection.Contains(e.Id)).Select(e => e.Clone()).ToList()
+        };
+        var session = new DrawingCommandEngine(preview)
+        {
+            MeasureTextInEms = _engine.MeasureTextInEms,
+            LineHeightInEms = _engine.LineHeightInEms
+        };
+        session.SetSelection(_engine.Selection);
+        var result = session.Execute(command);
+        ApplyDraft.IsEnabled = result.Success;
+        _command = result.Success ? command : null;
+        Feedback.Text = result.Message;
+        var accent = new DrawingLayer { Color = "#38BDD0" };
+        preview.Layers.Add(accent);
+        if (result.Success)
+            foreach (var entity in preview.Entities.Where(e => session.Selection.Contains(e.Id)))
+                entity.LayerId = accent.Id;
+        PreviewCanvas.Drawing = preview;
+        PreviewCanvas.Navigate("ZoomAll");
+    }
+
+    private void Cancel_OnClick(object? sender, RoutedEventArgs e) => Close();
+    private void Apply_OnClick(object? sender, RoutedEventArgs e)
+    {
+        Refresh();
+        if (_command is not null) Close(_command);
+    }
+}

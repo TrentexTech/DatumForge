@@ -1,6 +1,6 @@
 # Mechanical drafting
 
-Select the source objects, then use a single command. Distances use drawing units. Each operation is one undo step. Geometry remains editable and exports through the normal drawing pipeline.
+Select the source objects, then open **Annotate → Mechanical** to adjust the preview and apply, or use a single command. Distances use drawing units. Each operation is one undo step. Geometry remains editable and exports through the normal drawing pipeline.
 
 ## Orthographic views
 
