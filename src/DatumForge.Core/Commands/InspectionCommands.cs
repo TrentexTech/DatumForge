@@ -75,7 +75,13 @@ internal sealed class InspectionCommands(DrawingDocument drawing, IReadOnlySet<G
         if (layer is { IsVisible: false }) text += " (hidden)";
         if (layer is { IsLocked: true }) text += " (locked)";
         if (Problem(entity) is { } problem) return $"{text} · Invalid · {problem}";
-        if (ObjectSnapper.TryGetCurve(entity, out var arc))
+        if (entity.Kind == EntityKind.Hatch && entity.Hatch is { } hatch)
+        {
+            text += $" · {hatch.Pattern} · {hatch.Loops.Length} loops · {(hatch.Associative ? "Associative" : "Detached")}";
+            if (hatch.Pattern != HatchPattern.Solid)
+                text += $" · Spacing {Number(hatch.Spacing)} · Angle {Number(hatch.Angle)}° · Origin {Point(entity.Points[0])}";
+        }
+        else if (ObjectSnapper.TryGetCurve(entity, out var arc))
         {
             text += $" · Center {Point(arc.Center)} · Radius {Number(arc.Radius)}";
             if (entity.Kind == EntityKind.Arc)

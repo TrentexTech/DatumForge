@@ -70,6 +70,30 @@ public sealed partial class DrawingAidsBarTests
         Assert.Equal(original, Assert.Single(owner.Commands.Selection));
         Assert.Single(owner.ActiveDrawing!.Entities);
     });
+    [Fact]
+    public Task HatchPropertiesPreviewCancelAndApplyChoices() => InWorkspace((window, owner, _) =>
+    {
+        owner.RunScript("RECT 0,0 40,20\nSELECT ALL\nHATCH 3 45");
+        window.UpdateLayout();
+        var panel = window.GetVisualDescendants().OfType<EntityPropertiesPanel>().Single(p => p.IsEffectivelyVisible);
+        ComboBox Picker(string label) => panel.GetVisualDescendants().OfType<ComboBox>()
+            .Single(b => b.IsEffectivelyVisible && Avalonia.Automation.AutomationProperties.GetName(b) == label);
+        var pattern = Picker("Pattern");
+        Assert.Equal(5, pattern.ItemCount);
+        var editor = owner.PropertyEditor!;
+        pattern.SelectedItem = "Solid";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(HatchPattern.Solid, Assert.Single(editor.Preview).Hatch!.Pattern);
+        Assert.Equal(HatchPattern.Parallel, owner.ActiveDrawing!.Entities.Last().Hatch!.Pattern);
+        editor.Cancel();
+        Assert.Equal("Parallel", pattern.SelectedItem);
+        Picker("Associative").SelectedItem = "Off";
+        Dispatcher.UIThread.RunJobs();
+        editor.Apply();
+        Assert.False(owner.ActiveDrawing.Entities.Last().Hatch!.Associative);
+        owner.Commands.Execute("UNDO");
+        Assert.True(owner.ActiveDrawing.Entities.Last().Hatch!.Associative);
+    });
     [Theory]
     [InlineData("Text")]
     [InlineData("Leader")]

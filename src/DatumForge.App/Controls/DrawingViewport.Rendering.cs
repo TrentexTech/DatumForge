@@ -368,8 +368,9 @@ public sealed partial class DrawingViewport
                     DrawEntity(context, entity, TransformOriginalPen, false);
                 continue;
             }
-            // Text and dimension labels would be illegible with both versions superimposed.
-            if (selected && PropertyPreview is { Count: > 0 } && entity.Kind is EntityKind.Text or EntityKind.Leader or EntityKind.Dimension)
+            // Superimposing the original would obscure label or hatch edits.
+            if (selected && PropertyPreview is { Count: > 0 } &&
+                entity.Kind is EntityKind.Text or EntityKind.Leader or EntityKind.Dimension or EntityKind.Hatch)
                 continue;
             if (_selectionDrag is { } drag && drag.PreviewIds.Contains(entity.Id))
                 pen = new Pen(new SolidColorBrush(drag.Color), pen.Thickness + 3);

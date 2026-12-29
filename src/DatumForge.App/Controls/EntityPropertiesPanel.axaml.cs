@@ -27,9 +27,10 @@ public partial class EntityPropertiesPanel : UserControl
 
     private void EditorKeyDown(object? sender, KeyEventArgs e)
     {
-        if (DataContext is not EntityPropertiesViewModel editor || LayerPicker.IsDropDownOpen || TextAnchorPicker.IsDropDownOpen) return;
+        if (DataContext is not EntityPropertiesViewModel editor || e.Source is ComboBox { IsDropDownOpen: true } ||
+            LayerPicker.IsDropDownOpen || TextAnchorPicker.IsDropDownOpen) return;
         if (e.Key == Key.Escape) editor.Cancel();
-        else if (e.Key == Key.Enter && (e.Source is TextBox || (LayerPicker.IsFocused || TextAnchorPicker.IsFocused) && editor.Pending)) editor.Apply();
+        else if (e.Key == Key.Enter && (e.Source is TextBox || e.Source is ComboBox && editor.Pending)) editor.Apply();
         else return;
         e.Handled = true;
     }

@@ -63,7 +63,11 @@
                             <DataTemplate x:DataType="vm:PropertyInput">
                                 <Grid Classes="property-row" ColumnDefinitions="2*,3*" RowDefinitions="Auto,Auto" Margin="0,0,0,6">
                                     <TextBlock Classes="property-label" Text="{Binding Property.Label}" />
-                                    <TextBox Classes="property-value" Text="{Binding Value, Mode=TwoWay}" PlaceholderText="{Binding Placeholder}"
+                                    <ComboBox Classes="property-value" IsVisible="{Binding HasChoices}" ItemsSource="{Binding Choices}"
+                                              SelectedItem="{Binding Choice, Mode=TwoWay}" PlaceholderText="Mixed"
+                                              AutomationProperties.Name="{Binding Property.Label}" controls:Field.Error="{Binding Error}" />
+                                    <TextBox Classes="property-value" IsVisible="{Binding !HasChoices}"
+                                             Text="{Binding Value, Mode=TwoWay}" PlaceholderText="{Binding Placeholder}"
                                              AutomationProperties.Name="{Binding Property.Label}" controls:Field.Error="{Binding Error}"
                                              ToolTip.Tip="{Binding Property.Key}" />
                                 </Grid>

@@ -190,9 +190,24 @@ public sealed record PropertyMeasurement(string Label, string Value);
 
 public sealed partial class PropertyInput(EntityPropertiesViewModel editor, EntityProperty property) : ViewModelBase
 {
+    public string[] Choices { get; } = property.Key switch
+    {
+        "PATTERN" => Enum.GetNames<HatchPattern>(),
+        "ASSOCIATIVE" => ["On", "Off"],
+        _ => []
+    };
+    public bool HasChoices => Choices.Length != 0;
+    public string? Choice
+    {
+        get => HasChoices && Value.Length > 0 ? Value : null;
+        set
+        {
+            if (value is not null && HasChoices) Value = value;
+        }
+    }
     public EntityProperty Property => property;
     public string? Placeholder => property.Value is null ? "Mixed" : null;
     [ObservableProperty] public partial string? Error { get; internal set; }
-    [ObservableProperty] public partial string Value { get; set; } = property.Value ?? "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Choice))] public partial string Value { get; set; } = property.Value ?? "";
     partial void OnValueChanged(string value) => editor.Edit(this, value ?? "");
 }
