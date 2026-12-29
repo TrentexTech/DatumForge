@@ -8,7 +8,7 @@ public sealed partial class DrawingEditJournal
     // until the last line succeeds, including its redo stack and spatial revision.
     internal sealed class ScriptBatch(DrawingDocument drawing, LayoutDefinition? layout)
     {
-        public DrawingEditJournal Journal { get; } = new();
+        public DrawingEditJournal Journal { get; } = new() { StagingScript = true };
         public DrawingDocument Drawing { get; } = new()
         {
             Id = drawing.Id,

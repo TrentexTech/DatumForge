@@ -6,6 +6,7 @@ namespace DatumForge.App.ViewModels;
 public class LayerItemViewModel : ViewModelBase
 {
     private readonly Action? _onChanged;
+    internal Action<DrawingLayer>? RecordChange { get; init; }
     private bool _isActive;
 
     public LayerItemViewModel(DrawingLayer layer, Action? onChanged = null, Action<LayerItemViewModel>? activate = null)
@@ -38,10 +39,17 @@ public class LayerItemViewModel : ViewModelBase
 
     internal void UpdateProperties(string name, string color, CadLineType lineType, double weight)
     {
+        var before = Layer.Clone();
         Layer.Name = name;
         Layer.Color = color;
         Layer.LineType = lineType;
         Layer.LineWeightMm = weight;
+        RecordChange?.Invoke(before);
+        NotifyStyle();
+    }
+
+    private void NotifyStyle()
+    {
         OnPropertyChanged(nameof(Name));
         OnPropertyChanged(nameof(DeleteToolTip));
         OnPropertyChanged(nameof(VisibilityAction));
@@ -57,8 +65,12 @@ public class LayerItemViewModel : ViewModelBase
         get => Layer.IsVisible;
         set
         {
-            if (SetProperty(Layer.IsVisible, value, Layer, static (layer, enabled) => layer.IsVisible = enabled))
-                LayerChanged();
+            if (value == IsVisible) return;
+            var before = Layer.Clone();
+            Layer.IsVisible = value;
+            RecordChange?.Invoke(before);
+            NotifyState();
+            _onChanged?.Invoke();
         }
     }
 
@@ -67,20 +79,23 @@ public class LayerItemViewModel : ViewModelBase
         get => Layer.IsLocked;
         set
         {
-            if (SetProperty(Layer.IsLocked, value, Layer, static (layer, enabled) => layer.IsLocked = enabled))
-                LayerChanged();
+            if (value == IsLocked) return;
+            var before = Layer.Clone();
+            Layer.IsLocked = value;
+            RecordChange?.Invoke(before);
+            NotifyState();
+            _onChanged?.Invoke();
         }
     }
 
-    private void LayerChanged()
+    internal void NotifyState()
     {
+        NotifyStyle();
+        OnPropertyChanged(nameof(IsLocked));
+        OnPropertyChanged(nameof(IsVisible));
         OnPropertyChanged(nameof(IsEditable));
         OnPropertyChanged(nameof(EditRestriction));
         OnPropertyChanged(nameof(DeleteRestriction));
-        OnPropertyChanged(nameof(DeleteToolTip));
-        OnPropertyChanged(nameof(VisibilityAction));
-        OnPropertyChanged(nameof(LockAction));
         ActivateCommand.NotifyCanExecuteChanged();
-        _onChanged?.Invoke();
     }
 }

@@ -97,6 +97,7 @@ public partial class MainViewModel
         if (result.Effect == CommandEffect.Properties)
         {
             NotifyToolChanged();
+            SelectedEntityCount = Commands.Selection.Count;
             RefreshProperties(keepVertex: true);
             NotifyDrawingChanged(result.Message);
             return;
@@ -121,6 +122,16 @@ public partial class MainViewModel
         }
         if (result.Effect == CommandEffect.Layout) DrawingAidChanged();
         if (result.Effect == CommandEffect.Layers) LayersChanged();
+        if (result.Effect == CommandEffect.LayerSettings)
+        {
+            NotifyToolChanged();
+            LayersChanged();
+            ResetSelection();
+            InspectionReport = null;
+            foreach (var item in Layers) item.NotifyState();
+            LayerStyleRevision++;
+            ViewportRevision++;
+        }
         if (result.Effect is CommandEffect.Selection or CommandEffect.Layers or CommandEffect.Tool)
             RefreshProperties();
         if (result.Effect == CommandEffect.Selection)

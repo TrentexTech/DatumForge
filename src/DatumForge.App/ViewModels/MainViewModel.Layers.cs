@@ -31,10 +31,25 @@ public partial class MainViewModel
         Layers.Clear();
         if (drawing is not null)
             foreach (var layer in drawing.Layers)
-                Layers.Add(new LayerItemViewModel(layer, OnLayerChanged, ActivateLayer));
+                Layers.Add(LayerItem(layer));
         SyncActiveLayer();
         OnPropertyChanged(nameof(HasDrawing));
         OnPropertyChanged(nameof(HasMultipleLayers));
+    }
+
+    private LayerItemViewModel LayerItem(DrawingLayer layer) => new(layer, OnLayerChanged, ActivateLayer)
+    {
+        RecordChange = before =>
+        {
+            Commands.RecordLayerChange(before);
+            RefreshHistoryCommands();
+        }
+    };
+
+    private void RefreshHistoryCommands()
+    {
+        UndoCommand.NotifyCanExecuteChanged();
+        RedoCommand.NotifyCanExecuteChanged();
     }
 
     private void SyncActiveLayer()
@@ -80,11 +95,12 @@ public partial class MainViewModel
         if (ActiveDrawing is not { } drawing) return;
         if (drawing.Layers.Count > Layers.Count)
         {
-            Layers.Add(new LayerItemViewModel(drawing.Layers[^1], OnLayerChanged, ActivateLayer));
+            Layers.Add(LayerItem(drawing.Layers[^1]));
             OnPropertyChanged(nameof(HasMultipleLayers));
         }
         SyncActiveLayer();
         MarkActiveWorkDirty();
+        RefreshHistoryCommands();
     }
 
     private void OnLayerChanged()

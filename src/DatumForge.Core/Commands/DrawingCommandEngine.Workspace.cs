@@ -83,8 +83,8 @@ public sealed partial class DrawingCommandEngine
         if (layer.Name.Length == 0) return CommandResult.Failure("Enter a layer name.");
         if (Drawing.Layers.Any(existing => Is(existing.Name.Trim(), layer.Name)))
             return CommandResult.Failure("Another layer already has that name.");
-        Drawing.Layers.Add(layer);
-        return ActivateLayer(layer);
+        Journal.ActivateLayer(Drawing, layer, create: true);
+        return new(true, true, $"Drawing on {layer.Name}", CommandEffect.Layers);
     }
 
     private CommandResult ActivateLayer(DrawingLayer? layer)
@@ -92,7 +92,13 @@ public sealed partial class DrawingCommandEngine
         if (Drawing is null || layer is not { IsVisible: true, IsLocked: false })
             return CommandResult.Failure("Choose a visible, unlocked destination layer.");
         var changed = Drawing.ActiveLayerId != layer.Id;
-        Drawing.ActiveLayerId = layer.Id;
+        if (changed) Journal.ActivateLayer(Drawing, layer, create: false);
         return new(true, true, $"Drawing on {layer.Name}", changed ? CommandEffect.Layers : CommandEffect.None);
+    }
+
+    public void RecordLayerChange(DrawingLayer before)
+    {
+        if (Drawing?.Layers.Find(l => l.Id == before.Id) is { } layer)
+            Journal.RecordLayerChange(Drawing, before, layer);
     }
 }

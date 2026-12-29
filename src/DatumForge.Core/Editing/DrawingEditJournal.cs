@@ -312,7 +312,7 @@ public sealed partial class DrawingEditJournal
     public string? Undo(DrawingDocument drawing) => Replay(drawing, true, out _);
     public string? Redo(DrawingDocument drawing) => Replay(drawing, false, out _);
 
-    internal enum ReplayKind { Geometry, Script, Properties }
+    internal enum ReplayKind { Geometry, Script, Properties, LayerSettings }
 
     internal string? Replay(DrawingDocument drawing, bool undo, out ReplayKind kind)
     {
@@ -323,6 +323,7 @@ public sealed partial class DrawingEditJournal
         if (undo) edit.Undo(drawing);
         else edit.Redo(drawing);
         if (edit is BatchEdit) kind = ReplayKind.Script;
+        if (edit is LayerSettingsEdit) kind = ReplayKind.LayerSettings;
         if (edit is StyleEdit or TransformEntitiesEdit { IsPropertyEdit: true }) kind = ReplayKind.Properties;
         drawing.GeometryChanged();
         source.Pop();

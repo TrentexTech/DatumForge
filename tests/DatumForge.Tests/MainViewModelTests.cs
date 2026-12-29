@@ -375,7 +375,10 @@ public sealed class MainViewModelTests : IDisposable
         owner.AddLayerCommand.Execute(null);
         Assert.Equal(source.Name, owner.ActiveLayer!.Name);
         owner.UndoCommand.Execute(null);
-        Assert.Equal(3, owner.Layers.Select(layer => layer.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        Assert.Single(owner.Layers);
+        Assert.Empty(drawing.Entities);
+        owner.UndoCommand.Execute(null);
+        Assert.Equal(2, owner.Layers.Select(layer => layer.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
         Assert.Equal(source.Layer.Id, Assert.Single(drawing.Entities).LayerId);
         Assert.Equal(source.Layer.Id, owner.ActiveLayer!.Layer.Id);
     }
@@ -419,9 +422,40 @@ public sealed class MainViewModelTests : IDisposable
         owner.Layers[2].IsLocked = true;
         Assert.False(owner.RedoCommand.CanExecute(null));
         owner.Layers[2].IsLocked = false;
+        Assert.False(owner.RedoCommand.CanExecute(null));
+        Assert.True(owner.DeleteLayer(owner.Layers[1], owner.Layers[2]));
+        owner.UndoCommand.Execute(null);
         Assert.True(owner.RedoCommand.CanExecute(null));
         owner.RedoCommand.Execute(null);
         Assert.Equal(target.Id, owner.ActiveLayer!.Layer.Id);
+    }
+
+    [Fact]
+    public void LayerHistoryRestoresStyleVisibilityLocksAndActiveLayerInOrder()
+    {
+        using var owner = new MainViewModel(new ProjectStore(), new UserSettingsStore(Path.Combine(_directory, "settings")));
+        owner.NewTemporaryDrawing();
+        var first = owner.ActiveLayer!;
+        owner.AddLayerCommand.Execute(null);
+        var added = owner.ActiveLayer!;
+        var name = added.Name;
+        owner.UpdateLayerProperties(added, "Guide", "#556677", CadLineType.Center, 0.4);
+        added.IsVisible = false;
+        first.IsLocked = true;
+        Assert.Null(owner.ActiveLayer);
+        owner.UndoCommand.Execute(null);
+        Assert.Same(first, owner.ActiveLayer);
+        owner.UndoCommand.Execute(null);
+        Assert.True(added.IsVisible);
+        Assert.Same(added, owner.ActiveLayer);
+        owner.UndoCommand.Execute(null);
+        Assert.Equal(name, added.Name);
+        owner.RedoCommand.Execute(null);
+        Assert.Equal("Guide", added.Name);
+        first.ActivateCommand.Execute(null);
+        Assert.False(owner.Commands.CanRedo);
+        owner.UndoCommand.Execute(null);
+        Assert.Same(added, owner.ActiveLayer);
     }
 
     [Fact]

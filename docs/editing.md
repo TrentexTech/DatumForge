@@ -100,6 +100,8 @@ The viewport clips long strokes, curves and previews to the visible area. Measur
 
 ## Layers
 
+Creating a layer, switching the current layer, changing visibility or locking, and applying layer properties each take one **Undo** step. Undo also restores the previous current layer. A new edit clears **Redo**. A script run with **Single undo** keeps its layer and geometry changes together.
+
 The **Layers** panel shows the current layer at the top and highlights its row in green. Click a layer name to draw on it, or click **+** to add a layer and make it current. If the panel is closed, restore it with **View → Layers**.
 
 - New geometry goes onto the layer that is current when you finish the operation. Changing the current layer leaves existing objects on their original layers.

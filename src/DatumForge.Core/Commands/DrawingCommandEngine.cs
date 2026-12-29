@@ -358,6 +358,11 @@ public sealed partial class DrawingCommandEngine
         var message = $"{(undo ? "Undid" : "Redid")}: {description}";
         if (kind == DrawingEditJournal.ReplayKind.Geometry) return CommandResult.Edited(message);
         ReturnToSelect();
+        if (kind == DrawingEditJournal.ReplayKind.LayerSettings)
+        {
+            ReplaceSelection([]);
+            return new(true, true, message, CommandEffect.LayerSettings);
+        }
         if (kind == DrawingEditJournal.ReplayKind.Properties)
         {
             SetSelection(Selection);

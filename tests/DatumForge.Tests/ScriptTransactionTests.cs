@@ -215,12 +215,30 @@ public sealed class ScriptTransactionTests
         Assert.True(engine.Execute("U").Success);
         Assert.Single(drawing.Layers);
         Assert.Equal(initial, drawing.ActiveLayerId);
-        Assert.True(engine.Execute("LAYER CREATE Guides").Success);
+        // Simulate an out-of-band name collision. Interactive creation now clears redo.
+        drawing.Layers.Add(new DrawingLayer { Name = "Guides" });
         Assert.True(engine.Execute("REDO").Success);
         Assert.Same(guides, drawing.GetActiveLayer());
         Assert.Equal("Guides (2)", guides.Name);
         Assert.True(engine.Execute("REDO").Success);
         Assert.Equal(initial, drawing.ActiveLayerId);
+    }
+
+    [Fact]
+    public void InteractiveLayerEditsInterleaveWithAtomicScriptHistory()
+    {
+        var engine = CreateEngine();
+        var drawing = engine.Drawing!;
+        Assert.True(engine.Execute("LAYER CREATE Guides").Success);
+        Assert.True(engine.ExecuteScript("LAYER CREATE Notes\nLINE 0,0 1,1").Success);
+        Assert.True(engine.Execute("UNDO").Success);
+        Assert.Empty(drawing.Entities);
+        Assert.Equal(2, drawing.Layers.Count);
+        Assert.Equal("Guides", drawing.GetActiveLayer()!.Name);
+        Assert.True(engine.Execute("UNDO").Success);
+        Assert.Single(drawing.Layers);
+        Assert.True(engine.Execute("LAYER CREATE Replacement").Success);
+        Assert.False(engine.CanRedo);
     }
 
     [Fact]
