@@ -19,7 +19,7 @@ internal static class HatchLinks
                 if (copy.View is { } view)
                 {
                     if (!views.TryGetValue(view.Id, out var clone))
-                        views.Add(view.Id, clone = view with { Id = Guid.NewGuid() });
+                        views.Add(view.Id, clone = view with { Id = Guid.NewGuid(), MemberIds = [], Origin = null });
                     copy.View = clone;
                 }
                 var old = copy.Id;

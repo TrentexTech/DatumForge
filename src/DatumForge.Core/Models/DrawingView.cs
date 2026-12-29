@@ -15,7 +15,8 @@ public sealed record DrawingView(Guid Id, string Name, double Scale = 1,
     public IEnumerable<DrawingEntity> Members(DrawingDocument drawing) =>
         drawing.Entities.Where(e => e.View?.Id == Id);
 
-    public CadPoint Position(DrawingDocument drawing) => Center(Members(drawing).ToArray());
+    // Keep a stable sheet pivot even when adding annotations or editing an edge.
+    public CadPoint? Origin { get; init; }
 
     internal static CadPoint Center(DrawingEntity[] members) =>
         EntityGeometry.SelectionCenter(members.Where(e => e.Kind is not
@@ -59,8 +60,13 @@ public sealed partial class DrawingDocument : IJsonOnDeserialized
         {
             var view = group.First().View!;
             var name = DrawingView.UniqueName(view.Name, names);
-            if (name != view.Name || !view.MemberIds.SequenceEqual(group.Select(e => e.Id)))
-                view = view with { Name = name, MemberIds = [.. group.Select(e => e.Id)] };
+            if (view.Origin == null || name != view.Name || !view.MemberIds.SequenceEqual(group.Select(e => e.Id)))
+                view = view with
+                {
+                    Name = name,
+                    MemberIds = [.. group.Select(e => e.Id)],
+                    Origin = view.Origin ?? DrawingView.Center(group.ToArray())
+                };
             foreach (var member in group) member.View = view;
             views.Add(view);
         }

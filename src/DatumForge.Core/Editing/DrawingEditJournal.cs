@@ -133,7 +133,7 @@ public sealed partial class DrawingEditJournal
                 var point = entity.Points[i];
                 entity.Points[i] = new CadPoint(point.X + dx, point.Y + dy);
             }
-        });
+        }, view => view with { Origin = view.Origin is { } p ? new(p.X + dx, p.Y + dy) : null });
     }
 
     public int Rotate(DrawingDocument drawing, IEnumerable<Guid> entityIds, CadPoint reference, CadPoint target,
@@ -152,17 +152,16 @@ public sealed partial class DrawingEditJournal
     {
         if (!double.IsFinite(angle) || Math.Abs(angle) < 1e-9) return [];
         var (sine, cosine) = Math.SinCos(angle);
+        CadPoint RotatePoint(CadPoint point)
+        {
+            var x = point.X - center.X;
+            var y = point.Y - center.Y;
+            return new(center.X + x * cosine - y * sine, center.Y + x * sine + y * cosine);
+        }
         return TransformedCopies(entities, entity =>
         {
             for (var i = 0; i < entity.Points.Count; i++)
-            {
-                var point = entity.Points[i];
-                var x = point.X - center.X;
-                var y = point.Y - center.Y;
-                entity.Points[i] = new CadPoint(
-                    center.X + x * cosine - y * sine,
-                    center.Y + x * sine + y * cosine);
-            }
+                entity.Points[i] = RotatePoint(entity.Points[i]);
             if (entity.DimensionAxisDegrees is { } axis)
                 DimensionGeometry.SetAxis(entity, axis + angle * 180 / Math.PI);
             if (entity.Hatch is { } hatch)
@@ -170,6 +169,10 @@ public sealed partial class DrawingEditJournal
             if (entity.Kind == EntityKind.Text)
                 entity.TextRotationDegrees = TextGeometry.NormalizeDegrees(
                     entity.TextRotationDegrees + angle * 180 / Math.PI);
+        }, view => view with
+        {
+            Origin = view.Origin is { } p ? RotatePoint(p) : null,
+            RotationDegrees = TextGeometry.NormalizeDegrees(view.RotationDegrees + angle * 180 / Math.PI)
         });
     }
 
@@ -182,9 +185,11 @@ public sealed partial class DrawingEditJournal
         return CommitTransform(drawing, entities, "Scale", after);
     }
 
-    internal static DrawingEntity[] ScaledCopies(DrawingEntity[] entities, CadPoint center, CadPoint reference, CadPoint target)
+    internal static DrawingEntity[] ScaledCopies(DrawingEntity[] entities, CadPoint center, CadPoint reference, CadPoint target) =>
+        ScaledCopies(entities, center, EntityGeometry.ScaleBetween(center, reference, target));
+
+    internal static DrawingEntity[] ScaledCopies(DrawingEntity[] entities, CadPoint center, double factor, bool detail = false)
     {
-        var factor = EntityGeometry.ScaleBetween(center, reference, target);
         if (!double.IsFinite(factor) || factor <= 0 || Math.Abs(factor - 1) < 1e-9) return [];
         return TransformedCopies(entities, entity =>
         {
@@ -195,6 +200,10 @@ public sealed partial class DrawingEditJournal
             if (entity.Hatch is { } hatch) entity.Hatch = hatch with { Spacing = hatch.Spacing * factor };
             if (entity.Kind == EntityKind.Text)
                 entity.TextHeight = TextGeometry.Height(entity) * factor;
+        }, detail ? null : view => view with
+        {
+            Origin = view.Origin is { } p ? EntityGeometry.ScalePoint(center, p, factor) : null,
+            Scale = view.Scale * factor
         });
     }
 
@@ -236,6 +245,10 @@ public sealed partial class DrawingEditJournal
             }
             for (var i = 0; i < entity.Points.Count; i++)
                 entity.Points[i] = EntityGeometry.ReflectAcrossLine(entity.Points[i], axisStart, axisEnd);
+        }, view => view with
+        {
+            Origin = view.Origin is { } p ? EntityGeometry.ReflectAcrossLine(p, axisStart, axisEnd) : null,
+            RotationDegrees = TextGeometry.MirroredRotation(view.RotationDegrees, axisStart, axisEnd)
         });
     }
 
@@ -325,17 +338,53 @@ public sealed partial class DrawingEditJournal
         state.Redo.Clear();
     }
 
-    private static DrawingEntity[] TransformedCopies(DrawingEntity[] entities, Action<DrawingEntity> transform)
+    private static DrawingEntity[] TransformedCopies(DrawingEntity[] entities, Action<DrawingEntity> transform,
+        Func<DrawingView, DrawingView>? transformView = null)
     {
         // Validate the entire selection before changing any live geometry or undo state.
         var after = entities.Select(Clone).ToArray();
-        foreach (var entity in after)
+        var whole = transformView == null ? null : entities.Where(e => e.View != null)
+            .GroupBy(e => e.View!).Where(g => g.Count() == g.Key.MemberIds.Length)
+            .ToDictionary(g => g.Key.Id, g => transformView(g.Key));
+        for (var i = 0; i < after.Length; i++)
         {
+            var entity = after[i];
             RectangleGeometry.Normalize(entity);
             transform(entity);
+            if (entity.View is { } old && whole != null && whole.TryGetValue(old.Id, out var view))
+            {
+                if (!double.IsFinite(view.Scale) || view.Scale <= 0 ||
+                    view.Origin is { } p && (!double.IsFinite(p.X) || !double.IsFinite(p.Y))) return [];
+                entity.View = view;
+                if (old.Scale != view.Scale) AdjustPaperSize(entities[i], entity, old.Scale, view.Scale);
+            }
             if (!HasFiniteGeometry(entity)) return [];
         }
         return after;
+    }
+
+    private static void AdjustPaperSize(DrawingEntity source, DrawingEntity copy, double previous, double scale)
+    {
+        if (copy.Kind is EntityKind.Dimension or EntityKind.Leader)
+            copy.MeasurementScale *= scale / previous;
+        if (copy.Kind == EntityKind.Hatch && copy.Hatch != null)
+            copy.Hatch = copy.Hatch with { Spacing = source.Hatch!.Spacing };
+        if (copy.Kind != EntityKind.Text) return;
+        var anchor = TextGeometry.Anchor(copy);
+        copy.TextHeight = TextGeometry.Height(source);
+        if (copy.Text == FormattableString.Invariant($"{source.View!.Name.ToUpperInvariant()}  {previous:G12}:1"))
+            copy.Text = FormattableString.Invariant($"{source.View.Name.ToUpperInvariant()}  {scale:G12}:1");
+        TextGeometry.SetAnchor(copy, anchor);
+    }
+
+    internal int TransformView(DrawingDocument drawing, DrawingEntity[] members, double value, bool rotate)
+    {
+        var view = members[0].View!;
+        var center = view.Origin!.Value;
+        var changes = rotate
+            ? RotatedCopies(members, center, (TextGeometry.NormalizeDegrees(value) - view.RotationDegrees) * Math.PI / 180)
+            : ScaledCopies(members, center, value / view.Scale);
+        return CommitTransform(drawing, members, rotate ? "Rotate view" : "Rescale view", changes);
     }
 
     private int CommitTransform(DrawingDocument drawing, DrawingEntity[] entities, string description, DrawingEntity[] after)

@@ -118,7 +118,12 @@ public sealed partial class SvgDrawingImporter
             var scale = Length((string?)element.Attribute("data-view-scale"));
             if (scale <= 0 || !double.IsFinite(scale)) throw new InvalidDataException("Invalid view scale.");
             if (!_views.TryGetValue(id, out var view))
-                _views.Add(id, view = new DrawingView(Guid.NewGuid(), name, scale));
+            {
+                var rotation = element.Attribute("data-view-rotation") is { } r ? Length(r.Value) : 0;
+                if (!double.IsFinite(rotation) || string.IsNullOrWhiteSpace(name) || name.Any(char.IsControl))
+                    throw new InvalidDataException("Invalid drawing view.");
+                _views.Add(id, view = new DrawingView(Guid.NewGuid(), name, scale, rotation));
+            }
             entity.View = view;
         }
     }

@@ -34,7 +34,21 @@ public sealed partial class DrawingCommandEngine
         if (members.Length == 0 || members.Any(e => !editable.Contains(e.LayerId)))
             return CommandResult.Failure("Select geometry and make all view layers visible and editable.");
         var ids = members.Select(e => e.Id).ToArray();
-        if (operation == "ALIGN")
+        if (operation == "PLACEVIEW")
+        {
+            if (args.Length != 3) return CommandResult.Failure("Use DRAFT PLACEVIEW x y.");
+            var target = new CadPoint(DraftNumber(args[1]), DraftNumber(args[2]));
+            if (Journal.Move(Drawing, ids, members[0].View!.Origin!.Value, target) == 0)
+                return CommandResult.Failure("No change to the view position.");
+        }
+        else if (operation is "ROTATEVIEW" or "SCALEVIEW")
+        {
+            if (args.Length != 2) return CommandResult.Failure("Use DRAFT ROTATEVIEW degrees or SCALEVIEW ratio.");
+            var value = DraftNumber(args[1], operation == "SCALEVIEW");
+            if (Journal.TransformView(Drawing, members, value, operation == "ROTATEVIEW") == 0)
+                return CommandResult.Failure("No change or invalid view transformation.");
+        }
+        else if (operation == "ALIGN")
         {
             if (args.Length != 3 || !Is(args[1], "X") && !Is(args[1], "Y"))
                 return CommandResult.Failure("Use DRAFT ALIGN X|Y referenceView.");
@@ -113,7 +127,7 @@ public sealed partial class DrawingCommandEngine
         var ratio = scales[0] * scale;
         var box = ViewBounds(sources);
         var center = new CadPoint((box.Left + box.Right) / 2, (box.Bottom + box.Top) / 2);
-        var copies = DrawingEditJournal.ScaledCopies(sources, center, new(center.X + 1, center.Y), new(center.X + scale, center.Y));
+        var copies = DrawingEditJournal.ScaledCopies(sources, center, scale, detail: true);
         copies = DrawingEditJournal.TranslatedCopies(copies, default, offset);
         if (copies.Length == 0) throw new ExpressionError("Use a nonzero offset and a valid detail scale.");
         HatchLinks.AssignCopyIds(copies, copies.Length);

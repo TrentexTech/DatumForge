@@ -2,6 +2,8 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using DatumForge.Core.Commands;
 using DatumForge.Core.Models;
+using DatumForge.Infrastructure.Export;
+using DatumForge.Infrastructure.Import;
 
 namespace DatumForge.Tests;
 
@@ -70,6 +72,44 @@ public sealed class DrawingViewTests
         Assert.All(Drawing.Entities.Where(e => e.Kind == EntityKind.Dimension), e => Assert.Equal(3, e.MeasurementScale));
         Run("LINE 0,0 1,1", "DHO 0,0 30,0 10");
         Assert.Null(Drawing.Entities.Last().View);
+    }
+
+    [Fact]
+    public void WholeViewTransformsPreserveTrueSizesAndUndoWithGeometry()
+    {
+        Run("RECT 0,0 30,12", "SELECT LAST", "DRAFT VIEW Body", "HATCH 3 45",
+            "DHO 0,0 30,0 -5", "SELECT LAST", "DRAFT CAPTION Auto 4",
+            "DRAFT PLACEVIEW 100 50", "DRAFT SCALEVIEW 3", "DRAFT ROTATEVIEW 90");
+        var view = Assert.Single(Drawing.Views);
+        Assert.Equal(90, view.RotationDegrees, 8);
+        Assert.Equal(new CadPoint(100, 50), view.Origin);
+        Assert.Equal(3, view.Scale);
+        Assert.Equal(4, _engine.Selection.Count);
+        Assert.Equal(3, Drawing.Entities[1].Hatch!.Spacing);
+        Assert.True(Drawing.Entities[1].Hatch!.Associative);
+        Assert.Equal(90, Drawing.Entities[2].Radius, 8);
+        Assert.Equal(3, Drawing.Entities[2].MeasurementScale);
+        Assert.Equal(4, Drawing.Entities[3].TextHeight);
+        var imported = SvgDrawingImporter.Parse(SvgDrawingExporter.Create(Drawing).ToString()).Drawing;
+        Assert.Equal(90, Assert.Single(imported.Views).RotationDegrees, 8);
+        Run("UNDO", "UNDO");
+        Assert.Equal(1, Drawing.Views.Single().Scale);
+        Assert.Equal(0, Drawing.Views.Single().RotationDegrees);
+        Assert.Equal(30, Drawing.Entities[2].Radius);
+        Run("REDO", "REDO", "SELECT VIEW Body", "MOVE 0,0 10,20");
+        Assert.Equal(new CadPoint(110, 70), Drawing.Views.Single().Origin);
+    }
+
+    [Fact]
+    public void ScalingACompleteDetailDiffersFromEditingOneMember()
+    {
+        Run("RECT 0,0 20,10", "SELECT LAST", "DRAFT DETAIL A 3 80 0", "DRAFT SCALEVIEW 2");
+        Assert.Equal("DETAIL A  2:1", Drawing.Entities.Last().Text);
+        Run("SELECT #004", "DRAFT ROTATEVIEW 45", "DRAFT ROTATEVIEW 0");
+        Assert.Equal(0, Drawing.Views.Single().RotationDegrees, 8);
+        Drawing.Layers[0].IsLocked = true;
+        Assert.False(_engine.Execute("DRAFT SCALEVIEW 3").Success);
+        Assert.Equal(2, Drawing.Views.Single().Scale);
     }
 
     [Fact]
