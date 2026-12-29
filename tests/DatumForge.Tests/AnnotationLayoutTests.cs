@@ -14,6 +14,18 @@ namespace DatumForge.Tests;
 public sealed class AnnotationLayoutTests(ITestOutputHelper output)
 {
     [Fact]
+    public void FixedCaptionDisplacesALabelWithoutMovingTheCaption()
+    {
+        var layout = new AnnotationLayout();
+        layout.Reset(new Rect(0, 0, 600, 400));
+        var caption = new Rect(170, 90, 130, 19);
+        var requested = new Rect(160, 92, 75, 15);
+        layout.Reserve(caption);
+        Assert.False(layout.Place(requested, new(1, 0)).Intersects(caption));
+        layout.Reset(new Rect(0, 0, 600, 400));
+        Assert.Equal(requested, layout.Place(requested, new(1, 0)));
+    }
+    [Fact]
     public async Task RedrawAnnotatedSheet()
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(DrawingAidsBarTests));

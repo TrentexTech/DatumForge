@@ -15,6 +15,14 @@ public static class EntityGeometry
             (selection is null || selection.Contains(entity.Id))));
     }
 
+    public static CadSelectionBounds? VisibleBoundsForText(DrawingEntity text)
+    {
+        if (text.Kind != EntityKind.Text || text.Points.Count == 0) return null;
+        var corners = TextGeometry.Corners(text);
+        var bounds = CadSelectionBounds.Around(corners[0], 0);
+        foreach (var corner in corners) bounds = bounds.Include(corner);
+        return bounds;
+    }
     internal static CadSelectionBounds? SelectionBounds(IEnumerable<DrawingEntity> entities)
     {
         CadSelectionBounds? bounds = null;

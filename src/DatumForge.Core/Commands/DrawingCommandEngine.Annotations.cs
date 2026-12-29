@@ -81,17 +81,32 @@ public sealed partial class DrawingCommandEngine
         }
     }
 
-    private static void SpaceAnnotations(DrawingEntity[] changes, int sign, double spacing)
+    private void SpaceAnnotations(DrawingEntity[] changes, int sign, double spacing)
     {
         if (changes.Any(e => e.Kind is not (EntityKind.Leader or EntityKind.Dimension) ||
             e.DimensionKind != DimensionKind.Linear))
             throw new ExpressionError("Select leaders and horizontal or vertical dimensions.");
+        var visible = Drawing!.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();
+        var captions = Drawing.Entities.Where(e => e.Kind == EntityKind.Text && visible.Contains(e.LayerId))
+            .Select(EntityGeometry.VisibleBoundsForText).OfType<CadSelectionBounds>().OrderBy(c => c.Top).ToArray();
+        var mm = 1 / Drawing.Units.MillimetersPerUnit();
+        var height = Drawing.DimensionStyle.LabelHeightMm * mm;
         foreach (var group in changes.Where(e => e.Kind == EntityKind.Leader).GroupBy(e => e.Points[1].X < e.Points[0].X))
         {
             var x = group.Key ? group.Min(e => e.Points[1].X) : group.Max(e => e.Points[1].X);
             var y = group.Average(e => e.Points[1].Y) - spacing * (group.Count() - 1) / 2;
             foreach (var leader in group.OrderBy(e => e.Points[0].Y))
             {
+                var label = LeaderGeometry.Label(leader, Drawing.Units, Drawing.DimensionStyle);
+                var width = Math.Max(TextGeometry.Width(label, height),
+                    MeasurePlacement(label, TextJustification.Left, TextVerticalAlignment.Middle).WidthInEms * height);
+                var left = group.Key ? x - 4 * mm - width : x + 4 * mm;
+                // Keep the landing clear at export size, even if the caption was added later.
+                foreach (var caption in captions)
+                {
+                    var bounds = new CadSelectionBounds(left, y - height / 2, left + width, y + height / 2).Inflate(mm);
+                    if (bounds.Intersects(caption)) y = caption.Top + height / 2 + 2 * mm;
+                }
                 leader.Points[1] = new(x, y);
                 y += spacing;
             }

@@ -346,6 +346,19 @@ public sealed partial class DrawingViewport
             if (layer.IsVisible) pens.TryAdd(layer.Id, CreateLayerPen(layer));
 
         var candidates = VisibleCandidates(drawing, pens);
+        // Reserve fixed captions before laying out labels, regardless of creation order.
+        if (candidates.Any(e => e.Kind is EntityKind.Dimension or EntityKind.Leader))
+        {
+            foreach (var text in candidates)
+            {
+                if (text.Kind != EntityKind.Text || text.Points.Count == 0 || !pens.ContainsKey(text.LayerId)) continue;
+                if (EntityGeometry.VisibleBoundsForText(text) is { } box)
+                {
+                    var screen = new Rect(ToScreen(new(box.Left, box.Top)), ToScreen(new(box.Right, box.Bottom)));
+                    if (screen.Intersects(new Rect(Bounds.Size))) _labelLayout.Reserve(screen);
+                }
+            }
+        }
         var previewLayers = preview.Count > 0
             ? drawing.Layers.Where(layer => layer.IsVisible && !layer.IsLocked).Select(layer => layer.Id).ToHashSet()
             : null;

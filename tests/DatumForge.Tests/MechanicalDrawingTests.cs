@@ -326,4 +326,13 @@ public sealed class MechanicalDrawingTests
         Run("C 10,10 24", "C 10,10 8", "SELECT ALL", "DRAFT AXIAL 40 0 0 0 12 2 B");
         Assert.Equal(2, Drawing.Entities.Single(e => e.Hatch != null).Hatch!.Loops.Length);
     }
+
+    [Fact]
+    public void SpaceLeadersClearsOrdinaryCaptionsInTheSavedGeometry()
+    {
+        Run("LEADER 0,0 20,10 Oil", "TEXT 24,9 OBLIQUE", "SELECT #001", "DRAFT SPACE Positive 8");
+        Assert.True(Drawing.Entities[0].Points[1].Y > 13);
+        Run("UNDO");
+        Assert.Equal(10, Drawing.Entities[0].Points[1].Y);
+    }
 }

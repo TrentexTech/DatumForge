@@ -31,6 +31,12 @@ internal sealed class AnnotationLayout
                 break;
             }
         }
+        Reserve(result);
+        return result;
+    }
+
+    public void Reserve(Rect result)
+    {
         var (left, top, right, bottom) = Cells(result);
         for (var y = top; y <= bottom; y++)
             for (var x = left; x <= right; x++)
@@ -38,7 +44,6 @@ internal sealed class AnnotationLayout
                 if (!_cells.TryGetValue((x, y), out var list)) _cells[(x, y)] = list = [];
                 list.Add(result);
             }
-        return result;
     }
 
     private bool Overlaps(Rect box)
