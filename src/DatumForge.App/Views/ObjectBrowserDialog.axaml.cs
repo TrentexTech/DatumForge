@@ -20,6 +20,7 @@ public partial class ObjectBrowserDialog : ModalDialog
             };
             var status = Entity.Attachment != null ? " · Linked" : Entity.Kind is EntityKind.Dimension or EntityKind.Leader ? " · Free" : "";
             if (Entity.Marker is { } marker) status += $" · {marker.Kind} {marker.Letter} marker";
+            if (Entity.IsReference) status += " · REF";
             return $"{Id}  {Entity.Kind}{detail}{status}\n{Layer}  ·  {Entity.View?.Name ?? "Sheet"}  {Entity.Text}";
         }
     }
@@ -66,7 +67,8 @@ public partial class ObjectBrowserDialog : ModalDialog
         Locate.IsEnabled = SelectObjects.IsEnabled = selected.Count != 0;
         var preview = new DrawingDocument
         {
-            Units = _drawing.Units, DimensionStyle = _drawing.DimensionStyle,
+            Units = _drawing.Units,
+            DimensionStyle = _drawing.DimensionStyle,
             Layers = _drawing.Layers.Select(l => l.Clone()).ToList(),
             Entities = _rows.Values.Select(r => r.Entity.Clone()).ToList()
         };

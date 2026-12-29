@@ -44,6 +44,11 @@ public sealed partial class DrawingCommandEngine
                 !TryAlignment(row, out vertical) || !TryAlignment(column, out horizontal))
                 return CommandResult.Failure("Use SET ALIGNMENT bottom|middle|top left|center|right.");
         }
+        else if (key == "REFERENCE")
+        {
+            if (selected.Any(e => e.Kind != EntityKind.Dimension)) return CommandResult.Failure("Select only dimensions.");
+            if (!Is(value, "On") && !Is(value, "Off")) return CommandResult.Failure("Choose On or Off.");
+        }
         else if (key is "PATTERN" or "ASSOCIATIVE")
         {
             if (selected.Any(e => e.Hatch == null)) return CommandResult.Failure("Select only hatches.");
@@ -62,6 +67,7 @@ public sealed partial class DrawingCommandEngine
             var original = selected[i];
             var copy = changes[i];
             if (destination is not null) copy.LayerId = destination.Id;
+            else if (key == "REFERENCE") copy.IsReference = Is(value, "On");
             else if (key == "PATTERN")
             {
                 if (!Enum.TryParse<HatchPattern>(value, true, out var pattern) || !Enum.IsDefined(pattern))

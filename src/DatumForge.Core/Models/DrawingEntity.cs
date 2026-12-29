@@ -65,8 +65,18 @@ public sealed class DrawingEntity
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int HoleCount { get; set; }
     public string? Text { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool IsReference { get; set; }
     [JsonIgnore]
-    public string? DimensionLabel => View?.NotToScale == true && (string.IsNullOrEmpty(Text) || Text.Contains("<>")) ? "NTS" : Text;
+    public string? DimensionLabel
+    {
+        get
+        {
+            if (View?.NotToScale == true && (string.IsNullOrEmpty(Text) || Text.Contains("<>"))) return "NTS";
+            if (!IsReference || Text?.TrimEnd().EndsWith(" REF", StringComparison.OrdinalIgnoreCase) == true) return Text;
+            return (string.IsNullOrWhiteSpace(Text) ? "<>" : Text) + " REF";
+        }
+    }
     public double TextHeight { get; set; }
     public double TextRotationDegrees { get; set; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

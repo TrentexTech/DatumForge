@@ -134,6 +134,7 @@ public sealed partial class SvgDrawingImporter
         var dimension = new DrawingEntity
         {
             Kind = EntityKind.Dimension,
+            IsReference = (string?)element.Attribute("data-reference") == "true",
             DimensionKind = (string?)element.Attribute("data-dimension") switch
             {
                 "Radius" => DimensionKind.Radius,

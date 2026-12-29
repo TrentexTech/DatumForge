@@ -20,6 +20,7 @@ public sealed partial class DrawingCommandEngine
         if (args.Length == 0 || Drawing is null) return CommandResult.Failure(DraftUsage);
         var selected = Drawing.Entities.Where(e => Selection.Contains(e.Id)).ToArray();
         var operation = args[0].ToUpperInvariant();
+        if (operation == "REFERENCE" && args.Length == 2) return ChangeProperty(operation, args[1], Expressions, true, out _);
         if (operation == "SYNC" && args.Length == 1) return SyncProjection(selected);
         if (operation == "RELABEL" && args.Length == 2) return RelabelMarker(selected, args[1]);
         if (operation is "HIDEVIEW" or "SHOWVIEW")

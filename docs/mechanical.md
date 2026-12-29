@@ -85,6 +85,8 @@ Select a single line for `DRAFT DATUM A Left` or `DRAFT FINISH 3.2 Left`. Side f
 
 ## Dimensions and leader placement
 
+Set **Properties → Reference** to **On** or use `DRAFT REFERENCE On` for informational dimensions. The REF suffix follows the live measurement and any tolerance. Turning it off leaves both intact. Search for `Dimension REF` in the object browser to review them together.
+
 Snap a note arrow to a unique vertex, circle center or rim to keep the tip attached as the source moves. The landing stays in place. Select equal circles before **Leader** to create a counted callout that follows the nearest rim and updates its diameter. If a hole is erased or sizes diverge, the callout freezes at its last value. Check for **Free** leaders in **View → Objects**. To reconnect, select the leader and all matching circles and choose **Link**. Counterbore, countersink and tap notes have attached arrows and retain their literal machining specifications.
 
 - Linear dimensions automatically follow unique endpoints, vertices, circle centers and quadrants. Radius and diameter dimensions follow the picked circle or arc. Angular dimensions follow two picked lines. Check **Linked** in Properties. Shared corners can inherit a scale without an unambiguous link.

@@ -90,7 +90,7 @@ public sealed partial class EntityPropertiesViewModel : ViewModelBase
             ? $"{DimensionGeometry.Mode(selected[0])} dimension" : selected[0].Kind.ToString();
         Subtitle = selected.Length == 1 ? $"#{drawing.Entities.IndexOf(selected[0]) + 1:000}   ·   {owner.UnitSymbol}"
             : $"{(selected.All(e => e.Kind == selected[0].Kind) ? selected[0].Kind.ToString() : "Mixed types")}   ·   {owner.UnitSymbol}";
-        if (selected is [{ Kind: EntityKind.Dimension } dimension])
+        if (selected is [{ Kind: EntityKind.Dimension or EntityKind.Leader } dimension])
             Subtitle += dimension.Attachment == null ? "   ·   Unlinked" : "   ·   Linked";
         VertexCount = selected.Min(EntityProperties.VertexCount);
         Vertex = Math.Clamp(vertex, 1, Math.Max(1, VertexCount));
@@ -209,7 +209,7 @@ public sealed partial class PropertyInput(EntityPropertiesViewModel editor, Enti
     public string[] Choices { get; } = property.Key switch
     {
         "PATTERN" => Enum.GetNames<HatchPattern>(),
-        "ASSOCIATIVE" => ["On", "Off"],
+        "ASSOCIATIVE" or "REFERENCE" => ["On", "Off"],
         _ => []
     };
     public bool HasChoices => Choices.Length != 0;

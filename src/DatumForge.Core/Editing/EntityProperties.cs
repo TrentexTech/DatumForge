@@ -26,6 +26,8 @@ public static class EntityProperties
             if (EntityInspection.Problem(entity) is not null) return [];
             var current = Fields(entity, vertex).Select(f =>
                 new EntityProperty(f.Key, f.Label, f.Value.ToString("R", CultureInfo.InvariantCulture))).ToList();
+            if (entity.Kind == EntityKind.Dimension)
+                current.Add(new("REFERENCE", "Reference", entity.IsReference ? "On" : "Off"));
             if (entity.Hatch is { } hatch)
             {
                 current.Add(new("PATTERN", "Pattern", hatch.Pattern.ToString()));
@@ -68,6 +70,18 @@ public static class EntityProperties
                 _ => "Length"
             }, length));
         if (EntityInspection.Area(entity) is { } area) result.Add(new("Area", area, true));
+        if (entity.View?.NotToScale != true)
+        {
+            if (entity.Kind == EntityKind.Dimension && entity.DimensionKind != DimensionKind.Angular &&
+                DimensionGeometry.TryCreate(entity, out var dimension))
+                result.Add(new("Measured", dimension.Length / entity.MeasurementScale));
+            else if (entity.View is { Scale: not 1 } view)
+            {
+                if (EntityInspection.Length(entity) is { } drawn) result.Add(new("True length", drawn / view.Scale));
+                if (EntityInspection.Area(entity) is { } surface) result.Add(new("True area", surface / view.Scale / view.Scale, true));
+                if (ObjectSnapper.TryGetCurve(entity, out var curve)) result.Add(new("True diameter", 2 * curve.Radius / view.Scale));
+            }
+        }
         return result;
     }
 

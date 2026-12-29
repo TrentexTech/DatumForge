@@ -121,6 +121,7 @@ public sealed partial class SvgDrawingExporter
     private XElement Dimension(DrawingEntity entity, CadDimension dimension)
     {
         var group = new XElement(Svg + "g", new XAttribute("data-dimension", DimensionGeometry.Mode(entity)));
+        if (entity.IsReference) group.SetAttributeValue("data-reference", "true");
         // Keep the construction references alongside the visible SVG primitives for editable reimport.
         group.SetAttributeValue("data-references", string.Join(' ', entity.Points.Select(p => $"{N(p.X)},{N(-p.Y)}")));
         group.SetAttributeValue("data-offset", N(entity.DimensionOffset));

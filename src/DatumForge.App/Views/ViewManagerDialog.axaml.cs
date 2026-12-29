@@ -66,7 +66,10 @@ public partial class ViewManagerDialog : ModalDialog
         foreach (var layer in layers) layer.IsVisible = true;
         PreviewCanvas.Drawing = new DrawingDocument
         {
-            Units = drawing.Units, DimensionStyle = drawing.DimensionStyle, Layers = layers, Entities = members
+            Units = drawing.Units,
+            DimensionStyle = drawing.DimensionStyle,
+            Layers = layers,
+            Entities = members
         };
         PreviewCanvas.Navigate("ZoomAll");
     }

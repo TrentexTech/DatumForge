@@ -64,6 +64,8 @@ public partial class MechanicalDialog : ModalDialog
             new("Ra (µm)", "3.2"), Side),
         new("Link dimensions and leaders", "LINK", "Select annotations to find visible sources in their view. Include specific geometry to resolve ambiguity."),
         new("Detach references", "UNLINK", "Select linked dimensions, leaders or projected edges to freeze their current geometry."),
+        new("Reference dimension", "REFERENCE", "Mark dimensions as informational with REF. Their live measurements and tolerances are preserved.",
+            new Field("Reference", "On", "On", "Off")),
         new("Tolerance or fit", "TOLERANCE", "Replace the selected dimension labels with a live measurement and suffix. Use Clear to reset.",
             new Field("Tolerance or fit", "±0.02")),
         new("Space annotations", "SPACE", "Select horizontal or vertical dimensions and leaders. Positive places dimensions above or right, negative below or left.",

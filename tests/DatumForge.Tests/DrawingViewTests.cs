@@ -23,6 +23,24 @@ public sealed class DrawingViewTests
     }
 
     [Fact]
+    public void ReferenceDimensionsRetainTheirLiveValueAndTolerance()
+    {
+        Run("C 0,0 6", "SELECT ALL", "DRAFT VIEW Lug 3", "DDI #001 12,12", "SELECT LAST",
+            "DRAFT TOLERANCE H7", "DRAFT REFERENCE On", "SELECT #001", "SET RADIUS 9");
+        var dim = Drawing.Entities.Last();
+        Assert.Equal(6, EntityProperties.Measurements(dim).Single().Value);
+        Assert.Contains("Ø6 H7 REF", _engine.Execute("INSPECT #002").Message);
+        Assert.True(JsonSerializer.Deserialize<DrawingDocument>(JsonSerializer.Serialize(Drawing))!.Entities.Last().IsReference);
+        var imported = SvgDrawingImporter.Parse(SvgDrawingExporter.Create(Drawing).ToString()).Drawing;
+        Assert.Equal("<> H7 REF", imported.Entities.Single(e => e.Kind == EntityKind.Dimension).DimensionLabel);
+        Run("SELECT LAST", "SET REFERENCE Off");
+        Assert.Equal("<> H7", dim.DimensionLabel);
+        Run("UNDO");
+        Assert.True(dim.IsReference);
+        Assert.NotNull(dim.Attachment);
+    }
+
+    [Fact]
     public void RatiosAndIllustrationsSurviveCaptionInspectionUndoAndSvg()
     {
         Run("C 0,0 6", "SELECT ALL", "DRAFT VIEW Oblique 3:4", "DRAFT CAPTION Auto 3", "DDI #001 12,12");
