@@ -709,7 +709,7 @@ public sealed partial class DrawingViewport : Control
 
     private double EffectiveZoom => Math.Max(ViewportNavigation.MinimumZoom, Layout?.Zoom ?? 1);
 
-    private CadPoint ToWorld(Point point)
+    internal CadPoint ToWorld(Point point)
     {
         var zoom = EffectiveZoom;
         var pan = Layout?.Pan ?? default;

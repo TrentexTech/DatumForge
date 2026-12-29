@@ -186,4 +186,17 @@ public sealed class HatchTests
         svg.Descendants().Single(e => e.Attribute("data-hatch") != null).SetAttributeValue("data-loops", "invalid");
         Assert.Throws<InvalidDataException>(() => SvgDrawingImporter.Parse(svg.ToString()));
     }
+
+    [Fact]
+    public void PickRegionUsesInnermostVisibleOutlineAndNestedIslands()
+    {
+        Run("RECT 0,0 40,20", "C 10,10 5", "C 10,10 2", "C 39,5 3", "RECT 60,0 100,20", "C 5,5 1");
+        var hidden = new DrawingLayer { IsVisible = false };
+        Drawing.Layers.Add(hidden);
+        Drawing.Entities[^1].LayerId = hidden.Id;
+        Assert.Equal(Drawing.Entities.Take(3), HatchGeometry.PickRegion(Drawing, new(5, 5)));
+        Assert.Equal(Drawing.Entities.Skip(1).Take(2), HatchGeometry.PickRegion(Drawing, new(14, 10)));
+        Assert.Equal(Drawing.Entities[2], Assert.Single(HatchGeometry.PickRegion(Drawing, new(10, 10))));
+        Assert.Empty(HatchGeometry.PickRegion(Drawing, new(50, 10)));
+    }
 }

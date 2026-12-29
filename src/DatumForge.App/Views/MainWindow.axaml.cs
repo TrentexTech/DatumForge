@@ -489,6 +489,17 @@ public partial class MainWindow : Window
         catch (Exception exception) { ViewModel.StatusText = $"Could not open project: {exception.Message}"; }
     }
 
+    private async void Hatch_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel.ActiveDrawing is not { } drawing) return;
+        var dialog = new HatchDialog(ViewModel.Commands);
+        if (await dialog.ShowDialog<HatchDialog.Result?>(this) is { } result && ViewModel.ActiveDrawing == drawing)
+        {
+            ViewModel.ActiveTool = "Select";
+            ViewModel.Commands.SetSelection(result.Boundaries);
+            ViewModel.Commands.Execute(result.Command);
+        }
+    }
     private async void Mechanical_OnClick(object? sender, RoutedEventArgs e)
     {
         if (ViewModel.ActiveDrawing is not { } drawing) return;

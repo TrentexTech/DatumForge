@@ -1,0 +1,53 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:DatumForge.App.Controls"
+        x:Class="DatumForge.App.Views.HatchDialog"
+        Title="Hatch" Width="840" Height="600" MinWidth="720" MinHeight="480"
+        Classes="dialog" WindowStartupLocation="CenterOwner">
+    <Grid Classes="dialog-layout" RowDefinitions="Auto,Auto,*,Auto">
+        <TextBlock Classes="dialog-title" Text="Hatch" />
+        <UniformGrid Grid.Row="1" x:Name="Patterns" Columns="5" Rows="1" />
+        <Grid Grid.Row="2" ColumnDefinitions="226,*" ColumnSpacing="16">
+            <ScrollViewer Classes="dialog-body">
+                <StackPanel Classes="dialog-sections">
+                    <TextBlock x:Name="LayerInfo" Classes="panel-detail" TextWrapping="Wrap" />
+                    <StackPanel x:Name="LineSettings" Spacing="12">
+                        <StackPanel Classes="form-field">
+                            <TextBlock Classes="field-label" Text="Spacing" />
+                            <TextBox x:Name="LineSpacing" Classes="form" Text="3" AutomationProperties.Name="Spacing" />
+                        </StackPanel>
+                        <StackPanel Classes="form-field">
+                            <TextBlock Classes="field-label" Text="Angle (°)" />
+                            <TextBox x:Name="Degrees" Classes="form" Text="45" AutomationProperties.Name="Angle" />
+                        </StackPanel>
+                        <CheckBox x:Name="Centered" Content="Center pattern" IsChecked="True" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsEnabled="{Binding !#Centered.IsChecked}">
+                            <StackPanel Classes="form-field">
+                                <TextBlock Classes="field-label" Text="Origin X" />
+                                <TextBox x:Name="OriginX" Classes="form" Text="0" AutomationProperties.Name="Origin X" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Classes="form-field">
+                                <TextBlock Classes="field-label" Text="Origin Y" />
+                                <TextBox x:Name="OriginY" Classes="form" Text="0" AutomationProperties.Name="Origin Y" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                    <CheckBox x:Name="Associative" Content="Follow boundaries" IsChecked="True" />
+                </StackPanel>
+            </ScrollViewer>
+            <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="10">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                    <TextBlock Classes="panel-detail" TextWrapping="Wrap" VerticalAlignment="Center"
+                               Text="Click inside an outline to pick a region. Scroll to zoom." />
+                    <Button Grid.Column="1" x:Name="RestoreSelection" Classes="action" Content="Use selection" Click="Selection_OnClick" />
+                </Grid>
+                <controls:DrawingViewport x:Name="PreviewCanvas" Grid.Row="1" />
+                <TextBlock Grid.Row="2" x:Name="Feedback" TextWrapping="Wrap" Classes="panel-detail" />
+            </Grid>
+        </Grid>
+        <StackPanel Grid.Row="3" Classes="actions">
+            <Button Content="Cancel" Classes="action" Click="Cancel_OnClick" IsCancel="True" />
+            <Button x:Name="ApplyHatch" Content="Create hatch" Classes="action primary" Click="Apply_OnClick" IsDefault="True" />
+        </StackPanel>
+    </Grid>
+</Window>

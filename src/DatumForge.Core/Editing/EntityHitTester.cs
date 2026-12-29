@@ -50,7 +50,7 @@ public static class EntityHitTester
         return nearest ?? hatch;
     }
 
-    private static double DistanceToGeometry(DrawingEntity entity, CadPoint point)
+    internal static double DistanceToGeometry(DrawingEntity entity, CadPoint point)
     {
         return entity.Kind switch
         {

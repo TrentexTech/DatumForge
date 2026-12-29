@@ -6,6 +6,26 @@ public readonly record struct HatchStroke(CadPoint Start, CadPoint End);
 
 public static class HatchGeometry
 {
+    public static DrawingEntity[] PickRegion(DrawingDocument drawing, CadPoint point)
+    {
+        var visible = drawing.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();
+        var candidates = drawing.Entities.Where(e => visible.Contains(e.LayerId))
+            .Select(e => (Source: e, Loop: Boundary(e))).Where(c => c.Loop != null)
+            .Select(c => (c.Source, Loop: c.Loop!, Area: EntityInspection.Area(c.Loop!) ?? 0)).ToArray();
+        var outer = candidates.Where(c => Inside(c.Loop, point)).OrderBy(c => c.Area).FirstOrDefault();
+        if (outer.Loop is null) return [];
+
+        // Keep all nesting levels so even-odd clipping restores material inside islands.
+        bool Enclosed(DrawingEntity inner)
+        {
+            if (inner.Kind == EntityKind.Circle)
+                return Inside(outer.Loop, inner.Points[0]) &&
+                    EntityHitTester.DistanceToGeometry(outer.Loop, inner.Points[0]) >= inner.Radius;
+            return inner.Points.All(p => Inside(outer.Loop, p));
+        }
+
+        return [outer.Source, .. candidates.Where(c => c.Area < outer.Area && Enclosed(c.Loop)).Select(c => c.Source)];
+    }
     internal static DrawingEntity? Boundary(DrawingEntity source)
     {
         if (source.Kind == EntityKind.Circle && source.Points.Count > 0)

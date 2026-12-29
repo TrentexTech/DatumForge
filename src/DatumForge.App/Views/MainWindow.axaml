@@ -663,7 +663,15 @@
                         </HeaderedContentControl>
                         <Border Classes="ribbon-divider" />
                         <HeaderedContentControl Classes="ribbon-group" Header="DRAFTING">
-                            <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="HatchTool" Classes="ribbon-command" Click="Hatch_OnClick"
+                                        IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Hatch"
+                                        ToolTip.Tip="Hatch selected outlines or pick inside a closed boundary">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M2,2 H22 V22 H2 Z M2,8 L8,2 M2,15 L15,2 M2,22 L22,2 M9,22 L22,9 M16,22 L22,16" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Hatch" />
+                                    </StackPanel>
+                                </Button>
                                 <Button x:Name="MechanicalTools" Classes="ribbon-command" MinWidth="84" Click="Mechanical_OnClick"
                                         IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Mechanical drawing tools"
                                         ToolTip.Tip="Preview and apply mechanical drafting tools to the selection">

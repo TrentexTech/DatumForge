@@ -13,6 +13,63 @@ namespace DatumForge.Tests;
 
 public sealed partial class DrawingAidsBarTests
 {
+    [Fact]
+    public Task HatchPickerPreviewsAndCreatesOneLinkedRegion() => InWorkspace((window, owner, _) =>
+    {
+        owner.RunScript("RECT 0,0 40,20\nC 5,5 2");
+        owner.Commands.SetSelection([]);
+        owner.SelectedRibbonTab = "Annotate";
+        window.UpdateLayout();
+        Click(window, window.FindControl<Button>("HatchTool")!);
+        Dispatcher.UIThread.RunJobs();
+        var dialog = Assert.Single(window.OwnedWindows.OfType<HatchDialog>());
+        var apply = dialog.FindControl<Button>("ApplyHatch")!;
+        var canvas = dialog.FindControl<DrawingViewport>("PreviewCanvas")!;
+        Assert.False(apply.IsEnabled);
+        Click(dialog, canvas);
+        var steel = dialog.GetVisualDescendants().OfType<RadioButton>()
+            .Single(b => Avalonia.Automation.AutomationProperties.GetName(b) == "Steel");
+        Click(dialog, steel);
+        var spacing = dialog.FindControl<TextBox>("LineSpacing")!;
+        spacing.Text = "-1";
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(apply.IsEnabled);
+        spacing.Text = "2,5";
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(apply.IsEnabled, dialog.FindControl<TextBlock>("Feedback")!.Text);
+        var preview = Assert.Single(canvas.PropertyPreview!);
+        Assert.Equal(HatchPattern.Steel, preview.Hatch!.Pattern);
+        Assert.Equal(2, preview.Hatch.Loops.Length);
+        Assert.Equal(2, owner.ActiveDrawing!.Entities.Count);
+        Click(dialog, apply);
+        Dispatcher.UIThread.RunJobs();
+        var hatch = owner.ActiveDrawing.Entities.Last();
+        Assert.Equal(HatchPattern.Steel, hatch.Hatch!.Pattern);
+        Assert.True(hatch.Hatch.Associative);
+        Assert.Equal(2.5, hatch.Hatch.Spacing);
+        Assert.Equal(hatch.Id, Assert.Single(owner.Commands.Selection));
+        owner.Commands.Execute("UNDO");
+        Assert.Equal(2, owner.ActiveDrawing.Entities.Count);
+    });
+    [Fact]
+    public Task CancelHatchKeepsOriginalSelectionAndDrawing() => InWorkspace((window, owner, _) =>
+    {
+        owner.RunScript("RECT 0,0 40,20\nSELECT ALL");
+        var original = Assert.Single(owner.Commands.Selection);
+        owner.SelectedRibbonTab = "Annotate";
+        Click(window, window.FindControl<Button>("HatchTool")!);
+        Dispatcher.UIThread.RunJobs();
+        var dialog = Assert.Single(window.OwnedWindows.OfType<HatchDialog>());
+        var canvas = dialog.FindControl<DrawingViewport>("PreviewCanvas")!;
+        Assert.Single(canvas.PropertyPreview!);
+        Click(dialog, dialog.FindControl<CheckBox>("Associative")!);
+        Assert.False(Assert.Single(canvas.PropertyPreview!).Hatch!.Associative);
+        Click(dialog, dialog.GetVisualDescendants().OfType<Button>().Single(b => b.IsCancel));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Empty(window.OwnedWindows);
+        Assert.Equal(original, Assert.Single(owner.Commands.Selection));
+        Assert.Single(owner.ActiveDrawing!.Entities);
+    });
     [Theory]
     [InlineData("Text")]
     [InlineData("Leader")]
