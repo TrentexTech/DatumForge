@@ -42,7 +42,7 @@ public sealed partial class DrawingEditJournal
             .ToArray();
 
         if (removed.Length == 0) return 0;
-        drawing.Entities.RemoveAll(entity => removed.Any(item => item.Entity.Id == entity.Id));
+        drawing.Entities.RemoveAll(entity => requestedIds.Contains(entity.Id) && !lockedLayerIds.Contains(entity.LayerId));
         Push(drawing, new EraseEntitiesEdit(removed));
         return removed.Length;
     }

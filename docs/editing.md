@@ -785,7 +785,7 @@ Text defaults to height 12, zero rotation and the lower-left corner. Combine `AL
 
 ### Select and edit
 
-Select objects on the canvas or enter `SELECT ALL`, `SELECT LAST`, `SELECT NONE` or `SELECT name` for a [named object](#named-geometry-and-construction-functions). The first two use visible objects in drawing order. Locked objects can be selected for inspection and stay protected from edits. Each completed geometry edit takes one undo step.
+Select objects on the canvas or enter `SELECT ALL`, `SELECT LAST`, `SELECT NONE` or `SELECT name` for a [named object](#named-geometry-and-construction-functions). Combine references with spaces, as in `SELECT #018 #019` or `SELECT Pilot #019`. Repeated references count once. Invalid or hidden references leave the selection unchanged. Locked objects can be selected for inspection and stay protected from edits. Each completed geometry edit takes one undo step.
 
 | Example | Result |
 | --- | --- |

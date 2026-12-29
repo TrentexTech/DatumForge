@@ -21,12 +21,17 @@ public sealed partial class DrawingCommandEngine
     private CommandResult SelectEntities(string[] args, CommandExpressions expressions)
     {
         // Preserve existing scripts that named objects after a new selection option.
-        if (args.Length == 1 && expressions.IsEntity(args[0]))
+        if (args.Length > 0 && args.All(expressions.IsEntity))
         {
-            var entity = expressions.Entity(args[0]);
-            if (!Drawing!.Layers.Any(layer => layer.Id == entity.LayerId && layer.IsVisible))
-                return CommandResult.Failure("The named entity is hidden.");
-            return ApplySelection([entity.Id]);
+            var visible = Drawing!.Layers.Where(layer => layer.IsVisible).Select(layer => layer.Id).ToHashSet();
+            HashSet<Guid> ids = [];
+            foreach (var argument in args)
+            {
+                var entity = expressions.Entity(argument);
+                if (!visible.Contains(entity.LayerId)) return CommandResult.Failure("The named entity is hidden.");
+                ids.Add(entity.Id);
+            }
+            return ApplySelection(ids);
         }
 
         SelectionAction? action = string.Join(' ', args).ToUpperInvariant() switch
@@ -43,7 +48,7 @@ public sealed partial class DrawingCommandEngine
             _ => null
         };
         return action.HasValue ? SelectGroup(action.Value) : CommandResult.Failure(
-            "Use SELECT ALL, EDITABLE, LAST, NONE, INVERT, PREVIOUS, SAME TYPE, SAME LAYER, SIMILAR, a name or #001.");
+            "Use SELECT ALL, EDITABLE, LAST, NONE, INVERT, PREVIOUS, SAME TYPE, SAME LAYER, SIMILAR or a list of names and IDs such as SELECT #001 #002.");
     }
 
     public CommandResult SelectObjects(SelectionAction action) => Publish(SelectGroup(action));

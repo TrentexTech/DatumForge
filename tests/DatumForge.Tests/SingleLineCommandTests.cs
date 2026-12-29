@@ -126,6 +126,26 @@ public sealed class SingleLineCommandTests
     }
 
     [Fact]
+    public void MultiSelectionResolvesEveryReferenceBeforeReplacingTheSet()
+    {
+        var engine = CreateEngine();
+        engine.Execute("CIRCLE Pilot = 0,0 4.5");
+        engine.Execute("CIRCLE 0,0 8");
+        engine.Execute("LINE 1,1 5,6");
+        engine.Execute("SELECT LAST");
+        var previous = Assert.Single(engine.Selection);
+        Assert.False(engine.Execute("SELECT #001 #099").Success);
+        Assert.Equal(previous, Assert.Single(engine.Selection));
+        Assert.True(engine.Execute("SELECT Pilot #002 #001").Success);
+        Assert.Equal(2, engine.Selection.Count);
+        Assert.True(engine.Execute("SELECT PREVIOUS").Success);
+        Assert.Equal(previous, Assert.Single(engine.Selection));
+        Assert.True(engine.Execute("SELECT #001 #002").Success);
+        Assert.True(engine.Execute("ARRAY RECTANGULAR 2 2 128 56").Success);
+        Assert.Equal(9, engine.Drawing!.Entities.Count);
+    }
+
+    [Fact]
     public void TextSupportsQuotedContentOptionsAndLiteralInteractiveInput()
     {
         var engine = CreateEngine();
