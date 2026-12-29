@@ -42,6 +42,7 @@ public sealed class DrawingRecoveryStore(string settingsDirectory) : IDisposable
                     drawing.Layers is not { Count: > 0 } || drawing.Layers.Any(layer => layer is null) ||
                     drawing.Entities is null || drawing.Entities.Any(entity => entity?.Points is null))
                     throw new InvalidDataException("Invalid temporary drawing.");
+                ProjectStore.ValidateHatches(drawing);
                 recovered.Add(drawing);
             }
             catch (Exception exception) when (exception is JsonException or IOException or InvalidDataException or UnauthorizedAccessException)

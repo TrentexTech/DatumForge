@@ -90,7 +90,7 @@ public sealed partial class SvgDrawingExporter
         var layers = drawing.Layers.ToDictionary(layer => layer.Id);
         DrawingLayer? current = null;
         XElement? group = null;
-        foreach (var entity in drawing.Entities)
+        foreach (var entity in HatchGeometry.PaintOrder(drawing.Entities))
         {
             if (!layers.TryGetValue(entity.LayerId, out var layer))
                 throw new InvalidDataException($"Missing layer for {entity.Kind} {entity.Id}.");

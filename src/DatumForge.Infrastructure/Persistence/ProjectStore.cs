@@ -62,9 +62,19 @@ public sealed class ProjectStore
     {
         var drawing = await ReadAsync<DrawingDocument>(drawingFilePath, cancellationToken);
         ValidateVersion(drawing.FormatVersion, DrawingDocument.CurrentFormatVersion, "drawing");
+        ValidateHatches(drawing);
         return drawing;
     }
 
+    internal static void ValidateHatches(DrawingDocument drawing)
+    {
+        foreach (var entity in drawing.Entities)
+        {
+            if (entity.Kind != EntityKind.Hatch && entity.Hatch == null) continue;
+            if (entity.Points == null || HatchGeometry.Problem(entity) != null)
+                throw new InvalidDataException("Invalid hatch definition or boundary in drawing.");
+        }
+    }
     public async Task SaveAsync(ProjectWorkspace workspace, CancellationToken cancellationToken = default)
     {
         if (workspace.IsSaving) throw new InvalidOperationException("The project is already being saved.");

@@ -167,11 +167,14 @@ public sealed class HatchTests
         Assert.Equal(3, Drawing.Entities.Count);
         Assert.Equal(pattern, Hatch.Hatch!.Pattern.ToString());
         Assert.True(Hatch.Hatch.Associative);
-        Assert.Equal(Drawing.Entities[1].Id, Hatch.Hatch.Loops[1].SourceId);
-        Run("SELECT #002", "SET RADIUS 7");
+        if (pattern == "Solid") Assert.Same(Drawing.Entities[0], Hatch);
+        var hole = Drawing.Entities.Single(e => e.Kind == EntityKind.Circle);
+        Assert.Equal(hole.Id, Hatch.Hatch.Loops[1].SourceId);
+        _engine.SetSelection([hole.Id]);
+        Run("SET RADIUS 7");
         Assert.False(HatchGeometry.Contains(Hatch, new(26, 20)));
         var inches = SvgDrawingImporter.Parse(svg.ToString(), DrawingUnits.Inches).Drawing;
-        Assert.Equal(3 / 25.4, inches.Entities.Last().Hatch!.Spacing, 8);
+        Assert.Equal(3 / 25.4, inches.Entities.Single(e => e.Kind == EntityKind.Hatch).Hatch!.Spacing, 8);
     }
 
     [Fact]
@@ -198,5 +201,50 @@ public sealed class HatchTests
         Assert.Equal(Drawing.Entities.Skip(1).Take(2), HatchGeometry.PickRegion(Drawing, new(14, 10)));
         Assert.Equal(Drawing.Entities[2], Assert.Single(HatchGeometry.PickRegion(Drawing, new(10, 10))));
         Assert.Empty(HatchGeometry.PickRegion(Drawing, new(50, 10)));
+    }
+
+    [Fact]
+    public void StrokeCacheTracksOriginEditsTransformsAndUndo()
+    {
+        Run("RECT 0,0 20,20", "SELECT ALL", "HATCH 4 0");
+        var rows = HatchGeometry.Strokes(Hatch);
+        Assert.Same(rows, HatchGeometry.Strokes(Hatch));
+        Run("SET ORIGINY 11");
+        Assert.Equal(rows[0].Start.Y + 1, HatchGeometry.Strokes(Hatch)[0].Start.Y, 8);
+        Run("UNDO");
+        Assert.Equal(rows, HatchGeometry.Strokes(Hatch));
+        var all = Drawing.Entities.Select(e => e.Id).ToArray();
+        var journal = new DrawingEditJournal();
+        Assert.Equal(2, journal.Scale(Drawing, all, new(1, 0), new(2, 0), default(CadPoint)));
+        Assert.True(Hatch.Hatch!.Associative);
+        Assert.Equal(8, Hatch.Hatch.Spacing);
+        Assert.Equal(2 * rows[0].Start.Y, HatchGeometry.Strokes(Hatch)[0].Start.Y, 8);
+        Assert.Equal(2, journal.Rotate(Drawing, all, new(1, 0), new(0, 1), default(CadPoint)));
+        Assert.Equal(90, Hatch.Hatch.Angle, 8);
+        Assert.Equal(-2 * rows[0].Start.Y, HatchGeometry.Strokes(Hatch)[0].Start.X, 8);
+        var report = _engine.Execute("INSPECT").Message;
+        Assert.Contains("Parallel", report);
+        Assert.Contains("Associative", report);
+    }
+
+    [Fact]
+    public async Task BrokenHatchMetadataFailsBeforeRendering()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllTextAsync(path, """{"formatVersion":15,"entities":[{"kind":"hatch","points":[]}]}""");
+            await Assert.ThrowsAsync<InvalidDataException>(() => new ProjectStore().LoadDrawingAsync(path));
+        }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void SpatialQueriesCoverEveryQuadrantOfACircularHatch()
+    {
+        Run("C 0,0 20", "SELECT ALL", "HATCH 3 45 Solid");
+        var index = new DrawingSpatialIndex();
+        foreach (var p in new CadPoint[] { new(-9, 9), new(-9, -9), new(9, -9), new(9, 9) })
+            Assert.Same(Hatch, EntityHitTester.HitTest(Drawing, p, .1, index));
     }
 }

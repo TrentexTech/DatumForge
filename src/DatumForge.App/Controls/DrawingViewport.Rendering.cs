@@ -349,7 +349,7 @@ public sealed partial class DrawingViewport
         var previewLayers = preview.Count > 0
             ? drawing.Layers.Where(layer => layer.IsVisible && !layer.IsLocked).Select(layer => layer.Id).ToHashSet()
             : null;
-        foreach (var entity in candidates)
+        foreach (var entity in HatchGeometry.PaintOrder(candidates))
         {
             if (entity.Points.Count == 0 || !pens.TryGetValue(entity.LayerId, out var pen)) continue;
             if (!MayBeVisible(entity, pen.Thickness)) continue;

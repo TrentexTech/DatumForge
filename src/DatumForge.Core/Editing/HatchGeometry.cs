@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using DatumForge.Core.Models;
 
 namespace DatumForge.Core.Editing;
@@ -6,6 +7,38 @@ public readonly record struct HatchStroke(CadPoint Start, CadPoint End);
 
 public static class HatchGeometry
 {
+    // Retain clipped rows for paint and hit tests only for the lifetime of the live entity.
+    private static readonly ConditionalWeakTable<DrawingEntity, StrokeCache> Cache = new();
+
+    private sealed class StrokeCache
+    {
+        private HatchDefinition? _definition;
+        private CadPoint[] _points = [];
+        private IReadOnlyList<HatchStroke>? _rows;
+
+        public IReadOnlyList<HatchStroke>? Get(DrawingEntity entity, DrawingEntity[]? contours = null)
+        {
+            lock (this)
+            {
+                if (_rows != null && ReferenceEquals(entity.Hatch, _definition) && entity.Points.SequenceEqual(_points))
+                    return _rows;
+                if (!Generate(entity, contours ?? Contours(entity).ToArray(), out var strokes)) return null;
+                _points = [.. entity.Points];
+                _definition = entity.Hatch;
+                return _rows = strokes.AsReadOnly();
+            }
+        }
+    }
+
+    // Solid fills go behind linework and annotations, preserving order within each pass.
+    public static IEnumerable<DrawingEntity> PaintOrder(IReadOnlyList<DrawingEntity> entities)
+    {
+        for (var i = 0; i < entities.Count; i++)
+            if (entities[i].Hatch?.Pattern == HatchPattern.Solid)
+                return entities.Where(e => e.Hatch?.Pattern == HatchPattern.Solid)
+                    .Concat(entities.Where(e => e.Hatch?.Pattern != HatchPattern.Solid));
+        return entities;
+    }
     public static DrawingEntity[] PickRegion(DrawingDocument drawing, CadPoint point)
     {
         var visible = drawing.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();
@@ -94,12 +127,13 @@ public static class HatchGeometry
             loops.Any(l => EntityInspection.Problem(l) != null || !EntityInspection.Closed(l, 0) ||
                 l.Kind == EntityKind.Polyline && Math.Abs(EntityInspection.SignedArea(l.Points)) < 1e-12))
             return "Invalid hatch boundary.";
-        if (!Generate(entity, loops, out var strokes)) return "Increase hatch spacing or simplify the boundaries.";
+        if (Cache.GetOrCreateValue(entity).Get(entity, loops) is not { } strokes)
+            return "Increase hatch spacing or simplify the boundaries.";
         return h.Pattern != HatchPattern.Solid && strokes.Count == 0 ? "No strokes cross this region. Change spacing or origin." : null;
     }
 
     public static IReadOnlyList<HatchStroke> Strokes(DrawingEntity entity) =>
-        Generate(entity, Contours(entity).ToArray(), out var strokes) ? strokes : [];
+        Cache.GetOrCreateValue(entity).Get(entity) ?? [];
 
     private static bool Generate(DrawingEntity entity, DrawingEntity[] loops, out List<HatchStroke> strokes)
     {
