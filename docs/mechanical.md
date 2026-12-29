@@ -4,6 +4,8 @@ Select the source objects and open **Annotate → Mechanical**. Search by name o
 
 ## Views and detail scales
 
+Open **View → View manager** to search named views, compare scales, angles and object counts, or inspect a view in isolation. The preview includes members on hidden layers. Scroll to zoom or drag with the middle button to pan. **Locate** selects visible members and fits them on the sheet. **Edit** opens the view tools with that view selected. Show and Hide apply immediately and each has its own undo step. In the drafting preview, use **Fit selection** to inspect small features and **Fit all** to check placement.
+
 Select the geometry, annotations, centerlines and hatches for one perspective. Open **Annotate → Views → Create view**. Enter a unique name and the scale already drawn. For a lug drawn at three times actual size, enter 3. Creating the view leaves the geometry in place. The command equivalent is `DRAFT VIEW "Mounting lug" 3`. Omitting the scale in the command uses the selected measurements' common scale or 1.
 
 Click any member to edit it individually. **Properties → Select view** selects its visible companions. **Modify → Select → Select by view** and `SELECT VIEW "Mounting lug"` also recall a view. Use **Annotate → Views** to preview a change before applying it. For commands that operate on one view, select one of its members first.

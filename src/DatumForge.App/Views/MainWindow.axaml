@@ -746,6 +746,17 @@
                             </StackPanel>
                         </HeaderedContentControl>
                         <Border Classes="ribbon-divider" />
+                        <HeaderedContentControl Classes="ribbon-group" Header="DRAWING" IsEnabled="{Binding HasDrawing}">
+                            <StackPanel>
+                                <Button x:Name="ViewManagerButton" Classes="ribbon-command" Click="ViewManager_OnClick" AutomationProperties.Name="View manager">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M2,3 H22 V21 H2 Z M2,10 H22 M10,10 V21" />
+                                        <TextBlock Classes="ribbon-command-label" Text="View manager" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </HeaderedContentControl>
+                        <Border Classes="ribbon-divider" />
                         <HeaderedContentControl Classes="ribbon-group" Header="MODULES">
                             <StackPanel>
                                 <Button Classes="ribbon-command" MinWidth="72" Command="{Binding AddViewportModuleCommand}" CommandParameter="Viewer" IsEnabled="{Binding CanAddViewerModule}"

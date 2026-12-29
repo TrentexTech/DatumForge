@@ -91,22 +91,30 @@ public partial class MechanicalDialog : ModalDialog
         ? _engine.Drawing?.Views.FirstOrDefault(v => v.Name == ViewPicker.SelectedItem as string) : null;
     internal Guid? SourceViewId => SourceView?.Id;
 
-    public MechanicalDialog(DrawingCommandEngine engine, bool viewsOnly = false)
+    private Guid? _preferred;
+    private Guid[] _focus = [];
+    private bool _fitSelection;
+    private bool _manual;
+
+    public MechanicalDialog(DrawingCommandEngine engine, bool viewsOnly = false, Guid? preferred = null, bool create = false)
     {
         InitializeComponent();
         _engine = engine;
         _viewsOnly = viewsOnly;
+        _preferred = preferred;
         if (viewsOnly) Heading.Text = "Drawing views";
         ViewPicker.SelectionChanged += (_, _) =>
         {
             if (!_changingView) ShowInputs(keepView: true);
         };
         PreviewCanvas.Layout = new() { ShowGrid = false };
-        PreviewCanvas.SizeChanged += (_, _) => PreviewCanvas.Navigate("ZoomAll");
+        PreviewCanvas.SizeChanged += (_, _) => Fit();
+        PreviewCanvas.AddHandler(PointerWheelChangedEvent, (_, _) => _manual = true, RoutingStrategies.Tunnel);
+        PreviewCanvas.AddHandler(PointerPressedEvent, (_, _) => _manual = true, RoutingStrategies.Tunnel);
         Operation.SelectionChanged += (_, _) => ShowInputs();
         ToolSearch.TextChanged += (_, _) => FilterTools();
         FilterTools();
-        if (viewsOnly && engine.Drawing is { } drawing && drawing.Views.Any(v => v.MemberIds.Any(engine.Selection.Contains)))
+        if (!create && viewsOnly && (preferred != null || engine.Drawing is { } drawing && drawing.Views.Any(v => v.MemberIds.Any(engine.Selection.Contains))))
             Operation.SelectedItem = "Position view";
     }
 
@@ -148,12 +156,16 @@ public partial class MechanicalDialog : ModalDialog
         if (ViewSource.IsVisible && !keepView)
         {
             _changingView = true;
-            var selected = visible.FirstOrDefault(v => v.MemberIds.Any(_engine.Selection.Contains));
+            var selected = visible.FirstOrDefault(v => v.Id == _preferred) ??
+                visible.FirstOrDefault(v => v.MemberIds.Any(_engine.Selection.Contains));
             ViewPicker.ItemsSource = visible.Select(v => v.Name).ToArray();
             ViewPicker.SelectedItem = selected?.Name ?? visible.FirstOrDefault()?.Name;
             _changingView = false;
         }
         var source = SourceView;
+        if (source != null) _preferred = source.Id;
+        _manual = false;
+        _fitSelection = source != null && tool.Code is not ("ALIGN" or "PLACEVIEW") || tool.Code == "DETAIL";
         ViewSummary.Text = source == null ? "Choose a visible view." :
             $"{source.MemberIds.Length} objects · {DrawingView.FormatScale(source.Scale)} · {source.RotationDegrees:G6}°";
         foreach (var parameter in tool.Fields)
@@ -251,7 +263,28 @@ public partial class MechanicalDialog : ModalDialog
             foreach (var entity in preview.Entities.Where(e => session.Selection.Contains(e.Id)))
                 entity.LayerId = accent.Id;
         PreviewCanvas.Drawing = preview;
-        PreviewCanvas.Navigate("ZoomAll");
+        _focus = session.Selection.ToArray();
+        FocusPreview.IsEnabled = _focus.Length > 0;
+        if (!_manual) Fit();
+    }
+
+    private void Fit()
+    {
+        if (_fitSelection) PreviewCanvas.FitPreview(_focus);
+        else PreviewCanvas.Navigate("ZoomAll");
+    }
+
+    private void Focus_OnClick(object? sender, RoutedEventArgs e)
+    {
+        _manual = false;
+        _fitSelection = true;
+        Fit();
+    }
+
+    private void Fit_OnClick(object? sender, RoutedEventArgs e)
+    {
+        _manual = _fitSelection = false;
+        Fit();
     }
 
     private void Cancel_OnClick(object? sender, RoutedEventArgs e) => Close();

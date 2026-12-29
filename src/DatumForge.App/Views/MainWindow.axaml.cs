@@ -587,10 +587,27 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void Mechanical_OnClick(object? sender, RoutedEventArgs e)
+    private async void ViewManager_OnClick(object? sender, RoutedEventArgs e)
     {
         if (ViewModel.ActiveDrawing is not { } drawing) return;
-        var dialog = new MechanicalDialog(ViewModel.Commands, sender == ViewTools);
+        var dialog = new ViewManagerDialog(ViewModel.Commands);
+        if (await dialog.ShowDialog<ViewManagerDialog.Result?>(this) is not { } result || ViewModel.ActiveDrawing != drawing) return;
+        if (result.Action is "Edit" or "Create")
+        {
+            await ShowMechanicalAsync(true, result.ViewId, result.Action == "Create");
+            return;
+        }
+        ViewModel.ActiveTool = "Select";
+        if (result.ViewId is { } id && ViewModel.Commands.SelectView(id).Success && result.Action == "Locate")
+            ViewportModulesHost.Canvas?.Navigate("ZoomSelection");
+    }
+
+    private async void Mechanical_OnClick(object? sender, RoutedEventArgs e) => await ShowMechanicalAsync(sender == ViewTools);
+
+    private async Task ShowMechanicalAsync(bool viewsOnly, Guid? preferred = null, bool create = false)
+    {
+        if (ViewModel.ActiveDrawing is not { } drawing) return;
+        var dialog = new MechanicalDialog(ViewModel.Commands, viewsOnly, preferred, create);
         if (await dialog.ShowDialog<string?>(this) is { } command && ViewModel.ActiveDrawing == drawing)
         {
             ViewModel.ActiveTool = "Select";

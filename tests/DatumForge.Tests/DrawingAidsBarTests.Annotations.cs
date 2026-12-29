@@ -14,6 +14,31 @@ namespace DatumForge.Tests;
 public sealed partial class DrawingAidsBarTests
 {
     [Fact]
+    public Task ManagerCanInspectHiddenViewsAndLocateTheirMembers() => InWorkspace((window, owner, _) =>
+    {
+        owner.RunScript("RECT 0,0 40,20\nSELECT ALL\nDRAFT VIEW Body\nDRAFT HIDEVIEW Body\nC 120,0 4\nSELECT LAST\nDRAFT VIEW Lug");
+        owner.SelectedRibbonTab = "View";
+        window.UpdateLayout();
+        Click(window, window.FindControl<Button>("ViewManagerButton")!);
+        Dispatcher.UIThread.RunJobs();
+        var dialog = Assert.Single(window.GetVisualDescendants().OfType<ViewManagerDialog>());
+        dialog.FindControl<TextBox>("Search")!.Text = "bod";
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(dialog.FindControl<Button>("Locate")!.IsEnabled);
+        var preview = dialog.FindControl<DrawingViewport>("PreviewCanvas")!;
+        Assert.True(preview.NavigationOnly);
+        Assert.True(Assert.Single(preview.Drawing!.Entities).IsViewVisible);
+        Assert.False(owner.ActiveDrawing!.Entities[0].IsViewVisible);
+        Click(window, dialog.FindControl<Button>("Toggle")!);
+        Dispatcher.UIThread.RunJobs();
+        Click(window, dialog.FindControl<Button>("Locate")!);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(owner.ActiveDrawing.Entities[0].Id, Assert.Single(owner.Commands.Selection));
+        owner.Commands.Execute("UNDO");
+        Assert.False(owner.ActiveDrawing.Entities[0].IsViewVisible);
+    });
+
+    [Fact]
     public Task ViewPickerPreviewsAndAppliesScaleWithoutSelectingMembersFirst() => InWorkspace((window, owner, _) =>
     {
         owner.RunScript("RECT 0,0 40,20\nSELECT ALL\nDRAFT VIEW Body\nDRAFT CAPTION Auto 3\nSELECT NONE");

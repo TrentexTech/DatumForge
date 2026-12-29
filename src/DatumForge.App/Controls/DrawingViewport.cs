@@ -63,6 +63,14 @@ public sealed partial class DrawingViewport : Control
         AvaloniaProperty.Register<DrawingViewport, DrawingCommandEngine?>(nameof(CommandEngine));
     public DrawingCommandEngine? CommandEngine { get => GetValue(CommandEngineProperty); set => SetValue(CommandEngineProperty, value); }
     private readonly DrawingCommandEngine _localEngine = new();
+    public bool NavigationOnly { get; set; }
+
+    internal void FitPreview(IReadOnlyCollection<Guid> ids)
+    {
+        _localEngine.SetSelection(ids);
+        if (Navigate("ZoomSelection") != null) Navigate("ZoomAll");
+        _localEngine.SetSelection([]);
+    }
     private DrawingCommandEngine Engine => CommandEngine ?? _localEngine;
     // The pivot counts as pending input, but is not the reference for an angle yet.
     private CadPoint? _anchor => _grip?.Reference ?? (Engine.PickingPivotReference ? null : Engine.Anchor);
@@ -183,7 +191,7 @@ public sealed partial class DrawingViewport : Control
             return;
         }
 
-        if (Drawing is null) return;
+        if (Drawing is null || NavigationOnly) return;
         if (Engine.IsSelectingTargets)
         {
             if (properties.IsRightButtonPressed && _selectionDrag is null) SubmitCoordinate("");
@@ -370,6 +378,7 @@ public sealed partial class DrawingViewport : Control
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        if (NavigationOnly) return;
         if (e.Handled) return;
         if (_zoomWindow && e.Key == Key.Escape)
         {

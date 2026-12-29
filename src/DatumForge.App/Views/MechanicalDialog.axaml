@@ -24,10 +24,14 @@
                     <StackPanel x:Name="Fields" Spacing="10" />
                 </StackPanel>
             </ScrollViewer>
-            <Grid Grid.Column="2" RowDefinitions="*,Auto,Auto" RowSpacing="10">
-                <controls:DrawingViewport x:Name="PreviewCanvas" IsHitTestVisible="False" />
-                <SelectableTextBlock Grid.Row="1" x:Name="CommandPreview" TextWrapping="Wrap" Foreground="{DynamicResource DfAccentText}" />
-                <TextBlock Grid.Row="2" x:Name="Feedback" TextWrapping="Wrap" Classes="panel-detail" />
+            <Grid Grid.Column="2" RowDefinitions="*,Auto,Auto,Auto" RowSpacing="10">
+                <controls:DrawingViewport x:Name="PreviewCanvas" NavigationOnly="True" />
+                <WrapPanel>
+                    <Button x:Name="FocusPreview" Classes="action" Content="Fit selection" Click="Focus_OnClick" />
+                    <Button Classes="action" Content="Fit all" Click="Fit_OnClick" />
+                </WrapPanel>
+                <SelectableTextBlock Grid.Row="2" x:Name="CommandPreview" TextWrapping="Wrap" Foreground="{DynamicResource DfAccentText}" />
+                <TextBlock Grid.Row="3" x:Name="Feedback" TextWrapping="Wrap" Classes="panel-detail" />
             </Grid>
         </Grid>
         <StackPanel Grid.Row="2" Classes="actions">
