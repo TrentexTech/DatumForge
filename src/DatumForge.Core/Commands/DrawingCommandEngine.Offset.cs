@@ -40,6 +40,7 @@ public sealed partial class DrawingCommandEngine
             return cache.Copy;
         }
         var copy = EntityOffset.Create(source!, signed, out error);
+        if (copy != null) copy.View = source!.View;
         if (preview) _offsetCache = new(source!, Drawing!.GeometryRevision, signed, copy, error);
         return copy;
     }

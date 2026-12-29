@@ -245,6 +245,9 @@ public sealed partial class DrawingEditJournal
         // A pair of lines keeps both IDs. A single path keeps its ID on the first portion.
         var before = drawing.Entities.Where(e => e.Id == first.Id || e.Id == second?.Id).Select(Clone).ToArray();
         var pair = before.Length == 2;
+        first.View = before.First(e => e.Id == first.Id).View;
+        if (second != null) second.View = pair ? before.First(e => e.Id == second.Id).View : first.View;
+        if (before.All(e => e.View?.Id == first.View?.Id)) join.View = first.View;
         var changes = new TransformEntitiesEdit(action, before, pair ? [first, second!] : [first]);
         var additions = new AddEntitiesEdit("Create", !pair && second is not null ? [second, join] : [join]);
         var edit = new CornerEdit(changes, additions, pair ? $"{action} two lines" : $"{action} {before[0].Kind}");
@@ -269,6 +272,8 @@ public sealed partial class DrawingEditJournal
 
     internal void ReplacePath(DrawingDocument drawing, string action, DrawingEntity source, DrawingEntity first, DrawingEntity? second)
     {
+        first.View = source.View;
+        if (second != null) second.View = source.View;
         var edit = new PathEdit(action, source.Clone(), first, second);
         CommitPathEdit(drawing, edit, [source.Id], second is null ? [first] : [first, second]);
     }

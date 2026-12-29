@@ -42,6 +42,46 @@ public sealed class DrawingViewTests
     }
 
     [Fact]
+    public void AddRemoveAndRenamePreserveIdentityAndIndividualEdits()
+    {
+        Run("RECT 0,0 30,15", "SELECT LAST", "DRAFT VIEW Lug 3", "LINE 0,1 0,2", "SELECT LAST");
+        var id = Assert.Single(Drawing.Views).Id;
+        Assert.False(_engine.Execute("DRAFT VIEW lug").Success);
+        Run("DRAFT ADDVIEW Lug", "DRAFT RENAMEVIEW Bracket");
+        Assert.Equal(id, Drawing.Views.Single().Id);
+        Assert.Equal(2, Drawing.Views.Single().MemberIds.Length);
+        Run("SELECT LAST", "MOVE 0,0 5,0", "SELECT LAST", "DRAFT REMOVEVIEW");
+        Assert.Null(Drawing.Entities[1].View);
+        Assert.Equal(0, Drawing.Entities[0].Points[0].X);
+        Run("UNDO");
+        Assert.Same(Drawing.Views.Single(), Drawing.Entities[1].View);
+        Run("UNDO", "UNDO");
+        Assert.Equal("Lug", Drawing.Views.Single().Name);
+    }
+
+    [Fact]
+    public void AnnotationsAndHatchesJoinTheirSourceViewAtTrueScale()
+    {
+        Run("RECT 0,0 30,15", "C 12,9 3", "SELECT ALL", "DRAFT VIEW Lug 3", "HATCH 3 45",
+            "DHO 0,0 30,0 -5", "DIMDIAMETER #002", "SELECT #002", "CENTERMARK");
+        var view = Assert.Single(Drawing.Views);
+        Assert.Equal(6, view.MemberIds.Length);
+        Assert.All(Drawing.Entities, e => Assert.Same(view, e.View));
+        Assert.All(Drawing.Entities.Where(e => e.Kind == EntityKind.Dimension), e => Assert.Equal(3, e.MeasurementScale));
+        Run("LINE 0,0 1,1", "DHO 0,0 30,0 10");
+        Assert.Null(Drawing.Entities.Last().View);
+    }
+
+    [Fact]
+    public void ExplodeAndJoinStayInTheView()
+    {
+        Run("RECT 0,0 30,15", "SELECT LAST", "DRAFT VIEW Body", "EXPLODE", "SELECT VIEW Body");
+        Assert.Equal(4, _engine.Selection.Count);
+        Run("JOIN", "SELECT VIEW Body");
+        Assert.Single(_engine.Selection);
+    }
+
+    [Fact]
     public void CopiesAndHistoryKeepIndependentViewsWithoutDanglingMembers()
     {
         Run("RECT 0,0 30,15", "SELECT LAST", "DRAFT VIEW Lug", "COPY 0,0 40,0");

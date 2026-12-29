@@ -18,6 +18,7 @@ public sealed partial class DrawingCommandEngine
             {
                 if (CenterGeometry.Mark(source) is not { } mark)
                     return CommandResult.Failure("Select circles or arcs for center marks.");
+                mark.View = source.View;
                 annotations.Add(mark);
             }
         }
@@ -25,12 +26,13 @@ public sealed partial class DrawingCommandEngine
         {
             if (selected.Length != 2 || CenterGeometry.Between(selected[0], selected[1]) is not { } line)
                 return CommandResult.Failure("Select two parallel lines or two circles or arcs with distinct centers.");
+            line.View = CommonView(selected);
             annotations.Add(line);
         }
         if (annotations.Any(e => EntityInspection.Problem(e) is not null))
             return CommandResult.Failure("Center geometry is out of range.");
         foreach (var annotation in annotations) annotation.LayerId = layer.Id;
-        Journal.AppendCopies(Drawing, command.ToString(), [.. annotations]);
+        Journal.Import(Drawing, [], [.. annotations], command.ToString());
         ReturnToSelect();
         return CommandResult.Edited(command == DrawingCommand.Centerline ? "Created centerline" : $"Center marks added: {annotations.Count}");
     }

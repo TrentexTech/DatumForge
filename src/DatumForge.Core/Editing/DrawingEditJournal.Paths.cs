@@ -11,7 +11,10 @@ public sealed partial class DrawingEditJournal
         {
             var source = drawing.Entities[i];
             if (replacements.TryGetValue(source.Id, out var parts))
+            {
+                foreach (var part in parts) part.View = source.View;
                 changes.Add(new(i, Clone(source), parts));
+            }
         }
         var edit = new ReplacePathsEdit(action, changes);
         CommitPathEdit(drawing, edit, replacements.Keys, replacements.Values.SelectMany(parts => parts));

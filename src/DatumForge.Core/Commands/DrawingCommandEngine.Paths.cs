@@ -15,6 +15,8 @@ public sealed partial class DrawingCommandEngine
 
         if (command == DrawingCommand.Join)
         {
+            if (sources.Select(e => e.View?.Id).Distinct().Skip(1).Any())
+                return CommandResult.Failure("Join objects in the same view or remove them from their views first.");
             if (sources.Length < 2 || !sources.All(PathAssembly.CanJoin))
                 return CommandResult.Failure("Select at least two connected lines, arcs, open polylines, splines or Bézier curves to join.");
             if (PathAssembly.Join(sources, out var error) is not { } joined) return CommandResult.Failure(error);

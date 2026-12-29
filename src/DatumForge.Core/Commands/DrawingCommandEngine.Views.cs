@@ -27,16 +27,14 @@ public sealed partial class DrawingCommandEngine
             ?? throw new ExpressionError("Select geometry for the view.");
     }
 
-    private CommandResult EditView(DrawingEntity[] selected, string[] args)
+    private CommandResult EditView(DrawingEntity[] selected, string operation, string[] args)
     {
-        var group = Is(args[0], "VIEW");
-        var align = Is(args[0], "ALIGN");
-        var members = group ? selected : ViewMembers();
+        var members = operation is "VIEW" or "ADDVIEW" or "REMOVEVIEW" ? selected : ViewMembers();
         var editable = Drawing!.Layers.Where(l => l.IsVisible && !l.IsLocked).Select(l => l.Id).ToHashSet();
         if (members.Length == 0 || members.Any(e => !editable.Contains(e.LayerId)))
             return CommandResult.Failure("Select geometry and make all view layers visible and editable.");
         var ids = members.Select(e => e.Id).ToArray();
-        if (align)
+        if (operation == "ALIGN")
         {
             if (args.Length != 3 || !Is(args[1], "X") && !Is(args[1], "Y"))
                 return CommandResult.Failure("Use DRAFT ALIGN X|Y referenceView.");
@@ -50,11 +48,50 @@ public sealed partial class DrawingCommandEngine
         }
         else
         {
-            if (args.Length != (group ? 2 : 1) || group && (string.IsNullOrWhiteSpace(args[1]) || args[1].Any(char.IsControl)))
-                return CommandResult.Failure("Use DRAFT VIEW name or DRAFT UNGROUP.");
+            var name = args.ElementAtOrDefault(1)?.Trim() ?? "";
+            DrawingView? owner;
+            switch (operation)
+            {
+                case "VIEW" when args.Length is 2 or 3 && DrawingView.ValidName(name):
+                    if (Drawing.Views.Any(v => Is(v.Name, name)))
+                        return CommandResult.Failure("That view already exists. Use DRAFT ADDVIEW to add members.");
+                    if (members.Any(e => e.View != null))
+                        return CommandResult.Failure("Remove existing view members before creating a different view.");
+                    var scales = members.Where(Measured).Select(e => e.MeasurementScale).Distinct().Take(2).ToArray();
+                    if (args.Length == 2 && scales.Length > 1)
+                        return CommandResult.Failure("Specify a single view scale for these dimensions.");
+                    owner = new(Guid.NewGuid(), name, args.Length == 3 ? DraftNumber(args[2], true) : scales.FirstOrDefault(1));
+                    break;
+                case "ADDVIEW" when args.Length == 2:
+                    owner = Drawing.Views.FirstOrDefault(v => Is(v.Name, name));
+                    if (owner is not { IsVisible: true }) return CommandResult.Failure("Choose a visible view.");
+                    if (members.Any(e => e.View != null && e.View.Id != owner.Id))
+                        return CommandResult.Failure("Remove objects from their previous view first.");
+                    if (members.All(e => e.View != null)) return CommandResult.Failure("Already in that view.");
+                    break;
+                case "RENAMEVIEW" when args.Length == 2 && DrawingView.ValidName(name):
+                    if (Drawing.Views.Any(v => v.Id != members[0].View!.Id && Is(v.Name, name)))
+                        return CommandResult.Failure("That view name is already in use.");
+                    owner = members[0].View! with { Name = name };
+                    break;
+                case "REMOVEVIEW" when args.Length == 1:
+                    if (CommonView(members) == null) return CommandResult.Failure("Select members of one view to remove.");
+                    owner = null;
+                    break;
+                case "UNGROUP" when args.Length == 1:
+                    owner = null;
+                    break;
+                default:
+                    return CommandResult.Failure("Use DRAFT VIEW name [scale], ADDVIEW name, REMOVEVIEW, RENAMEVIEW name or UNGROUP.");
+            }
             var changes = members.Select(e => e.Clone()).ToArray();
-            if (group) GroupView(changes, args[1]);
-            else foreach (var change in changes) change.View = null;
+            foreach (var change in changes)
+            {
+                if (owner != null && change.View == null && Measured(change)) change.MeasurementScale = owner.Scale;
+                change.View = owner;
+            }
+            if (members.Zip(changes).All(p => DrawingEditJournal.SameEntity(p.First, p.Second)))
+                return CommandResult.Failure("No change to the view.");
             Journal.ApplyProperties(Drawing, members, changes);
         }
         ReturnToSelect();

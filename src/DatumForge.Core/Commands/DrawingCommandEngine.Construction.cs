@@ -416,6 +416,7 @@ public sealed partial class DrawingCommandEngine
         var layer = Drawing!.GetActiveLayer();
         if (layer is null) return CommandResult.Failure(NoLayerMessage);
         entity.LayerId = layer.Id;
+        InheritView(entity);
         Drawing.Entities.Add(entity);
         Journal.RecordEntityAdded(Drawing, entity);
         Cancel();

@@ -20,7 +20,8 @@ public sealed partial class DrawingCommandEngine
         if (args.Length == 0 || Drawing is null) return CommandResult.Failure(DraftUsage);
         var selected = Drawing.Entities.Where(e => Selection.Contains(e.Id)).ToArray();
         var operation = args[0].ToUpperInvariant();
-        if (operation is "VIEW" or "UNGROUP" or "ALIGN") return EditView(selected, args);
+        if (operation is "VIEW" or "ADDVIEW" or "REMOVEVIEW" or "RENAMEVIEW" or "UNGROUP" or "ALIGN")
+            return EditView(selected, operation, args);
         if (operation is "LINK" or "UNLINK" or "TOLERANCE" or "SPACE")
             return EditAnnotations(selected, operation, args);
         var output = operation switch
@@ -60,6 +61,9 @@ public sealed partial class DrawingCommandEngine
             entity.LayerId = layer.Id;
             if (EntityProperties.ValidateEdit(entity) is { } error) return CommandResult.Failure(error);
         }
+        if (operation is "HATCH" or "DATUM" or "FINISH" or "COUNTERBORE" or "COUNTERSINK" or "TAP"
+            && CommonView(selected) is { } owner)
+            foreach (var item in output) item.View = owner;
         if (operation == "SHEET") GroupView(output.Skip(2), "Title block");
         if (operation is "PROJECT" or "ISO")
             GroupView(output, operation == "PROJECT" ? $"{args[1]} projection" : $"{args[1]} view");
