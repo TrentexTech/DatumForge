@@ -330,6 +330,7 @@
                                             <MenuItem Header="Select all visible" Tag="{x:Static commands:SelectionAction.All}" Click="SelectObjects_OnClick" />
                                             <MenuItem Header="Select all editable" Tag="{x:Static commands:SelectionAction.Editable}" Click="SelectObjects_OnClick" />
                                             <MenuItem Header="Select by type" Tag="Type" />
+                                            <MenuItem Header="Select by view" Tag="View" />
                                             <MenuItem Header="Select by layer" Tag="Layer" />
                                             <MenuItem Header="Select last object" Tag="{x:Static commands:SelectionAction.Last}" Click="SelectObjects_OnClick" />
                                             <Separator />

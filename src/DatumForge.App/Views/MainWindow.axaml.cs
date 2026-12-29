@@ -275,6 +275,23 @@ public partial class MainWindow : Window
             if (item.Tag is string filter && ViewModel.ActiveDrawing is { } drawing)
             {
                 var layers = drawing.Layers.Where(l => l.IsVisible).ToDictionary(l => l.Id, l => l.Name);
+                if (filter == "View")
+                {
+                    item.Items.Clear();
+                    var views = drawing.Entities.Where(e => e.View != null && layers.ContainsKey(e.LayerId)).GroupBy(e => e.View!.Id);
+                    foreach (var view in views.OrderBy(g => g.First().View!.Name))
+                    {
+                        var choice = new MenuItem { Header = $"{view.First().View!.Name}  ({view.Count()})" };
+                        choice.Click += (_, _) =>
+                        {
+                            engine.SelectView(view.Key);
+                            Dispatcher.UIThread.Post(() => canvas?.Focus());
+                        };
+                        item.Items.Add(choice);
+                    }
+                    item.IsEnabled = available && item.Items.Count > 0;
+                    continue;
+                }
                 var groups = drawing.Entities.Where(entity => layers.ContainsKey(entity.LayerId))
                     .GroupBy(entity => filter == "Type" ? entity.Kind.ToString() : layers[entity.LayerId]);
                 item.Items.Clear();

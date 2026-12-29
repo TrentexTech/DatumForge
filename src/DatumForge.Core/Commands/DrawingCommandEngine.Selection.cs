@@ -79,6 +79,13 @@ public sealed partial class DrawingCommandEngine
             && (!IsSelectingTargets || CanPickTarget(e))).Select(e => e.Id).ToArray();
         return ids.Length == 0 ? CommandResult.Failure("No matching visible objects.") : ApplySelection(ids);
     }
+    public CommandResult SelectView(Guid id)
+    {
+        if (Drawing is null) return Publish(CommandResult.Failure("Open a drawing first."));
+        var layers = Drawing.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();
+        return Publish(ApplySelection(Drawing.Entities.Where(e => e.View?.Id == id && layers.Contains(e.LayerId) &&
+            (!IsSelectingTargets || CanPickTarget(e))).Select(e => e.Id)));
+    }
     public CommandResult SelectObjects(SelectionAction action) => Publish(SelectGroup(action));
 
     private CommandResult SelectGroup(SelectionAction action)

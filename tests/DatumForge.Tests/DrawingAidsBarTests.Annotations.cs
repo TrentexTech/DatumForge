@@ -94,6 +94,31 @@ public sealed partial class DrawingAidsBarTests
         owner.Commands.Execute("UNDO");
         Assert.True(owner.ActiveDrawing.Entities.Last().Hatch!.Associative);
     });
+    [Fact]
+    public Task MechanicalSearchFindsAndAppliesAnEnlargedDetail() => InWorkspace((window, owner, _) =>
+    {
+        owner.RunScript("RECT 0,0 40,20\nSELECT ALL");
+        owner.SelectedRibbonTab = "Annotate";
+        Click(window, window.FindControl<Button>("MechanicalTools")!);
+        Dispatcher.UIThread.RunJobs();
+        var dialog = Assert.Single(window.OwnedWindows.OfType<MechanicalDialog>());
+        var search = dialog.FindControl<TextBox>("ToolSearch")!;
+        var apply = dialog.FindControl<Button>("ApplyDraft")!;
+        search.Text = "missing tool";
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(apply.IsEnabled);
+        search.Text = "detail";
+        Dispatcher.UIThread.RunJobs();
+        var operations = dialog.FindControl<ListBox>("Operation")!;
+        Assert.Equal("Enlarged detail", operations.SelectedItem);
+        Assert.True(apply.IsEnabled);
+        Click(dialog, apply);
+        Dispatcher.UIThread.RunJobs();
+        var view = owner.ActiveDrawing!.Entities.Last().View!;
+        Assert.Equal("Detail B", view.Name);
+        Assert.True(owner.Commands.SelectView(view.Id).Success);
+        Assert.Equal(2, owner.Commands.Selection.Count);
+    });
     [Theory]
     [InlineData("Text")]
     [InlineData("Leader")]

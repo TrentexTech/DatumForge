@@ -17,6 +17,19 @@ public partial class MechanicalDialog : Window
     [
         new("Projected edges", "PROJECT", "Select original geometry. Linked edges follow the source across views.",
             Direction, new("Gap", "20"), new("Depth", "50")),
+        new("Enlarged detail", "DETAIL", "Select the features to copy. Offsets move the center of the detail. Dimensions show the original size.",
+            new("Detail letter", "B"), new("Enlargement", "3"), new("X offset", "150"), new("Y offset", "0")),
+        new("Axial section", "AXIAL", "Select the end outline and bore circle. Include a concentric seat circle for a stepped bore. Measure depths and positions from the left end.",
+            new("Body length", "88"), new("Seat depth (0 for none)", "20"),
+            new("Oil hole Ø (0 for none)", "6"), new("Oil hole position", "50"),
+            new("Gap to right", "25"), new("Hatch spacing", "3"), new("Section letter", "A")),
+        new("Name view", "VIEW", "Select the objects that belong together. Select by view recalls the group.", new Field("View name", "Front")),
+        new("Align view", "ALIGN", "Pick any member of the moving view. Match the center X or Y of another named view.",
+            new("Coordinate", "X", "X", "Y"), new("Reference view", "Front")),
+        new("Caption view", "CAPTION", "Pick any member of a view. Auto uses the view name.", new("Caption or Auto", "Auto"), new("Height", "3.5")),
+        new("Ungroup view", "UNGROUP", "Remove grouping from the entire view. This keeps the geometry and measurements."),
+        new("Extend title block", "ROW", "Select the top horizontal edge, a rectangle or the title block. Repeat to add another row.",
+            new("Field name", "SCALES"), new("Value", "Detail B 3:1"), new("Height or Auto", "Auto")),
         new("Construction guides", "GUIDES", "Select original geometry. The dotted Construction layer does not print.",
             Direction, new("Gap", "0"), new("Length", "100")),
         new("Hatch", "HATCH", "Select closed boundaries together. Nested loops leave openings.",
@@ -58,18 +71,40 @@ public partial class MechanicalDialog : Window
         _engine = engine;
         PreviewCanvas.Layout = new() { ShowGrid = false };
         PreviewCanvas.SizeChanged += (_, _) => PreviewCanvas.Navigate("ZoomAll");
-        Operation.ItemsSource = Tools.Select(tool => tool.Name).ToArray();
         Operation.SelectionChanged += (_, _) => ShowInputs();
-        Operation.SelectedIndex = 0;
+        ToolSearch.TextChanged += (_, _) => FilterTools();
+        FilterTools();
+    }
+
+    private Tool? SelectedTool => Tools.FirstOrDefault(tool => tool.Name == Operation.SelectedItem as string);
+
+    private void FilterTools()
+    {
+        var query = ToolSearch.Text?.Trim() ?? "";
+        var previous = SelectedTool;
+        var matches = Tools.Where(t => t.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+            t.Code.Contains(query, StringComparison.OrdinalIgnoreCase)).Select(t => t.Name).ToArray();
+        Operation.ItemsSource = matches;
+        Operation.SelectedItem = previous != null && matches.Contains(previous.Name) ? previous.Name : matches.FirstOrDefault();
+        if (matches.Length == 0) ShowInputs();
     }
 
     private void ShowInputs()
     {
-        if (Operation.SelectedIndex < 0) return;
-        var tool = Tools[Operation.SelectedIndex];
-        Hint.Text = tool.Hint;
         Fields.Children.Clear();
         _read.Clear();
+        Parameters.ScrollToHome();
+        if (SelectedTool is not { } tool)
+        {
+            ToolName.Text = "No matching tool";
+            Hint.Text = "Try another name or command.";
+            ApplyDraft.IsEnabled = false;
+            PreviewCanvas.Drawing = null;
+            Feedback.Text = CommandPreview.Text = _command = null;
+            return;
+        }
+        ToolName.Text = tool.Name;
+        Hint.Text = tool.Hint;
         foreach (var field in tool.Fields)
         {
             Control input;
@@ -99,8 +134,7 @@ public partial class MechanicalDialog : Window
 
     private void Refresh()
     {
-        if (_engine.Drawing is not { } drawing || Operation.SelectedIndex < 0) return;
-        var tool = Tools[Operation.SelectedIndex];
+        if (_engine.Drawing is not { } drawing || SelectedTool is not { } tool) return;
         var args = _read.Select(read => "\"" + read().Replace("\"", "\"\"") + "\"");
         var command = $"DRAFT {tool.Code} {string.Join(' ', args)}";
         var preview = new DrawingDocument
@@ -109,7 +143,8 @@ public partial class MechanicalDialog : Window
             DimensionStyle = drawing.DimensionStyle,
             ActiveLayerId = drawing.ActiveLayerId,
             Layers = drawing.Layers.Select(l => l.Clone()).ToList(),
-            Entities = drawing.Entities.Where(e => tool.Code == "SHEET" || _engine.Selection.Contains(e.Id))
+            Entities = drawing.Entities.Where(e => tool.Code is "SHEET" or "SPACE" or "ALIGN" or "CAPTION" or "UNGROUP" or "DETAIL" or "AXIAL" or "ROW" ||
+                _engine.Selection.Contains(e.Id))
                 .Select(e => e.Clone()).ToList()
         };
         var session = new DrawingCommandEngine(preview)
@@ -121,6 +156,7 @@ public partial class MechanicalDialog : Window
         var result = session.Execute(command);
         ApplyDraft.IsEnabled = result.Success;
         _command = result.Success ? command : null;
+        CommandPreview.Text = command;
         Feedback.Text = result.Message;
         var accent = new DrawingLayer { Color = "#38BDD0" };
         preview.Layers.Add(accent);
