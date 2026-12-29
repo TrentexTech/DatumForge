@@ -29,6 +29,7 @@ public sealed partial class DrawingCommandEngine
             "SECTION" when args.Length == 6 => Section(selected, args),
             "COUNTERBORE" or "COUNTERSINK" or "TAP" when args.Length == 4 => Holes(selected, operation, args),
             "DATUM" or "FINISH" when args.Length == 3 => EdgeSymbol(selected, operation, args),
+            "ISO" when args.Length == 5 => ProjectFace(selected, args),
             _ => throw new ExpressionError(DraftUsage)
         };
         if (output.Length == 0) return CommandResult.Failure("No geometry to create.");

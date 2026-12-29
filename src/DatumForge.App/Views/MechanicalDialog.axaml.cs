@@ -39,6 +39,8 @@ public partial class MechanicalDialog : Window
             new Field("Tolerance or fit", "±0.02")),
         new("Space annotations", "SPACE", "Select horizontal or vertical dimensions and leaders. Positive places dimensions above or right, negative below or left.",
             new("Side", "Positive", "Positive", "Negative"), new("Spacing", "10")),
+        new("Isometric or oblique view", "ISO", "Select face geometry. Offsets move the view center. For depth, select a rectangle with details or a single round face.",
+            new("Plane", "Top", "Top", "Left", "Right", "Cabinet"), new("X offset", "150"), new("Y offset", "0"), new("Depth", "0")),
     ];
 
     private readonly DrawingCommandEngine _engine;

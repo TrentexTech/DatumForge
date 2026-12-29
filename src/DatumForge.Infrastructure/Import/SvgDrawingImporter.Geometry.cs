@@ -73,18 +73,7 @@ public sealed partial class SvgDrawingImporter
         var ay = (matrix.B * cos + matrix.D * sin) * rx;
         var bx = (matrix.C * cos - matrix.A * sin) * ry;
         var by = (matrix.D * cos - matrix.B * sin) * ry;
-        var second = double.Hypot(bx, by);
-        if (Math.Abs(ax * bx + ay * by) > 1e-12 * double.Hypot(ax, ay) * second)
-        {
-            // Shear makes the transformed radius vectors oblique. Recover the principal
-            // axes from the eigenvectors of M Mᵀ and the two singular values of M.
-            var angle = 0.5 * Math.Atan2(2 * (ax * ay + bx * by), ax * ax + bx * bx - ay * ay - by * by);
-            var first = (double.Hypot(ax + by, ay - bx) + double.Hypot(ax - by, ay + bx)) / 2;
-            second = Math.Abs(ax * by - ay * bx) / first;
-            ax = first * Math.Cos(angle);
-            ay = first * Math.Sin(angle);
-        }
-        return new() { Kind = EntityKind.Ellipse, Points = [origin, new(origin.X + ax, origin.Y + ay)], Radius = second };
+        return CadEllipse.FromMappedAxes(origin, ax, ay, bx, by);
     }
 
     private void Text(XElement element, Style style, Matrix matrix, DrawingLayer layer)

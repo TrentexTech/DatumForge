@@ -31,3 +31,9 @@ Select a single line for `DRAFT DATUM A Left` or `DRAFT FINISH 3.2 Left`. Side f
 - Select linear dimensions **and** the measured geometry, then `DRAFT LINK`. Endpoints must match vertices, centers or circle quadrants. For a radius or diameter select the matching circle. Ambiguous selections are rejected. Use `DRAFT UNLINK` to freeze measurements. Links are native drawing data. They follow the same editing rules as projected edges.
 - Select dimensions and use `DRAFT TOLERANCE ±0.02`, `DRAFT TOLERANCE H7` or `DRAFT TOLERANCE Clear`. This replaces any label override. In custom dimension labels `<>` means the current measurement. Units follow the suffix.
 - `DRAFT SPACE Positive 10` places parallel dimensions above or right of the reference points, sharing rows for adjacent spans. Negative uses below or left. Leader landings align separately on each side, spaced around their original mean height.
+
+## Pictorial views
+
+`DRAFT ISO Top 150 0 20` projects a copy around the selection center, shifts it by X and Y, and adds 20 of depth. Choose Top, Left, Right or Cabinet (half-depth at 45°). Use zero depth for a flat face. Circles and arcs project to editable ellipses and elliptical arcs.
+
+Depth works on a single circular or elliptical face, or one rectangle with detail on its front face. Only the outside extrusion edges are generated. Interior details stay on the face. The view is a static 2D copy.

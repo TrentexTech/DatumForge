@@ -155,4 +155,35 @@ public sealed class MechanicalDrawingTests
         }
         finally { directory.Delete(true); }
     }
+
+    [Theory]
+    [InlineData("Top")]
+    [InlineData("Right")]
+    [InlineData("Left")]
+    [InlineData("Cabinet")]
+    public void AxonometricBlockHasOnlyVisibleDepthEdges(string plane)
+    {
+        Run("RECT 0,0 40,20", "C 20,10 4", "SELECT ALL", $"DRAFT ISO {plane} 60 0 10");
+        Assert.Equal(9, Drawing.Entities.Count);
+        Assert.Equal(EntityKind.Polyline, Drawing.Entities[2].Kind);
+        Assert.True(CadEllipse.TryCreate(Drawing.Entities[3], out var oval));
+        Assert.Equal(new CadPoint(80, 10), oval.Center);
+        Assert.Equal(16 * (plane == "Cabinet" ? 1 : Math.Sqrt(3) / 2), oval.RadiusX * oval.RadiusY, 8);
+        Run("UNDO");
+        Assert.Equal(2, Drawing.Entities.Count);
+    }
+
+    [Fact]
+    public void RoundExtrusionAndProjectedArcHaveExactEndpoints()
+    {
+        Run("C 0,0 10", "SELECT ALL", "DRAFT ISO Top 50 0 12");
+        Assert.True(CadEllipse.TryCreate(Drawing.Entities.Last(), out var rim));
+        Assert.Equal(Math.PI, rim.SweepAngle);
+        Assert.Equal(-12, rim.Start.Y, 8);
+        Assert.Equal(-12 - 10 / Math.Sqrt(2), rim.Midpoint.Y, 8);
+        Run("UNDO", "ARC START -5,0 MID 0,5 END 5,0", "SELECT #002", "DRAFT ISO Right 0 30 0");
+        Assert.True(CadEllipse.TryCreate(Drawing.Entities.Last(), out var arc));
+        Assert.Equal(-Math.PI, arc.SweepAngle, 8);
+        Assert.Equal(5 * Math.Sqrt(3) / 2, arc.End.X, 8);
+    }
 }

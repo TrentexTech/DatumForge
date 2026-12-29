@@ -24,6 +24,21 @@ public readonly partial record struct CadEllipse
         Sin = (axis.Y - center.Y) / rx;
     }
 
+    public static DrawingEntity FromMappedAxes(CadPoint origin, double ax, double ay, double bx, double by)
+    {
+        var second = double.Hypot(bx, by);
+        if (Math.Abs(ax * bx + ay * by) > 1e-12 * double.Hypot(ax, ay) * second)
+        {
+            // Shear makes the transformed radius vectors oblique. Recover the principal
+            // axes from the eigenvectors of M Mᵀ and the two singular values of M.
+            var angle = 0.5 * Math.Atan2(2 * (ax * ay + bx * by), ax * ax + bx * bx - ay * ay - by * by);
+            var first = (double.Hypot(ax + by, ay - bx) + double.Hypot(ax - by, ay + bx)) / 2;
+            second = Math.Abs(ax * by - ay * bx) / first;
+            ax = first * Math.Cos(angle);
+            ay = first * Math.Sin(angle);
+        }
+        return new() { Kind = EntityKind.Ellipse, Points = [origin, new(origin.X + ax, origin.Y + ay)], Radius = second };
+    }
     public static bool TryCreate(DrawingEntity entity, out CadEllipse ellipse)
     {
         ellipse = default;
