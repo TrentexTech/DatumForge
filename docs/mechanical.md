@@ -19,7 +19,9 @@ Click any member to edit it individually. **Properties → Select view** selects
 - `DRAFT ALIGN X Front` moves the selected view horizontally to match the center X of Front. Use Y for a common center height. Captions travel with the view. Make all its layers visible and editable first.
 - `DRAFT UNGROUP` removes view membership. Dimensions retain their measurement scale.
 
-For an enlarged lug, select the features to reproduce, including any dimensions. Run `DRAFT DETAIL B 3 150 0` to place a 3:1 copy 150 units to the right. The tool adds a circle and letter at the source, then selects the enlarged geometry and its caption for **Move**. The detail includes whole selected objects. The circle identifies the source region and does not crop crossing geometry. The copy is independent of later edits to the source.
+For an enlarged lug, select the features to reproduce, including any dimensions. Run `DRAFT DETAIL B 3:1 150 0` to place a 3:1 copy 150 units to the right. A ratio sets the final scale even on a reduced source. A plain number multiplies the source scale, so `3` on a 1:2 view produces 1.5:1. Create, calibrate and rescale view also accept ratios.
+
+The tool adds a circle and letter at the source, then selects the enlarged geometry and its caption for **Move**. The detail preserves text height and hatch spacing. It includes whole selected objects. The circle identifies the source region and does not crop crossing geometry. The copy is independent of later edits to the source.
 
 Dimensions and counted hole labels report the original size. A new linear dimension inherits a view when both ends match visible features in that view unambiguously. A radial dimension follows its picked curve. Hatches made from boundaries in one view join that view. With ambiguous picks, add the dimension to the intended view explicitly or set **View scale** in Properties. Use `DRAFT LINK` to make the dimension track feature edits as well. A sheet's print scale is separate.
 

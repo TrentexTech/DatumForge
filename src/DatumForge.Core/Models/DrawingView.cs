@@ -18,11 +18,15 @@ public sealed record DrawingView(Guid Id, string Name, double Scale = 1,
     // Keep a stable sheet pivot even when adding annotations or editing an edge.
     public CadPoint? Origin { get; init; }
 
+    public static string FormatScale(double scale) => scale < 1 && double.IsFinite(1 / scale)
+        ? FormattableString.Invariant($"1:{1 / scale:G12}")
+        : FormattableString.Invariant($"{scale:G12}:1");
+
     internal void RefreshCaption(DrawingEntity entity, Func<string, double>? measure = null)
     {
         if (entity.Kind != EntityKind.Text || entity.ViewCaption == ViewCaptionKind.None || entity.Points.Count == 0) return;
         var text = entity.ViewCaption == ViewCaptionKind.Detail
-            ? FormattableString.Invariant($"{Name.ToUpperInvariant()}  {Scale:G12}:1") : Name;
+            ? $"{Name.ToUpperInvariant()}  {FormatScale(Scale)}" : Name;
         if (entity.Text == text) return;
         var anchor = TextGeometry.Anchor(entity);
         entity.Text = text;

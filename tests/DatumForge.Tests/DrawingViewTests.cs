@@ -132,6 +132,26 @@ public sealed class DrawingViewTests
     }
 
     [Fact]
+    public void DetailRatiosAreAbsoluteAndPreservePaperSpacingOnReducedSources()
+    {
+        Run("RECT 0,0 20,10", "SELECT LAST", "DRAFT VIEW Body 1:2", "HATCH 2 45",
+            "DHO 0,0 20,0 -5", "SELECT VIEW Body");
+        Assert.False(_engine.Execute("DRAFT DETAIL B 1:0 100 0").Success);
+        Run("DRAFT DETAIL B 2:1 100 0");
+        var detail = Drawing.Views.Single(v => v.Name == "Detail B");
+        Assert.Equal(2, detail.Scale);
+        var dim = detail.Members(Drawing).Single(e => e.Kind == EntityKind.Dimension);
+        Assert.Equal(80, dim.Radius);
+        Assert.Equal(40, dim.Radius / dim.MeasurementScale);
+        Assert.Equal(2, detail.Members(Drawing).Single(e => e.Hatch != null).Hatch!.Spacing);
+        Run("DRAFT SCALEVIEW 1:4");
+        Assert.Equal("DETAIL B  1:4", Drawing.Entities.Last().Text);
+        Assert.Equal(40, dim.Radius / dim.MeasurementScale);
+        Run("UNDO", "UNDO", "SELECT VIEW Body", "DRAFT DETAIL C 3 100 0");
+        Assert.Equal(1.5, Drawing.Views.Last().Scale);
+    }
+
+    [Fact]
     public void ScalingACompleteDetailDiffersFromEditingOneMember()
     {
         Run("RECT 0,0 20,10", "SELECT LAST", "DRAFT DETAIL A 3 80 0", "DRAFT SCALEVIEW 2");

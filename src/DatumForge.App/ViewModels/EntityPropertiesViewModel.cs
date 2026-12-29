@@ -84,7 +84,7 @@ public sealed partial class EntityPropertiesViewModel : ViewModelBase
         if (selected[0].View is { } view && selected.All(e => e.View?.Id == view.Id))
         {
             View = view;
-            ViewSummary = $"{view.Name} · {view.MemberIds.Length} objects · {view.Scale:G6}:1 · {view.RotationDegrees:G6}°";
+            ViewSummary = $"{view.Name} · {view.MemberIds.Length} objects · {DrawingView.FormatScale(view.Scale)} · {view.RotationDegrees:G6}°";
         }
         Title = selected.Length != 1 ? $"{selected.Length} selected" : selected[0].Kind == EntityKind.Dimension
             ? $"{DimensionGeometry.Mode(selected[0])} dimension" : selected[0].Kind.ToString();

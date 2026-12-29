@@ -17,8 +17,8 @@ public partial class MechanicalDialog : Window
     [
         new("Projected edges", "PROJECT", "Select original geometry. Linked edges follow the source across views.",
             Direction, new("Gap", "20"), new("Depth", "50")),
-        new("Enlarged detail", "DETAIL", "Select the features to copy. Offsets move the center of the detail. Dimensions show the original size.",
-            new("Detail letter", "B"), new("Enlargement", "3"), new("X offset", "150"), new("Y offset", "0")),
+        new("Enlarged detail", "DETAIL", "Enter the final scale, for example 3:1. A plain number multiplies the source scale. Offsets move the detail center.",
+            new("Detail letter", "B"), new("Detail scale", "3:1"), new("X offset", "150"), new("Y offset", "0")),
         new("Axial section", "AXIAL", "Select the end outline and bore circle. Include a concentric seat circle for a stepped bore. Measure depths and positions from the left end.",
             new("Body length", "88"), new("Seat depth (0 for none)", "20"),
             new("Oil hole Ø (0 for none)", "6"), new("Oil hole position", "50"),
@@ -155,7 +155,7 @@ public partial class MechanicalDialog : Window
         }
         var source = SourceView;
         ViewSummary.Text = source == null ? "Choose a visible view." :
-            $"{source.MemberIds.Length} objects · {source.Scale:G6}:1 · {source.RotationDegrees:G6}°";
+            $"{source.MemberIds.Length} objects · {DrawingView.FormatScale(source.Scale)} · {source.RotationDegrees:G6}°";
         foreach (var parameter in tool.Fields)
         {
             var field = parameter;

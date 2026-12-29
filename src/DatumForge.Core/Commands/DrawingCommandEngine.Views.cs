@@ -5,6 +5,18 @@ namespace DatumForge.Core.Commands;
 
 public sealed partial class DrawingCommandEngine
 {
+    private static double ViewScale(string value)
+    {
+        var parts = value.Split(':');
+        if (parts.Length == 1) return DraftNumber(value, true);
+        if (parts.Length == 2)
+        {
+            var scale = DraftNumber(parts[0], true) / DraftNumber(parts[1], true);
+            if (scale > 0 && double.IsFinite(scale)) return scale;
+        }
+        throw new ExpressionError("Use a positive scale such as 3:1 or 1:2.");
+    }
+
     private void GroupView(IEnumerable<DrawingEntity> entities, string name, double scale = 1)
     {
         var names = Drawing!.Views.Select(v => v.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
@@ -58,7 +70,7 @@ public sealed partial class DrawingCommandEngine
         else if (operation is "ROTATEVIEW" or "SCALEVIEW")
         {
             if (args.Length != 2) return CommandResult.Failure("Use DRAFT ROTATEVIEW degrees or SCALEVIEW ratio.");
-            var value = DraftNumber(args[1], operation == "SCALEVIEW");
+            var value = operation == "SCALEVIEW" ? ViewScale(args[1]) : DraftNumber(args[1]);
             if (Journal.TransformView(Drawing, members, value, operation == "ROTATEVIEW") == 0)
                 return CommandResult.Failure("No change or invalid view transformation.");
         }
@@ -88,7 +100,7 @@ public sealed partial class DrawingCommandEngine
                     var scales = members.Where(Measured).Select(e => e.MeasurementScale).Distinct().Take(2).ToArray();
                     if (args.Length == 2 && scales.Length > 1)
                         return CommandResult.Failure("Specify a single view scale for these dimensions.");
-                    owner = new(Guid.NewGuid(), name, args.Length == 3 ? DraftNumber(args[2], true) : scales.FirstOrDefault(1));
+                    owner = new(Guid.NewGuid(), name, args.Length == 3 ? ViewScale(args[2]) : scales.FirstOrDefault(1));
                     break;
                 case "ADDVIEW" when args.Length == 2:
                     owner = Drawing.Views.FirstOrDefault(v => Is(v.Name, name));
@@ -103,7 +115,7 @@ public sealed partial class DrawingCommandEngine
                     owner = members[0].View! with { Name = name };
                     break;
                 case "CALIBRATEVIEW" when args.Length == 2:
-                    owner = members[0].View! with { Scale = DraftNumber(args[1], true) };
+                    owner = members[0].View! with { Scale = ViewScale(args[1]) };
                     break;
                 case "REMOVEVIEW" when args.Length == 1:
                     if (CommonView(members) == null) return CommandResult.Failure("Select members of one view to remove.");
@@ -137,14 +149,18 @@ public sealed partial class DrawingCommandEngine
     {
         var letter = args[1].ToUpperInvariant();
         if (letter.Length != 1 || !char.IsAsciiLetter(letter[0])) throw new ExpressionError("Use a single detail letter.");
-        var scale = DraftNumber(args[2], true);
+        var requested = ViewScale(args[2]);
         var offset = new CadPoint(DraftNumber(args[3]), DraftNumber(args[4]));
-        if (scale <= 1 || sources.Length == 0 || sources.All(e => e.Kind is EntityKind.Dimension or EntityKind.Text or EntityKind.Leader))
-            throw new ExpressionError("Select the detail geometry and enter an enlargement greater than one.");
+        if (sources.Length == 0 || sources.All(e => e.Kind is EntityKind.Dimension or EntityKind.Text or EntityKind.Leader))
+            throw new ExpressionError("Select the detail geometry.");
         var scales = sources.Select(e => e.View?.Scale ?? 1).Distinct().ToArray();
-        if (scales.Length != 1 || !double.IsFinite(scales[0] * scale))
+        if (scales.Length != 1)
             throw new ExpressionError("Use source geometry at a single view scale.");
-        var ratio = scales[0] * scale;
+        // A ratio is an absolute drawing scale. Keep bare multipliers for existing scripts.
+        var ratio = args[2].Contains(':') ? requested : scales[0] * requested;
+        var scale = ratio / scales[0];
+        if (!double.IsFinite(ratio) || !double.IsFinite(scale) || scale <= 1)
+            throw new ExpressionError($"Choose a detail larger than the source ({DrawingView.FormatScale(scales[0])}).");
         var box = ViewBounds(sources);
         var center = new CadPoint((box.Left + box.Right) / 2, (box.Bottom + box.Top) / 2);
         var copies = DrawingEditJournal.ScaledCopies(sources, center, scale, detail: true);
@@ -154,6 +170,8 @@ public sealed partial class DrawingCommandEngine
         for (var i = 0; i < copies.Length; i++)
         {
             var copy = copies[i];
+            if (copy.Hatch is { } hatch) copy.Hatch = hatch with { Spacing = sources[i].Hatch!.Spacing };
+            copy.ViewCaption = ViewCaptionKind.None;
             if (copy.Kind is EntityKind.Dimension or EntityKind.Leader)
                 copy.MeasurementScale *= scale;
             if (copy.Kind == EntityKind.Text)
@@ -174,7 +192,7 @@ public sealed partial class DrawingCommandEngine
         var tag = Caption(new(center.X, center.Y + radius + height), letter, height);
         var detailBounds = ViewBounds(copies);
         var caption = Caption(new(center.X + offset.X, detailBounds.Bottom - 2 * height),
-            $"DETAIL {letter}  {Size(ratio)}:1", height);
+            $"DETAIL {letter}  {DrawingView.FormatScale(ratio)}", height);
         caption.ViewCaption = ViewCaptionKind.Detail;
         GroupView([.. copies, caption], $"Detail {letter}", ratio);
         return [circle, tag, .. copies, caption];
