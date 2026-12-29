@@ -2,6 +2,8 @@ using System.Text.Json.Serialization;
 
 namespace DatumForge.Core.Models;
 
+public enum OrthoPlane { Standard, Top, Left, Right }
+
 [Flags]
 public enum ObjectSnapMode
 {
@@ -64,6 +66,8 @@ public sealed class LayoutDefinition
     public bool SnapToGrid { get; set; } = true;
     public bool SnapToObjects { get; set; } = true;
     public bool OrthographicTracking { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public OrthoPlane TrackingPlane { get; set; }
     public bool PolarTracking { get; set; }
     public double PolarIncrementDegrees { get; set; } = 45;
     public ObjectSnapMode ObjectSnaps { get; set; } =

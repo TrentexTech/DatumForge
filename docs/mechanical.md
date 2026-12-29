@@ -32,6 +32,12 @@ Select a single line for `DRAFT DATUM A Left` or `DRAFT FINISH 3.2 Left`. Side f
 - Select dimensions and use `DRAFT TOLERANCE ±0.02`, `DRAFT TOLERANCE H7` or `DRAFT TOLERANCE Clear`. This replaces any label override. In custom dimension labels `<>` means the current measurement. Units follow the suffix.
 - `DRAFT SPACE Positive 10` places parallel dimensions above or right of the reference points, sharing rows for adjacent spans. Negative uses below or left. Leader landings align separately on each side, spaced around their original mean height.
 
+At low zoom, the viewport tries nearby rows for overlapping leader and dimension labels, drawing a connector to a displaced label. This affects picking and display only. Use Space annotations to change the drawing and exported positions.
+
+## Isometric tracking
+
+In **Snapping aids → Tracking**, choose an isometric plane to enable Ortho for that plane. Top uses the two 30° slopes. Left and Right use vertical and one slope. Object snaps still take priority. Switch back to horizontal and vertical for regular Ortho.
+
 ## Pictorial views
 
 `DRAFT ISO Top 150 0 20` projects a copy around the selection center, shifts it by X and Y, and adds 20 of depth. Choose Top, Left, Right or Cabinet (half-depth at 45°). Use zero depth for a flat face. Circles and arcs project to editable ellipses and elliptical arcs.
@@ -41,5 +47,3 @@ Depth works on a single circular or elliptical face, or one rectangle with detai
 ## Sheet templates
 
 `DRAFT SHEET A3 Auto BH-160 "Bearing housing" "6061-T6" A` creates an editable landscape sheet and title block around visible printable geometry. Choose A4, A3 or Letter. Auto chooses a whole-number scale denominator of at least one. Supply a denominator instead of Auto to set the scale. The drawing stays at model size. Check label clearance in the preview and use the indicated scale when printing.
-
-At low zoom, the viewport tries nearby rows for overlapping leader and dimension labels, drawing a connector to a displaced label. This affects picking and display only. Use Space annotations to change the drawing and exported positions.

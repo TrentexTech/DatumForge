@@ -59,6 +59,18 @@ public partial class MainViewModel
     public bool GridVisible => SelectedLayout?.ShowGrid == true;
     public bool SnappingAidsEnabled => SelectedLayout?.SnappingAidsEnabled == true;
     public bool OrthoEnabled => SelectedLayout?.OrthographicTracking == true;
+    public int OrthoPlaneIndex
+    {
+        get => (int)(SelectedLayout?.TrackingPlane ?? OrthoPlane.Standard);
+        set
+        {
+            if (SelectedLayout is not { } layout || !Enum.IsDefined((OrthoPlane)value) || value == (int)layout.TrackingPlane) return;
+            layout.TrackingPlane = (OrthoPlane)value;
+            layout.OrthographicTracking = true;
+            layout.PolarTracking = false;
+            DrawingAidChanged();
+        }
+    }
     public bool PolarEnabled => SelectedLayout?.PolarTracking == true;
     public bool GridSnapEnabled => SelectedLayout?.SnapToGrid == true;
     public bool ObjectSnapEnabled => SelectedLayout?.SnapToObjects == true;
@@ -75,7 +87,7 @@ public partial class MainViewModel
 
     public string GridToolTip => BuildShortcutToolTip(GridVisible ? "Hide grid" : "Show grid", KeyBindingDefaults.ToggleGrid);
     public CommandTip OrthoToolTip => new(BuildShortcutToolTip("Ortho", KeyBindingDefaults.ToggleOrtho),
-        "Constrain movement to horizontal or vertical.");
+        OrthoPlaneIndex == 0 ? "Constrain movement to horizontal or vertical." : $"Track along the {SelectedLayout?.TrackingPlane} isometric axes.");
     public CommandTip PolarToolTip => new(BuildShortcutToolTip("Polar", KeyBindingDefaults.TogglePolar),
         "Track at the selected angle increment.");
     public CommandTip GridSnapToolTip => new(BuildShortcutToolTip("Grid snap", KeyBindingDefaults.ToggleGridSnap),
@@ -155,6 +167,8 @@ public partial class MainViewModel
         OnPropertyChanged(nameof(GridToolTip));
         OnPropertyChanged(nameof(SnappingAidsEnabled));
         OnPropertyChanged(nameof(OrthoEnabled));
+        OnPropertyChanged(nameof(OrthoPlaneIndex));
+        OnPropertyChanged(nameof(OrthoToolTip));
         OnPropertyChanged(nameof(PolarEnabled));
         OnPropertyChanged(nameof(GridSnapEnabled));
         OnPropertyChanged(nameof(ObjectSnapEnabled));

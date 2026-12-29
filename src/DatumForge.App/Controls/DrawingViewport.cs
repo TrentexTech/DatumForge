@@ -690,7 +690,10 @@ public sealed partial class DrawingViewport : Control
         if (track && !Engine.PlacingAngle && Engine.DimensionEnd is null && TrackingOrigin is { } anchor)
         {
             if (layout.OrthographicTracking)
-                return new(TrackingConstraints.ApplyOrthographic(anchor, point), spacing > 0 ? "Grid + Ortho" : "Ortho");
+            {
+                var mode = layout.TrackingPlane == OrthoPlane.Standard ? "Ortho" : $"Iso {layout.TrackingPlane}";
+                return new(TrackingConstraints.ApplyOrthographic(anchor, point, layout.TrackingPlane), spacing > 0 ? "Grid + " + mode : mode);
+            }
             if (layout is { PolarTracking: true, PolarIncrementDegrees: > 0 and <= 180 })
                 return new(TrackingConstraints.ApplyPolar(anchor, point, layout.PolarIncrementDegrees), spacing > 0 ? "Grid + Polar" : "Polar");
         }

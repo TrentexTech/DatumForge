@@ -72,8 +72,14 @@ public sealed partial class DrawingCommandEngine
             var b = oval.PointAt(start + Math.PI);
             result.Add(Edge(a, Back(a)));
             result.Add(Edge(b, Back(b)));
-            result.Add(new() { Kind = EntityKind.EllipticalArc, Points = result[0].Points.Select(Back).ToList(),
-                Radius = oval.RadiusY, EllipseStart = start, EllipseSweep = Math.PI });
+            result.Add(new()
+            {
+                Kind = EntityKind.EllipticalArc,
+                Points = result[0].Points.Select(Back).ToList(),
+                Radius = oval.RadiusY,
+                EllipseStart = start,
+                EllipseSweep = Math.PI
+            });
         }
         else
         {

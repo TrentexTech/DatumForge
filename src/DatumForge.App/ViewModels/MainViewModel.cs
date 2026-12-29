@@ -544,6 +544,7 @@ public partial class MainViewModel : ViewModelBase
                  ObjectSnapMode.Intersection | ObjectSnapMode.Quadrant),
             GridSpacing = SelectedLayout?.GridSpacing ?? 25,
             PolarIncrementDegrees = SelectedLayout?.PolarIncrementDegrees ?? 45,
+            TrackingPlane = SelectedLayout?.TrackingPlane ?? OrthoPlane.Standard,
             ViewportModules = SelectedLayout?.ViewportModules
                 .Select(module => new ViewportModuleDefinition { Kind = module.Kind, Size = module.Size })
                 .ToList() ?? ViewportModuleDefinition.CreateDefault()

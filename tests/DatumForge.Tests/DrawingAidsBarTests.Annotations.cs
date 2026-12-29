@@ -263,4 +263,26 @@ public sealed partial class DrawingAidsBarTests
         owner.Commands.Execute("UNDO");
         Assert.Single(owner.ActiveDrawing.Entities);
     });
+
+    [Fact]
+    public Task TrackingPlaneSwitchesToIsometricOrtho() => InWorkspace((window, owner, bar) =>
+    {
+        owner.Commands.Execute("POLAR ON");
+        var panel = OpenSnappingSettings(window, bar);
+        var planes = panel.FindControl<ComboBox>("TrackingPlane")!;
+        planes.SelectedIndex = 2;
+        Assert.Equal(OrthoPlane.Left, owner.SelectedLayout!.TrackingPlane);
+        Assert.True(owner.OrthoEnabled);
+        Assert.False(owner.PolarEnabled);
+        var point = TrackingConstraints.ApplyOrthographic(default, new(10, -5), owner.SelectedLayout.TrackingPlane);
+        Assert.Equal(-point.X / Math.Sqrt(3), point.Y, 9);
+        planes.SelectedIndex = 1;
+        Assert.Equal(OrthoPlane.Top, owner.SelectedLayout.TrackingPlane);
+        point = TrackingConstraints.ApplyOrthographic(default, new(10, 5), owner.SelectedLayout.TrackingPlane);
+        Assert.Equal(point.X / Math.Sqrt(3), point.Y, 9);
+        planes.SelectedIndex = 3;
+        Assert.Equal(new CadPoint(0, 10), TrackingConstraints.ApplyOrthographic(default, new(1, 10), owner.SelectedLayout.TrackingPlane));
+        planes.SelectedIndex = 0;
+        Assert.Equal(OrthoPlane.Standard, owner.SelectedLayout.TrackingPlane);
+    });
 }

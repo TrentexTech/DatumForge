@@ -3,6 +3,7 @@
 The ribbon, command bar and viewport share a [drawing command engine](architecture.md#drawing-commands). You can start a tool in the ribbon, click a reference point, then type the next point in the command bar. Completed geometry edits share one undo history per drawing.
 
 See [mechanical drafting](mechanical.md) for projected views and construction guides.
+
 ## Welcome
 
 Start a standalone drawing, import an SVG, or create a project to keep drawings and layouts together. **Open sample drawing** gives you a fresh mounting plate with separate layers for the outline, centerlines and dimensions. Press **Ctrl+S** to save your own copy.

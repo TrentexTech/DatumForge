@@ -135,6 +135,13 @@
                     </Button.Flyout>
                 </Button>
             </Grid>
+            <ComboBox x:Name="TrackingPlane" Classes="form" SelectedIndex="{Binding OrthoPlaneIndex, Mode=TwoWay}"
+                      AutomationProperties.Name="Ortho tracking plane" ToolTip.Tip="Choosing a plane turns on Ortho">
+                <ComboBoxItem Content="Ortho · Horizontal and vertical" />
+                <ComboBoxItem Content="Isometric · Top" />
+                <ComboBoxItem Content="Isometric · Left" />
+                <ComboBoxItem Content="Isometric · Right" />
+            </ComboBox>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

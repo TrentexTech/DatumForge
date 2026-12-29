@@ -4,10 +4,21 @@ namespace DatumForge.Core.Editing;
 
 public static class TrackingConstraints
 {
-    public static CadPoint ApplyOrthographic(CadPoint origin, CadPoint target)
+    public static CadPoint ApplyOrthographic(CadPoint origin, CadPoint target, OrthoPlane plane = OrthoPlane.Standard)
     {
         var deltaX = target.X - origin.X;
         var deltaY = target.Y - origin.Y;
+        if (plane is OrthoPlane.Top or OrthoPlane.Left or OrthoPlane.Right)
+        {
+            var cos = Math.Sqrt(3) / 2;
+            var first = new CadPoint(cos, plane == OrthoPlane.Left ? -.5 : .5);
+            var second = plane == OrthoPlane.Top ? new CadPoint(-cos, .5) : new CadPoint(0, 1);
+            var a = first.X * deltaX + first.Y * deltaY;
+            var b = second.X * deltaX + second.Y * deltaY;
+            return Math.Abs(a) >= Math.Abs(b)
+                ? new(origin.X + first.X * a, origin.Y + first.Y * a)
+                : new(origin.X + second.X * b, origin.Y + second.Y * b);
+        }
         return Math.Abs(deltaX) >= Math.Abs(deltaY)
             ? new CadPoint(target.X, origin.Y)
             : new CadPoint(origin.X, target.Y);
