@@ -697,47 +697,47 @@
                     </StackPanel>
                 </ScrollViewer>
 
-                <ScrollViewer Classes="ribbon-page" IsVisible="{Binding IsViewRibbonTab}">
+                <ScrollViewer Classes="ribbon-page view" IsVisible="{Binding IsViewRibbonTab}">
                     <StackPanel Classes="ribbon-groups">
                         <HeaderedContentControl Classes="ribbon-group" Header="NAVIGATION" IsEnabled="{Binding HasLayout}">
                             <StackPanel x:Name="ViewActions">
-                                <Button Classes="ribbon-command" MinWidth="66" Tag="ZoomAll" Click="Navigate_OnClick" AutomationProperties.Name="Fit visible objects">
+                                <Button Classes="ribbon-command" Tag="ZoomAll" Click="Navigate_OnClick" AutomationProperties.Name="Fit visible objects">
                                     <StackPanel>
                                         <Path Classes="ribbon-icon" Data="M2,9 V3 H8 M16,3 H22 V9 M22,15 V21 H16 M8,21 H2 V15 M6,8 H18 V16 H6 Z" />
                                         <TextBlock Classes="ribbon-command-label" Text="Zoom all" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="72" IsEnabled="{Binding HasSelection}" Tag="ZoomSelection" Click="Navigate_OnClick" AutomationProperties.Name="Zoom to selection">
+                                <Button Classes="ribbon-command" IsEnabled="{Binding HasSelection}" Tag="ZoomSelection" Click="Navigate_OnClick" AutomationProperties.Name="Zoom to selection">
                                     <StackPanel>
                                         <Path Classes="ribbon-icon" Data="M3,8 V3 H8 M15,3 H20 V8 M3,15 V20 H8 M15,20 H20 V15 M15,11 A4,4 0 1 1 7,11 A4,4 0 1 1 15,11 M14,14 L18,18" />
                                         <TextBlock Classes="ribbon-command-label" Text="Selection" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="64" Tag="ZoomWindow" Click="Navigate_OnClick" AutomationProperties.Name="Zoom to a box">
+                                <Button Classes="ribbon-command" Tag="ZoomWindow" Click="Navigate_OnClick" AutomationProperties.Name="Zoom to a box">
                                     <StackPanel>
                                         <Path Classes="ribbon-icon" Data="M3,2 H21 V16 H3 Z M9,8 L19,12 L15,14 L18,20 L15,22 L12,16 L9,19 Z" />
                                         <TextBlock Classes="ribbon-command-label" Text="Window" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="66" IsEnabled="{Binding CanGoBack}" Tag="PreviousView" Click="Navigate_OnClick" AutomationProperties.Name="Previous view">
+                                <Button Classes="ribbon-command" IsEnabled="{Binding CanGoBack}" Tag="PreviousView" Click="Navigate_OnClick" AutomationProperties.Name="Previous view">
                                     <StackPanel>
                                         <Path Classes="ribbon-icon" Data="M10,5 L3,12 L10,19 M3,12 H21" />
                                         <TextBlock Classes="ribbon-command-label" Text="Previous" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="52" IsEnabled="{Binding CanGoForward}" Tag="NextView" Click="Navigate_OnClick" AutomationProperties.Name="Next view">
+                                <Button Classes="ribbon-command" IsEnabled="{Binding CanGoForward}" Tag="NextView" Click="Navigate_OnClick" AutomationProperties.Name="Next view">
                                     <StackPanel>
                                         <Path Classes="ribbon-icon" Data="M14,5 L21,12 L14,19 M3,12 H21" />
                                         <TextBlock Classes="ribbon-command-label" Text="Next" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="54" Tag="Origin" Click="Navigate_OnClick" AutomationProperties.Name="Center on the origin">
+                                <Button Classes="ribbon-command" Tag="Origin" Click="Navigate_OnClick" AutomationProperties.Name="Center on the origin">
                                     <StackPanel>
                                         <Path Classes="ribbon-icon" Data="M20,12 A8,8 0 1 1 4,12 A8,8 0 1 1 20,12 M1,12 H8 M16,12 H23 M12,1 V8 M12,16 V23" />
                                         <TextBlock Classes="ribbon-command-label" Text="Origin" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="74" Tag="FullScreen" Click="Navigate_OnClick" AutomationProperties.Name="Toggle full-screen drawing">
+                                <Button Classes="ribbon-command" Tag="FullScreen" Click="Navigate_OnClick" AutomationProperties.Name="Toggle full-screen drawing">
                                     <StackPanel>
                                         <Path Classes="ribbon-icon" Data="M3,9 V3 H9 M15,3 H21 V9 M3,15 V21 H9 M15,21 H21 V15" />
                                         <TextBlock Classes="ribbon-command-label" Text="Full screen" />
@@ -748,13 +748,13 @@
                         <Border Classes="ribbon-divider" />
                         <HeaderedContentControl Classes="ribbon-group" Header="DRAWING" IsEnabled="{Binding HasDrawing}">
                             <StackPanel>
-                                <Button x:Name="ViewManagerButton" Classes="ribbon-command" Click="ViewManager_OnClick" AutomationProperties.Name="View manager">
+                                <Button x:Name="ViewManagerButton" Classes="ribbon-command" Click="ViewManager_OnClick" ToolTip.Tip="View manager — locate, show or edit a drawing view" AutomationProperties.Name="View manager">
                                     <StackPanel>
                                         <Path Classes="ribbon-icon" Data="M2,3 H22 V21 H2 Z M2,10 H22 M10,10 V21" />
-                                        <TextBlock Classes="ribbon-command-label" Text="View manager" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Views" />
                                     </StackPanel>
                                 </Button>
-                                <Button x:Name="ObjectBrowserButton" Classes="ribbon-command" Click="ObjectBrowser_OnClick" AutomationProperties.Name="Object browser">
+                                <Button x:Name="ObjectBrowserButton" Classes="ribbon-command" Click="ObjectBrowser_OnClick" ToolTip.Tip="Find objects and check annotation links" AutomationProperties.Name="Object browser">
                                     <StackPanel>
                                         <Path Classes="ribbon-icon" Data="M3,4 H16 M3,10 H10 M3,16 H9 M18,17 L22,21 M19,13 A4,4 0 1 1 11,13 A4,4 0 1 1 19,13" />
                                         <TextBlock Classes="ribbon-command-label" Text="Objects" />
@@ -765,7 +765,7 @@
                         <Border Classes="ribbon-divider" />
                         <HeaderedContentControl Classes="ribbon-group" Header="MODULES">
                             <StackPanel>
-                                <Button Classes="ribbon-command" MinWidth="72" Command="{Binding AddViewportModuleCommand}" CommandParameter="Viewer" IsEnabled="{Binding CanAddViewerModule}"
+                                <Button Classes="ribbon-command" Command="{Binding AddViewportModuleCommand}" CommandParameter="Viewer" IsEnabled="{Binding CanAddViewerModule}"
                                         ToolTip.Tip="{Binding AddViewerTip}" AutomationProperties.HelpText="{Binding AddViewerTip.Description}"
                                         AutomationProperties.Name="Add Viewer module">
                                     <StackPanel>
@@ -773,7 +773,7 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Viewer" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="72" Command="{Binding AddViewportModuleCommand}" CommandParameter="Layers" IsEnabled="{Binding CanAddLayersModule}"
+                                <Button Classes="ribbon-command" Command="{Binding AddViewportModuleCommand}" CommandParameter="Layers" IsEnabled="{Binding CanAddLayersModule}"
                                         ToolTip.Tip="{Binding AddLayersTip}" AutomationProperties.HelpText="{Binding AddLayersTip.Description}"
                                         AutomationProperties.Name="Add Layers module">
                                     <StackPanel>
@@ -781,7 +781,7 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Layers" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="82" Command="{Binding AddViewportModuleCommand}" CommandParameter="Properties" IsEnabled="{Binding CanAddPropertiesModule}"
+                                <Button Classes="ribbon-command" Command="{Binding AddViewportModuleCommand}" CommandParameter="Properties" IsEnabled="{Binding CanAddPropertiesModule}"
                                         ToolTip.Tip="{Binding AddPropertiesTip}" AutomationProperties.HelpText="{Binding AddPropertiesTip.Description}"
                                         AutomationProperties.Name="Add Properties module">
                                     <StackPanel>
@@ -794,7 +794,7 @@
                         <Border Classes="ribbon-divider" />
                         <HeaderedContentControl Classes="ribbon-group" Header="DRAWING AIDS" IsEnabled="{Binding HasLayout}">
                             <StackPanel>
-                                <Button x:Name="LineWeightMenu" Classes="ribbon-command" MinWidth="66"
+                                <Button x:Name="LineWeightMenu" Classes="ribbon-command"
                                         ToolTip.Tip="Choose how line weights appear at different zoom levels" AutomationProperties.Name="Line weights">
                                     <StackPanel>
                                         <Path Classes="ribbon-icon" Data="M3,3 H21 M3,10 H21 M3,12 H21 M3,17 H21 M3,19 H21 M3,21 H21" />
@@ -815,7 +815,7 @@
                                     </Button.Flyout>
                                 </Button>
                                 <StackPanel Orientation="Horizontal">
-                                    <ToggleButton x:Name="RibbonGridToggle" Classes="ribbon-command drawing-aid split" MinWidth="54"
+                                    <ToggleButton x:Name="RibbonGridToggle" Classes="ribbon-command drawing-aid split"
                                                   Command="{Binding ToggleGridCommand}" IsChecked="{Binding GridVisible, Mode=OneWay}"
                                                   ToolTip.Tip="{Binding GridToolTip}" AutomationProperties.Name="Show grid">
                                         <StackPanel>

@@ -15,16 +15,16 @@ public partial class MechanicalDialog : ModalDialog
     private static readonly Field Side = new("Side", "Right", "Left", "Right");
     private static readonly Tool[] Tools =
     [
+        new("Projected edges", "PROJECT", "Select original geometry. Linked edges follow the source across views.",
+            Direction, new("Gap", "20"), new("Depth", "50")),
+        new("Enlarged detail", "DETAIL", "Enter the final scale, for example 3:1. A plain number multiplies the source scale. Offsets move the detail center.",
+            new("Detail letter", "B"), new("Detail scale", "3:1"), new("X offset", "150"), new("Y offset", "0")),
         new("Detail marker", "DETAILMARK", "Select the source area. Add a boundary and a linked caption to an existing view.",
             new("Destination view", ""), new("Detail letter", "B")),
         new("Section marker", "CUTMARK", "Select the source outline. Place a cutting plane and link its arrows to an existing view.",
             new("Destination view", ""), new("Section letter", "A"), new("Cut direction", "Horizontal", "Horizontal", "Vertical"), new("Cut coordinate or Mid", "Mid")),
         new("Relabel marker", "RELABEL", "Select a marker or its caption to change the letter on both views.", new Field("New letter", "C")),
-        new("Projected edges", "PROJECT", "Select original geometry. Linked edges follow the source across views.",
-            Direction, new("Gap", "20"), new("Depth", "50")),
         new("Refresh projection", "SYNC", "Select a projected edge or a source view member. Refresh the linked edges after unlocking their layer."),
-        new("Enlarged detail", "DETAIL", "Enter the final scale, for example 3:1. A plain number multiplies the source scale. Offsets move the detail center.",
-            new("Detail letter", "B"), new("Detail scale", "3:1"), new("X offset", "150"), new("Y offset", "0")),
         new("Axial section", "AXIAL", "Select the end outline and bore circle. Include a concentric seat circle for a stepped bore. Measure depths and positions from the left end.",
             new("Body length", "88"), new("Seat depth (0 for none)", "20"),
             new("Oil hole Ø (0 for none)", "6"), new("Oil hole position", "50"),
