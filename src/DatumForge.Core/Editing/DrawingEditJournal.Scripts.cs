@@ -61,9 +61,9 @@ public sealed partial class DrawingEditJournal
         }
     }
 
-    internal void Import(DrawingDocument drawing, DrawingLayer[] layers, DrawingEntity[] entities)
+    internal void Import(DrawingDocument drawing, DrawingLayer[] layers, DrawingEntity[] entities, string action = "Import")
     {
-        var edit = new BatchEdit($"Import {entities.Length} entities", [new AddEntitiesEdit("Import", entities)],
+        var edit = new BatchEdit($"{action} {entities.Length} entities", [new AddEntitiesEdit(action, entities)],
             layers, drawing.ActiveLayerId, drawing.ActiveLayerId, null);
         edit.Redo(drawing);
         Push(drawing, edit, entities.Length);

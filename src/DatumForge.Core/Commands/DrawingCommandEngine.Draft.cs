@@ -1,0 +1,86 @@
+using System.Globalization;
+using DatumForge.Core.Editing;
+using DatumForge.Core.Models;
+
+namespace DatumForge.Core.Commands;
+
+public sealed partial class DrawingCommandEngine
+{
+    private const string DraftUsage = "Use DRAFT PROJECT or GUIDES with direction, gap and depth.";
+
+    private static double DraftNumber(string value, bool positive = false)
+    {
+        if (double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out var n) &&
+            double.IsFinite(n) && (!positive || n > 0)) return n;
+        throw new ExpressionError(positive ? "Enter a positive size." : "Enter a finite number.");
+    }
+
+    private CommandResult Draft(string[] args)
+    {
+        if (args.Length == 0 || Drawing is null) return CommandResult.Failure(DraftUsage);
+        var selected = Drawing.Entities.Where(e => Selection.Contains(e.Id)).ToArray();
+        var operation = args[0].ToUpperInvariant();
+        var output = operation switch
+        {
+            "PROJECT" or "GUIDES" when args.Length == 4 => ProjectEdges(selected, args),
+            _ => throw new ExpressionError(DraftUsage)
+        };
+        if (output.Length == 0) return CommandResult.Failure("No geometry to create.");
+        if (output.Length > 10000) return CommandResult.Failure("Reduce the selection or increase spacing.");
+        DrawingLayer[] added = [];
+        var layer = Drawing.GetActiveLayer();
+        if (operation == "GUIDES")
+        {
+            layer = Drawing.Layers.Find(l => Is(l.Name, "Construction"));
+            if (layer is null)
+            {
+                layer = new() { Name = "Construction", Color = "#43AFC6", LineType = CadLineType.Dotted, IsPrintable = false };
+                added = [layer];
+            }
+            if (layer.IsLocked || !layer.IsVisible || layer.IsPrintable)
+                return CommandResult.Failure("Construction needs to be visible, unlocked and non-printing.");
+        }
+        if (layer is null) return CommandResult.Failure(NoLayerMessage);
+        foreach (var entity in output)
+        {
+            entity.LayerId = layer.Id;
+            if (EntityInspection.Problem(entity) is { } error) return CommandResult.Failure(error);
+        }
+        Journal.Import(Drawing, added, output, operation);
+        ReturnToSelect();
+        SetSelection(output.Select(e => e.Id));
+        return new(true, true, $"{operation} created {output.Length} objects.", CommandEffect.Script);
+    }
+
+    private static DrawingEntity Edge(CadPoint a, CadPoint b) => new() { Kind = EntityKind.Line, Points = [a, b] };
+
+    private static DrawingEntity[] ProjectEdges(DrawingEntity[] sources, string[] args)
+    {
+        var direction = args[1].ToUpperInvariant();
+        var gap = DraftNumber(args[2]);
+        var depth = DraftNumber(args[3], true);
+        if (gap < 0 || direction is not ("UP" or "DOWN" or "LEFT" or "RIGHT"))
+            throw new ExpressionError("Choose Up, Down, Left or Right and a nonnegative gap.");
+        if (sources.Length == 0 || sources.Any(e => e.Attachment != null || DraftLinks.Features(e).Count == 0)
+            || EntityGeometry.SelectionBounds(sources) is not { } box)
+            throw new ExpressionError("Select original lines, rectangles, polylines, arcs or circles.");
+        var vertical = direction is "UP" or "DOWN";
+        var sign = direction is "UP" or "RIGHT" ? 1 : -1;
+        var start = (direction switch { "UP" => box.Top, "DOWN" => box.Bottom, "RIGHT" => box.Right, _ => box.Left }) + sign * gap;
+        var end = start + sign * depth;
+        var edges = new SortedDictionary<double, DrawingEntity>();
+        foreach (var source in sources)
+        {
+            var features = DraftLinks.Features(source);
+            for (var i = 0; i < features.Count; i++)
+            {
+                var station = vertical ? features[i].X : features[i].Y;
+                var edge = vertical ? Edge(new(station, start), new(station, end)) : Edge(new(start, station), new(end, station));
+                if (source.Kind == EntityKind.Circle && i == 0) edge.Kind = EntityKind.Centerline;
+                edge.Attachment = new(new(source.Id, i), Vertical: vertical);
+                edges.TryAdd(station, edge);
+            }
+        }
+        return [.. edges.Values];
+    }
+}

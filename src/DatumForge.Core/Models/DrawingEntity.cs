@@ -11,8 +11,13 @@ public enum TextVerticalAlignment { Bottom, Middle, Top }
 public sealed record TextPlacement(TextJustification Horizontal, TextVerticalAlignment Vertical,
     double WidthInEms, double HeightInEms);
 
+public sealed record FeaturePoint(Guid Source, int Index);
+public sealed record DraftAttachment(FeaturePoint First, FeaturePoint? Second = null, bool Vertical = false);
+
 public sealed class DrawingEntity
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DraftAttachment? Attachment { get; set; }
     public Guid Id { get; set; } = Guid.NewGuid();
     public EntityKind Kind { get; set; }
     public Guid LayerId { get; set; }

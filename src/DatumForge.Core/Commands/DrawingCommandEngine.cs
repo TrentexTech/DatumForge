@@ -153,6 +153,7 @@ public sealed partial class DrawingCommandEngine
             if (!layers.TryGetValue(entity.LayerId, out var layer) || EntityInspection.Problem(entity) is not null)
                 return CommandResult.Failure($"Invalid imported entity {i + 1}.");
             entity.Id = Guid.NewGuid();
+            entity.Attachment = null;
             entity.LayerId = layer.Id;
             entities[i] = entity;
         }
@@ -184,6 +185,7 @@ public sealed partial class DrawingCommandEngine
         DrawingCommand.Erase => StartTool(command),
         DrawingCommand.Layer => CommandResult.Failure(LayerUsage),
         DrawingCommand.Set => CommandResult.Failure(PropertyUsage),
+        DrawingCommand.Draft => CommandResult.Failure(DraftUsage),
         DrawingCommand.Let => CommandResult.Failure("Use LET name = expression."),
         DrawingCommand.Point => CommandResult.Failure("Use POINT name = (x,y)."),
         DrawingCommand.Calc => CommandResult.Failure("Use CALC expression."),

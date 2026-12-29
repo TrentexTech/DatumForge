@@ -1,0 +1,81 @@
+using DatumForge.Core.Models;
+
+namespace DatumForge.Core.Editing;
+
+internal static class DraftLinks
+{
+    // Circle features are center, west, east, south and north in drawing coordinates.
+    internal static IReadOnlyList<CadPoint> Features(DrawingEntity entity)
+    {
+        var p = entity.Points;
+        if (entity.Kind == EntityKind.Circle && p.Count > 0)
+        {
+            var (x, y) = p[0];
+            var r = entity.Radius;
+            return [p[0], new(x - r, y), new(x + r, y), new(x, y - r), new(x, y + r)];
+        }
+        return entity.Kind switch
+        {
+            EntityKind.Rectangle => RectangleGeometry.Corners(p),
+            EntityKind.Line or EntityKind.Centerline or EntityKind.Polyline or EntityKind.Arc => p,
+            _ => []
+        };
+    }
+
+    // Generated edges attach to original geometry only. Dimensions can also attach to
+    // generated edges, so refresh those last and store both steps in the same undo item.
+    internal static void Expand(DrawingDocument drawing, ref DrawingEntity[] originals, ref DrawingEntity[] edits)
+    {
+        if (!drawing.Entities.Any(e => e.Attachment != null)) return;
+        var changed = new Dictionary<Guid, DrawingEntity>();
+        for (var i = 0; i < edits.Length; i++)
+        {
+            var edit = edits[i];
+            if (edit.Points.SequenceEqual(originals[i].Points) && edit.Radius == originals[i].Radius) continue;
+            if (edit.Attachment == originals[i].Attachment) edit.Attachment = null;
+            changed[edit.Id] = edit;
+        }
+        if (changed.Count == 0) return;
+        var direct = edits.Select(e => e.Id).ToHashSet();
+        var locked = drawing.Layers.Where(l => l.IsLocked).Select(l => l.Id).ToHashSet();
+        List<DrawingEntity> before = [], after = [];
+        foreach (var dimensions in new[] { false, true })
+        {
+            foreach (var target in drawing.Entities)
+            {
+                if (target.Attachment is not { First: { } first } link || dimensions != (target.Kind == EntityKind.Dimension)
+                    || direct.Contains(target.Id) || locked.Contains(target.LayerId) || target.Points.Count != 2) continue;
+                var a = Resolve(first);
+                var b = link.Second is { } second ? Resolve(second) : null;
+                if (a is null && b is null) continue;
+                var copy = target.Clone();
+                if (dimensions)
+                {
+                    if (a is { } start) copy.Points[0] = start;
+                    if (b is { } end) copy.Points[1] = end;
+                    if (!DimensionGeometry.TryCreate(copy, out var line)) continue;
+                    copy.Radius = line.Length;
+                }
+                else if (a is { } station && target.Kind is EntityKind.Line or EntityKind.Centerline)
+                {
+                    for (var j = 0; j < 2; j++)
+                        copy.Points[j] = link.Vertical ? copy.Points[j] with { X = station.X } : copy.Points[j] with { Y = station.Y };
+                }
+                if (copy.Points.SequenceEqual(target.Points)) continue;
+                before.Add(target);
+                after.Add(copy);
+                changed[copy.Id] = copy;
+            }
+        }
+        if (before.Count == 0) return;
+        originals = [.. originals, .. before];
+        edits = [.. edits, .. after];
+
+        CadPoint? Resolve(FeaturePoint point)
+        {
+            if (!changed.TryGetValue(point.Source, out var source)) return null;
+            var features = Features(source);
+            return point.Index >= 0 && point.Index < features.Count ? features[point.Index] : null;
+        }
+    }
+}

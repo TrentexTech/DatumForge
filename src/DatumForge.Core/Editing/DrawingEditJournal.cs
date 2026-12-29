@@ -114,7 +114,11 @@ public sealed partial class DrawingEditJournal
     internal int AppendCopies(DrawingDocument drawing, string action, DrawingEntity[] copies)
     {
         if (copies.Length == 0) return 0;
-        foreach (var copy in copies) copy.Id = Guid.NewGuid();
+        foreach (var copy in copies)
+        {
+            copy.Id = Guid.NewGuid();
+            copy.Attachment = null;
+        }
         drawing.Entities.AddRange(copies);
         Push(drawing, new AddEntitiesEdit(action, copies.Select(Clone).ToArray()), copies.Length);
         return copies.Length;
@@ -332,14 +336,17 @@ public sealed partial class DrawingEditJournal
     private int CommitTransform(DrawingDocument drawing, DrawingEntity[] entities, string description, DrawingEntity[] after)
     {
         if (after.Length == 0) return 0;
+        var count = entities.Length;
+        DraftLinks.Expand(drawing, ref entities, ref after);
         var before = entities.Select(Clone).ToArray();
         for (var i = 0; i < entities.Length; i++) ApplySnapshot(entities[i], after[i]);
         Push(drawing, new TransformEntitiesEdit(description, before, after));
-        return entities.Length;
+        return count;
     }
 
     internal void ApplyProperties(DrawingDocument drawing, DrawingEntity[] originals, DrawingEntity[] changes)
     {
+        DraftLinks.Expand(drawing, ref originals, ref changes);
         var before = originals.Select(Clone).ToArray();
         for (var i = 0; i < changes.Length; i++) ApplySnapshot(originals[i], changes[i]);
         Push(drawing, new TransformEntitiesEdit("Edit properties of", before, changes, IsPropertyEdit: true));
@@ -349,7 +356,7 @@ public sealed partial class DrawingEditJournal
         a.Id == b.Id && a.Kind == b.Kind && a.LayerId == b.LayerId && a.Radius == b.Radius &&
         a.EllipseStart == b.EllipseStart && a.EllipseSweep == b.EllipseSweep &&
         a.Text == b.Text && a.TextHeight == b.TextHeight && a.TextRotationDegrees == b.TextRotationDegrees &&
-        a.TextPlacement == b.TextPlacement &&
+        a.TextPlacement == b.TextPlacement && a.Attachment == b.Attachment &&
         a.HoleCount == b.HoleCount && a.DimensionKind == b.DimensionKind && a.DimensionAxisDegrees == b.DimensionAxisDegrees && a.DimensionOffset == b.DimensionOffset &&
         a.Points.SequenceEqual(b.Points);
 
@@ -365,6 +372,7 @@ public sealed partial class DrawingEditJournal
     private static void ApplySnapshot(DrawingEntity entity, DrawingEntity snapshot)
     {
         entity.Kind = snapshot.Kind;
+        entity.Attachment = snapshot.Attachment;
         entity.LayerId = snapshot.LayerId;
         entity.Points = [.. snapshot.Points];
         entity.Radius = snapshot.Radius;
