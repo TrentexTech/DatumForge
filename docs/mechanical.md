@@ -13,8 +13,25 @@ Source moves, transforms and property edits update the shared coordinate, leavin
 
 ## Hatching and plate sections
 
-- `DRAFT HATCH 3 45` clips lines spaced 3 apart at 45° to selected rectangles, closed polylines and circles. Nested loops alternate material and void. Join loose segments before hatching.
-- `DRAFT SECTION Mid 20 25 3 A` cuts horizontally at mid-height (or enter a Y coordinate). A 20-thick section appears 25 below the selection with hatch spacing 3, cutting arrows and a section label. Select the outline and through cuts only. This assumes a uniform extrusion, so omit stepped recesses, blind holes and thread symbols. Both tools produce static linework.
+Open **Annotate → Hatch** and click inside the part in the preview. The smallest enclosing outline becomes the outer boundary. Nested loops alternate between holes and islands. To control exactly which outlines participate, select them before opening Hatch. **Use selection** restores that choice after a preview click. Circles, rectangles, ellipses and closed polylines, splines and Bézier paths work. Join loose lines first. Use explicit selection for overlapping outlines.
+
+Choose a pattern sample, adjust spacing and angle, and click **Create hatch**. The result is one object on the active editable layer. **Center pattern** starts the pattern at the center of the boundary bounds. Clear it to enter a shared origin across adjacent sections. For example, select the outlines and run one of these commands.
+
+| Command | Result |
+| --- | --- |
+| `HATCH` | Parallel lines spaced 3 units apart at 45° |
+| `HATCH 4 30 Crosshatch` | Two perpendicular sets of lines |
+| `HATCH 6 45 Steel 0 0 On` | Paired lines aligned to the drawing origin |
+| `HATCH 6 45 Brass 0 0 Off` | Triplets with independent boundaries |
+| `HATCH 3 45 Solid` | Solid fill behind the linework. Angle and spacing have no visible effect. |
+
+`DRAFT HATCH 3 45` remains available. Select a stroke or click inside a solid to edit **Pattern**, **Spacing**, **Angle**, **Origin**, **Layer** and **Associative** in Properties. Drag the origin grip to shift the pattern. **Explode** turns patterned hatches into individual lines and solid fills into boundary copies.
+
+**Follow boundaries** is on by default. Editing an outline updates the hatch in the same undo step. Move or copy the hatch together with all its boundaries to keep the links. Moving it separately, losing a boundary or changing a boundary into an unusable shape leaves a detached hatch. Setting **Associative** back to **On** follows the original outlines again if they still exist. A locked hatch layer prevents automatic geometry edits.
+
+### Plate section
+
+`DRAFT SECTION Mid 20 25 3 A` cuts horizontally at mid-height (or enter a Y coordinate). A 20-thick section appears 25 below the selection with hatch spacing 3, cutting arrows and a section label. Select the outline and through cuts only. This assumes a uniform extrusion, so omit stepped recesses, blind holes and thread symbols. The new hatch follows the generated section outlines. Changes to the original view do not regenerate the section.
 
 ## Machining details
 

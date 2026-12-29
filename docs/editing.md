@@ -51,11 +51,13 @@ With no drawing open, import creates an unsaved standalone drawing. To keep artw
 
 Check the status message for approximations or skipped content. Import handles inline styles, nested group transforms and local references to shapes and groups. It skips embedded stylesheets, images, symbols and external references. It does not execute scripts or apply clipping, masks or filters.
 
+DatumForge SVGs retain editable [hatches](mechanical.md#hatching-and-plate-sections) when their pattern and boundary metadata survive. Missing source shapes leave a detached hatch. Other viewers display the clipped strokes or solid fill. Solid hatches appear behind linework in the viewport and the exported SVG.
+
 ## Exporting SVG
 
 Choose **File → Export SVG**, select a local `.svg` file and confirm the filename. This exports the entire active drawing, including unsaved edits. You can export a temporary drawing before its first save. Export leaves the drawing’s file, revision and undo history unchanged.
 
-Bézier curves and splines export as cubic paths. The SVG includes geometry on visible, printable layers, including locked layers. It preserves drawing order, layer colors, opacity, dash patterns and line weights. The page has a transparent background, so light layer colors may need a dark background in your viewer. Zoom, pan, selection, the grid and unfinished previews do not affect the output.
+Bézier curves and splines export as cubic paths. The SVG includes geometry on visible, printable layers, including locked layers. It places solid hatches behind other entities and preserves their relative order, layer colors, opacity, dash patterns and line weights. The page has a transparent background, so light layer colors may need a dark background in your viewer. Zoom, pan, selection, the grid and unfinished previews do not affect the output.
 
 The page uses millimeters at 1:1 scale with a small margin around the geometry. Circles, ellipses and arcs remain curves. Text stays editable and uses Inter when available. Dimensions export as grouped lines, arrows, arcs and text using the drawing's label height.
 
@@ -530,6 +532,7 @@ For both text and leader notes, click another location to reposition the draft. 
 | Ellipse | Elliptical arcs | Boundary | Polyline² | — | — | Lines² |
 | Elliptical arc | Yes | Yes | Polyline² | — | Yes | Lines² |
 | Bézier | Yes | Boundary | — | — | Open only | Spans or lines⁴ |
+| [Hatch](mechanical.md#hatching-and-plate-sections) | — | — | — | — | — | Lines or solid boundaries |
 | Spline | Trim boundary | Boundary | — | — | Open only³ | Lines³ |
 
 ¹ A two-vertex polyline can pair with a line or another two-vertex polyline. Longer polylines use their own corners.
