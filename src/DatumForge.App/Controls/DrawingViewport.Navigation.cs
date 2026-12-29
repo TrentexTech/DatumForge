@@ -37,7 +37,7 @@ public sealed partial class DrawingViewport
                 var padded = box;
                 foreach (var leader in Drawing.Entities)
                 {
-                    if (leader.Kind != EntityKind.Leader || !visible.Contains(leader.LayerId) ||
+                    if (!leader.IsViewVisible || leader.Kind != EntityKind.Leader || !visible.Contains(leader.LayerId) ||
                         selection is not null && !selection.Contains(leader.Id) || !LeaderGeometry.Valid(leader)) continue;
                     var text = LeaderGeometry.Label(leader, Drawing.Units, Drawing.DimensionStyle);
                     var width = Math.Min(Bounds.Width * .45, 22 + AnnotationText(text, Brushes.White, LabelSizeAt(fit.Zoom)).Width);

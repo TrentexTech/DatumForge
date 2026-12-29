@@ -52,7 +52,11 @@ public sealed partial class DrawingCommandEngine
 
     public void SetSelection(IEnumerable<Guid> ids)
     {
-        if (!ReplaceSelection(ids.ToHashSet())) return;
+        var next = ids.ToHashSet();
+        if (Drawing != null && next.Count > 0)
+            foreach (var view in Drawing.Views)
+                if (!view.IsVisible) next.ExceptWith(view.MemberIds);
+        if (!ReplaceSelection(next)) return;
         if (Tool == DrawingCommand.Stretch) ReturnToSelect();
         _crossingWindow = null;
         _firstChamferLine = null;
@@ -355,7 +359,10 @@ public sealed partial class DrawingCommandEngine
         if (kind == DrawingEditJournal.ReplayKind.Geometry) return CommandResult.Edited(message);
         ReturnToSelect();
         if (kind == DrawingEditJournal.ReplayKind.Properties)
+        {
+            SetSelection(Selection);
             return new(true, true, message, CommandEffect.Properties);
+        }
         ReplaceSelection([]);
         return new(true, true, message, CommandEffect.Script);
     }

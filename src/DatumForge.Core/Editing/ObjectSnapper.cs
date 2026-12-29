@@ -22,7 +22,7 @@ public static class ObjectSnapper
         var closest = tolerance;
         foreach (var entity in nearby)
         {
-            if (entity.Id == exclude || !visible.Contains(entity.LayerId)) continue;
+            if (!entity.IsViewVisible || entity.Id == exclude || !visible.Contains(entity.LayerId)) continue;
             if (modes.HasFlag(ObjectSnapMode.Extension) && TryGetArc(entity, out var arc))
                 Consider(new SnapGuide(entity.Id, entity.LayerId, arc.Start, arc.End, arc), ArcGeometry.DistanceTo(arc, pointer));
             else if (entity.Kind is EntityKind.Line or EntityKind.Polyline or EntityKind.Rectangle)
@@ -65,13 +65,14 @@ public static class ObjectSnapper
             .Select(layer => layer.Id)
             .ToHashSet();
         var guided = guide is not null && guide.EntityId != exclude && visibleLayerIds.Contains(guide.LayerId)
+            && !drawing.Views.Any(v => !v.IsVisible && v.MemberIds.Contains(guide.EntityId))
             ? guide.Project(pointer, tolerance, modes, reference)
             : null;
         modes &= ~GuideModes;
         if (modes == ObjectSnapMode.None) return guided;
         var nearby = index?.Query(drawing, CadSelectionBounds.Around(pointer, tolerance),
             includeArcCenters: modes.HasFlag(ObjectSnapMode.Center)) ?? drawing.Entities;
-        var entities = nearby.Where(entity => entity.Kind != EntityKind.Hatch && entity.Id != exclude && visibleLayerIds.Contains(entity.LayerId)).ToArray();
+        var entities = nearby.Where(entity => entity.IsViewVisible && entity.Kind != EntityKind.Hatch && entity.Id != exclude && visibleLayerIds.Contains(entity.LayerId)).ToArray();
         var candidates = entities.SelectMany(entity => EntityCandidates(entity, modes, pointer, reference, tolerance));
 
         if (modes.HasFlag(ObjectSnapMode.Intersection))

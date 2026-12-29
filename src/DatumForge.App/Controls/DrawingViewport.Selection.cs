@@ -92,7 +92,7 @@ public sealed partial class DrawingViewport
         for (var i = _dimensionLabels.Count - 1; i >= 0; i--)
         {
             var (box, entity) = _dimensionLabels[i];
-            if (!box.Contains(screen) || !drawing.Layers.Any(l => l.Id == entity.LayerId && l.IsVisible) ||
+            if (!entity.IsViewVisible || !box.Contains(screen) || !drawing.Layers.Any(l => l.Id == entity.LayerId && l.IsVisible) ||
                 Engine.IsSelectingTargets && !Engine.CanPickTarget(entity)) continue;
             labelIndex = drawing.Entities.IndexOf(entity);
             if (labelIndex >= 0) break;

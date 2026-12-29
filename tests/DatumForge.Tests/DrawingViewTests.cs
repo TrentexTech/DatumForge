@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using DatumForge.Core.Commands;
+using DatumForge.Core.Editing;
 using DatumForge.Core.Models;
 using DatumForge.Infrastructure.Export;
 using DatumForge.Infrastructure.Import;
@@ -110,6 +111,32 @@ public sealed class DrawingViewTests
         Drawing.Layers[0].IsLocked = true;
         Assert.False(_engine.Execute("DRAFT SCALEVIEW 3").Success);
         Assert.Equal(2, Drawing.Views.Single().Scale);
+    }
+
+    [Fact]
+    public void HiddenViewIsExcludedFromCanvasToolsAndExportWithoutChangingLayers()
+    {
+        Run("RECT 0,0 30,12", "SELECT LAST", "DRAFT VIEW Body", "DRAFT HIDEVIEW Body");
+        Assert.Empty(_engine.Selection);
+        Assert.True(Drawing.Layers[0].IsVisible);
+        Assert.False(SvgDrawingExporter.HasPrintableGeometry(Drawing));
+        Assert.Null(EntityGeometry.VisibleBounds(Drawing));
+        Assert.Null(EntityHitTester.HitTest(Drawing, default, .1));
+        Assert.Empty(EntityRectangleSelector.Select(Drawing, new(-1, -1), new(50, 50), false));
+        Assert.Null(ObjectSnapper.FindNearest(Drawing, default, .1, ObjectSnapMode.Endpoint));
+        Assert.False(_engine.Execute("SELECT #001").Success);
+        Run("UNDO", "SELECT VIEW Body");
+        Assert.Single(_engine.Selection);
+        Run("REDO");
+        Assert.Empty(_engine.Selection);
+        Run("C 80,0 5", "SELECT ALL");
+        Assert.Single(_engine.Selection);
+        Assert.DoesNotContain("Body", SvgDrawingExporter.Create(Drawing).ToString());
+        var saved = JsonSerializer.Deserialize<DrawingDocument>(JsonSerializer.Serialize(Drawing))!;
+        Assert.False(Assert.Single(saved.Views).IsVisible);
+        Assert.False(saved.Entities[0].IsViewVisible);
+        Run("DRAFT SHOWVIEW Body", "SELECT ALL");
+        Assert.Equal(2, _engine.Selection.Count);
     }
 
     [Fact]

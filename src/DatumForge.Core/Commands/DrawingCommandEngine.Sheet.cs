@@ -49,7 +49,7 @@ public sealed partial class DrawingCommandEngine
             _ => throw new ExpressionError("Choose A4, A3 or Letter.")
         };
         var printable = Drawing!.Layers.Where(l => l.IsVisible && l.IsPrintable).Select(l => l.Id).ToHashSet();
-        var bounds = EntityGeometry.SelectionBounds(Drawing.Entities.Where(e => printable.Contains(e.LayerId))) ?? default;
+        var bounds = EntityGeometry.SelectionBounds(Drawing.Entities.Where(e => e.IsViewVisible && printable.Contains(e.LayerId))) ?? default;
         var unit = Drawing.Units.MillimetersPerUnit();
         const double inset = 10, block = 32;
         var minimum = unit * Math.Max((bounds.Right - bounds.Left) / (width - 4 * inset),

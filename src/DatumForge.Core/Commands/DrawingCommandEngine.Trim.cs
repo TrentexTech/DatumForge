@@ -29,7 +29,7 @@ public sealed partial class DrawingCommandEngine
             cache.Count != Drawing.Entities.Count || !cache.Visible.SetEquals(visible))
         {
             var layers = visible.ToHashSet();
-            var cuts = EntityTrimmer.Boundaries(source, Drawing.Entities.Where(e => layers.Contains(e.LayerId)));
+            var cuts = EntityTrimmer.Boundaries(source, Drawing.Entities.Where(e => e.IsViewVisible && layers.Contains(e.LayerId)));
             _trimCache = cache = new(source, Drawing.GeometryRevision, Drawing.Entities.Count, layers, cuts);
         }
         return EntityTrimmer.Plan(source, cache.Boundaries, pick, out error);
@@ -66,8 +66,8 @@ public sealed partial class DrawingCommandEngine
     private IEnumerable<DrawingEntity>? ResolveBoundaries(DrawingEntity source, DrawingEntity[]? specified)
     {
         var visible = Drawing!.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();
-        if (specified is null) return Drawing.Entities.Where(e => visible.Contains(e.LayerId));
-        return specified.All(e => e != source && visible.Contains(e.LayerId) && EntityTrimmer.CanBound(e.Kind) &&
+        if (specified is null) return Drawing.Entities.Where(e => e.IsViewVisible && visible.Contains(e.LayerId));
+        return specified.All(e => e.IsViewVisible && e != source && visible.Contains(e.LayerId) && EntityTrimmer.CanBound(e.Kind) &&
             EntityInspection.Problem(e) is null) ? specified : null;
     }
 }

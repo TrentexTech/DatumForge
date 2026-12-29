@@ -42,7 +42,7 @@ public static class HatchGeometry
     public static DrawingEntity[] PickRegion(DrawingDocument drawing, CadPoint point)
     {
         var visible = drawing.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();
-        var candidates = drawing.Entities.Where(e => visible.Contains(e.LayerId))
+        var candidates = drawing.Entities.Where(e => e.IsViewVisible && visible.Contains(e.LayerId))
             .Select(e => (Source: e, Loop: Boundary(e))).Where(c => c.Loop != null)
             .Select(c => (c.Source, Loop: c.Loop!, Area: EntityInspection.Area(c.Loop!) ?? 0)).ToArray();
         var outer = candidates.Where(c => Inside(c.Loop, point)).OrderBy(c => c.Area).FirstOrDefault();

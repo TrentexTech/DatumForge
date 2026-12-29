@@ -28,7 +28,7 @@ public sealed partial class DrawingCommandEngine
         CanPickTarget(entity, Tool);
 
     private bool OnEditableLayer(DrawingEntity entity) =>
-        Drawing?.Layers.Any(l => l.Id == entity.LayerId && l.IsVisible && !l.IsLocked) == true;
+        entity.IsViewVisible && Drawing?.Layers.Any(l => l.Id == entity.LayerId && l.IsVisible && !l.IsLocked) == true;
 
     private bool CanPickTarget(DrawingEntity entity, DrawingCommand command) =>
         OnEditableLayer(entity) &&

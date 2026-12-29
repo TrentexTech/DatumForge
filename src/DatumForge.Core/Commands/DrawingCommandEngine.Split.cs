@@ -32,7 +32,7 @@ public sealed partial class DrawingCommandEngine
             return command == DrawingCommand.Offset
                 ? "Offset supports lines, polylines, arcs, circles, ellipses and rectangles."
                 : $"{command} supports lines, polylines, arcs, circles, ellipses, rectangles and Bézier curves.";
-        if (Drawing!.Layers.Find(l => l.Id == source.LayerId) is not { IsVisible: true, IsLocked: false })
+        if (!source.IsViewVisible || Drawing!.Layers.Find(l => l.Id == source.LayerId) is not { IsVisible: true, IsLocked: false })
             return "Choose an object on a visible, unlocked layer.";
         return EntityInspection.Problem(source);
     }

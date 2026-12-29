@@ -27,6 +27,20 @@ public sealed partial class DrawingCommandEngine
             ?? throw new ExpressionError("Select geometry for the view.");
     }
 
+    private CommandResult ChangeViewVisibility(DrawingEntity[] members, bool visible)
+    {
+        var view = members[0].View!;
+        if (view.IsVisible == visible)
+            return CommandResult.Failure(visible ? "View is already visible." : "View is already hidden.");
+        var updated = view with { IsVisible = visible };
+        var changes = members.Select(e => e.Clone()).ToArray();
+        foreach (var member in changes) member.View = updated;
+        Journal.ApplyProperties(Drawing!, members, changes);
+        ReturnToSelect();
+        SetSelection([]);
+        return new(true, true, $"{(visible ? "Showing" : "Hiding")} {view.Name}", CommandEffect.Properties);
+    }
+
     private CommandResult EditView(DrawingEntity[] selected, string operation, string[] args)
     {
         var members = operation is "VIEW" or "ADDVIEW" or "REMOVEVIEW" ? selected : ViewMembers();

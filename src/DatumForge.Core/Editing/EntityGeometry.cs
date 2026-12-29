@@ -11,7 +11,7 @@ public static class EntityGeometry
     public static CadSelectionBounds? VisibleBounds(DrawingDocument drawing, IReadOnlySet<Guid>? selection = null)
     {
         var visible = drawing.Layers.Where(layer => layer.IsVisible).Select(layer => layer.Id).ToHashSet();
-        return SelectionBounds(drawing.Entities.Where(entity => visible.Contains(entity.LayerId) &&
+        return SelectionBounds(drawing.Entities.Where(entity => entity.IsViewVisible && visible.Contains(entity.LayerId) &&
             (selection is null || selection.Contains(entity.Id))));
     }
 

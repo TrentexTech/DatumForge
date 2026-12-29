@@ -14,7 +14,7 @@ public sealed partial class DrawingCommandEngine
 
     private bool CanDimensionCurve(DrawingEntity source) =>
         (source.Kind == EntityKind.Circle || source.Kind == EntityKind.Arc && Tool == DrawingCommand.DimRadius) &&
-        Drawing!.Layers.Exists(layer => layer.Id == source.LayerId && layer.IsVisible) &&
+        source.IsViewVisible && Drawing!.Layers.Exists(layer => layer.Id == source.LayerId && layer.IsVisible) &&
         EntityInspection.Problem(source) is null;
 
     // Filter before hit testing so a line or an existing annotation over a curve cannot hide it.

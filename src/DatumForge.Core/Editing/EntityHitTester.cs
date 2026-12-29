@@ -30,7 +30,7 @@ public static class EntityHitTester
         for (var i = candidates.Count - 1; i >= 0; i--)
         {
             var entity = candidates[i];
-            if (entity.Points.Count == 0 || !strokeRadii.TryGetValue(entity.LayerId, out var radius)) continue;
+            if (!entity.IsViewVisible || entity.Points.Count == 0 || !strokeRadii.TryGetValue(entity.LayerId, out var radius)) continue;
             if (entity.Kind == EntityKind.Text) radius = 0;
             var distance = DistanceToGeometry(entity, point);
             // Tolerance is a minimum radius, not extra padding around a wide stroke.

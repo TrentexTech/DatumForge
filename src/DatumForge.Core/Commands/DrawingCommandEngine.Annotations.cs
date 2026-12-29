@@ -89,7 +89,7 @@ public sealed partial class DrawingCommandEngine
             e.DimensionKind != DimensionKind.Linear))
             throw new ExpressionError("Select leaders and horizontal or vertical dimensions.");
         var visible = Drawing!.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();
-        var captions = Drawing.Entities.Where(e => e.Kind == EntityKind.Text && visible.Contains(e.LayerId))
+        var captions = Drawing.Entities.Where(e => e.IsViewVisible && e.Kind == EntityKind.Text && visible.Contains(e.LayerId))
             .Select(EntityGeometry.VisibleBoundsForText).OfType<CadSelectionBounds>().OrderBy(c => c.Top).ToArray();
         var mm = 1 / Drawing.Units.MillimetersPerUnit();
         var height = Drawing.DimensionStyle.LabelHeightMm * mm;

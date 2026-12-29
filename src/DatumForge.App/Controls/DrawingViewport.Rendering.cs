@@ -351,7 +351,7 @@ public sealed partial class DrawingViewport
         {
             foreach (var text in candidates)
             {
-                if (text.Kind != EntityKind.Text || text.Points.Count == 0 || !pens.ContainsKey(text.LayerId)) continue;
+                if (!text.IsViewVisible || text.Kind != EntityKind.Text || text.Points.Count == 0 || !pens.ContainsKey(text.LayerId)) continue;
                 if (EntityGeometry.VisibleBoundsForText(text) is { } box)
                 {
                     var screen = new Rect(ToScreen(new(box.Left, box.Top)), ToScreen(new(box.Right, box.Bottom)));
@@ -364,7 +364,7 @@ public sealed partial class DrawingViewport
             : null;
         foreach (var entity in HatchGeometry.PaintOrder(candidates))
         {
-            if (entity.Points.Count == 0 || !pens.TryGetValue(entity.LayerId, out var pen)) continue;
+            if (!entity.IsViewVisible || entity.Points.Count == 0 || !pens.TryGetValue(entity.LayerId, out var pen)) continue;
             if (!MayBeVisible(entity, pen.Thickness)) continue;
 
             var selected = Engine.Selection.Contains(entity.Id);

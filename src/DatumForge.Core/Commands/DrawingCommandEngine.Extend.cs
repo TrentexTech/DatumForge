@@ -33,7 +33,7 @@ public sealed partial class DrawingCommandEngine
             cache.Revision != Drawing.GeometryRevision || cache.Count != Drawing.Entities.Count || !cache.Visible.SetEquals(visible))
         {
             var layers = visible.ToHashSet();
-            var preview = EntityExtender.Plan(source, atStart, Drawing.Entities.Where(e => layers.Contains(e.LayerId)),
+            var preview = EntityExtender.Plan(source, atStart, Drawing.Entities.Where(e => e.IsViewVisible && layers.Contains(e.LayerId)),
                 out _, out error);
             _extendCache = cache = new(source, atStart, Drawing.GeometryRevision, Drawing.Entities.Count, layers, preview, error);
         }

@@ -74,6 +74,9 @@ internal sealed class InspectionCommands(DrawingDocument drawing, IReadOnlySet<G
         var text = $"{Label(index)} {entity.Kind} · Layer {layer?.Name ?? "(missing)"}";
         if (layer is { IsVisible: false }) text += " (hidden)";
         if (layer is { IsLocked: true }) text += " (locked)";
+        if (entity.View is { } view)
+            text += $" · View {view.Name} · {Number(view.Scale)}:1 · {Number(view.RotationDegrees)}°" +
+                (view.IsVisible ? "" : " (hidden)");
         if (Problem(entity) is { } problem) return $"{text} · Invalid · {problem}";
         if (entity.Kind == EntityKind.Hatch && entity.Hatch is { } hatch)
         {

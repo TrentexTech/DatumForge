@@ -37,7 +37,7 @@ public sealed partial class DrawingEditJournal
         var lockedLayerIds = drawing.Layers.Where(layer => layer.IsLocked).Select(layer => layer.Id).ToHashSet();
         var removed = drawing.Entities
             .Select((entity, index) => new IndexedEntity(index, entity))
-            .Where(item => requestedIds.Contains(item.Entity.Id) && !lockedLayerIds.Contains(item.Entity.LayerId))
+            .Where(item => requestedIds.Contains(item.Entity.Id) && item.Entity.IsViewVisible && !lockedLayerIds.Contains(item.Entity.LayerId))
             .Select(item => new IndexedEntity(item.Index, Clone(item.Entity)))
             .ToArray();
 
@@ -87,7 +87,7 @@ public sealed partial class DrawingEditJournal
         var originalLayers = new Dictionary<Guid, Guid>();
         foreach (var entity in drawing.Entities)
         {
-            if (!requested.Contains(entity.Id) || entity.LayerId == destinationId || !editable.Contains(entity.LayerId))
+            if (!entity.IsViewVisible || !requested.Contains(entity.Id) || entity.LayerId == destinationId || !editable.Contains(entity.LayerId))
                 continue;
             originalLayers.Add(entity.Id, entity.LayerId);
             entity.LayerId = destinationId;
@@ -456,7 +456,7 @@ public sealed partial class DrawingEditJournal
     {
         var requestedIds = entityIds.ToHashSet();
         var lockedLayerIds = drawing.Layers.Where(layer => layer.IsLocked).Select(layer => layer.Id).ToHashSet();
-        return drawing.Entities.Where(entity => requestedIds.Contains(entity.Id) && !lockedLayerIds.Contains(entity.LayerId));
+        return drawing.Entities.Where(entity => entity.IsViewVisible && requestedIds.Contains(entity.Id) && !lockedLayerIds.Contains(entity.LayerId));
     }
 
     private JournalState StateFor(Guid drawingId)

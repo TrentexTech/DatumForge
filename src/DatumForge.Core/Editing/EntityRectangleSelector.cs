@@ -66,7 +66,7 @@ public static class EntityRectangleSelector
         var margin = Math.Sqrt(1e-9) + bounds.SegmentMargin;
         var candidates = index?.Query(drawing, bounds.Inflate(margin)) ?? drawing.Entities;
         return candidates
-            .Where(entity => visibleLayerIds.Contains(entity.LayerId))
+            .Where(entity => entity.IsViewVisible && visibleLayerIds.Contains(entity.LayerId))
             .Where(entity => crossing ? Intersects(entity, bounds) : IsContained(entity, bounds))
             .Where(entity => filter is null || filter(entity))
             .Select(entity => entity.Id)

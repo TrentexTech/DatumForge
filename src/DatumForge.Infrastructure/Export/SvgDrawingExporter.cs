@@ -31,7 +31,7 @@ public sealed partial class SvgDrawingExporter
     public static bool HasPrintableGeometry(DrawingDocument drawing)
     {
         var layers = drawing.Layers.Where(Printable).Select(layer => layer.Id).ToHashSet();
-        return drawing.Entities.Any(entity => layers.Contains(entity.LayerId));
+        return drawing.Entities.Any(entity => entity.IsViewVisible && layers.Contains(entity.LayerId));
     }
 
     public static Task SaveAsync(string path, DrawingDocument drawing, Func<string, double>? measureTextInEms = null)
@@ -55,7 +55,7 @@ public sealed partial class SvgDrawingExporter
             var layers = snapshot.Layers.Where(Printable).Select(layer => layer.Id).ToHashSet();
             foreach (var entity in snapshot.Entities)
             {
-                if (entity.Kind != EntityKind.Text || entity.Text is null || !layers.Contains(entity.LayerId)) continue;
+                if (!entity.IsViewVisible || entity.Kind != EntityKind.Text || entity.Text is null || !layers.Contains(entity.LayerId)) continue;
                 if (entity.TextPlacement is not null && !entity.Text.AsSpan().ContainsAny('\r', '\n')) continue;
                 foreach (var line in entity.Text.ReplaceLineEndings("\n").Split('\n'))
                     if (line.Length > 0 && !exporter._textWidths.ContainsKey(line))
@@ -94,7 +94,7 @@ public sealed partial class SvgDrawingExporter
         {
             if (!layers.TryGetValue(entity.LayerId, out var layer))
                 throw new InvalidDataException($"Missing layer for {entity.Kind} {entity.Id}.");
-            if (!Printable(layer)) continue;
+            if (!entity.IsViewVisible || !Printable(layer)) continue;
             if (EntityGeometry.ValidationProblem(entity) is { } problem)
                 throw new InvalidDataException($"{entity.Kind} on layer '{layer.Name}' is invalid. {problem}.");
 

@@ -28,7 +28,7 @@ public sealed partial class DrawingCommandEngine
             foreach (var argument in args)
             {
                 var entity = expressions.Entity(argument);
-                if (!visible.Contains(entity.LayerId)) return CommandResult.Failure("The named entity is hidden.");
+                if (!entity.IsViewVisible || !visible.Contains(entity.LayerId)) return CommandResult.Failure("The named entity is hidden.");
                 ids.Add(entity.Id);
             }
             return ApplySelection(ids);
@@ -38,7 +38,7 @@ public sealed partial class DrawingCommandEngine
         {
             var members = ViewMembers(args.Length == 2 ? args[1] : null);
             var layers = Drawing!.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();
-            return ApplySelection(members.Where(e => layers.Contains(e.LayerId) && (!IsSelectingTargets || CanPickTarget(e)))
+            return ApplySelection(members.Where(e => e.IsViewVisible && layers.Contains(e.LayerId) && (!IsSelectingTargets || CanPickTarget(e)))
                 .Select(e => e.Id));
         }
         if (args.Length is 2 or 4 && (Is(args[0], "Type") || Is(args[0], "Layer")))
@@ -75,7 +75,7 @@ public sealed partial class DrawingCommandEngine
             return CommandResult.Failure($"Unknown object type '{type}'.");
         var visible = Drawing!.Layers.Where(l => l.IsVisible && (layer == null || Is(l.Name, layer)))
             .Select(l => l.Id).ToHashSet();
-        var ids = Drawing.Entities.Where(e => visible.Contains(e.LayerId) && (type == null || Is(e.Kind.ToString(), type))
+        var ids = Drawing.Entities.Where(e => e.IsViewVisible && visible.Contains(e.LayerId) && (type == null || Is(e.Kind.ToString(), type))
             && (!IsSelectingTargets || CanPickTarget(e))).Select(e => e.Id).ToArray();
         return ids.Length == 0 ? CommandResult.Failure("No matching visible objects.") : ApplySelection(ids);
     }
@@ -84,7 +84,7 @@ public sealed partial class DrawingCommandEngine
     {
         if (Drawing is null) return Publish(CommandResult.Failure("Open a drawing first."));
         var layers = Drawing.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();
-        return Publish(ApplySelection(Drawing.Entities.Where(e => e.View?.Id == id && layers.Contains(e.LayerId) &&
+        return Publish(ApplySelection(Drawing.Entities.Where(e => e.IsViewVisible && e.View?.Id == id && layers.Contains(e.LayerId) &&
             (!IsSelectingTargets || CanPickTarget(e))).Select(e => e.Id)));
     }
 
@@ -97,7 +97,7 @@ public sealed partial class DrawingCommandEngine
 
         var layers = Drawing.Layers.Where(l => l.IsVisible && (action != SelectionAction.Editable || !l.IsLocked))
             .Select(l => l.Id).ToHashSet();
-        var candidates = Drawing.Entities.Where(e => layers.Contains(e.LayerId) && (!IsSelectingTargets || CanPickTarget(e)));
+        var candidates = Drawing.Entities.Where(e => e.IsViewVisible && layers.Contains(e.LayerId) && (!IsSelectingTargets || CanPickTarget(e)));
         switch (action)
         {
             case SelectionAction.All:

@@ -20,6 +20,11 @@ public sealed partial class DrawingCommandEngine
         if (args.Length == 0 || Drawing is null) return CommandResult.Failure(DraftUsage);
         var selected = Drawing.Entities.Where(e => Selection.Contains(e.Id)).ToArray();
         var operation = args[0].ToUpperInvariant();
+        if (operation is "HIDEVIEW" or "SHOWVIEW")
+        {
+            if (args.Length != 2) return CommandResult.Failure("Use DRAFT HIDEVIEW name or SHOWVIEW name.");
+            return ChangeViewVisibility(ViewMembers(args[1]), operation == "SHOWVIEW");
+        }
         if (operation is "VIEW" or "ADDVIEW" or "REMOVEVIEW" or "RENAMEVIEW" or "UNGROUP" or "ALIGN"
             or "PLACEVIEW" or "SCALEVIEW" or "ROTATEVIEW")
             return EditView(selected, operation, args);

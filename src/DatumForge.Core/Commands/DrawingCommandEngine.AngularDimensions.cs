@@ -37,7 +37,7 @@ public sealed partial class DrawingCommandEngine
     }
 
     private bool CanDimensionLine(DrawingEntity source) =>
-        source.Kind == EntityKind.Line && Drawing!.Layers.Exists(layer => layer.Id == source.LayerId && layer.IsVisible)
+        source.IsViewVisible && source.Kind == EntityKind.Line && Drawing!.Layers.Exists(layer => layer.Id == source.LayerId && layer.IsVisible)
         && EntityInspection.Problem(source) is null;
 
     public (DrawingEntity Source, CadPoint Point)? FindDimensionLine(CadPoint point, double tolerance,

@@ -26,7 +26,7 @@ public sealed partial class DrawingViewport
         GripHit? hit = null;
         foreach (var entity in nearby)
         {
-            if (!Engine.Selection.Contains(entity.Id) ||
+            if (!entity.IsViewVisible || !Engine.Selection.Contains(entity.Id) ||
                 !drawing.Layers.Any(l => l.Id == entity.LayerId && l.IsVisible && !l.IsLocked)) continue;
             foreach (var grip in EntityGrip.Handles(entity))
             {

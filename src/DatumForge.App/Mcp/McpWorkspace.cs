@@ -137,6 +137,7 @@ internal sealed partial class McpWorkspace(MainWindow window, bool edit, bool sa
         {
             drawing = Tab(tab),
             Drawing.Layers,
+            views = Drawing.Views.Select(v => new { v.Id, v.Name, v.Scale, v.Origin, v.RotationDegrees, v.IsVisible, memberCount = v.MemberIds.Length }),
             activeLayerId = Drawing.GetActiveLayer()?.Id,
             Owner.Commands.CanUndo,
             Owner.Commands.CanRedo,
@@ -171,7 +172,7 @@ internal sealed partial class McpWorkspace(MainWindow window, bool edit, bool sa
             drawingId = Drawing.Id,
             offset,
             hasMore = matches.Length > limit,
-            entities = matches.Take(limit).Select(pair => new { number = pair.Index + 1, entity = pair.Item })
+            entities = matches.Take(limit).Select(pair => new { number = pair.Index + 1, viewId = pair.Item.View?.Id, entity = pair.Item })
         });
     }
 
