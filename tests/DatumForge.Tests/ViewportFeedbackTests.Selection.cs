@@ -21,7 +21,10 @@ public sealed partial class ViewportFeedbackTests
         if (indexed) AddDistantLines(drawing);
         drawing.Entities.Add(new DrawingEntity
         {
-            Kind = EntityKind.Leader, LayerId = drawing.Layers[0].Id, Text = "Note", Points = [new(-12, 2), new(-4, 2)]
+            Kind = EntityKind.Leader,
+            LayerId = drawing.Layers[0].Id,
+            Text = "Note",
+            Points = [new(-12, 2), new(-4, 2)]
         });
         viewport.RevisionToken++;
         using var initial = CapturePixels(window);
@@ -54,8 +57,11 @@ public sealed partial class ViewportFeedbackTests
         AddDistantLines(drawing);
         var entity = new DrawingEntity
         {
-            LayerId = drawing.Layers[0].Id, Kind = EntityKind.Dimension, DimensionKind = DimensionKind.Radius,
-            Radius = 5 * mm, Points = [center, new(center.X + 9 * mm, center.Y)]
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Dimension,
+            DimensionKind = DimensionKind.Radius,
+            Radius = 5 * mm,
+            Points = [center, new(center.X + 9 * mm, center.Y)]
         };
         drawing.Entities.Add(entity);
         viewport.RevisionToken++;
@@ -88,8 +94,12 @@ public sealed partial class ViewportFeedbackTests
         AddDistantLines(drawing);
         var entity = new DrawingEntity
         {
-            LayerId = drawing.Layers[0].Id, Kind = kind, DimensionKind = dimension, HoleCount = holes,
-            Text = "Note", Radius = dimension == DimensionKind.Angular ? 6 : 5,
+            LayerId = drawing.Layers[0].Id,
+            Kind = kind,
+            DimensionKind = dimension,
+            HoleCount = holes,
+            Text = "Note",
+            Radius = dimension == DimensionKind.Angular ? 6 : 5,
             Points = dimension == DimensionKind.Angular ? [new(7, 0), default, new(0, 7)] : [new(-5, 0), new(5, 0)]
         };
         drawing.Entities.Add(entity);
@@ -125,12 +135,20 @@ public sealed partial class ViewportFeedbackTests
         if (indexed) AddDistantLines(drawing);
         var wide = new DrawingEntity
         {
-            Kind = EntityKind.Text, LayerId = drawing.Layers[0].Id, Text = "WWWW", TextHeight = 3.5,
-            TextRotationDegrees = angle, Points = [default]
+            Kind = EntityKind.Text,
+            LayerId = drawing.Layers[0].Id,
+            Text = "WWWW",
+            TextHeight = 3.5,
+            TextRotationDegrees = angle,
+            Points = [default]
         };
         var narrow = new DrawingEntity
         {
-            Kind = EntityKind.Text, LayerId = wide.LayerId, Text = "iiiiiiii", TextHeight = 3.5, Points = [new(0, -8)]
+            Kind = EntityKind.Text,
+            LayerId = wide.LayerId,
+            Text = "iiiiiiii",
+            TextHeight = 3.5,
+            Points = [new(0, -8)]
         };
         drawing.Entities.AddRange([wide, narrow]);
         viewport.RevisionToken++;

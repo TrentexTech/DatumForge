@@ -19,7 +19,9 @@ public sealed partial class ViewportFeedbackTests
         drawing.DimensionStyle = new(FilledArrows: filled);
         drawing.Entities.Add(new DrawingEntity
         {
-            Kind = EntityKind.Dimension, LayerId = drawing.Layers[0].Id, Points = [new(-5, 0), new(5, 0)]
+            Kind = EntityKind.Dimension,
+            LayerId = drawing.Layers[0].Id,
+            Points = [new(-5, 0), new(5, 0)]
         });
         using var frame = CapturePixels(window);
         foreach (var x in new[] { 200, 240, 359, 399 })
@@ -39,7 +41,9 @@ public sealed partial class ViewportFeedbackTests
         drawing.DimensionStyle = new(InlineText: true);
         drawing.Entities.Add(new DrawingEntity
         {
-            Kind = EntityKind.Dimension, LayerId = drawing.Layers[0].Id, Points = [new(-20, 0), new(20, 0)]
+            Kind = EntityKind.Dimension,
+            LayerId = drawing.Layers[0].Id,
+            Points = [new(-20, 0), new(20, 0)]
         });
         using var frame = CapturePixels(window);
         var box = Assert.Single(viewport.PaintedLabels).Bounds;
