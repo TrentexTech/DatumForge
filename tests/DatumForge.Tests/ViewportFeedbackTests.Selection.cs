@@ -284,6 +284,30 @@ public sealed partial class ViewportFeedbackTests
     });
 
     [Fact]
+    public Task OverlappingLeaderLabelsStayAnchoredAndPickTheTopmostLabel() => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Select";
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 6 };
+        var drawing = viewport.Drawing!;
+        drawing.Units = DrawingUnits.Millimeters;
+        var layer = drawing.Layers[0].Id;
+        drawing.Entities.AddRange([
+            new() { LayerId = layer, Kind = EntityKind.Text, Text = "Caption", TextHeight = 5, Points = [new(4, -2)] },
+            new() { LayerId = layer, Kind = EntityKind.Leader, Text = "Left", Points = [new(-10, 5), new(0, 0)] },
+            new() { LayerId = layer, Kind = EntityKind.Leader, Text = "Last", Points = [new(-10, -5), new(0, 0)] }
+        ]);
+        IReadOnlyCollection<Guid>? selection = null;
+        viewport.SelectionChanged += (_, args) => selection = args.EntityIds;
+        using var frame = CapturePixels(window);
+        Assert.Equal(2, viewport.PaintedLabels.Count);
+        var box = viewport.PaintedLabels[0].Bounds;
+        Assert.Equal(box, viewport.PaintedLabels[1].Bounds);
+        Assert.Equal(200, box.Center.Y, 8);
+        Click(window, box.Center);
+        Assert.Equal(drawing.Entities[^1].Id, Assert.Single(selection!));
+    });
+
+    [Fact]
     public Task DirectHitsOnDimensionLabelsRespectPaintOrder() => InViewport((window, viewport) =>
     {
         viewport.ActiveTool = "Select";

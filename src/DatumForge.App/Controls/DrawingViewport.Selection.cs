@@ -80,7 +80,7 @@ public sealed partial class DrawingViewport
         InvalidateVisual();
     }
 
-    // Hit-test the final label positions after collision avoidance at the current zoom.
+    // Hit-test the painted label boxes in reverse drawing order.
     private readonly List<(Rect Bounds, DrawingEntity Entity)> _dimensionLabels = [];
     private Predicate<DrawingEntity>? TargetFilter => Engine.IsSelectingTargets ? Engine.CanPickTarget : null;
 

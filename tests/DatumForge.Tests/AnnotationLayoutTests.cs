@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Media;
@@ -13,18 +12,6 @@ namespace DatumForge.Tests;
 [Collection("Viewport input")]
 public sealed class AnnotationLayoutTests(ITestOutputHelper output)
 {
-    [Fact]
-    public void FixedCaptionDisplacesALabelWithoutMovingTheCaption()
-    {
-        var layout = new AnnotationLayout();
-        layout.Reset(new Rect(0, 0, 600, 400));
-        var caption = new Rect(170, 90, 130, 19);
-        var requested = new Rect(160, 92, 75, 15);
-        layout.Reserve(caption);
-        Assert.False(layout.Place(requested, new(1, 0)).Intersects(caption));
-        layout.Reset(new Rect(0, 0, 600, 400));
-        Assert.Equal(requested, layout.Place(requested, new(1, 0)));
-    }
     [Fact]
     public async Task RedrawAnnotatedSheet()
     {
@@ -68,9 +55,12 @@ public sealed class AnnotationLayoutTests(ITestOutputHelper output)
                 Frame();
                 var a = canvas.PaintedLabels.Single(item => item.Entity.Text == "FIRST");
                 var b = canvas.PaintedLabels.Single(item => item.Entity.Text == "SECOND");
-                Assert.False(a.Bounds.Intersects(b.Bounds));
+                Assert.True(a.Bounds.Intersects(b.Bounds));
+                Assert.Equal(a.Bounds.Center.Y, b.Bounds.Center.Y);
                 Assert.Equal(a.Entity.Points[1], b.Entity.Points[1]);
+                Assert.True(engine.Execute("TEXT 124,118 Caption").Success);
                 Frame();
+                Assert.Contains(a, canvas.PaintedLabels);
                 Assert.Contains(b, canvas.PaintedLabels);
             }
             finally { window.Close(); }

@@ -96,7 +96,7 @@ Snap a note arrow to a unique vertex, circle center or rim to keep the tip attac
 - Select dimensions and use `DRAFT TOLERANCE ±0.02`, `DRAFT TOLERANCE H7` or `DRAFT TOLERANCE Clear`. This replaces any label override. In custom dimension labels `<>` means the current measurement. Units follow the suffix.
 - `DRAFT SPACE Positive 10` places parallel dimensions above or right of the reference points, sharing rows for adjacent spans. Negative uses below or left. Leader landings align separately on each side, spaced around their original mean height.
 
-The viewport reserves ordinary text before placing leader and dimension labels. Crowded labels try nearby rows and draw a connector if displaced. This affects picking and display only. **Space annotations** also moves leader landings clear of visible text in the saved drawing and SVG. Check the preview for crowded layouts.
+The viewport keeps labels at their annotation positions, even when they overlap other labels or ordinary text. Use **Space annotations** to move leader landings clear of visible text in the saved drawing and SVG. Check the preview for crowded layouts.
 
 ## Isometric tracking
 

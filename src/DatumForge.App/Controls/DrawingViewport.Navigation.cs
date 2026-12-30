@@ -32,13 +32,7 @@ public sealed partial class DrawingViewport
                     return selection is null ? "No visible geometry to fit." : "Select visible objects to zoom to.";
                 if (ViewportNavigation.Fit(box, Bounds.Width, Bounds.Height) is not { } fit)
                     return "Drawing bounds exceed the viewport range.";
-                // Measure at the candidate fit scale, independently of the current view.
-                var labelSize = LabelSizeAt(fit.Zoom);
-                if (labelSize < MinVisibleFontSize)
-                {
-                    ApplyView(fit);
-                    break;
-                }
+                var mm = UnitsPerMillimeter;
                 var visible = Drawing.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();
                 var padded = box;
                 foreach (var leader in Drawing.Entities)
@@ -46,9 +40,9 @@ public sealed partial class DrawingViewport
                     if (!leader.IsViewVisible || leader.Kind != EntityKind.Leader || !visible.Contains(leader.LayerId) ||
                         selection is not null && !selection.Contains(leader.Id) || !LeaderGeometry.Valid(leader)) continue;
                     var text = LeaderGeometry.Label(leader, Drawing.Units, Drawing.DimensionStyle);
-                    var label = AnnotationText(text, Brushes.White, labelSize);
-                    var width = (22 + label.Width) / fit.Zoom;
-                    var halfHeight = (1 + label.Height / 2) / fit.Zoom;
+                    var label = AnnotationLabel.Measure(text, LabelHeight);
+                    var width = label.Width + (AnnotationLabel.ElbowMm + AnnotationLabel.LeaderGapMm + AnnotationLabel.PaddingMm) * mm;
+                    var halfHeight = label.Height / 2 + AnnotationLabel.PaddingMm * mm;
                     var end = leader.Points[1];
                     var sign = end.X < leader.Points[0].X ? -1 : 1;
                     padded = padded.Include(new(end.X + sign * width, end.Y + halfHeight))

@@ -20,13 +20,17 @@ public sealed partial class DrawingViewport
 
     private (double World, double Pixels) RenderPadding(DrawingEntity entity)
     {
-        // The index survives zoom changes. Only the offsets stay in screen pixels.
+        // The index survives zoom changes. Include lettering, elbows and padding in drawing units.
         if (entity.Kind == EntityKind.Text)
             return (TextEnvelope(TextContent(entity), TextGeometry.Height(entity)), 0);
-        if (entity.Kind == EntityKind.Leader && Drawing is not null)
-            return (TextEnvelope(LeaderGeometry.Label(entity, Drawing.Units, Drawing.DimensionStyle), LabelHeight), 24);
+        if (Drawing is null || entity.Kind is not (EntityKind.Leader or EntityKind.Dimension)) return default;
+        var mm = UnitsPerMillimeter;
+        if (entity.Kind == EntityKind.Leader)
+            return (TextEnvelope(LeaderGeometry.Label(entity, Drawing.Units, Drawing.DimensionStyle), LabelHeight) +
+                (AnnotationLabel.ElbowMm + AnnotationLabel.LeaderGapMm + AnnotationLabel.PaddingMm) * mm, 0);
         if (DimensionGeometry.TryCreate(entity, out var dimension))
-            return (TextEnvelope(DimensionLabel(dimension, entity.DimensionLabel, entity.MeasurementScale), LabelHeight), LabelOffset);
+            return (TextEnvelope(DimensionLabel(dimension, entity.DimensionLabel, entity.MeasurementScale), LabelHeight) +
+                (AnnotationLabel.ElbowMm + AnnotationLabel.DimensionGapMm + AnnotationLabel.PaddingMm) * mm, 0);
         return default;
     }
 

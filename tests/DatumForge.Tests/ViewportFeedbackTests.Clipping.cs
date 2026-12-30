@@ -264,6 +264,71 @@ public sealed partial class ViewportFeedbackTests
     });
 
     [Theory]
+    [InlineData(15.4, 0)]
+    [InlineData(15.39, 3.25)]
+    public Task AnchoredLabelInlineFitIsIndependentOfZoom(double span, double expectedY) => InViewport((window, viewport) =>
+    {
+        var drawing = viewport.Drawing!;
+        drawing.Units = DrawingUnits.Millimeters;
+        drawing.DimensionStyle = DimensionStyle.Technical;
+        // 8.4 mm of text, 2 mm of padding and two 2.5 mm arrows.
+        drawing.Entities.Add(new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Dimension,
+            Text = "Note",
+            Points = [new(-span / 2, 0), new(span / 2, 0)]
+        });
+        foreach (var zoom in new[] { .25, 1.15, 10 })
+        {
+            viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = zoom };
+            using var frame = CapturePixels(window);
+            var box = Assert.Single(viewport.PaintedLabels).Bounds;
+            Assert.Equal(expectedY, viewport.ToWorld(box.Center).Y, 8);
+        }
+    });
+
+    [Theory]
+    [InlineData(EntityKind.Leader, DimensionKind.Linear, 8.2, 0)]
+    [InlineData(EntityKind.Dimension, DimensionKind.Linear, 0, 3.25)]
+    [InlineData(EntityKind.Dimension, DimensionKind.Radius, 8.7, 0)]
+    [InlineData(EntityKind.Dimension, DimensionKind.Diameter, 8.7, 0)]
+    [InlineData(EntityKind.Dimension, DimensionKind.Angular, 0, 13.25)]
+    public Task AnchoredLabelSpacingAndPaddingFollowDrawingUnits(EntityKind kind, DimensionKind mode, double x, double y) =>
+        InViewport((window, viewport) =>
+        {
+            var drawing = viewport.Drawing!;
+            drawing.Units = DrawingUnits.Meters;
+            drawing.Entities.Add(new DrawingEntity
+            {
+                LayerId = drawing.Layers[0].Id,
+                Kind = kind,
+                DimensionKind = mode,
+                Radius = mode == DimensionKind.Linear ? 0 : .010,
+                Text = "Note",
+                Points = mode switch
+                {
+                    DimensionKind.Angular => [new(.010, 0), new(0, 0), new(-.010, 0)],
+                    DimensionKind.Linear when kind == EntityKind.Dimension => [new(-.020, 0), new(.020, 0)],
+                    _ => [new(-.020, 0), new(0, 0)]
+                }
+            });
+
+            foreach (var zoom in new[] { 10000, 1000, 250 })
+            {
+                viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = zoom, Pan = new(.002, -.003) };
+                using var frame = CapturePixels(window);
+                var box = Assert.Single(viewport.PaintedLabels).Bounds;
+                var center = viewport.ToWorld(box.Center);
+                Assert.Equal(x, center.X * 1000, 8);
+                Assert.Equal(y, center.Y * 1000, 8);
+                // Four characters at 0.6 em and 3.5 mm high, plus 1 mm padding on every edge.
+                Assert.Equal(10.4, box.Width * 1000 / zoom, 8);
+                Assert.Equal(5.5, box.Height * 1000 / zoom, 8);
+            }
+        });
+
+    [Theory]
     [InlineData(EntityKind.Dimension)]
     [InlineData(EntityKind.Leader)]
     public Task AnnotationLetteringScalesWithZoomAndDisappearsBelowHalfAPixel(EntityKind kind) => InViewport((window, viewport) =>

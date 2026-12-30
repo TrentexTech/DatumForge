@@ -28,7 +28,6 @@ public sealed partial class DrawingViewport
         context.FillRectangle(background, viewport);
         DrawGrid(context);
         _dimensionLabels.Clear();
-        _labelLayout.Reset(viewport);
 
         if (Drawing is not { } drawing) return;
         var transform = TransformPreview();
@@ -346,19 +345,6 @@ public sealed partial class DrawingViewport
             if (layer.IsVisible) pens.TryAdd(layer.Id, CreateLayerPen(layer));
 
         var candidates = VisibleCandidates(drawing, pens);
-        // Reserve fixed captions before laying out labels, regardless of creation order.
-        if (candidates.Any(e => e.Kind is EntityKind.Dimension or EntityKind.Leader))
-        {
-            foreach (var text in candidates)
-            {
-                if (!text.IsViewVisible || text.Kind != EntityKind.Text || text.Points.Count == 0 || !pens.ContainsKey(text.LayerId)) continue;
-                if (EntityGeometry.VisibleBoundsForText(text) is { } box)
-                {
-                    var screen = new Rect(ToScreen(new(box.Left, box.Top)), ToScreen(new(box.Right, box.Bottom)));
-                    if (screen.Intersects(new Rect(Bounds.Size))) _labelLayout.Reserve(screen);
-                }
-            }
-        }
         var previewLayers = preview.Count > 0
             ? drawing.Layers.Where(layer => layer.IsVisible && !layer.IsLocked).Select(layer => layer.Id).ToHashSet()
             : null;
@@ -626,17 +612,15 @@ public sealed partial class DrawingViewport
         DrawSegment(context, pen, tip, landing);
         DrawAnnotationArrowhead(context, pen, tip, direction, length);
         var side = new Point(direction.X < 0 ? -1 : 1, 0);
-        var end = landing + side * 12;
+        var end = landing + side * (AnnotationLabel.ElbowMm * PixelsPerMillimeter);
         DrawSegment(context, pen, landing, end);
         var label = LeaderGeometry.Label(entity, Drawing.Units, Drawing.DimensionStyle);
-        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, end, side, preview ? null : entity);
+        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, end, side, preview ? null : entity, leader: true);
     }
 
-    private double PixelsPerMillimeter => EffectiveZoom / (Drawing?.Units ?? DrawingUnits.Millimeters).MillimetersPerUnit();
-    private const double LabelOffset = 12;
-    private double LabelHeight => Drawing is { } drawing
-        ? drawing.DimensionStyle.LabelHeightMm / drawing.Units.MillimetersPerUnit()
-        : 0;
+    private double UnitsPerMillimeter => 1 / (Drawing?.Units ?? DrawingUnits.Millimeters).MillimetersPerUnit();
+    private double PixelsPerMillimeter => EffectiveZoom * UnitsPerMillimeter;
+    private double LabelHeight => (Drawing?.DimensionStyle.LabelHeightMm ?? 0) * UnitsPerMillimeter;
     internal double LabelSizeAt(double zoom) => FontSizeAt(LabelHeight, zoom);
 
     private string DimensionLabel(CadDimension dimension, string? textOverride, double scale = 1) =>
@@ -684,7 +668,7 @@ public sealed partial class DrawingViewport
             if (extension >= 0)
             {
                 normal = new Point(direction.X < 0 ? -1 : 1, 0);
-                var elbow = landing + normal * 12;
+                var elbow = landing + normal * (AnnotationLabel.ElbowMm * PixelsPerMillimeter);
                 DrawSegment(context, pen, landing, elbow);
                 landing = elbow;
             }
@@ -703,8 +687,9 @@ public sealed partial class DrawingViewport
             (first.Y - startReference.Y + second.Y - endReference.Y) * normal.Y;
         if (outward < 0 || outward == 0 && (normal.Y > 0 || Math.Abs(normal.Y) < 1e-9 && normal.X > 0))
             normal = new Point(-normal.X, -normal.Y);
-        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, ToScreen(dimension.Midpoint), normal, entity,
-            Drawing?.DimensionStyle.InlineText == true ? screenLength - 2 * arrowLength : 0);
+        var inline = Drawing?.DimensionStyle.InlineText == true &&
+            AnnotationLabel.Measure(label, LabelHeight).InlineGap(dimension, UnitsPerMillimeter) > 0;
+        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, ToScreen(dimension.Midpoint), normal, entity, inline);
 
         void DrawWitnessLine(CadPoint reference, CadPoint point)
         {
@@ -769,7 +754,6 @@ public sealed partial class DrawingViewport
         DrawSegment(context, pen, tip, right);
     }
 
-    private readonly AnnotationLayout _labelLayout = new();
     private readonly Dictionary<(string, double, Color, double), FormattedText> _annotationCache = [];
     internal IReadOnlyList<(Rect Bounds, DrawingEntity Entity)> PaintedLabels => _dimensionLabels;
 
@@ -791,34 +775,46 @@ public sealed partial class DrawingViewport
         Point midpoint,
         Point normal,
         DrawingEntity? entity,
-        double inlineSpace = 0)
+        bool inline = false,
+        bool leader = false)
     {
         var size = LabelSizeAt(EffectiveZoom);
         if (size < MinVisibleFontSize || !MayShowText(midpoint, label, size)) return;
-        var text = AnnotationText(label, brush, size);
-        // Keep horizontal lettering clear of the stroke, even on a steep dimension.
-        var clearance = Math.Abs(normal.X) * (text.Width / 2 + 3) + Math.Abs(normal.Y) * (text.Height / 2 + 1);
-        var inline = inlineSpace >= Math.Abs(normal.Y) * (text.Width + 6) + Math.Abs(normal.X) * (text.Height + 4);
-        var center = inline ? midpoint : midpoint + normal * Math.Max(LabelOffset, clearance + 3);
-        var origin = new Point(center.X - text.Width / 2, center.Y - text.Height / 2);
-        var box = new Rect(origin.X - 3, origin.Y - 1, text.Width + 6, text.Height + 2);
-        if (!new Rect(Bounds.Size).Intersects(box.Inflate(2))) return;
-        if (entity is not null)
-        {
-            var placed = _labelLayout.Place(box, normal);
-            if (placed != box)
-            {
-                var offset = placed.Position - box.Position;
-                origin += offset;
-                box = placed;
-                context.DrawLine(new Pen(brush, 1), midpoint, box.Center);
-            }
-        }
+        var mm = PixelsPerMillimeter;
+        var bounds = AnnotationLabel.Measure(label, size);
+        var clearance = leader ? bounds.Width / 2 + AnnotationLabel.LeaderGapMm * mm
+            : bounds.Clearance(normal.X, normal.Y, mm);
+        var center = inline ? midpoint : midpoint + normal * clearance;
+        var origin = new Point(center.X - bounds.Width / 2, center.Y - bounds.Height / 2);
+        var box = new Rect(origin, new Size(bounds.Width, bounds.Height)).Inflate(AnnotationLabel.PaddingMm * mm);
+        if (!new Rect(Bounds.Size).Intersects(box)) return;
         var background = ParseBrush(Layout?.BackgroundColor, "#101419");
         background.Opacity = inline ? 1 : 0.92;
         context.FillRectangle(background, box);
-        context.DrawText(text, origin);
+        DrawAnnotationText(context, label, brush, size, origin);
         if (entity is not null) _dimensionLabels.Add((box, entity));
+    }
+
+    private void DrawAnnotationText(DrawingContext context, string label, IBrush brush, double size, Point origin)
+    {
+        // Match SVG textLength and baselines without letting font rounding change the anchor.
+        var baseline = origin.Y + (1 - AnnotationLabel.BaselineFromBottom) * size;
+        foreach (var line in label.AsSpan().EnumerateLines())
+        {
+            if (!line.IsEmpty)
+            {
+                var content = line.Length == label.Length ? label : line.ToString();
+                var text = AnnotationText(content, brush, size);
+                if (text.WidthIncludingTrailingWhitespace > 0)
+                {
+                    var scale = TextGeometry.Width(content, size) / text.WidthIncludingTrailingWhitespace;
+                    using var transform = context.PushTransform(Matrix.CreateScale(scale, 1) *
+                        Matrix.CreateTranslation(origin.X, baseline - text.Baseline));
+                    context.DrawText(text, default);
+                }
+            }
+            baseline += AnnotationLabel.LineSpacing * size;
+        }
     }
 
     private static SolidColorBrush ParseBrush(string? value, string fallback)

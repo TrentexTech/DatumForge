@@ -34,7 +34,7 @@ public sealed partial class SvgDrawingExporter
         {
             var line = lines[i];
             if (line.Length == 0) continue;
-            var baseline = ((lines.Length - 1 - i) * 1.2 + .2) * height;
+            var baseline = ((lines.Length - 1 - i) * AnnotationLabel.LineSpacing + AnnotationLabel.BaselineFromBottom) * height;
             var width = placement?.WidthInEms * height ??
                 (!dimension && _textWidths.TryGetValue(line, out var ems) && ems > 0 && double.IsFinite(ems)
                     ? ems * height : TextGeometry.Width(line, height));
@@ -87,7 +87,7 @@ public sealed partial class SvgDrawingExporter
         var distance = EntityGeometry.Distance(tip, landing);
         var direction = new CadPoint((landing.X - tip.X) / distance, (landing.Y - tip.Y) / distance);
         var side = new CadPoint(direction.X < 0 ? -1 : 1, 0);
-        var end = Offset(landing, side, 3 * mm);
+        var end = Offset(landing, side, AnnotationLabel.ElbowMm * mm);
         var group = new XElement(Svg + "g", new XAttribute("data-dimension", "Leader"),
             new XAttribute("data-references", $"{N(tip.X)},{N(-tip.Y)} {N(landing.X)},{N(-landing.Y)}"),
             Line(tip, landing), Line(landing, end), Arrowhead(tip, direction, AnnotationArrowhead.LeaderLength(distance, mm)));
@@ -99,7 +99,7 @@ public sealed partial class SvgDrawingExporter
         else group.SetAttributeValue("data-label", entity.Text);
         var label = LeaderGeometry.Label(entity, _units, _style);
         var height = _style.LabelHeightMm * mm;
-        var x = end.X + side.X * mm - (side.X < 0 ? TextGeometry.Width(label, height) : 0);
+        var x = end.X + side.X * AnnotationLabel.LeaderGapMm * mm - (side.X < 0 ? TextGeometry.Width(label, height) : 0);
         group.Add(Text(new(x, end.Y - height / 2), label, height, 0, true));
         return group;
     }
@@ -138,10 +138,7 @@ public sealed partial class SvgDrawingExporter
         var inline = false;
         var label = DimensionGeometry.DisplayLabel(dimension, _units, _style, entity.DimensionLabel, entity.MeasurementScale);
         var height = _style.LabelHeightMm * mm;
-        var lines = label.ReplaceLineEndings("\n").Split('\n');
-        var width = lines.Max(line => TextGeometry.Width(line, height));
-        var blockHeight = height * (1 + 1.2 * (lines.Length - 1));
-
+        var bounds = AnnotationLabel.Measure(label, height);
 
         void Arrow(CadPoint tip, CadPoint direction) => group.Add(Arrowhead(tip, direction, length));
 
@@ -169,8 +166,8 @@ public sealed partial class SvgDrawingExporter
         {
             var direction = new CadPoint((second.X - first.X) / dimension.Length, (second.Y - first.Y) / dimension.Length);
             normal = new(direction.Y, -direction.X);
-            var gap = Math.Abs(direction.X) * width + Math.Abs(direction.Y) * blockHeight + 2 * mm;
-            inline = _style.InlineText && dimension.Kind == DimensionKind.Linear && gap + 2 * length <= dimension.Length;
+            var gap = _style.InlineText && dimension.Kind == DimensionKind.Linear ? bounds.InlineGap(dimension, mm) : 0;
+            inline = gap > 0;
             if (inline)
             {
                 group.Add(Line(first, Offset(anchor, direction, -gap / 2)));
@@ -201,7 +198,7 @@ public sealed partial class SvgDrawingExporter
                 {
                     if (extension > 0) group.Add(Line(second, anchor));
                     normal = new(direction.X < 0 ? -1 : 1, 0);
-                    var elbow = Offset(anchor, normal, 3 * mm);
+                    var elbow = Offset(anchor, normal, AnnotationLabel.ElbowMm * mm);
                     group.Add(Line(anchor, elbow));
                     anchor = elbow;
                 }
@@ -209,9 +206,9 @@ public sealed partial class SvgDrawingExporter
             }
         }
 
-        var clearance = (Math.Abs(normal.X) * width + Math.Abs(normal.Y) * blockHeight) / 2 + 1.5 * mm;
+        var clearance = bounds.Clearance(normal.X, normal.Y, mm);
         var center = inline ? anchor : Offset(anchor, normal, clearance);
-        var text = Text(new(center.X - width / 2, center.Y - blockHeight / 2), label, height, 0, dimension: true);
+        var text = Text(new(center.X - bounds.Width / 2, center.Y - bounds.Height / 2), label, height, 0, dimension: true);
         text.SetAttributeValue("font-weight", "600");
         group.Add(text);
         return group;
