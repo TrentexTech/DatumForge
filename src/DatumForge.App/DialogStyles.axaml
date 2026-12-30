@@ -11,8 +11,10 @@
     <Style Selector="Border.modal-frame.attention">
         <Setter Property="BorderBrush" Value="{DynamicResource DfWarning}" />
     </Style>
+    <!-- Each prompt reserves a trailing column so showing the hint cannot reflow its title. -->
     <Style Selector="TextBlock.decision-hint">
         <Setter Property="Text" Value="Decision required" />
+        <Setter Property="HorizontalAlignment" Value="Right" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="IsVisible" Value="False" />

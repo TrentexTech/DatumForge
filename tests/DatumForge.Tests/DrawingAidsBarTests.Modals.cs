@@ -52,8 +52,13 @@ public sealed partial class DrawingAidsBarTests
         {
             var result = dialog.ShowDialog(window);
             var hint = dialog.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("decision-hint"));
+            var title = dialog.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("dialog-title"));
+            var cancel = dialog.GetVisualDescendants().OfType<Button>().Single(b => b.IsCancel);
             Assert.False(hint.IsVisible);
             var bounds = frame.Bounds;
+            var titleBounds = title.Bounds;
+            var cancelPosition = cancel.TranslatePoint(default, window);
+            Assert.NotNull(cancelPosition);
             Click(window, window.FindControl<Button>("SettingsButton")!);
             Assert.False(result.IsCompleted);
             Assert.True(hint.IsEffectivelyVisible);
@@ -61,6 +66,10 @@ public sealed partial class DrawingAidsBarTests
             Assert.Equal(AutomationLiveSetting.Polite, AutomationProperties.GetLiveSetting(hint));
             Assert.Same(window.FindResource(window.ActualThemeVariant, "DfWarning"), frame.BorderBrush);
             Assert.Equal(bounds, frame.Bounds);
+            Assert.Equal(titleBounds, title.Bounds);
+            Assert.True(title.Bounds.Right <= hint.Bounds.Left);
+            Assert.All(hint.TextLayout.TextLines, line => Assert.False(line.HasOverflowed));
+            Assert.Equal(cancelPosition, cancel.TranslatePoint(default, window));
             Assert.True(dialog.IsKeyboardFocusWithin);
             Press(window, PhysicalKey.Escape);
             Assert.True(result.IsCompletedSuccessfully);

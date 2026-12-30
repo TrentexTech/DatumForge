@@ -3,7 +3,7 @@
         x:Class="DatumForge.App.Views.UnsavedChangesDialog"
         AutomationProperties.Name="Unsaved changes" Width="500" Classes="dialog prompt" RequiresDecision="True">
     <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <Grid ColumnDefinitions="*,132" ColumnSpacing="8">
             <TextBlock Classes="dialog-title" Text="Save changes before closing?" />
             <TextBlock Grid.Column="1" Classes="caution decision-hint" />
         </Grid>
