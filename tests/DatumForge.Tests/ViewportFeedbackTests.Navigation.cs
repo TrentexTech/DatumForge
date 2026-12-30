@@ -42,6 +42,7 @@ public sealed partial class ViewportFeedbackTests
     [Fact]
     public Task MaximumZoomShowsDefaultDimensionAndLeaderTextInMeters() => InViewport((window, viewport) =>
     {
+        viewport.ActiveTool = "Select"; // Keep the Circle tool's readout off the leader text.
         var drawing = viewport.Drawing!;
         drawing.Units = DrawingUnits.Meters;
         var layer = drawing.Layers[0].Id;
