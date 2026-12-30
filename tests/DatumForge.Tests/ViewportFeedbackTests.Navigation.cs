@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Input;
+using DatumForge.Core.Editing;
 using DatumForge.Core.Models;
 
 namespace DatumForge.Tests;
@@ -36,6 +37,39 @@ public sealed partial class ViewportFeedbackTests
         Assert.Null(viewport.Navigate("ZoomSelection"));
         Assert.Equal(5.4, layout.Zoom, 9);
         Assert.False(viewport.SubmitCoordinate("undo").Success);
+    });
+
+    [Fact]
+    public Task MaximumZoomShowsDefaultDimensionAndLeaderTextInMeters() => InViewport((window, viewport) =>
+    {
+        var drawing = viewport.Drawing!;
+        drawing.Units = DrawingUnits.Meters;
+        var layer = drawing.Layers[0].Id;
+        drawing.Entities.AddRange([
+            new() { LayerId = layer, Kind = EntityKind.Dimension, Points = [new(-.02, .005), new(.02, .005)] },
+            new() { LayerId = layer, Kind = EntityKind.Leader, Points = [new(-.02, -.01), new(0, -.005)], Text = "Note" }
+        ]);
+        viewport.Layout = new LayoutDefinition { ShowGrid = false };
+        window.MouseWheel(new(300, 200), new Vector(0, 100));
+        using var frame = CapturePixels(window);
+        Assert.Equal(ViewportNavigation.MaximumZoom, viewport.Layout.Zoom);
+        Assert.Equal(35, viewport.LabelSizeAt(viewport.Layout.Zoom));
+        Assert.Equal(2, viewport.PaintedLabels.Count);
+        Assert.All(viewport.PaintedLabels, label =>
+        {
+            Assert.True(new Rect(viewport.Bounds.Size).Contains(label.Bounds));
+            var columns = Enumerable.Range((int)label.Bounds.Left, (int)label.Bounds.Width);
+            var rows = Enumerable.Range((int)label.Bounds.Top, (int)label.Bounds.Height);
+            Assert.True(rows.Count(y => columns.Any(x => frame.GetPixel(x, y).Red > 120)) >= 20);
+        });
+    });
+
+    [Fact]
+    public Task PercentageNavigationUsesTheWheelZoomLimit() => InViewport((_, viewport) =>
+    {
+        Assert.Null(viewport.Navigate("1000000"));
+        Assert.Equal(ViewportNavigation.MaximumZoom, viewport.Layout!.Zoom);
+        Assert.NotNull(viewport.Navigate("1000001"));
     });
 
     [Fact]

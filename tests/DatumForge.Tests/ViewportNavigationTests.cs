@@ -8,7 +8,8 @@ public sealed class ViewportNavigationTests
     [Theory]
     [InlineData(-5, 0, 5, 0, 54)]
     [InlineData(0, -5, 0, 5, 36)]
-    [InlineData(1, 2, 1, 2, 100)]
+    [InlineData(1, 2, 1, 2, ViewportNavigation.MaximumZoom)]
+    [InlineData(0, 0, 0.1, 0.05, 5400)]
     [InlineData(10000, 20000, 110000, 85000, .0054)]
     public void FitCentersAndHandlesFlatAndLargeBounds(double left, double bottom, double right, double top, double zoom)
     {

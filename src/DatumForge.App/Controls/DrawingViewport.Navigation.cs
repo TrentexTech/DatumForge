@@ -72,7 +72,7 @@ public sealed partial class DrawingViewport
                 ApplyView((Layout.Zoom, default));
                 break;
             default:
-                if (!int.TryParse(action, out var percent) || percent is < 1 or > 10000)
+                if (!int.TryParse(action, out var percent) || percent < 1 || percent > ViewportNavigation.MaximumZoom * 100)
                     return "Unknown view command.";
                 ApplyView((percent / 100d, Layout.Pan));
                 break;

@@ -5,7 +5,8 @@ namespace DatumForge.Core.Editing;
 public static class ViewportNavigation
 {
     public const double MinimumZoom = 0.000001;
-    public const double MaximumZoom = 100;
+    // At 10,000 pixels per meter, a default 3.5 mm label renders at 35 pixels.
+    public const double MaximumZoom = 10_000;
     private const double ZoomStep = 1.15;
 
     public static (double Zoom, CadPoint Pan)? Fit(CadSelectionBounds box, double viewportWidth,

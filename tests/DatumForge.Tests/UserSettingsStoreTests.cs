@@ -37,7 +37,7 @@ public sealed class UserSettingsStoreTests : IDisposable
         settings.RememberDrawing(Path.Combine(_directory, "Detail.dfdraw"), "Detail");
         var projectId = Guid.NewGuid();
         var layoutId = Guid.NewGuid();
-        settings.RememberProjectView(projectId, layoutId, 2.5, new CadPoint(12, -7));
+        settings.RememberProjectView(projectId, layoutId, 7500.5, new CadPoint(12, -7));
 
         await store.SaveAsync(settings);
         var loaded = await store.LoadAsync();
@@ -53,7 +53,7 @@ public sealed class UserSettingsStoreTests : IDisposable
         Assert.Equal("Workshop", Assert.Single(loaded.RecentProjects).DisplayName);
         Assert.Equal("Detail", Assert.Single(loaded.RecentDrawings).DisplayName);
         Assert.True(loaded.TryGetProjectView(projectId, layoutId, out var view));
-        Assert.Equal(2.5, view.Zoom);
+        Assert.Equal(7500.5, view.Zoom);
         Assert.Equal(new CadPoint(12, -7), view.Pan);
     }
 
