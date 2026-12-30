@@ -342,11 +342,11 @@ public sealed partial class DrawingViewport
         // Rebuild once per frame so edits to a layer take effect without a separate cache invalidation path.
         var pens = new Dictionary<Guid, Pen>(drawing.Layers.Count);
         foreach (var layer in drawing.Layers)
-            if (layer.IsVisible) pens.TryAdd(layer.Id, CreateLayerPen(layer));
+            if (layer.IsDrawable()) pens.TryAdd(layer.Id, CreateLayerPen(layer));
 
         var candidates = VisibleCandidates(drawing, pens);
         var previewLayers = preview.Count > 0
-            ? drawing.Layers.Where(layer => layer.IsVisible && !layer.IsLocked).Select(layer => layer.Id).ToHashSet()
+            ? drawing.Layers.Where(layer => layer.IsDrawable() && !layer.IsLocked).Select(layer => layer.Id).ToHashSet()
             : null;
         foreach (var entity in HatchGeometry.PaintOrder(candidates))
         {
@@ -602,9 +602,6 @@ public sealed partial class DrawingViewport
     private void DrawLeader(DrawingContext context, IPen pen, DrawingEntity entity, bool preview)
     {
         if (Drawing is null || AnnotationPath.Create(entity, Drawing.Units) is not { Elbow: { } elbow } path) return;
-        var vector = ToScreen(entity.Points[1]) - ToScreen(entity.Points[0]);
-        var distance = double.Hypot(vector.X, vector.Y);
-        if (!double.IsFinite(distance) || distance < .01) return;
         DrawAnnotationPath(context, pen, path);
         var side = new Point(elbow.X < entity.Points[1].X ? -1 : 1, 0);
         var label = LeaderGeometry.Label(entity, Drawing.Units, Drawing.DimensionStyle);
@@ -638,12 +635,9 @@ public sealed partial class DrawingViewport
         }
         var first = ToScreen(dimension.Start);
         var second = ToScreen(dimension.End);
-        var dx = second.X - first.X;
-        var dy = second.Y - first.Y;
-        var screenLength = double.Hypot(dx, dy);
-        if (!double.IsFinite(screenLength) || screenLength < 0.01) return;
-
-        var normal = new Point(-dy / screenLength, dx / screenLength);
+        // Even a subpixel span can have visible extension lines and an elbow.
+        var normal = new Point((dimension.End.Y - dimension.Start.Y) / dimension.Length,
+            (dimension.End.X - dimension.Start.X) / dimension.Length);
         DrawAnnotationPath(context, pen, path);
         var label = DimensionLabel(dimension, entity?.DimensionLabel, entity?.MeasurementScale ?? Engine.PendingMeasurementScale(end));
         if (dimension.Kind != DimensionKind.Linear)

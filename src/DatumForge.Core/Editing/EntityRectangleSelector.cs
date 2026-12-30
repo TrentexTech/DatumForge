@@ -57,7 +57,7 @@ public static class EntityRectangleSelector
     {
         var bounds = CadSelectionBounds.FromPoints(first, second);
         var visibleLayerIds = drawing.Layers
-            .Where(layer => layer.IsVisible)
+            .Where(layer => layer.IsDrawable())
             .Select(layer => layer.Id)
             .ToHashSet();
 

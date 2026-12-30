@@ -9,6 +9,47 @@ namespace DatumForge.Tests;
 
 public sealed partial class ViewportFeedbackTests
 {
+    [Fact]
+    public Task InvisibleTextAndTransparentDimensionsLetClicksThrough() => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Select";
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 40 };
+        var drawing = viewport.Drawing!;
+        drawing.Units = DrawingUnits.Millimeters;
+        var layer = drawing.Layers[0];
+        var transparent = new DrawingLayer { Opacity = 0 };
+        drawing.Layers.Add(transparent);
+        var line = new DrawingEntity { Kind = EntityKind.Line, LayerId = layer.Id, Points = [new(-5, 0), new(5, 0)] };
+        drawing.Entities.AddRange([line,
+            new() { Kind = EntityKind.Text, LayerId = layer.Id, Points = [default], Text = "A", TextHeight = .01 },
+            new() { Kind = EntityKind.Dimension, LayerId = transparent.Id, Points = [new(-5, 0), new(5, 0)] }]);
+        using var frame = CapturePixels(window);
+        Assert.Empty(viewport.PaintedLabels);
+        IReadOnlyCollection<Guid>? selection = null;
+        viewport.SelectionChanged += (_, args) => selection = args.EntityIds;
+        Click(window, new(300, 200));
+        Assert.Equal(line.Id, Assert.Single(selection!));
+    });
+
+    [Theory]
+    [InlineData(EntityKind.Leader, 320, 200)]
+    [InlineData(EntityKind.Dimension, 300, 211)]
+    public Task TinySpansStillPaintSelectableDecorations(EntityKind kind, int x, int y) => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Select";
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 10 };
+        var drawing = viewport.Drawing!;
+        drawing.Units = DrawingUnits.Millimeters;
+        var entity = new DrawingEntity { Kind = kind, LayerId = drawing.Layers[0].Id, Points = [default, new(.0001, 0)], Text = "A" };
+        drawing.Entities.Add(entity);
+        using var frame = CapturePixels(window);
+        Assert.True(frame.GetPixel(x, y).Green > 80);
+        IReadOnlyCollection<Guid>? selection = null;
+        viewport.SelectionChanged += (_, args) => selection = args.EntityIds;
+        Click(window, new(x, y));
+        Assert.Equal(entity.Id, Assert.Single(selection!));
+    });
+
     [Theory]
     [InlineData(DimensionKind.Linear, 100, 169, false)] // Short mark above the dimension line.
     [InlineData(DimensionKind.Linear, 500, 191, false)] // Long extension past the line.

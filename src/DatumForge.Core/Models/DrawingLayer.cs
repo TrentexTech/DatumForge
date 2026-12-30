@@ -28,5 +28,7 @@ public sealed class DrawingLayer
     public double Opacity { get; set; } = 1;
     public string? Group { get; set; }
 
+    public bool IsDrawable() => IsVisible && Opacity > 0;
+
     public DrawingLayer Clone() => (DrawingLayer)MemberwiseClone();
 }

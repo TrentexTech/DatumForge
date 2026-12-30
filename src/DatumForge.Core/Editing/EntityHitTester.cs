@@ -15,7 +15,7 @@ public static class EntityHitTester
         var strokeRadii = new Dictionary<Guid, double>(drawing.Layers.Count);
         foreach (var layer in drawing.Layers)
         {
-            if (!layer.IsVisible) continue;
+            if (!layer.IsDrawable()) continue;
             var radius = strokeRadius?.Invoke(layer) ?? 0;
             strokeRadii.TryAdd(layer.Id, radius);
             queryRadius = Math.Max(queryRadius, radius);

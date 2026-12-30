@@ -82,7 +82,9 @@ public sealed partial class DrawingViewport
 
     // Hit-test the painted label boxes in reverse drawing order.
     private readonly List<(Rect Bounds, DrawingEntity Entity)> _dimensionLabels = [];
-    private Predicate<DrawingEntity>? TargetFilter => Engine.IsSelectingTargets ? Engine.CanPickTarget : null;
+    private bool TargetFilter(DrawingEntity entity) =>
+        (entity.Kind != EntityKind.Text || FontSizeAt(TextGeometry.Height(entity), EffectiveZoom) >= MinVisibleFontSize) &&
+        (!Engine.IsSelectingTargets || Engine.CanPickTarget(entity));
 
     private DrawingEntity? HitEntity(CadPoint point)
     {
@@ -92,8 +94,8 @@ public sealed partial class DrawingViewport
         for (var i = _dimensionLabels.Count - 1; i >= 0; i--)
         {
             var (box, entity) = _dimensionLabels[i];
-            if (!entity.IsViewVisible || !box.Contains(screen) || !drawing.Layers.Any(l => l.Id == entity.LayerId && l.IsVisible) ||
-                Engine.IsSelectingTargets && !Engine.CanPickTarget(entity)) continue;
+            if (!entity.IsViewVisible || !box.Contains(screen) || !drawing.Layers.Any(l => l.Id == entity.LayerId && l.IsDrawable()) ||
+                !TargetFilter(entity)) continue;
             labelIndex = drawing.Entities.IndexOf(entity);
             if (labelIndex >= 0) break;
         }
