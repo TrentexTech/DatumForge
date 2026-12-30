@@ -82,6 +82,10 @@
             </ControlTemplate>
         </Setter>
     </Style>
+    <Style Selector="ListBox.projects ListBoxItem, ListBox.drawings ListBoxItem">
+        <Setter Property="Background" Value="{DynamicResource DfControl}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
+    </Style>
     <Style Selector="ListBox.tabs ListBoxItem:pointerover">
         <Setter Property="Background" Value="{DynamicResource DfHover}" />
     </Style>

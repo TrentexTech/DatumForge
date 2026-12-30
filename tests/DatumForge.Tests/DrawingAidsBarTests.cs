@@ -503,8 +503,16 @@ public sealed partial class DrawingAidsBarTests
                 Assert.False(string.IsNullOrEmpty(AutomationProperties.GetName(strip)));
                 var selected = (ListBoxItem)strip.ContainerFromIndex(strip.SelectedIndex)!;
                 var other = (ListBoxItem)strip.ContainerFromIndex(strip.SelectedIndex == 0 ? 1 : 0)!;
-                var content = selected.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ContentPresenter>()
-                    .Single(p => p.Name == "TabContent");
+                Avalonia.Controls.Presenters.ContentPresenter TabContent(ListBoxItem item) =>
+                    item.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ContentPresenter>().Single(p => p.Name == "TabContent");
+                var content = TabContent(selected);
+                if (strip.Classes.Contains("projects") || strip.Classes.Contains("drawings"))
+                {
+                    var inactive = TabContent(other);
+                    Assert.Same(window.FindResource(theme, "DfControl"), inactive.Background);
+                    Assert.Same(window.FindResource(theme, "DfBorder"), inactive.BorderBrush);
+                    Assert.Equal(new Thickness(1), inactive.BorderThickness);
+                }
                 Border Part(ListBoxItem item, string name) => item.GetVisualDescendants().OfType<Border>().Single(b => b.Name == name);
                 Assert.Equal(30, selected.Bounds.Height);
                 Assert.Same(window.FindResource(theme, "DfSelected"), content.Background);
