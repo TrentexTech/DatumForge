@@ -388,7 +388,7 @@ public sealed partial class DrawingViewport
         foreach (var copy in preview)
             if (previewLayers.Contains(copy.LayerId) && copy.Points.Count > 0 && MayBeVisible(copy, TransformPreviewPen.Thickness))
                 DrawEntity(context, copy, TransformPreviewPen, false);
-        // Only labels belonging to live entities can be picked.
+        // Keep the frame's label diagnostics limited to live entities.
         _dimensionLabels.RemoveRange(labelCount, _dimensionLabels.Count - labelCount);
         if (Engine.MirrorSourceCenter is { } center && _anchor is { } start && _target is { } end)
         {
@@ -724,6 +724,7 @@ public sealed partial class DrawingViewport
 
     private readonly Dictionary<(string, double, Color, double), FormattedText> _annotationCache = [];
     private readonly Dictionary<string, AnnotationLabel> _annotationMetrics = new(StringComparer.Ordinal);
+    private readonly List<(Rect Bounds, DrawingEntity Entity)> _dimensionLabels = [];
     internal IReadOnlyList<(Rect Bounds, DrawingEntity Entity)> PaintedLabels => _dimensionLabels;
 
     private static FormattedText FormatAnnotation(string line, double size, IBrush brush) =>

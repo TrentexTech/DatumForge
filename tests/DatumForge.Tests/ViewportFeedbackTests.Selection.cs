@@ -10,6 +10,34 @@ namespace DatumForge.Tests;
 public sealed partial class ViewportFeedbackTests
 {
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task StationaryHoverFollowsLabelThroughZoomAndBack(bool indexed) => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Select";
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 10 };
+        var drawing = viewport.Drawing!;
+        drawing.Units = DrawingUnits.Millimeters;
+        if (indexed) AddDistantLines(drawing);
+        drawing.Entities.Add(new DrawingEntity
+        {
+            Kind = EntityKind.Leader, LayerId = drawing.Layers[0].Id, Text = "Note", Points = [new(-12, 2), new(-4, 2)]
+        });
+        viewport.RevisionToken++;
+        using var initial = CapturePixels(window);
+        window.MouseMove(Assert.Single(viewport.PaintedLabels).Bounds.TopRight - new Point(9, -6));
+        var highlight = new SkiaSharp.SKColor(0x67, 0xD6, 0xAD);
+        using var before = CapturePixels(window);
+        Assert.Equal(highlight, before.GetPixel(220, 180));
+        Assert.Null(viewport.Navigate("400"));
+        using var after = CapturePixels(window);
+        Assert.NotEqual(highlight, after.GetPixel(268, 192));
+        Assert.Null(viewport.Navigate("PreviousView"));
+        using var restored = CapturePixels(window);
+        Assert.Equal(highlight, restored.GetPixel(220, 180));
+    });
+
+    [Theory]
     [InlineData(DrawingUnits.Millimeters, 4)]
     [InlineData(DrawingUnits.Meters, 10)]
     [InlineData(DrawingUnits.Inches, 20)]

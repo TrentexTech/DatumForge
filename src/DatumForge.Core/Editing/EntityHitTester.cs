@@ -6,7 +6,8 @@ public static class EntityHitTester
 {
     public static DrawingEntity? HitTest(DrawingDocument drawing, CadPoint point, double tolerance,
         DrawingSpatialIndex? index = null, Predicate<DrawingEntity>? filter = null,
-        Func<DrawingLayer, double>? strokeRadius = null, Func<DrawingEntity, TextPlacement>? measureText = null)
+        Func<DrawingLayer, double>? strokeRadius = null, Func<DrawingEntity, TextPlacement>? measureText = null,
+        Func<DrawingEntity, AnnotationPath, CadSelectionBounds?>? labelBounds = null, double worldUnitsPerPixel = 0)
     {
         if (tolerance < 0) throw new ArgumentOutOfRangeException(nameof(tolerance));
 
@@ -21,7 +22,8 @@ public static class EntityHitTester
             queryRadius = Math.Max(queryRadius, radius);
         }
 
-        var candidates = index?.Query(drawing, CadSelectionBounds.Around(point, queryRadius)) ?? drawing.Entities;
+        var candidates = index?.Query(drawing, CadSelectionBounds.Around(point, queryRadius),
+            worldUnitsPerPixel: worldUnitsPerPixel) ?? drawing.Entities;
         DrawingEntity? nearest = null;
         DrawingEntity? hatch = null;
         var hatchGap = double.PositiveInfinity;
@@ -32,7 +34,8 @@ public static class EntityHitTester
             var entity = candidates[i];
             if (!entity.IsViewVisible || entity.Points.Count == 0 || !strokeRadii.TryGetValue(entity.LayerId, out var radius)) continue;
             if (entity.Kind == EntityKind.Text) radius = 0;
-            var gap = DistanceToGeometry(entity, point, drawing.Units, drawing.DimensionStyle.FilledArrows, radius, tolerance, measureText);
+            var gap = DistanceToGeometry(entity, point, drawing.Units, drawing.DimensionStyle.FilledArrows,
+                radius, tolerance, measureText, labelBounds);
             if (!double.IsFinite(gap) || gap >= bestGap || filter is not null && !filter(entity)) continue;
             // Dense hatching must not hide a selectable source edge.
             if (entity.Kind == EntityKind.Hatch)
@@ -49,7 +52,8 @@ public static class EntityHitTester
 
     internal static double DistanceToGeometry(DrawingEntity entity, CadPoint point,
         DrawingUnits units = DrawingUnits.Millimeters, bool filledArrows = false,
-        double radius = 0, double tolerance = double.PositiveInfinity, Func<DrawingEntity, TextPlacement>? measureText = null)
+        double radius = 0, double tolerance = double.PositiveInfinity, Func<DrawingEntity, TextPlacement>? measureText = null,
+        Func<DrawingEntity, AnnotationPath, CadSelectionBounds?>? labelBounds = null)
     {
         // Tolerance is a minimum pick radius, not extra padding around a wide stroke.
         double Gap(double distance) => distance <= Math.Max(tolerance, radius)
@@ -95,6 +99,8 @@ public static class EntityHitTester
 
         double AnnotationGap(AnnotationPath annotation)
         {
+            // Navigation refreshes pointer feedback before the next frame is painted.
+            if (labelBounds?.Invoke(entity, annotation) is { } label && label.Contains(point, 0)) return 0;
             if (filledArrows && annotation.ContainsFill(point)) return 0;
             var gap = annotation.Arc is { } arc ? Gap(ArcGeometry.DistanceTo(arc, point)) : double.PositiveInfinity;
             foreach (var (start, end) in annotation.Segments(filledArrows))

@@ -80,8 +80,6 @@ public sealed partial class DrawingViewport
         InvalidateVisual();
     }
 
-    // Hit-test the painted label boxes in reverse drawing order.
-    private readonly List<(Rect Bounds, DrawingEntity Entity)> _dimensionLabels = [];
     private bool TargetFilter(DrawingEntity entity) =>
         (entity.Kind != EntityKind.Text || FontSizeAt(TextGeometry.Height(entity), EffectiveZoom) >= MinVisibleFontSize) &&
         (!Engine.IsSelectingTargets || Engine.CanPickTarget(entity));
@@ -89,25 +87,9 @@ public sealed partial class DrawingViewport
     private DrawingEntity? HitEntity(CadPoint point)
     {
         if (Drawing is not { } drawing) return null;
-        var screen = ToScreen(point);
-        var labelIndex = -1;
-        for (var i = _dimensionLabels.Count - 1; i >= 0; i--)
-        {
-            var (box, entity) = _dimensionLabels[i];
-            if (!entity.IsViewVisible || !box.Contains(screen) || !drawing.Layers.Any(l => l.Id == entity.LayerId && l.IsDrawable()) ||
-                !TargetFilter(entity)) continue;
-            labelIndex = drawing.Entities.IndexOf(entity);
-            if (labelIndex >= 0) break;
-        }
-
-        // A label covers the pointer. Only geometry painted over it can win.
         var zoom = EffectiveZoom;
-        var tolerance = labelIndex >= 0 ? 0 : PickRadius / zoom;
-        var hit = EntityHitTester.HitTest(drawing, point, tolerance, SpatialIndex, TargetFilter,
-            strokeRadius: layer => LayerStrokeWidth(layer) / (2 * zoom), measureText: MeasureLettering);
-        if (labelIndex >= 0 && (hit is null || drawing.Entities.IndexOf(hit) < labelIndex))
-            return drawing.Entities[labelIndex];
-        return hit;
+        return EntityHitTester.HitTest(drawing, point, PickRadius / zoom, SpatialIndex, TargetFilter,
+            layer => LayerStrokeWidth(layer) / (2 * zoom), MeasureLettering, VisibleLabelBounds, 1 / zoom);
     }
 
     private EntityGrip[] HitStretchVertices(CadPoint point)
