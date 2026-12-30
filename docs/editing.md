@@ -264,7 +264,7 @@ With nothing selected, choose a tool on **Modify**, use its shortcut or type its
 
 The selection stage skips hidden, locked and unsupported objects. Use [quick selection](#quick-selection), `SELECT #001` or `SELECT name` to replace the pending selection. For a transform, Join, Explode or Erase, submit an empty line to confirm. Scripts require complete commands with targets selected in advance or specified on the command line.
 
-After selection, object snapping is evaluated before grid snapping for pointer input.
+After selection, object snapping is evaluated before grid snapping for pointer input. Grid and polar steps, `ROUND()`, coordinate readouts and dimension labels round halfway values to the nearest even result. For example, 2.5 steps becomes 2 and 3.5 becomes 4. Labels round the shortest decimal representation of the measurement, so 2.675 at two places reads 2.68. Presentation rounding leaves the geometry unchanged.
 
 - **Move** shows the original in dimmed blue and the [new position](#move-and-copy) in green.
 - **Copy** keeps the original bright blue and shows the [proposed copy](#move-and-copy) in green. Copies retain geometry and layer ownership but receive new entity IDs.

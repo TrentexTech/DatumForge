@@ -157,8 +157,8 @@ public static class DimensionGeometry
 
     public static string Label(CadDimension dimension, DrawingUnits units, DimensionStyle? style = null)
     {
-        var format = style?.Precision is >= 0 and <= 6 and var places ? $"F{places}" : "0.###";
-        string Number(double value) => value.ToString(format, System.Globalization.CultureInfo.InvariantCulture);
+        string Number(double value) => style?.Precision is >= 0 and <= 6 and var places
+            ? DraftingNumbers.Fixed(value, places) : DraftingNumbers.Compact(value);
         if (dimension.AngleArc is { } arc) return Number(arc.SweepAngle * 180 / Math.PI) + "°";
         var prefix = dimension.Kind switch
         {
@@ -170,7 +170,7 @@ public static class DimensionGeometry
     }
 
     public static string FormatLength(double length, DrawingUnits units) =>
-        FormattableString.Invariant($"{length:0.###;-0.###;0} {UnitSymbol(units)}");
+        $"{DraftingNumbers.Compact(length)} {UnitSymbol(units)}";
 
     public static string UnitSymbol(DrawingUnits units) => units switch
     {

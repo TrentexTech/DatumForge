@@ -142,7 +142,7 @@ public sealed partial class DrawingViewport
                 return $"Chain  {Length(span.Length / Engine.PendingMeasurementScale(point))} · Enter to finish";
             if (Engine.DimensionEnd is not null && Engine.TryPendingDimension(point, out var placed))
                 return $"Place  {Length(placed.Length / Engine.PendingMeasurementScale(point))}    Offset  {Length(placed.Offset)}";
-            static string Degrees(double radians) => FormattableString.Invariant($"{radians * 180 / Math.PI:0.##;-0.##;0}°");
+            static string Degrees(double radians) => DraftingNumbers.Compact(radians * 180 / Math.PI, 2) + "°";
             var dx = point.X - anchor.X;
             var dy = point.Y - anchor.Y;
             if (_target.Value is { AngleText: { } rotation, Distance: null })
@@ -216,7 +216,7 @@ public sealed partial class DrawingViewport
                     if (EntityGeometry.Distance(pivot, anchor) < 1e-9) return "Press Esc and pick a reference away from the pivot";
                     var factor = EntityGeometry.ScaleBetween(pivot, anchor, point);
                     return double.IsFinite(factor) && factor > 0
-                        ? FormattableString.Invariant($"Scale  {factor:0.####}×")
+                        ? $"Scale  {DraftingNumbers.Compact(factor, 4)}×"
                         : "Choose points away from pivot";
                 case "Rotate" or "Scale":
                     return "Select editable geometry";

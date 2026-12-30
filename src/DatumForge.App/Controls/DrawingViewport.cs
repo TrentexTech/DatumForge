@@ -689,12 +689,7 @@ public sealed partial class DrawingViewport : Control
         if (snap is not null && (!forDistance || snap.Point != _anchor))
             return new(snap.Point, snap.Kind.ToString(), snap.Kind);
         var spacing = !forDistance && layout.SnapToGrid ? layout.GridSpacing : 0;
-        if (spacing > 0)
-        {
-            point = new CadPoint(
-                Math.Round(point.X / spacing) * spacing,
-                Math.Round(point.Y / spacing) * spacing);
-        }
+        if (spacing > 0) point = TrackingConstraints.ApplyGrid(point, spacing);
 
         if (track && !Engine.PlacingAngle && Engine.DimensionEnd is null && TrackingOrigin is { } anchor)
         {

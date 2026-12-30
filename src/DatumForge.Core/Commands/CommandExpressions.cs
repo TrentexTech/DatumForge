@@ -1,4 +1,5 @@
 using System.Globalization;
+using DatumForge.Core.Editing;
 using DatumForge.Core.Models;
 
 namespace DatumForge.Core.Commands;
@@ -286,7 +287,7 @@ internal sealed partial class CommandExpressions(DrawingDocument? drawing)
                 ("SQRT", null) when a < 0 => throw Error("SQRT needs a nonnegative argument."),
                 ("SQRT", null) => Math.Sqrt(a),
                 ("ABS", null) => Math.Abs(a),
-                ("ROUND", null) => Math.Round(a),
+                ("ROUND", null) => DraftingNumbers.Integer(a),
                 ("FLOOR", null) => Math.Floor(a),
                 ("CEIL", null) => Math.Ceiling(a),
                 ("MIN", { } x) => Math.Min(a, x),

@@ -424,5 +424,5 @@ public sealed partial class DrawingCommandEngine
     }
 
     public static string FormatPoint(CadPoint point) =>
-        FormattableString.Invariant($"{point.X:0.###;-0.###;0},{point.Y:0.###;-0.###;0}");
+        $"{DraftingNumbers.Compact(point.X)},{DraftingNumbers.Compact(point.Y)}";
 }

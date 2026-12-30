@@ -4,6 +4,17 @@ namespace DatumForge.Core.Editing;
 
 public static class TrackingConstraints
 {
+    public static CadPoint ApplyGrid(CadPoint point, double spacing)
+    {
+        if (!double.IsFinite(spacing) || spacing <= 0) return point;
+        double Snap(double coordinate)
+        {
+            var snapped = DraftingNumbers.Steps(coordinate, spacing) * spacing;
+            return double.IsFinite(snapped) ? snapped : coordinate;
+        }
+        return new(Snap(point.X), Snap(point.Y));
+    }
+
     public static CadPoint ApplyOrthographic(CadPoint origin, CadPoint target, OrthoPlane plane = OrthoPlane.Standard)
     {
         var deltaX = target.X - origin.X;
@@ -29,12 +40,12 @@ public static class TrackingConstraints
         if (!double.IsFinite(incrementDegrees) || incrementDegrees <= 0 || incrementDegrees > 180) return target;
         var deltaX = target.X - origin.X;
         var deltaY = target.Y - origin.Y;
-        var distance = Math.Sqrt(deltaX * deltaX + deltaY * deltaY);
+        var distance = double.Hypot(deltaX, deltaY);
         if (distance < 1e-9) return target;
 
-        var increment = incrementDegrees * Math.PI / 180;
-        var angle = Math.Atan2(deltaY, deltaX);
-        var steps = Math.Round(angle / increment, MidpointRounding.AwayFromZero);
+        var angle = double.Atan2Pi(deltaY, deltaX) * 180;
+        var steps = DraftingNumbers.Steps(angle, incrementDegrees);
+        if (!double.IsFinite(steps)) return target;
         // Keep cardinal directions exact when the next vertex starts a new segment.
         var (sin, cos) = double.SinCosPi(steps * incrementDegrees / 180);
         return new CadPoint(
