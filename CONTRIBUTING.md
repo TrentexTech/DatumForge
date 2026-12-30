@@ -12,6 +12,8 @@ For Avalonia changes, follow the [DatumForge UI design guide](docs/ui-design.md)
 4. Document public file-format changes and increment the relevant format version when compatibility changes.
 5. Summarize the user-visible result and the validation performed. If you open a pull request, include that summary in its description.
 
+For changes to geometry or number formatting, run the focused regression suite with `dotnet test DatumForge.slnx -c Release --filter FullyQualifiedName~PrecisionTests`. It covers path closure, unit conversions, rounding, readouts, repeated transforms and file round trips. Assert exact coordinates for lossless operations and state an error bound for approximate geometry.
+
 Never commit real user projects, drawing history, credentials, or generated build output. New dependencies should have a clear purpose and a license compatible with MIT distribution.
 
 ## Commit style
