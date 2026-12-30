@@ -1,57 +1,34 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:DatumForge.App.Controls"
         xmlns:vm="using:DatumForge.App.ViewModels"
         xmlns:models="clr-namespace:DatumForge.Core.Models;assembly=DatumForge.Core">
     <Style Selector="ListBox.tabs">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
         <Setter Property="Padding" Value="0" />
-        <Setter Property="AutoScrollToSelectedItem" Value="True" />
         <Setter Property="ItemsPanel">
             <ItemsPanelTemplate>
-                <StackPanel Orientation="Horizontal" Spacing="4" />
+                <controls:WorkspaceTabPanel Orientation="Horizontal" Spacing="4" ClipToBounds="True" />
             </ItemsPanelTemplate>
         </Setter>
         <Setter Property="Template">
             <ControlTemplate>
-                <Grid ColumnDefinitions="*,Auto,Auto">
-                    <ScrollViewer Name="PART_ScrollViewer" HorizontalScrollBarVisibility="Hidden"
-                                  VerticalScrollBarVisibility="Disabled" Focusable="False">
-                        <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
-                    </ScrollViewer>
-                    <Button Grid.Column="1" Name="EarlierTabs" Classes="module-action" Command="{Binding #PART_ScrollViewer.PageLeft}"
-                            AutomationProperties.Name="Show earlier tabs">
-                        <Path Classes="compact-icon" Data="{StaticResource DfChevronLeft}" />
-                    </Button>
-                    <Button Grid.Column="2" Name="LaterTabs" Classes="module-action" Command="{Binding #PART_ScrollViewer.PageRight}"
-                            AutomationProperties.Name="Show later tabs">
-                        <Path Classes="compact-icon" Data="{StaticResource DfChevronRight}" />
+                <Grid ColumnDefinitions="*,Auto">
+                    <ItemsPresenter Name="PART_ItemsPresenter" ItemsPanel="{TemplateBinding ItemsPanel}" />
+                    <Button Grid.Column="1" Name="TabOverflow" Classes="compact-action" Margin="4,0,0,0"
+                            ToolTip.Tip="Show hidden tabs" ToolTip.Placement="Top" AutomationProperties.Name="Show hidden tabs">
+                        <Path Classes="compact-icon" Data="{StaticResource DfChevronDown}" />
                     </Button>
                 </Grid>
             </ControlTemplate>
         </Setter>
     </Style>
-    <Style Selector="ListBox.tabs /template/ Button.module-action">
+    <Style Selector="ListBox.tabs /template/ Button#TabOverflow">
         <Setter Property="IsVisible" Value="False" />
-        <Setter Property="ToolTip.Placement" Value="Top" />
-        <Setter Property="Height" Value="30" />
     </Style>
-    <Style Selector="ListBox.tabs:overflow /template/ Button.module-action">
+    <Style Selector="ListBox.tabs:overflow /template/ Button#TabOverflow">
         <Setter Property="IsVisible" Value="True" />
-    </Style>
-    <Style Selector="ListBox.tabs /template/ Button#EarlierTabs">
-        <Setter Property="ToolTip.Tip" Value="Show earlier tabs" />
-    </Style>
-    <Style Selector="ListBox.tabs /template/ Button#LaterTabs">
-        <Setter Property="ToolTip.Tip" Value="Show later tabs" />
-    </Style>
-    <Style Selector="ListBox.tabs:at-start /template/ Button#EarlierTabs">
-        <Setter Property="IsEnabled" Value="False" />
-        <Setter Property="ToolTip.Tip" Value="The first tab is already visible." />
-    </Style>
-    <Style Selector="ListBox.tabs:at-end /template/ Button#LaterTabs">
-        <Setter Property="IsEnabled" Value="False" />
-        <Setter Property="ToolTip.Tip" Value="The last tab is already visible." />
     </Style>
     <Style Selector="ListBox.tabs ListBoxItem">
         <Setter Property="FontFamily" Value="{StaticResource DfUiFont}" />

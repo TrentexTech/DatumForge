@@ -547,7 +547,7 @@ public sealed partial class DrawingAidsBarTests
     });
 
     [Fact]
-    public Task WorkspaceTabsRevealSelectionAndScrollWithoutSwitchingDrawings() => InWorkspace((window, owner, _) =>
+    public Task WorkspaceOverflowListsOnlyHiddenDrawingsAndRevealsTheChoice() => InWorkspace((window, owner, _) =>
     {
         void Layout()
         {
@@ -574,10 +574,28 @@ public sealed partial class DrawingAidsBarTests
         owner.AddLayerCommand.Execute(null);
         Layout();
         var strip = window.FindControl<WorkspaceTabStrip>("DrawingTabList")!;
-        var scroll = Assert.IsType<ScrollViewer>(strip.Scroll);
+        var panel = strip.ItemsPanelRoot!;
         var item = strip.ContainerFromItem(tab)!;
-        var earlier = strip.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "EarlierTabs");
-        var later = strip.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "LaterTabs");
+        var overflow = strip.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "TabOverflow");
+        MenuItem[] OpenOverflow()
+        {
+            Assert.True(overflow.IsEffectivelyVisible);
+            var hidden = new List<string>();
+            foreach (var drawing in owner.DrawingTabs)
+            {
+                var bounds = strip.ContainerFromItem(drawing)!.Bounds;
+                if (!bounds.Intersects(new Rect(panel.Bounds.Size))) hidden.Add(drawing.Title);
+                else Assert.InRange(bounds.Right, bounds.Width, panel.Bounds.Width);
+            }
+            Assert.NotEmpty(hidden);
+            Assert.DoesNotContain(owner.SelectedDrawingTab!.Title, hidden);
+            Click(window, overflow);
+            Layout();
+            var menu = Assert.Single(window.GetVisualDescendants().OfType<MenuFlyoutPresenter>());
+            var entries = menu.GetVisualDescendants().OfType<MenuItem>().ToArray();
+            Assert.Equal(hidden, entries.Select(AutomationProperties.GetName));
+            return entries;
+        }
         var label = item.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("tab-label"));
         Assert.True(label.TextLayout.TextLines[0].HasCollapsed);
         Assert.Equal(tab.Title, AutomationProperties.GetName(item));
@@ -588,28 +606,89 @@ public sealed partial class DrawingAidsBarTests
         Assert.Contains(item.GetVisualDescendants().OfType<IconPath>(), icon => icon.IsEffectivelyVisible && icon.Data == window.FindResource("DfUnsaved"));
         var close = item.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("tab-close"));
         Assert.Equal($"Close {tab.Name}", AutomationProperties.GetName(close));
-        Assert.InRange(item.TranslatePoint(default, scroll)!.Value.X, 0, scroll.Viewport.Width - item.Bounds.Width);
-        Assert.True(earlier.IsEffectivelyVisible && earlier.IsEffectivelyEnabled);
-        Assert.False(later.IsEffectivelyEnabled);
-        Click(window, earlier);
-        Layout();
-        Assert.True(scroll.Offset.X < scroll.ScrollBarMaximum.X);
-        Assert.True(later.IsEffectivelyEnabled);
+        Assert.InRange(item.Bounds.Right, item.Bounds.Width, panel.Bounds.Width);
+        var first = OpenOverflow().First();
+        Assert.Equal(owner.DrawingTabs[0].Title, AutomationProperties.GetName(first));
         Assert.Same(tab, owner.SelectedDrawingTab);
-        Click(window, later);
+        Click(window, first);
         Layout();
-        Assert.Equal(scroll.ScrollBarMaximum.X, scroll.Offset.X);
-        window.MouseWheel(scroll.TranslatePoint(new Point(50, 15), window)!.Value, new Vector(0, 1));
+        Assert.Empty(window.GetVisualDescendants().OfType<MenuFlyoutPresenter>());
+        Assert.Same(owner.DrawingTabs[0], owner.SelectedDrawingTab);
+        var last = OpenOverflow().Last();
+        Assert.Equal(tab.Title, AutomationProperties.GetName(last));
+        Click(window, last);
         Layout();
-        Assert.True(scroll.Offset.X < scroll.ScrollBarMaximum.X);
         Assert.Same(tab, owner.SelectedDrawingTab);
         window.Width = 2100;
         Layout();
-        Assert.False(earlier.IsVisible || later.IsVisible);
+        Assert.False(overflow.IsVisible);
         window.Width = window.MinWidth;
         Layout();
-        Assert.InRange(item.TranslatePoint(default, scroll)!.Value.X, 0, scroll.Viewport.Width - item.Bounds.Width);
+        Assert.True(overflow.IsVisible);
+        Assert.InRange(item.Bounds.Right, item.Bounds.Width, panel.Bounds.Width);
+        var left = panel.Children.First(t => t.Bounds.X == 0);
+        var leftIndex = strip.IndexFromContainer(left);
+        Assert.True(leftIndex > 0);
+        Click(window, left.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("tab-label")));
+        Layout();
+        Assert.Equal(0, left.Bounds.X);
+        Assert.True(left.Focus(NavigationMethod.Tab));
+        Press(window, PhysicalKey.ArrowLeft);
+        Layout();
+        Assert.Equal(leftIndex - 1, strip.SelectedIndex);
+        var revealed = panel.Children[leftIndex - 1].Bounds;
+        Assert.InRange(revealed.Right, revealed.Width, panel.Bounds.Width);
+        OpenOverflow();
+        Press(window, PhysicalKey.Escape);
+        Assert.Equal(leftIndex - 1, strip.SelectedIndex);
         owner.CloseStandaloneDrawing(tab, discard: true);
+    });
+
+    [Fact]
+    public Task WorkspaceOverflowSelectsTheChosenProjectEvenWithDuplicateTitles() => InWorkspace((window, owner, _) =>
+    {
+        var strip = window.FindControl<WorkspaceTabStrip>("ProjectTabList")!;
+        strip.MaxWidth = 250;
+        owner.ProjectTabs.Add(new ProjectTabViewModel("Project_A", null));
+        var target = new ProjectTabViewModel("Project_A", null);
+        owner.ProjectTabs.Add(target);
+        window.UpdateLayout();
+        var overflow = strip.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "TabOverflow");
+        Click(window, overflow);
+        Dispatcher.UIThread.RunJobs();
+        var menu = Assert.Single(window.GetVisualDescendants().OfType<MenuFlyoutPresenter>());
+        var entries = menu.GetVisualDescendants().OfType<MenuItem>()
+            .Where(i => AutomationProperties.GetName(i) == target.Title).ToArray();
+        Assert.Equal(2, entries.Length);
+        Assert.Equal(target.Title, Assert.IsType<TextBlock>(entries[1].Header).Text);
+        Click(window, entries[1]);
+        window.UpdateLayout();
+        Assert.Same(target, owner.SelectedProjectTab);
+        var bounds = strip.ContainerFromItem(target)!.Bounds;
+        Assert.InRange(bounds.Right, bounds.Width, strip.ItemsPanelRoot!.Bounds.Width);
+    });
+
+    [Fact]
+    public Task WorkspaceOverflowDisappearsWhenRemovingALayoutFreesTheButtonSpace() => InWorkspace((window, owner, _) =>
+    {
+        var strip = window.FindControl<WorkspaceTabStrip>("LayoutTabList")!;
+        var overflow = strip.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "TabOverflow");
+        owner.Layouts.Add(new LayoutDefinition { Name = "Plan_2", ActiveDrawingId = owner.ActiveDrawing!.Id });
+        window.UpdateLayout();
+        strip.MaxWidth = strip.Bounds.Width + 2;
+        owner.Layouts.Add(new LayoutDefinition { Name = "Section", ActiveDrawingId = owner.ActiveDrawing.Id });
+        window.UpdateLayout();
+        Assert.True(overflow.IsVisible);
+        Click(window, overflow);
+        Dispatcher.UIThread.RunJobs();
+        var menu = Assert.Single(window.GetVisualDescendants().OfType<MenuFlyoutPresenter>());
+        var second = menu.GetVisualDescendants().OfType<MenuItem>().Single(i => AutomationProperties.GetName(i) == "Plan_2");
+        Click(window, second);
+        window.UpdateLayout();
+        Assert.Same(owner.Layouts[1], owner.SelectedLayout);
+        owner.Layouts.RemoveAt(2);
+        window.UpdateLayout();
+        Assert.False(overflow.IsVisible);
     });
 
     [Fact]

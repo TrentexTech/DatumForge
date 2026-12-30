@@ -139,9 +139,9 @@ Use the same commands and groups in pinned and floating mode. [RibbonStyles.axam
 Use [WorkspaceTabStrip](../src/DatumForge.App/Controls/WorkspaceTabStrip.cs) for project, drawing and layout tabs. [TabStyles.axaml](../src/DatumForge.App/TabStyles.axaml) defines their appearance and the ribbon topic styles.
 
 - Use `Classes="tabs projects"`, `tabs drawings` or `tabs layouts`. Give the strip an accessible name. Keep the tabs in a single row with 4 units between items, 12 units of horizontal padding and a minimum height of 30.
-- Mark the current item with a selected surface and a short underline. Keep the underline during hover and press. Draw the focus outline inside the tab so it remains visible at a scroll edge.
+- Mark the current item with a selected surface and a short underline. Keep the underline during hover and press. Draw the focus outline inside the tab so it remains visible at the edge of the row.
 - Use `TextBlock.tab-label` for the name. Trim only the label. Keep the unsaved mark, project warning and close action visible separately. Expose the full name and unsaved state to keyboard and pointer users. Name the item that a close action affects.
-- Reveal the selected tab when the strip narrows. Show overflow arrows only when needed. The arrows and mouse wheel scroll without changing selection. Left and Right on a workspace tab change the selection.
+- Keep the selected tab in view and show only complete tabs. When the row overflows, list only hidden tabs in the drop-down, in tab order. Choosing one reveals and activates it. Left and Right on a workspace tab change the selection.
 - Use `Button.ribbon-tab` for ribbon topics. Keep the 31-unit height and full-width active underline. Left, Right, Home and End move focus. Enter or Space activates the focused topic.
 
 ## Panels
