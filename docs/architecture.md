@@ -69,6 +69,8 @@ A text insertion consumes the next string literally, even if it matches an alias
 
 `CommandExpressions` parses numbers, point pairs, function calls and names. Arithmetic uses finite doubles and invariant decimal notation. Numbers, point values and entity references share a case-insensitive namespace. The engine resets the command-bar scope on a drawing change. Each script starts with a private scope in either execution mode.
 
+Three-point arcs use local coordinates normalized by a power of two before testing the determinant. Orientation comes from its sign. SVG import reconstructs a shallow circular arc's midpoint from its chord and quarter-sweep tangent to avoid subtracting two large, nearly equal distances. Polygon hatches compare area with bounding-box area, so changing units does not change the degeneracy test.
+
 The tokenizer keeps parentheses together across spaces. Point and measurement fields convert to round-trip invariant literals before entering the ordinary coordinate and measurement code. Text, layer names, colors and command names remain literal. Expression errors become ordinary command failures with script line diagnostics. Successful scripts expose the last `CALC` or `VARS` result in `ScriptResult.LastOutput`.
 
 Assignments store values after successful evaluation. A named drawing command validates its name before editing, then records the created entity's ID on success. A lookup reads the current entity from the drawing so a transform or journal replay can replace instances safely. Point assignments capture coordinates at evaluation time. Neither names nor helper geometry enter the drawing format. Object snapping and expressions share `ConstructionLine`, `CircularIntersections` and the tangent calculation in `DirectionalSnaps`.

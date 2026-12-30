@@ -21,7 +21,7 @@ public readonly record struct CadArc(CadPoint Center, double Radius, double Star
             Center.Y + Radius * Math.Sin(angle));
     }
 
-    public bool ContainsAngle(double angle, double tolerance = 1e-9)
+    public bool ContainsAngle(double angle, double tolerance = GeometryTolerance.AngleRadians)
     {
         var distance = SweepAngle >= 0
             ? ArcGeometry.NormalizePositive(angle - StartAngle)
@@ -41,27 +41,32 @@ public static class ArcGeometry
         var throughY = through.Y - start.Y;
         var endX = end.X - start.X;
         var endY = end.Y - start.Y;
+        // Normalize by a power of two. Both the determinant and its error bound
+        // then scale together, without squaring huge or tiny drawing coordinates.
+        var scale = Math.Max(Math.Max(Math.Abs(throughX), Math.Abs(throughY)), Math.Max(Math.Abs(endX), Math.Abs(endY)));
+        if (!double.IsFinite(scale) || scale == 0) return false;
+        var exponent = Math.ILogB(scale);
+        throughX = Math.ScaleB(throughX, -exponent);
+        throughY = Math.ScaleB(throughY, -exponent);
+        endX = Math.ScaleB(endX, -exponent);
+        endY = Math.ScaleB(endY, -exponent);
         var throughSquared = throughX * throughX + throughY * throughY;
         var endSquared = endX * endX + endY * endY;
         var determinant = 2 * (throughX * endY - throughY * endX);
-        var determinantTolerance = Math.Max(1, Math.Max(throughSquared, endSquared)) * 1e-12;
+        var determinantTolerance = Math.Max(throughSquared, endSquared) * GeometryTolerance.RelativeDegeneracy;
         if (Math.Abs(determinant) <= determinantTolerance) return false;
 
         var center = new CadPoint(
-            start.X + (throughSquared * endY - endSquared * throughY) / determinant,
-            start.Y + (endSquared * throughX - throughSquared * endX) / determinant);
+            start.X + Math.ScaleB((throughSquared * endY - endSquared * throughY) / determinant, exponent),
+            start.Y + Math.ScaleB((endSquared * throughX - throughSquared * endX) / determinant, exponent));
         var radius = Distance(center, start);
-        if (!double.IsFinite(radius) || radius < 1e-9) return false;
+        if (!double.IsFinite(radius) || radius == 0) return false;
 
         var startAngle = Angle(center, start);
-        var throughAngle = Angle(center, through);
         var endAngle = Angle(center, end);
         var counterClockwiseSweep = NormalizePositive(endAngle - startAngle);
-        var counterClockwiseThrough = NormalizePositive(throughAngle - startAngle);
-        var sweep = counterClockwiseThrough <= counterClockwiseSweep + 1e-9
-            ? counterClockwiseSweep
-            : counterClockwiseSweep - FullTurn;
-        if (Math.Abs(sweep) < 1e-9) return false;
+        var sweep = determinant > 0 ? counterClockwiseSweep : counterClockwiseSweep - FullTurn;
+        if (Math.Abs(sweep) < GeometryTolerance.AngleRadians || Math.Abs(sweep) >= FullTurn) return false;
 
         arc = new CadArc(center, radius, startAngle, sweep);
         return true;
@@ -69,7 +74,7 @@ public static class ArcGeometry
 
     public static CadPoint NearestPoint(CadArc arc, CadPoint point)
     {
-        if (DistanceSquared(arc.Center, point) <= Math.Max(1, arc.Radius * arc.Radius) * 1e-24)
+        if (Distance(arc.Center, point) <= arc.Radius * GeometryTolerance.RelativeDegeneracy)
             return arc.Start;
 
         var angle = Angle(arc.Center, point);
@@ -78,10 +83,10 @@ public static class ArcGeometry
                 arc.Center.X + arc.Radius * Math.Cos(angle),
                 arc.Center.Y + arc.Radius * Math.Sin(angle));
 
-        var startDistanceSquared = DistanceSquared(point, arc.Start);
-        var endDistanceSquared = DistanceSquared(point, arc.End);
-        var tieTolerance = Math.Max(1, Math.Max(startDistanceSquared, endDistanceSquared)) * 1e-12;
-        return startDistanceSquared <= endDistanceSquared + tieTolerance ? arc.Start : arc.End;
+        var startDistance = Distance(point, arc.Start);
+        var endDistance = Distance(point, arc.End);
+        var tieTolerance = Math.Max(startDistance, endDistance) * GeometryTolerance.RelativeDegeneracy;
+        return startDistance <= endDistance + tieTolerance ? arc.Start : arc.End;
     }
 
     public static double DistanceTo(CadArc arc, CadPoint point) => Distance(point, NearestPoint(arc, point));
@@ -119,12 +124,5 @@ public static class ArcGeometry
         Math.Atan2(point.Y - center.Y, point.X - center.X);
 
     private static double Distance(CadPoint first, CadPoint second) =>
-        Math.Sqrt(Math.Pow(first.X - second.X, 2) + Math.Pow(first.Y - second.Y, 2));
-
-    private static double DistanceSquared(CadPoint first, CadPoint second)
-    {
-        var dx = first.X - second.X;
-        var dy = first.Y - second.Y;
-        return dx * dx + dy * dy;
-    }
+        EntityGeometry.Distance(first, second);
 }

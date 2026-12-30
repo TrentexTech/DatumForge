@@ -238,7 +238,14 @@ public sealed partial class SvgDrawingImporter
     private static DrawingEntity? CircularArc(Ellipse ellipse, Matrix matrix, CadPoint from, CadPoint to)
     {
         var a = matrix.Map(from);
-        var b = matrix.Map(ellipse.Point(ellipse.Start + ellipse.Sweep / 2));
+        // Recover the rise from the chord instead of subtracting almost equal
+        // radius-sized values at the center of a very shallow circular arc.
+        var dx = (to.X - from.X) / 2;
+        var dy = (to.Y - from.Y) / 2;
+        var bulge = Math.Tan(ellipse.Sweep / 4);
+        var b = Math.Abs(ellipse.Sweep) < Math.PI / 2
+            ? matrix.Map(new(from.X + dx + dy * bulge, from.Y + dy - dx * bulge))
+            : matrix.Map(ellipse.Point(ellipse.Start + ellipse.Sweep / 2));
         var c = matrix.Map(to);
         return ArcGeometry.TryCreate(a, b, c, out var arc)
             ? new() { Kind = EntityKind.Arc, Points = [a, b, c], Radius = arc.Radius } : null;

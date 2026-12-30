@@ -79,8 +79,17 @@ public static class HatchGeometry
         else if (source.Kind is EntityKind.Spline or EntityKind.Bezier && CubicPath.Closed(source.Points))
             points = [.. CubicPath.Flatten(source)];
         else return null;
-        if (points.Count < 4 || points[0] != points[^1] || Math.Abs(EntityInspection.SignedArea(points)) < 1e-12) return null;
+        if (points.Count < 4 || points[0] != points[^1] || !HasArea(points)) return null;
         return new() { Id = source.Id, Kind = EntityKind.Polyline, Points = points };
+    }
+
+    private static bool HasArea(IReadOnlyList<CadPoint> points)
+    {
+        var area = Math.Abs(EntityInspection.SignedArea(points));
+        if (!double.IsFinite(area) || area == 0) return false;
+        var bounds = CadSelectionBounds.Around(points[0], 0);
+        foreach (var point in points) bounds = bounds.Include(point);
+        return area > GeometryTolerance.RelativeDegeneracy * (bounds.Right - bounds.Left) * (bounds.Top - bounds.Bottom);
     }
 
     public static DrawingEntity? Create(IEnumerable<DrawingEntity> sources, HatchPattern pattern, double spacing,
@@ -128,7 +137,7 @@ public static class HatchGeometry
         var loops = Contours(entity).ToArray();
         if (loops.Length != h.Loops.Length || loops.Sum(l => l.Points.Count) != entity.Points.Count - 1 ||
             loops.Any(l => EntityInspection.Problem(l) != null || !EntityInspection.Closed(l, 0) ||
-                l.Kind == EntityKind.Polyline && Math.Abs(EntityInspection.SignedArea(l.Points)) < 1e-12))
+                l.Kind == EntityKind.Polyline && !HasArea(l.Points)))
             return "Invalid hatch boundary.";
         if (Cache.GetOrCreateValue(entity).Get(entity, loops) is not { } strokes)
             return "Increase hatch spacing or simplify the boundaries.";
