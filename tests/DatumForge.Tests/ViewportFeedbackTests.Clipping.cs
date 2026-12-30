@@ -140,11 +140,46 @@ public sealed partial class ViewportFeedbackTests
         }
     });
 
+    [Theory]
+    [InlineData(EntityKind.Dimension)]
+    [InlineData(EntityKind.Leader)]
+    public Task AnnotationLetteringScalesWithZoomAndDisappearsBelowHalfAPixel(EntityKind kind) => InViewport((window, viewport) =>
+    {
+        var drawing = viewport.Drawing!;
+        drawing.Units = DrawingUnits.Centimeters;
+        drawing.DimensionStyle = new() { LabelHeightMm = 5 };
+        drawing.Entities.Add(new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = kind,
+            Text = "Note",
+            Points = [new(-2, 0), new(0, 0)]
+        });
+
+        double LabelWidth(double zoom)
+        {
+            viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = zoom };
+            using var frame = CapturePixels(window);
+            return Assert.Single(viewport.PaintedLabels).Bounds.Width;
+        }
+
+        var small = LabelWidth(8);
+        var medium = LabelWidth(16);
+        var large = LabelWidth(32);
+        Assert.True(small < medium && medium < large);
+        Assert.Equal(0.5, viewport.LabelSizeAt(1));
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 0.9 };
+        using var hidden = CapturePixels(window);
+        Assert.Empty(viewport.PaintedLabels);
+    });
+
     [Fact]
     public Task OffscreenTextInsertionAndDimensionBaselineCanStillHaveVisibleLabels() => InViewport((window, viewport) =>
     {
         viewport.Layout = new LayoutDefinition { ShowGrid = false };
         var drawing = viewport.Drawing!;
+        drawing.Units = DrawingUnits.Millimeters;
+        drawing.DimensionStyle = new() { LabelHeightMm = 10 };
         drawing.Entities.Add(new DrawingEntity
         {
             LayerId = drawing.Layers[0].Id,

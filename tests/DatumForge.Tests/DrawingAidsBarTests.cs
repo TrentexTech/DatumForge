@@ -1178,6 +1178,15 @@ public sealed partial class DrawingAidsBarTests
         finally { owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true); }
     });
 
+    private static void ClickDimensionLabel(Window window, DrawingViewport viewport, DrawingEntity dimension)
+    {
+        var label = viewport.PaintedLabels.Single(item => item.Entity.Id == dimension.Id);
+        var mouse = viewport.TranslatePoint(label.Bounds.Center, window)!.Value;
+        window.MouseMove(mouse);
+        window.MouseDown(mouse, MouseButton.Left);
+        window.MouseUp(mouse, MouseButton.Left);
+    }
+
     [Fact]
     public Task RadialDimensionsPickCurvesPreviewAndPlaceFromAnnotate() => InWorkspace((window, owner, _) =>
     {
@@ -1227,7 +1236,7 @@ public sealed partial class DrawingAidsBarTests
                 image.GetPixel((int)center.X + x + dx, (int)center.Y - y).Red > 100);
             Assert.True(HasStroke(-210, 30));
             Assert.True(HasStroke(125, -50));
-            Pick(312, 150);
+            ClickDimensionLabel(window, viewport, entities[3]);
             Assert.Equal("Diameter dimension", owner.PropertyEditor!.Title);
             owner.UndoCommand.Execute(null);
             Assert.Equal(3, entities.Count);
@@ -1286,7 +1295,7 @@ public sealed partial class DrawingAidsBarTests
             using var image = SkiaSharp.SKBitmap.Decode(stream.ToArray());
             Assert.True(image.GetPixel((int)center.X + 100, (int)center.Y + 210).Red > 70);
             Assert.True(image.GetPixel((int)center.X + 275, (int)center.Y - 100).Red > 70);
-            Pick(302, 0);
+            ClickDimensionLabel(window, viewport, owner.ActiveDrawing!.Entities[^1]);
             Assert.Equal("Vertical dimension", owner.PropertyEditor!.Title);
             owner.UndoCommand.Execute(null);
             Assert.Equal(3, owner.ActiveDrawing!.Entities.Count);

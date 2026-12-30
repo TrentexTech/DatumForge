@@ -33,6 +33,12 @@ public sealed partial class DrawingViewport
                 if (ViewportNavigation.Fit(box, Bounds.Width, Bounds.Height) is not { } fit)
                     return "Drawing bounds exceed the viewport range.";
                 // Measure at the candidate fit scale, independently of the current view.
+                var labelSize = LabelSizeAt(fit.Zoom);
+                if (labelSize < MinVisibleFontSize)
+                {
+                    ApplyView(fit);
+                    break;
+                }
                 var visible = Drawing.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();
                 var padded = box;
                 foreach (var leader in Drawing.Entities)
@@ -40,10 +46,13 @@ public sealed partial class DrawingViewport
                     if (!leader.IsViewVisible || leader.Kind != EntityKind.Leader || !visible.Contains(leader.LayerId) ||
                         selection is not null && !selection.Contains(leader.Id) || !LeaderGeometry.Valid(leader)) continue;
                     var text = LeaderGeometry.Label(leader, Drawing.Units, Drawing.DimensionStyle);
-                    var width = Math.Min(Bounds.Width * .45, 22 + AnnotationText(text, Brushes.White, LabelSizeAt(fit.Zoom)).Width);
+                    var label = AnnotationText(text, Brushes.White, labelSize);
+                    var width = (22 + label.Width) / fit.Zoom;
+                    var halfHeight = (1 + label.Height / 2) / fit.Zoom;
                     var end = leader.Points[1];
                     var sign = end.X < leader.Points[0].X ? -1 : 1;
-                    padded = padded.Include(new(end.X + sign * width / fit.Zoom, end.Y));
+                    padded = padded.Include(new(end.X + sign * width, end.Y + halfHeight))
+                        .Include(new(end.X, end.Y - halfHeight));
                 }
                 ApplyView(padded == box ? fit : ViewportNavigation.Fit(padded, Bounds.Width, Bounds.Height) ?? fit);
                 break;

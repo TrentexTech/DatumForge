@@ -289,6 +289,8 @@ public sealed partial class ViewportFeedbackTests
         viewport.ActiveTool = "Select";
         viewport.Layout = new LayoutDefinition { ShowGrid = false };
         var drawing = viewport.Drawing!;
+        drawing.Units = DrawingUnits.Millimeters;
+        drawing.DimensionStyle = new() { LabelHeightMm = 10 };
         AddDistantLines(drawing);
         var label = new DrawingEntity
         {

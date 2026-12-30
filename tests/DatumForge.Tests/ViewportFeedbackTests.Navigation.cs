@@ -39,6 +39,24 @@ public sealed partial class ViewportFeedbackTests
     });
 
     [Fact]
+    public Task ZoomAllFitsTheWholeScaledLeaderLabel() => InViewport((window, viewport) =>
+    {
+        var drawing = viewport.Drawing!;
+        drawing.Units = DrawingUnits.Millimeters;
+        drawing.Entities.Add(new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Leader,
+            Text = "Inspect both faces",
+            Points = [new(0, 0), new(5, 2)]
+        });
+        Assert.Null(viewport.Navigate("ZoomAll"));
+        using var frame = CapturePixels(window);
+        var label = Assert.Single(viewport.PaintedLabels);
+        Assert.True(new Rect(viewport.Bounds.Size).Contains(label.Bounds));
+    });
+
+    [Fact]
     public Task ZoomWindowPreservesTypedConstructionAndEscCancelsOnlyTheBox() => InViewport((window, viewport) =>
     {
         var layout = viewport.Layout!;

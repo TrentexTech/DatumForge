@@ -444,9 +444,10 @@ public sealed partial class DrawingAidsBarTests
         Dispatcher.UIThread.RunJobs();
         Assert.Equal(DimensionStyle.Technical with { LabelHeightMm = 5 }, owner.ActiveDrawing!.DimensionStyle);
         var canvas = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
-        Assert.Equal(12, canvas.LabelSizeAt(1));
+        Assert.Equal(2.5, canvas.LabelSizeAt(0.5));
+        Assert.Equal(5, canvas.LabelSizeAt(1));
         Assert.Equal(25, canvas.LabelSizeAt(5));
-        Assert.Equal(64, canvas.LabelSizeAt(100));
+        Assert.Equal(500, canvas.LabelSizeAt(100));
         owner.UndoCommand.Execute(null);
         Assert.Equal(DimensionStyle.Classic, owner.ActiveDrawing.DimensionStyle);
     });

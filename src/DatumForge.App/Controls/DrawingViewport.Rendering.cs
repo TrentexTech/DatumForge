@@ -574,12 +574,15 @@ public sealed partial class DrawingViewport
     internal static FormattedText FormatLettering(string content, double size, IBrush brush) =>
         new(content, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface("Inter"), size, brush);
 
+    private const double MinVisibleFontSize = 0.5;
+    private static double FontSizeAt(double height, double zoom) => Math.Min(2048, height * zoom);
+
     private void DrawTextEntity(DrawingContext context, IBrush brush, DrawingEntity entity)
     {
         var content = TextContent(entity);
-        var fontSize = Math.Min(2048, TextGeometry.Height(entity) * EffectiveZoom);
+        var fontSize = FontSizeAt(TextGeometry.Height(entity), EffectiveZoom);
         var insertion = ToScreen(entity.Points[0]);
-        if (fontSize < 0.5 || !MayShowText(insertion, content, fontSize)) return;
+        if (fontSize < MinVisibleFontSize || !MayShowText(insertion, content, fontSize)) return;
 
         var text = FormatLettering(content, fontSize, brush);
         var origin = new Point(insertion.X, insertion.Y - text.Height);
@@ -631,10 +634,10 @@ public sealed partial class DrawingViewport
     }
 
     private const double LabelOffset = 12;
-    private const double MaxLabelSize = 64;
-    internal double LabelSizeAt(double zoom) => Drawing is { } drawing
-        ? Math.Clamp(drawing.DimensionStyle.LabelHeightMm * zoom / drawing.Units.MillimetersPerUnit(), 12, MaxLabelSize)
-        : 12;
+    private double LabelHeight => Drawing is { } drawing
+        ? drawing.DimensionStyle.LabelHeightMm / drawing.Units.MillimetersPerUnit()
+        : 0;
+    internal double LabelSizeAt(double zoom) => FontSizeAt(LabelHeight, zoom);
 
     private string DimensionLabel(CadDimension dimension, string? textOverride, double scale = 1) =>
         DimensionGeometry.DisplayLabel(dimension, Drawing?.Units ?? DrawingUnits.Millimeters, Drawing?.DimensionStyle, textOverride, scale);
@@ -794,7 +797,7 @@ public sealed partial class DrawingViewport
         double inlineSpace = 0)
     {
         var size = LabelSizeAt(EffectiveZoom);
-        if (!MayShowText(midpoint, label, size)) return;
+        if (size < MinVisibleFontSize || !MayShowText(midpoint, label, size)) return;
         var text = AnnotationText(label, brush, size);
         // Keep horizontal lettering clear of the stroke, even on a steep dimension.
         var clearance = Math.Abs(normal.X) * (text.Width / 2 + 3) + Math.Abs(normal.Y) * (text.Height / 2 + 1);

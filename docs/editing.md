@@ -440,7 +440,7 @@ The **Polyline** tool keeps accepting vertices and previews both its committed s
 
 Use **Annotate → Style** to change existing and future dimensions in this drawing. **Classic** keeps open arrows and units. **Technical** uses filled arrows, hides length units and centers linear measurements in the line when they fit. Choose Auto for up to three decimals or a fixed precision from zero to six. Undo and Redo include style changes. SVG export uses the drawing style, and opening the SVG as a new drawing restores it. Import into an existing drawing follows its style.
 
-**Label height** in **Annotate → Style** controls both dimension and leader lettering. The default is 3.5 mm. The viewport limits the displayed size to 12–64 pixels as you zoom. SVG uses the specified physical height.
+**Label height** in **Annotate → Style** controls both dimension and leader lettering. The default is 3.5 mm. Labels scale with zoom like regular text. The viewport hides text smaller than 0.5 pixels and caps the font size at 2,048 pixels. In drawings that use meters, a 3.5 mm label reaches only 0.35 pixels at maximum zoom. Increase the label height to at least 5 mm to reach the display threshold. SVG uses the specified physical height.
 
 On **Annotate**, choose a dimension tool and pick two reference points. Move the pointer to preview the dimension line, extension lines, arrows and label. Click to place it, type a signed offset and press **Enter**, or press **Enter** with an empty input to put the line through the first point. **Esc** cancels an unfinished dimension. Each finished dimension takes one Undo step.
 
