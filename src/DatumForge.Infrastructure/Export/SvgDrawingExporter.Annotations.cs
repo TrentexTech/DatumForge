@@ -204,8 +204,8 @@ public sealed partial class SvgDrawingExporter
                 if (dimension.Kind == DimensionKind.Diameter) Arrow(first, direction);
                 else
                 {
-                    group.Add(Line(new(first.X - mm, first.Y), new(first.X + mm, first.Y)));
-                    group.Add(Line(new(first.X, first.Y - mm), new(first.X, first.Y + mm)));
+                    foreach (var arm in AnnotationPath.RadiusCross(first, mm))
+                        group.Add(Line(arm.Start, arm.End));
                 }
                 anchor = entity.Points[1];
                 var extension = Projection(anchor, second, direction);

@@ -640,12 +640,6 @@ public sealed partial class DrawingViewport
     {
         var path = AnnotationPath.ForDimension(dimension, start, end, Drawing?.Units ?? DrawingUnits.Millimeters);
         DrawAnnotationPath(context, pen, path);
-        if (dimension.Kind == DimensionKind.Radius)
-        {
-            var first = ToScreen(dimension.Start);
-            DrawSegment(context, pen, first - new Point(4, 0), first + new Point(4, 0));
-            DrawSegment(context, pen, first - new Point(0, 4), first + new Point(0, 4));
-        }
         var placement = DimensionPlacement(path, dimension, start, end, entity);
         DrawDimensionLabel(context, pen.Brush ?? Brushes.White, placement, entity);
     }

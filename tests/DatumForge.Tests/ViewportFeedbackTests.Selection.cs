@@ -10,6 +10,41 @@ namespace DatumForge.Tests;
 public sealed partial class ViewportFeedbackTests
 {
     [Theory]
+    [InlineData(DrawingUnits.Millimeters, 4)]
+    [InlineData(DrawingUnits.Meters, 10)]
+    [InlineData(DrawingUnits.Inches, 20)]
+    [InlineData(DrawingUnits.Millimeters, 40)]
+    public Task RadiusCrossScalesAndPicksAtItsTip(DrawingUnits units, int pixelsPerMm) => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Select";
+        var drawing = viewport.Drawing!;
+        drawing.Units = units;
+        var mm = 1 / units.MillimetersPerUnit();
+        var zoom = pixelsPerMm / mm;
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, ShowLineWeights = false, Zoom = zoom };
+        var center = new CadPoint(-100 / zoom, 60 / zoom);
+        AddDistantLines(drawing);
+        var entity = new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id, Kind = EntityKind.Dimension, DimensionKind = DimensionKind.Radius,
+            Radius = 5 * mm, Points = [center, new(center.X + 9 * mm, center.Y)]
+        };
+        drawing.Entities.Add(entity);
+        viewport.RevisionToken++;
+        using var frame = CapturePixels(window);
+        Assert.Equal(2 * pixelsPerMm, Enumerable.Range(0, 400).Count(y => frame.GetPixel(200, y).Red > 80));
+        var tip = new Point(200, 140.5 - pixelsPerMm);
+        window.MouseMove(tip);
+        using var hover = CapturePixels(window);
+        // Sample away from the pointer and the origin axes.
+        Assert.Equal(new SkiaSharp.SKColor(0x67, 0xD6, 0xAD), hover.GetPixel(200 + 7 * pixelsPerMm, 140));
+        IReadOnlyCollection<Guid>? selection = null;
+        viewport.SelectionChanged += (_, args) => selection = args.EntityIds;
+        Click(window, tip);
+        Assert.Equal(entity.Id, Assert.Single(selection!));
+    });
+
+    [Theory]
     [InlineData(EntityKind.Dimension, DimensionKind.Linear, 0)]
     [InlineData(EntityKind.Dimension, DimensionKind.Angular, 0)]
     [InlineData(EntityKind.Dimension, DimensionKind.Radius, 0)]

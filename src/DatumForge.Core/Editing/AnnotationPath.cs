@@ -56,11 +56,18 @@ public sealed record AnnotationPath((CadPoint Start, CadPoint End)[] Lines, Anno
         var diameter = dimension.Kind == DimensionKind.Diameter;
         var arrow = AnnotationArrow.Create(end, !diameter && extension > length ? landing : start, length);
         AnnotationArrow? opposite = diameter ? AnnotationArrow.Create(start, end, length) : null;
-        if (extension < 0) return new([(start, end)], arrow, opposite);
+        (CadPoint Start, CadPoint End)[] lines = diameter ? [(start, end)] : [(start, end), .. RadiusCross(start, mm)];
+        if (extension < 0) return new(lines, arrow, opposite);
         var elbow = ElbowEnd(start, landing, mm);
-        return new(end == landing ? [(start, end), (landing, elbow)] : [(start, end), (end, landing), (landing, elbow)],
+        return new(end == landing ? [.. lines, (landing, elbow)] : [.. lines, (end, landing), (landing, elbow)],
             arrow, opposite, Elbow: elbow);
     }
+
+    public static (CadPoint Start, CadPoint End)[] RadiusCross(CadPoint center, double mm) =>
+    [
+        (new(center.X - mm, center.Y), new(center.X + mm, center.Y)),
+        (new(center.X, center.Y - mm), new(center.X, center.Y + mm))
+    ];
 
     private static CadPoint ElbowEnd(CadPoint start, CadPoint landing, double mm) =>
         new(landing.X + (landing.X < start.X ? -1 : 1) * AnnotationLabel.ElbowMm * mm, landing.Y);
