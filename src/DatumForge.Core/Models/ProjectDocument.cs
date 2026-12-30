@@ -38,8 +38,19 @@ public sealed class ProjectSettings
 {
     public string Author { get; set; } = Environment.UserName;
     public DrawingUnits DefaultUnits { get; set; } = DrawingUnits.Millimeters;
+    public double DefaultGridSpacing { get; set; } = 25;
+    public bool DefaultShowGrid { get; set; } = true;
+    public bool DefaultSnapToGrid { get; set; } = true;
     public bool CreateHistoryOnSave { get; set; } = true;
     public int HistoryLimit { get; set; } = 100;
+
+    public LayoutDefinition CreateModelLayout(Guid drawingId) => new()
+    {
+        ActiveDrawingId = drawingId,
+        GridSpacing = double.IsFinite(DefaultGridSpacing) && DefaultGridSpacing > 0 ? DefaultGridSpacing : 25,
+        ShowGrid = DefaultShowGrid,
+        SnapToGrid = DefaultSnapToGrid
+    };
 }
 
 public sealed class DrawingReference

@@ -17,19 +17,63 @@ public sealed class ProjectStore
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
     };
 
-    public async Task<ProjectWorkspace> CreateAsync(string directory, string name, CancellationToken cancellationToken = default)
+    public Task<ProjectWorkspace> CreateAsync(string directory, string name, CancellationToken cancellationToken = default)
+        => CreateCoreAsync(directory, name, "Drawing 1", new ProjectSettings(), cancellationToken);
+
+    public static string? ProjectNameError(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name)) return "Enter a project name.";
+        if (name.EndsWith('.')) return "Choose a name that does not end in a period.";
+        if (DrawingNameError(name) is { } error) return error;
+        if (IsDeviceName(name)) return "Choose a different project name. This name is reserved.";
+        if (System.Text.Encoding.UTF8.GetByteCount(name + ProjectExtension) > 255) return "Choose a shorter project name.";
+        return null;
+    }
+
+    public async Task<ProjectWorkspace> CreateInNewFolderAsync(string parent, string name, string firstDrawingName,
+        ProjectSettings settings, CancellationToken cancellationToken = default)
+    {
+        name = name.Trim();
+        if (ProjectNameError(name) is { } error) throw new ArgumentException(error, nameof(name));
+        if (!Directory.Exists(parent)) throw new DirectoryNotFoundException("Choose an existing parent folder.");
+        parent = Path.GetFullPath(parent);
+        var destination = Path.Combine(parent, name);
+        if (Path.Exists(destination)) throw new IOException("This name is already in use. Choose another project name or parent folder.");
+        cancellationToken.ThrowIfCancellationRequested();
+
+        // Publish the manifest and drawing together, without merging into a competing project.
+        var staging = Path.Combine(parent, $".datumforge-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(staging);
+        try
+        {
+            var workspace = await CreateCoreAsync(destination, name, firstDrawingName, settings, cancellationToken, staging);
+            cancellationToken.ThrowIfCancellationRequested();
+            Directory.Move(staging, destination);
+            return workspace;
+        }
+        catch
+        {
+            Directory.Delete(staging, recursive: true);
+            throw;
+        }
+    }
+
+    private static async Task<ProjectWorkspace> CreateCoreAsync(string directory, string name, string firstDrawingName,
+        ProjectSettings settings, CancellationToken cancellationToken, string? staging = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        Directory.CreateDirectory(directory);
-        Directory.CreateDirectory(Path.Combine(directory, "drawings"));
+        if (!double.IsFinite(settings.DefaultGridSpacing) || settings.DefaultGridSpacing <= 0)
+            throw new ArgumentException("Enter a spacing greater than zero.", nameof(settings));
 
-        var project = new ProjectDocument { Name = name };
+        var project = new ProjectDocument { Name = name, Settings = settings };
         var projectPath = Path.Combine(directory, $"{SafeFileName(name)}{ProjectExtension}");
+        if (Path.Exists(projectPath)) throw new IOException("A project file already exists at this location.");
         var workspace = new ProjectWorkspace(projectPath, project, []);
-        var drawing = workspace.AddDrawing("Drawing 1");
-        await SaveDrawingCoreAsync(directory, workspace, drawing, false, cancellationToken);
-        await SaveProjectCoreAsync(projectPath, project, false, cancellationToken);
+        var drawing = workspace.AddDrawing(firstDrawingName);
+        var root = staging ?? directory;
+        await SaveDrawingCoreAsync(root, workspace, drawing, false, cancellationToken);
+        await SaveProjectCoreAsync(Path.Combine(root, Path.GetFileName(projectPath)), project, false, cancellationToken, overwrite: false);
         return workspace;
     }
 
@@ -53,7 +97,7 @@ public sealed class ProjectStore
             layout.ActiveDrawingId ??= project.Drawings.FirstOrDefault()?.DrawingId;
         foreach (var id in drawings.Keys)
             if (!project.Layouts.Any(layout => layout.ActiveDrawingId == id))
-                project.Layouts.Add(new LayoutDefinition { ActiveDrawingId = id });
+                project.Layouts.Add(project.Settings.CreateModelLayout(id));
 
         return new ProjectWorkspace(projectFilePath, project, drawings);
     }
@@ -93,7 +137,7 @@ public sealed class ProjectStore
         finally { workspace.IsSaving = false; }
     }
 
-    internal static string? DrawingNameError(string? name)
+    public static string? DrawingNameError(string? name)
     {
         if (string.IsNullOrWhiteSpace(name) || name is "." or "..") return "Enter a drawing name.";
         if (name.Any(char.IsControl) || name.IndexOfAny(['/', '\\', ':', '*', '?', '"', '<', '>', '|']) >= 0)
@@ -165,13 +209,13 @@ public sealed class ProjectStore
         return File.Exists(indexPath) ? await ReadAsync<List<HistoryEntry>>(indexPath, cancellationToken) : [];
     }
 
-    private static async Task SaveProjectCoreAsync(string path, ProjectDocument project, bool createHistory, CancellationToken cancellationToken)
+    private static async Task SaveProjectCoreAsync(string path, ProjectDocument project, bool createHistory, CancellationToken cancellationToken, bool overwrite = true)
     {
         var root = Path.GetDirectoryName(Path.GetFullPath(path))!;
         if (createHistory && File.Exists(path)) await SnapshotAsync(root, "project", project.Id, project.Revision, path, cancellationToken);
         project.Revision++;
         project.UpdatedAtUtc = DateTimeOffset.UtcNow;
-        await WriteAtomicAsync(path, project, cancellationToken);
+        await WriteAtomicAsync(path, project, cancellationToken, overwrite);
     }
 
     private static async Task SaveDrawingCoreAsync(string root, ProjectWorkspace workspace, DrawingDocument drawing, bool createHistory, CancellationToken cancellationToken)

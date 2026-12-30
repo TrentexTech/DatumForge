@@ -49,6 +49,75 @@ public sealed class ProjectStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task ProjectDefaultsInitializeIndependentModelLayoutsAfterReopening()
+    {
+        Directory.CreateDirectory(_directory);
+        var settings = new ProjectSettings
+        {
+            DefaultUnits = DrawingUnits.Inches,
+            DefaultGridSpacing = 0.125,
+            DefaultShowGrid = false,
+            DefaultSnapToGrid = false
+        };
+        var workspace = await _store.CreateInNewFolderAsync(_directory, " Workshop ", " Base plate ", settings);
+        Assert.Equal(Path.Combine(_directory, "Workshop", "Workshop.dfproj"), workspace.ProjectFilePath);
+        var loaded = await _store.LoadProjectAsync(workspace.ProjectFilePath);
+        var first = Assert.Single(loaded.Drawings.Values);
+        Assert.Equal("Base plate", first.Name);
+        Assert.Equal(DrawingUnits.Inches, first.Units);
+        Assert.Equal("drawings/Base plate.dfdraw", Assert.Single(loaded.Project.Drawings).RelativePath);
+        var layout = Assert.Single(loaded.Project.Layouts);
+        Assert.Equal(first.Id, layout.ActiveDrawingId);
+        Assert.Equal(.125, layout.GridSpacing);
+        Assert.False(layout.ShowGrid);
+        Assert.False(layout.SnapToGrid);
+        layout.GridSpacing = 2;
+        layout.ShowGrid = layout.SnapToGrid = true;
+        await _store.SaveAsync(loaded);
+
+        var reopened = await _store.LoadProjectAsync(workspace.ProjectFilePath);
+        var second = reopened.AddDrawing("Bracket");
+        Assert.Equal(DrawingUnits.Inches, second.Units);
+        var next = Assert.Single(reopened.Project.Layouts, item => item.ActiveDrawingId == second.Id);
+        Assert.Equal(.125, next.GridSpacing);
+        Assert.False(next.ShowGrid);
+        Assert.False(next.SnapToGrid);
+        Assert.Equal(2, reopened.Project.Layouts[0].GridSpacing);
+    }
+
+    [Theory]
+    [InlineData("  ")]
+    [InlineData("..")]
+    [InlineData("../other")]
+    [InlineData("a\\b")]
+    [InlineData("NUL.txt")]
+    [InlineData("Part.")]
+    public async Task InvalidProjectNamesCannotCreateFolders(string name)
+    {
+        Directory.CreateDirectory(_directory);
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _store.CreateInNewFolderAsync(_directory, name, "Detail", new ProjectSettings()));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(_directory));
+    }
+
+    [Fact]
+    public async Task FailedCreationLeavesNoPartialProjectAndNeverReplacesAnExistingOne()
+    {
+        Directory.CreateDirectory(_directory);
+        var settings = new ProjectSettings();
+        await Assert.ThrowsAsync<ArgumentException>(() =>
+            _store.CreateInNewFolderAsync(_directory, "Workshop", "../outside", settings));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(_directory));
+        var project = await _store.CreateInNewFolderAsync(_directory, "Workshop", "Original", settings);
+        await Assert.ThrowsAsync<IOException>(() =>
+            _store.CreateInNewFolderAsync(_directory, "Workshop", "Replacement", settings));
+        await Assert.ThrowsAsync<IOException>(() => _store.CreateAsync(project.RootDirectory, "Workshop"));
+        Assert.Equal(project.Project.Id, (await _store.LoadProjectAsync(project.ProjectFilePath)).Project.Id);
+        Assert.Single(Directory.EnumerateFileSystemEntries(_directory));
+        Assert.Single(Directory.EnumerateFiles(Path.Combine(project.RootDirectory, "drawings")));
+    }
+
+    [Fact]
     public async Task MultipleDrawingsKeepIndependentFilesAndNeverClaimAnExistingPath()
     {
         var workspace = await _store.CreateAsync(_directory, "Workshop");

@@ -8,6 +8,8 @@ The project manifest contains a stable project ID, settings and arbitrary proper
 
 Each entry in `drawings` links a drawing ID and display name to a separate `.dfdraw` file. New drawings use the project's default units. Their file names can differ from their display names to avoid collisions. Layouts are grouped by `activeDrawingId`. When reading older projects, layouts without an assigned drawing belong to the first drawing, and a drawing without any matching layouts receives a Model layout.
 
+The optional project settings `defaultGridSpacing`, `defaultShowGrid` and `defaultSnapToGrid` initialize each new Model layout. Spacing is in drawing units. When omitted, spacing is 25 and both switches are on. Existing layouts keep their own values. These additive settings are compatible with project format version 1.
+
 ## `.dfdraw`
 
 A drawing contains its stable ID, optional owning project ID, units, layers, and geometry entities. Entities refer to layers by ID. The entity schema supports line, polyline, spline, Bézier, circle, ellipse, elliptical arc, circular arc, rectangle, text, and dimension kinds using points plus optional geometry fields. An arc stores three ordered points: start, a point on the arc, and end. A rectangle stores its four ordered corners so rotation and reflection preserve its shape. Text stores its content, insertion point, model-space height, and rotation in degrees.

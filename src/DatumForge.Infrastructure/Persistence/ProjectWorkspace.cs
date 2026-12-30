@@ -81,7 +81,7 @@ public sealed class ProjectWorkspace(string projectFilePath, ProjectDocument pro
     {
         drawing.ProjectId = Project.Id;
         Project.Drawings.Add(new DrawingReference { DrawingId = drawing.Id, Name = drawing.Name, RelativePath = AvailablePath(drawing) });
-        Project.Layouts.Add(new LayoutDefinition { ActiveDrawingId = drawing.Id });
+        Project.Layouts.Add(Project.Settings.CreateModelLayout(drawing.Id));
         drawings.Add(drawing.Id, drawing);
         NewDrawingIds.Add(drawing.Id);
         return drawing;
