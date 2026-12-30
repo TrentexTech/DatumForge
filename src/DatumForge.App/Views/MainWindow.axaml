@@ -314,7 +314,7 @@
                     <StackPanel Classes="ribbon-groups">
                         <HeaderedContentControl Classes="ribbon-group" Header="SELECTION">
                             <StackPanel Orientation="Horizontal">
-                                <Button Classes="ribbon-command split" MinWidth="56" Command="{Binding SelectToolCommand}" CommandParameter="Select"
+                                <Button Classes="ribbon-command split" Command="{Binding SelectToolCommand}" CommandParameter="Select"
                                         Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Select}"
                                         ToolTip.Tip="{Binding ToolTips[Select]}" AutomationProperties.Name="Select">
                                     <StackPanel>
@@ -350,7 +350,7 @@
                         <Border Classes="ribbon-divider" />
                         <HeaderedContentControl Classes="ribbon-group" Header="TRANSFORM">
                             <StackPanel>
-                                <Button Classes="ribbon-command" MinWidth="46" Command="{Binding SelectToolCommand}" CommandParameter="Move"
+                                <Button Classes="ribbon-command" Command="{Binding SelectToolCommand}" CommandParameter="Move"
                                         Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Move}"
                                         ToolTip.Tip="{Binding ToolTips[Move]}" AutomationProperties.Name="Move">
                                     <StackPanel>
@@ -358,7 +358,7 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Move" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="46" Command="{Binding SelectToolCommand}" CommandParameter="Copy"
+                                <Button Classes="ribbon-command" Command="{Binding SelectToolCommand}" CommandParameter="Copy"
                                         Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Copy}"
                                         ToolTip.Tip="{Binding ToolTips[Copy]}" AutomationProperties.Name="Copy">
                                     <StackPanel>
@@ -367,7 +367,7 @@
                                     </StackPanel>
                                 </Button>
                                 <StackPanel Orientation="Horizontal">
-                                    <Button Classes="ribbon-command split" MinWidth="56" Command="{Binding SelectToolCommand}" CommandParameter="Rotate"
+                                    <Button Classes="ribbon-command split" Command="{Binding SelectToolCommand}" CommandParameter="Rotate"
                                             Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Rotate}"
                                             ToolTip.Tip="{Binding ToolTips[Rotate]}" AutomationProperties.Name="Rotate">
                                         <StackPanel>
@@ -407,7 +407,7 @@
                                     </Button>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal">
-                                    <Button Classes="ribbon-command split" MinWidth="54" Command="{Binding SelectToolCommand}" CommandParameter="Scale"
+                                    <Button Classes="ribbon-command split" Command="{Binding SelectToolCommand}" CommandParameter="Scale"
                                             Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Scale}"
                                             ToolTip.Tip="{Binding ToolTips[Scale]}" AutomationProperties.Name="Scale">
                                         <StackPanel>
@@ -446,7 +446,7 @@
                                         </Button.Flyout>
                                     </Button>
                                 </StackPanel>
-                                <Button Classes="ribbon-command" MinWidth="52" Command="{Binding SelectToolCommand}" CommandParameter="Mirror"
+                                <Button Classes="ribbon-command" Command="{Binding SelectToolCommand}" CommandParameter="Mirror"
                                         Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Mirror}"
                                         ToolTip.Tip="{Binding ToolTips[Mirror]}" AutomationProperties.Name="Mirror">
                                     <StackPanel>
@@ -454,7 +454,7 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Mirror" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="50" Command="{Binding SelectToolCommand}" CommandParameter="Stretch"
+                                <Button Classes="ribbon-command" Command="{Binding SelectToolCommand}" CommandParameter="Stretch"
                                         Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Stretch}"
                                         ToolTip.Tip="{Binding ToolTips[Stretch]}" AutomationProperties.Name="Stretch">
                                     <StackPanel>
@@ -462,7 +462,7 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Stretch" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="46" Command="{Binding SelectToolCommand}" CommandParameter="Array"
+                                <Button Classes="ribbon-command" Command="{Binding SelectToolCommand}" CommandParameter="Array"
                                         Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Array}"
                                         ToolTip.Tip="{Binding ToolTips[Array]}" AutomationProperties.Name="Array">
                                     <StackPanel>
@@ -475,7 +475,7 @@
                         <Border Classes="ribbon-divider" />
                         <HeaderedContentControl Classes="ribbon-group" Header="EDIT">
                             <StackPanel>
-                                <Button Classes="ribbon-command" MinWidth="46" Command="{Binding SelectToolCommand}" CommandParameter="Split"
+                                <Button Classes="ribbon-command" Command="{Binding SelectToolCommand}" CommandParameter="Split"
                                         Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Split}"
                                         ToolTip.Tip="{Binding ToolTips[Split]}" AutomationProperties.Name="Split">
                                     <StackPanel>
@@ -483,7 +483,7 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Split" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="46" Command="{Binding SelectToolCommand}" CommandParameter="Trim"
+                                <Button Classes="ribbon-command" Command="{Binding SelectToolCommand}" CommandParameter="Trim"
                                         Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Trim}"
                                         ToolTip.Tip="{Binding ToolTips[Trim]}" AutomationProperties.Name="Trim">
                                     <StackPanel>
@@ -491,7 +491,7 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Trim" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="52" Command="{Binding SelectToolCommand}" CommandParameter="Extend"
+                                <Button Classes="ribbon-command" Command="{Binding SelectToolCommand}" CommandParameter="Extend"
                                         Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Extend}"
                                         ToolTip.Tip="{Binding ToolTips[Extend]}" AutomationProperties.Name="Extend">
                                     <StackPanel>
@@ -499,7 +499,7 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Extend" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="52" Command="{Binding SelectToolCommand}" CommandParameter="Offset"
+                                <Button Classes="ribbon-command" Command="{Binding SelectToolCommand}" CommandParameter="Offset"
                                         Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Offset}"
                                         ToolTip.Tip="{Binding ToolTips[Offset]}" AutomationProperties.Name="Offset">
                                     <StackPanel>
@@ -507,7 +507,7 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Offset" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="46" Command="{Binding SelectToolCommand}" CommandParameter="Fillet"
+                                <Button Classes="ribbon-command" Command="{Binding SelectToolCommand}" CommandParameter="Fillet"
                                         Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Fillet}"
                                         ToolTip.Tip="{Binding ToolTips[Fillet]}" AutomationProperties.Name="Fillet">
                                     <StackPanel>
@@ -515,7 +515,7 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Fillet" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="46" Command="{Binding SelectToolCommand}" CommandParameter="Chamfer"
+                                <Button Classes="ribbon-command" Command="{Binding SelectToolCommand}" CommandParameter="Chamfer"
                                         Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Chamfer}"
                                         ToolTip.Tip="{Binding ToolTips[Chamfer]}" AutomationProperties.Name="Chamfer">
                                     <StackPanel>
@@ -523,7 +523,7 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Chamfer" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="46" Command="{Binding SelectToolCommand}" CommandParameter="Join"
+                                <Button Classes="ribbon-command" Command="{Binding SelectToolCommand}" CommandParameter="Join"
                                         Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Join}"
                                         ToolTip.Tip="{Binding ToolTips[Join]}" AutomationProperties.Name="Join">
                                     <StackPanel>
@@ -531,7 +531,7 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Join" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="46" Command="{Binding SelectToolCommand}" CommandParameter="Explode"
+                                <Button Classes="ribbon-command" Command="{Binding SelectToolCommand}" CommandParameter="Explode"
                                         Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Explode}"
                                         ToolTip.Tip="{Binding ToolTips[Explode]}" AutomationProperties.Name="Explode">
                                     <StackPanel>
@@ -539,7 +539,7 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Explode" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="46" Command="{Binding SelectToolCommand}" CommandParameter="Erase"
+                                <Button Classes="ribbon-command" Command="{Binding SelectToolCommand}" CommandParameter="Erase"
                                         Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Erase}"
                                         IsEnabled="{Binding HasDrawing}" ToolTip.Tip="{Binding EraseToolTip}" AutomationProperties.HelpText="{Binding EraseToolTip.Description}"
                                         AutomationProperties.Name="Erase">

@@ -645,7 +645,8 @@ public sealed partial class DrawingAidsBarTests
                     Assert.Same(window.FindResource(theme, floating ? "DfHeader" : "DfChrome"), body.Background);
                     Assert.Equal(new CornerRadius(floating ? 7 : 0), body.CornerRadius);
                     var page = body.GetVisualDescendants().OfType<ScrollViewer>().Single(p => p.IsEffectivelyVisible);
-                    Assert.True(page.Extent.Width <= page.Viewport.Width, name);
+                    Assert.True(page.Extent.Width <= page.Viewport.Width,
+                        $"{name} ({theme}, floating={floating}) needs {page.Extent.Width} of {page.Viewport.Width} available");
                     var captions = page.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("ribbon-group-label")).ToArray();
                     Assert.NotEmpty(captions);
                     Assert.Equal(captions.Length - 1, page.GetVisualDescendants().OfType<Border>().Count(b => b.Classes.Contains("ribbon-divider")));
@@ -677,6 +678,27 @@ public sealed partial class DrawingAidsBarTests
                 }
             }
         }
+    });
+
+    [Fact]
+    public Task ModifyRibbonFitsWiderLabelMetricsAtMinimumWidth() => InWorkspace((window, owner, _) =>
+    {
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        owner.SelectedRibbonTab = "Modify";
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        var page = window.FindControl<Border>("RibbonContents")!.GetVisualDescendants()
+            .OfType<ScrollViewer>().Single(p => p.IsEffectivelyVisible && p.Classes.Contains("modify"));
+        var labels = page.GetVisualDescendants().OfType<TextBlock>()
+            .Where(t => t.Classes.Contains("ribbon-command-label")).ToArray();
+        Assert.NotEmpty(labels);
+        // Exercise wider glyph advances without relying on an installed platform font.
+        foreach (var label in labels) label.MinWidth = 7 * label.Text!.Length;
+        window.UpdateLayout();
+        Assert.True(page.Extent.Width <= page.Viewport.Width,
+            $"Modify needs {page.Extent.Width} of {page.Viewport.Width} available");
+        Assert.All(labels, label => Assert.False(label.TextLayout.TextLines[0].HasOverflowed, label.Text));
     });
 
     [Fact]
