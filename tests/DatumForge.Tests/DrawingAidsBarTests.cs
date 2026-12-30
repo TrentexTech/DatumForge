@@ -2914,6 +2914,7 @@ public sealed partial class DrawingAidsBarTests
         var export = window.GetVisualDescendants().OfType<Button>()
             .Single(button => AutomationProperties.GetName(button) == "Export SVG");
         Assert.True(owner.MeasureSvgTextInEms!("WWW") > owner.MeasureSvgTextInEms("iii"));
+        Assert.True(owner.MeasureSvgDimensionInEms!("WWW") > owner.MeasureSvgDimensionInEms("iii"));
         Assert.True(export.IsEffectivelyVisible);
         Assert.True(export.IsEffectivelyEnabled);
         owner.SelectedProjectTab = owner.ProjectTabs[0];

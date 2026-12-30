@@ -6,8 +6,13 @@ namespace DatumForge.Infrastructure.Export;
 
 public sealed partial class SvgDrawingExporter
 {
-    private XElement Text(CadPoint origin, string content, double height, double rotation, bool dimension = false,
-        TextPlacement? placement = null)
+    // Without a desktop font provider, reserve a conservative extent. Never force it onto the glyphs.
+    private double AnnotationWidthInEms(string line, bool semibold) =>
+        (semibold ? _dimensionWidths : _textWidths).TryGetValue(line, out var width) && width > 0 && double.IsFinite(width)
+            ? width : line.Length;
+
+    private XElement Text(CadPoint origin, string content, double height, double rotation,
+        TextPlacement? placement = null, TextJustification? annotationAnchor = null, bool semibold = false)
     {
         var lines = content.ReplaceLineEndings("\n").Split('\n');
         var angle = TextGeometry.NormalizeDegrees(rotation);
@@ -15,34 +20,43 @@ public sealed partial class SvgDrawingExporter
         var text = new XElement(Svg + "text", new XAttribute("fill", "currentColor"), new XAttribute("stroke", "none"),
             new XAttribute("font-size", N(height)), new XAttribute(XNamespace.Xml + "space", "preserve"));
         if (angle != 0) text.SetAttributeValue("transform", $"rotate({N(-angle)} {N(origin.X)} {N(-origin.Y)})");
+        if (semibold) text.SetAttributeValue("font-weight", "600");
         if (lines.Length > 1) placement = null;
-        if (placement is not null)
+        var alignment = annotationAnchor ?? placement?.Horizontal ?? TextJustification.Left;
+        if (annotationAnchor is not null || placement is not null)
         {
-            text.SetAttributeValue("text-anchor", placement.Horizontal switch
+            text.SetAttributeValue("text-anchor", alignment switch
             {
                 TextJustification.Center => "middle",
                 TextJustification.Right => "end",
                 _ => "start"
             });
+        }
+        if (placement is not null)
+        {
             // SVG uses a font baseline. Preserve the editable CAD line box separately.
             text.SetAttributeValue("data-vertical-align", placement.Vertical);
             text.SetAttributeValue("data-line-height-em", N(placement.HeightInEms));
         }
 
-        // Match the model's text box across font substitutions. Include space for accents and descenders.
+        // Only ordinary text fixes its glyph advances to the editable model box.
         for (var i = 0; i < lines.Length; i++)
         {
             var line = lines[i];
             if (line.Length == 0) continue;
             var baseline = ((lines.Length - 1 - i) * AnnotationLabel.LineSpacing + AnnotationLabel.BaselineFromBottom) * height;
-            var width = placement?.WidthInEms * height ??
-                (!dimension && _textWidths.TryGetValue(line, out var ems) && ems > 0 && double.IsFinite(ems)
+            var width = annotationAnchor is not null ? AnnotationWidthInEms(line, semibold) * height :
+                placement?.WidthInEms * height ??
+                (_textWidths.TryGetValue(line, out var ems) && ems > 0 && double.IsFinite(ems)
                     ? ems * height : TextGeometry.Width(line, height));
             var run = lines.Length == 1 ? text : new XElement(Svg + "tspan");
-            run.SetAttributeValue("x", N(origin.X + TextGeometry.DistanceFromLeft(placement?.Horizontal ?? TextJustification.Left, width)));
+            run.SetAttributeValue("x", N(origin.X + TextGeometry.DistanceFromLeft(alignment, width)));
             run.SetAttributeValue("y", N(-origin.Y - baseline));
-            run.SetAttributeValue("textLength", N(width));
-            run.SetAttributeValue("lengthAdjust", "spacingAndGlyphs");
+            if (annotationAnchor is null)
+            {
+                run.SetAttributeValue("textLength", N(width));
+                run.SetAttributeValue("lengthAdjust", "spacingAndGlyphs");
+            }
             run.Value = line;
             if (run != text) text.Add(run);
             foreach (var x in new[] { -.1 * height, width + .1 * height })
@@ -99,8 +113,10 @@ public sealed partial class SvgDrawingExporter
         else group.SetAttributeValue("data-label", entity.Text);
         var label = LeaderGeometry.Label(entity, _units, _style);
         var height = _style.LabelHeightMm * mm;
-        var x = end.X + side.X * AnnotationLabel.LeaderGapMm * mm - (side.X < 0 ? TextGeometry.Width(label, height) : 0);
-        group.Add(Text(new(x, end.Y - height / 2), label, height, 0, true));
+        var alignment = side.X < 0 ? TextJustification.Right : TextJustification.Left;
+        var x = end.X + side.X * AnnotationLabel.LeaderGapMm * mm -
+            TextGeometry.DistanceFromLeft(alignment, AnnotationWidthInEms(label, false) * height);
+        group.Add(Text(new(x, end.Y - height / 2), label, height, 0, annotationAnchor: alignment));
         return group;
     }
 
@@ -138,7 +154,7 @@ public sealed partial class SvgDrawingExporter
         var inline = false;
         var label = DimensionGeometry.DisplayLabel(dimension, _units, _style, entity.DimensionLabel, entity.MeasurementScale);
         var height = _style.LabelHeightMm * mm;
-        var bounds = AnnotationLabel.Measure(label, height);
+        var bounds = AnnotationLabel.Measure(label, height, line => AnnotationWidthInEms(line, true));
 
         void Arrow(CadPoint tip, CadPoint direction) => group.Add(Arrowhead(tip, direction, length));
 
@@ -208,9 +224,10 @@ public sealed partial class SvgDrawingExporter
 
         var clearance = bounds.Clearance(normal.X, normal.Y, mm);
         var center = inline ? anchor : Offset(anchor, normal, clearance);
-        var text = Text(new(center.X - bounds.Width / 2, center.Y - bounds.Height / 2), label, height, 0, dimension: true);
-        text.SetAttributeValue("font-weight", "600");
-        group.Add(text);
+        var alignment = inline || Math.Abs(normal.Y) > 1e-9 ? TextJustification.Center
+            : normal.X < 0 ? TextJustification.Right : TextJustification.Left;
+        group.Add(Text(new(center.X - bounds.Width / 2, center.Y - bounds.Height / 2), label, height, 0,
+            annotationAnchor: alignment, semibold: true));
         return group;
     }
 

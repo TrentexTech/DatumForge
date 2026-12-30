@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Headless;
+using DatumForge.App.Controls;
 using DatumForge.Core.Models;
 
 namespace DatumForge.Tests;
@@ -264,14 +265,15 @@ public sealed partial class ViewportFeedbackTests
     });
 
     [Theory]
-    [InlineData(15.4, 0)]
-    [InlineData(15.39, 3.25)]
-    public Task AnchoredLabelInlineFitIsIndependentOfZoom(double span, double expectedY) => InViewport((window, viewport) =>
+    [InlineData(.01, 0)]
+    [InlineData(-.01, 3.25)]
+    public Task AnchoredLabelInlineFitIsIndependentOfZoom(double margin, double expectedY) => InViewport((window, viewport) =>
     {
         var drawing = viewport.Drawing!;
         drawing.Units = DrawingUnits.Millimeters;
         drawing.DimensionStyle = DimensionStyle.Technical;
-        // 8.4 mm of text, 2 mm of padding and two 2.5 mm arrows.
+        // Natural text width, 2 mm of padding and two 2.5 mm arrows.
+        var span = DrawingViewport.MeasureAnnotationInEms("Note") * 3.5 + 2 + 5 + margin;
         drawing.Entities.Add(new DrawingEntity
         {
             LayerId = drawing.Layers[0].Id,
@@ -289,10 +291,10 @@ public sealed partial class ViewportFeedbackTests
     });
 
     [Theory]
-    [InlineData(EntityKind.Leader, DimensionKind.Linear, 8.2, 0)]
+    [InlineData(EntityKind.Leader, DimensionKind.Linear, 4, 0)]
     [InlineData(EntityKind.Dimension, DimensionKind.Linear, 0, 3.25)]
-    [InlineData(EntityKind.Dimension, DimensionKind.Radius, 8.7, 0)]
-    [InlineData(EntityKind.Dimension, DimensionKind.Diameter, 8.7, 0)]
+    [InlineData(EntityKind.Dimension, DimensionKind.Radius, 4.5, 0)]
+    [InlineData(EntityKind.Dimension, DimensionKind.Diameter, 4.5, 0)]
     [InlineData(EntityKind.Dimension, DimensionKind.Angular, 0, 13.25)]
     public Task AnchoredLabelSpacingAndPaddingFollowDrawingUnits(EntityKind kind, DimensionKind mode, double x, double y) =>
         InViewport((window, viewport) =>
@@ -314,19 +316,52 @@ public sealed partial class ViewportFeedbackTests
                 }
             });
 
+            var width = DrawingViewport.MeasureAnnotationInEms("Note") * 3.5;
             foreach (var zoom in new[] { 10000, 1000, 250 })
             {
                 viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = zoom, Pan = new(.002, -.003) };
                 using var frame = CapturePixels(window);
                 var box = Assert.Single(viewport.PaintedLabels).Bounds;
                 var center = viewport.ToWorld(box.Center);
-                Assert.Equal(x, center.X * 1000, 8);
+                Assert.Equal(x == 0 ? 0 : x + width / 2, center.X * 1000, 8);
                 Assert.Equal(y, center.Y * 1000, 8);
-                // Four characters at 0.6 em and 3.5 mm high, plus 1 mm padding on every edge.
-                Assert.Equal(10.4, box.Width * 1000 / zoom, 8);
+                Assert.Equal(width + 2, box.Width * 1000 / zoom, 8);
                 Assert.Equal(5.5, box.Height * 1000 / zoom, 8);
             }
         });
+
+    [Theory]
+    [InlineData(EntityKind.Dimension)]
+    [InlineData(EntityKind.Leader)]
+    public Task AnnotationInkAndPickingBoundsFollowNaturalGlyphWidths(EntityKind kind) => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 10 };
+        var drawing = viewport.Drawing!;
+        drawing.Units = DrawingUnits.Millimeters;
+        foreach (var (text, y) in new[] { ("iiii", 7), ("WWWW", -7) })
+            drawing.Entities.Add(new DrawingEntity
+            {
+                LayerId = drawing.Layers[0].Id,
+                Kind = kind,
+                Text = text,
+                Points = [new(-20, y), new(0, y)]
+            });
+
+        using var frame = CapturePixels(window);
+        Assert.Equal(2, viewport.PaintedLabels.Count);
+        int InkWidth(Rect box)
+        {
+            var rows = Enumerable.Range((int)box.Top, (int)box.Height);
+            return Enumerable.Range((int)box.Left, (int)box.Width)
+                .Count(x => rows.Any(y => frame.GetPixel(x, y).Red > 120));
+        }
+        var narrow = viewport.PaintedLabels[0].Bounds;
+        var wide = viewport.PaintedLabels[1].Bounds;
+        Assert.Equal(narrow.Height, wide.Height);
+        Assert.True(wide.Width > 2 * narrow.Width);
+        Assert.True(InkWidth(narrow) > 0);
+        Assert.True(InkWidth(wide) > 2 * InkWidth(narrow));
+    });
 
     [Theory]
     [InlineData(EntityKind.Dimension)]

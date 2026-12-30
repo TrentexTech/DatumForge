@@ -301,7 +301,8 @@ public sealed partial class ViewportFeedbackTests
         using var frame = CapturePixels(window);
         Assert.Equal(2, viewport.PaintedLabels.Count);
         var box = viewport.PaintedLabels[0].Bounds;
-        Assert.Equal(box, viewport.PaintedLabels[1].Bounds);
+        Assert.Equal(box.Left, viewport.PaintedLabels[1].Bounds.Left, 8);
+        Assert.True(viewport.PaintedLabels[1].Bounds.Contains(box.Center));
         Assert.Equal(200, box.Center.Y, 8);
         Click(window, box.Center);
         Assert.Equal(drawing.Entities[^1].Id, Assert.Single(selection!));

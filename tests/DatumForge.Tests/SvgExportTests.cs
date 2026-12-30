@@ -185,6 +185,65 @@ public sealed class SvgExportTests
     }
 
     [Fact]
+    public void AnnotationTextUsesNaturalAdvancesAndKeepsItsAnchors()
+    {
+        var root = Export(Drawing(
+            new() { Kind = EntityKind.Dimension, Points = [new(0, 0), new(40, 0)], Text = "iiii" },
+            new() { Kind = EntityKind.Leader, Points = [new(0, 0), new(-10, 5)], Text = "WWWW" },
+            new() { Kind = EntityKind.Leader, Points = [new(0, 0), new(10, 5)], Text = "Note" },
+            new() { Kind = EntityKind.Dimension, Points = [new(0, 0), new(40, 0)], Text = "Top\nBottom" },
+            new() { Kind = EntityKind.Text, Points = [new(0, 0)], Text = "Caption", TextHeight = 5 }));
+        var labels = root.Descendants(Svg + "g").Where(g => g.Attribute("data-dimension") != null)
+            .Select(g => g.Element(Svg + "text")!).ToArray();
+        Assert.Equal(4, labels.Length);
+        Assert.All(labels.SelectMany(label => label.DescendantsAndSelf()), run =>
+        {
+            Assert.Null(run.Attribute("textLength"));
+            Assert.Null(run.Attribute("lengthAdjust"));
+        });
+        Assert.Equal("middle", (string?)labels[0].Attribute("text-anchor"));
+        Assert.Equal(20, (double)labels[0].Attribute("x")!);
+        Assert.Equal("end", (string?)labels[1].Attribute("text-anchor"));
+        Assert.Equal(-14, (double)labels[1].Attribute("x")!);
+        Assert.Equal("start", (string?)labels[2].Attribute("text-anchor"));
+        Assert.Equal(14, (double)labels[2].Attribute("x")!);
+        Assert.Equal(2, labels[3].Elements(Svg + "tspan").Count());
+        var caption = root.Descendants(Svg + "text").Single(t => t.Value == "Caption");
+        Assert.NotNull(caption.Attribute("textLength"));
+        Assert.Equal("spacingAndGlyphs", (string?)caption.Attribute("lengthAdjust"));
+    }
+
+    [Fact]
+    public async Task InlineDimensionsUseMeasuredWidthsAndKeepOneMillimeterOfPadding()
+    {
+        var directory = Directory.CreateTempSubdirectory("DatumForge.Svg.");
+        try
+        {
+            var file = Path.Combine(directory.FullName, "dimensions.svg");
+            var drawing = Drawing(
+                new() { Kind = EntityKind.Dimension, Points = [new(0, 0), new(18, 0)], Text = "iiii" },
+                new() { Kind = EntityKind.Dimension, Points = [new(0, 8), new(18, 8)], Text = "WWWW" },
+                new() { Kind = EntityKind.Dimension, Points = [new(0, 16), new(18, 16)], Text = "iiii" });
+            drawing.DimensionStyle = DimensionStyle.Technical;
+            var measured = new List<string>();
+            await SvgDrawingExporter.SaveAsync(file, drawing, measureDimensionInEms: line =>
+            {
+                measured.Add(line);
+                return line == "iiii" ? 1 : 4;
+            });
+            Assert.Equal(["iiii", "WWWW"], measured);
+            var groups = XDocument.Load(file).Descendants(Svg + "g").Where(g => g.Attribute("data-dimension") != null).ToArray();
+            var narrow = groups[0].Elements(Svg + "line").ToArray();
+            Assert.Equal(4, narrow.Length);
+            Assert.Equal(9 - 3.5 / 2 - 1, (double)narrow[0].Attribute("x2")!, 8);
+            Assert.Equal(9 + 3.5 / 2 + 1, (double)narrow[1].Attribute("x1")!, 8);
+            Assert.Equal(3, groups[1].Elements(Svg + "line").Count());
+            Assert.All(groups, g => Assert.Null(g.Element(Svg + "text")!.Attribute("textLength")));
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    [Fact]
     public async Task ExportMeasuresModelTextOncePerLineAndWritesAnIndependentSnapshot()
     {
         var directory = Directory.CreateTempSubdirectory("DatumForge.Svg.");

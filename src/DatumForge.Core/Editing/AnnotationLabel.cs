@@ -10,11 +10,11 @@ public readonly record struct AnnotationLabel(double Width, double Height)
     public const double LineSpacing = 1.2;
     public const double BaselineFromBottom = .2;
 
-    public static AnnotationLabel Measure(string label, double height)
+    public static AnnotationLabel Measure(string label, double height, Func<string, double> widthInEms)
     {
-        if (label.AsSpan().IndexOfAny('\r', '\n') < 0) return new(TextGeometry.Width(label, height), height);
+        if (label.AsSpan().IndexOfAny('\r', '\n') < 0) return new(widthInEms(label) * height, height);
         var lines = label.ReplaceLineEndings("\n").Split('\n');
-        return new(lines.Max(line => TextGeometry.Width(line, height)), height * (1 + LineSpacing * (lines.Length - 1)));
+        return new(lines.Max(widthInEms) * height, height * (1 + LineSpacing * (lines.Length - 1)));
     }
 
     // Decide in drawing units so rounding at different zoom levels cannot move a close-fitting label.

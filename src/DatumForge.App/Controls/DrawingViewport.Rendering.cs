@@ -688,7 +688,7 @@ public sealed partial class DrawingViewport
         if (outward < 0 || outward == 0 && (normal.Y > 0 || Math.Abs(normal.Y) < 1e-9 && normal.X > 0))
             normal = new Point(-normal.X, -normal.Y);
         var inline = Drawing?.DimensionStyle.InlineText == true &&
-            AnnotationLabel.Measure(label, LabelHeight).InlineGap(dimension, UnitsPerMillimeter) > 0;
+            MeasureLabel(label, LabelHeight).InlineGap(dimension, UnitsPerMillimeter) > 0;
         DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, ToScreen(dimension.Midpoint), normal, entity, inline);
 
         void DrawWitnessLine(CadPoint reference, CadPoint point)
@@ -755,17 +755,35 @@ public sealed partial class DrawingViewport
     }
 
     private readonly Dictionary<(string, double, Color, double), FormattedText> _annotationCache = [];
+    private readonly Dictionary<string, AnnotationLabel> _annotationMetrics = new(StringComparer.Ordinal);
     internal IReadOnlyList<(Rect Bounds, DrawingEntity Entity)> PaintedLabels => _dimensionLabels;
+
+    private static FormattedText FormatAnnotation(string line, double size, IBrush brush) =>
+        new(line, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+            new Typeface("Inter", FontStyle.Normal, FontWeight.SemiBold, FontStretch.Normal), size, brush);
+
+    // Measure at a fixed size so font rounding cannot move the label as the viewport zooms.
+    internal static double MeasureAnnotationInEms(string line) =>
+        FormatAnnotation(line, 100, Brushes.Black).WidthIncludingTrailingWhitespace / 100;
+
+    private AnnotationLabel MeasureLabel(string label, double height)
+    {
+        if (!_annotationMetrics.TryGetValue(label, out var ems))
+        {
+            ems = AnnotationLabel.Measure(label, 1, MeasureAnnotationInEms);
+            if (_annotationMetrics.Count >= 512) _annotationMetrics.Clear();
+            if (label.Length <= 256) _annotationMetrics[label] = ems;
+        }
+        return new(ems.Width * height, ems.Height * height);
+    }
 
     private FormattedText AnnotationText(string label, IBrush brush, double size)
     {
-        FormattedText Format(IBrush ink) => new(label, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-            new Typeface("Inter", FontStyle.Normal, FontWeight.SemiBold, FontStretch.Normal), size, ink);
-        if (brush is not ISolidColorBrush solid || label.Length > 256) return Format(brush);
+        if (brush is not ISolidColorBrush solid || label.Length > 256) return FormatAnnotation(label, size, brush);
         var key = (label, size, solid.Color, solid.Opacity);
         if (_annotationCache.TryGetValue(key, out var cached)) return cached;
         if (_annotationCache.Count >= 512) _annotationCache.Clear();
-        return _annotationCache[key] = Format(new ImmutableSolidColorBrush(solid.Color, solid.Opacity));
+        return _annotationCache[key] = FormatAnnotation(label, size, new ImmutableSolidColorBrush(solid.Color, solid.Opacity));
     }
 
     private void DrawDimensionLabel(
@@ -781,7 +799,7 @@ public sealed partial class DrawingViewport
         var size = LabelSizeAt(EffectiveZoom);
         if (size < MinVisibleFontSize || !MayShowText(midpoint, label, size)) return;
         var mm = PixelsPerMillimeter;
-        var bounds = AnnotationLabel.Measure(label, size);
+        var bounds = MeasureLabel(label, size);
         var clearance = leader ? bounds.Width / 2 + AnnotationLabel.LeaderGapMm * mm
             : bounds.Clearance(normal.X, normal.Y, mm);
         var center = inline ? midpoint : midpoint + normal * clearance;
@@ -797,7 +815,7 @@ public sealed partial class DrawingViewport
 
     private void DrawAnnotationText(DrawingContext context, string label, IBrush brush, double size, Point origin)
     {
-        // Match SVG textLength and baselines without letting font rounding change the anchor.
+        // Keep the SVG baseline and let the typeface determine each glyph's advance.
         var baseline = origin.Y + (1 - AnnotationLabel.BaselineFromBottom) * size;
         foreach (var line in label.AsSpan().EnumerateLines())
         {
@@ -805,13 +823,7 @@ public sealed partial class DrawingViewport
             {
                 var content = line.Length == label.Length ? label : line.ToString();
                 var text = AnnotationText(content, brush, size);
-                if (text.WidthIncludingTrailingWhitespace > 0)
-                {
-                    var scale = TextGeometry.Width(content, size) / text.WidthIncludingTrailingWhitespace;
-                    using var transform = context.PushTransform(Matrix.CreateScale(scale, 1) *
-                        Matrix.CreateTranslation(origin.X, baseline - text.Baseline));
-                    context.DrawText(text, default);
-                }
+                context.DrawText(text, new Point(origin.X, baseline - text.Baseline));
             }
             baseline += AnnotationLabel.LineSpacing * size;
         }

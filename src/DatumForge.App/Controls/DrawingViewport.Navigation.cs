@@ -40,7 +40,7 @@ public sealed partial class DrawingViewport
                     if (!leader.IsViewVisible || leader.Kind != EntityKind.Leader || !visible.Contains(leader.LayerId) ||
                         selection is not null && !selection.Contains(leader.Id) || !LeaderGeometry.Valid(leader)) continue;
                     var text = LeaderGeometry.Label(leader, Drawing.Units, Drawing.DimensionStyle);
-                    var label = AnnotationLabel.Measure(text, LabelHeight);
+                    var label = MeasureLabel(text, LabelHeight);
                     var width = label.Width + (AnnotationLabel.ElbowMm + AnnotationLabel.LeaderGapMm + AnnotationLabel.PaddingMm) * mm;
                     var halfHeight = label.Height / 2 + AnnotationLabel.PaddingMm * mm;
                     var end = leader.Points[1];

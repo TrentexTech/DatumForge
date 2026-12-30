@@ -15,6 +15,7 @@ public sealed partial class SvgDrawingExporter
     private DimensionStyle _style = DimensionStyle.Classic;
     private readonly double _mmPerUnit;
     private readonly Dictionary<string, double> _textWidths = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, double> _dimensionWidths = new(StringComparer.Ordinal);
     private CadSelectionBounds? _bounds;
     private double _maxStroke;
 
@@ -34,7 +35,8 @@ public sealed partial class SvgDrawingExporter
         return drawing.Entities.Any(entity => entity.IsViewVisible && layers.Contains(entity.LayerId));
     }
 
-    public static Task SaveAsync(string path, DrawingDocument drawing, Func<string, double>? measureTextInEms = null)
+    public static Task SaveAsync(string path, DrawingDocument drawing, Func<string, double>? measureTextInEms = null,
+        Func<string, double>? measureDimensionInEms = null)
     {
         if (!path.EndsWith(Extension, StringComparison.OrdinalIgnoreCase))
             throw new ArgumentException("Choose a file name ending in .svg.", nameof(path));
@@ -48,18 +50,31 @@ public sealed partial class SvgDrawingExporter
             Layers = drawing.Layers.Select(layer => layer.Clone()).ToList(),
             Entities = drawing.Entities.Select(entity => entity.Clone()).ToList()
         };
-        // Font metrics belong to the desktop thread. Measure each distinct line only once.
+        // Font metrics belong to the desktop thread. Measure each distinct line once per weight.
         var exporter = new SvgDrawingExporter(snapshot.Units);
-        if (measureTextInEms is not null)
+        if (measureTextInEms is not null || measureDimensionInEms is not null)
         {
             var layers = snapshot.Layers.Where(Printable).Select(layer => layer.Id).ToHashSet();
             foreach (var entity in snapshot.Entities)
             {
-                if (!entity.IsViewVisible || entity.Kind != EntityKind.Text || entity.Text is null || !layers.Contains(entity.LayerId)) continue;
-                if (entity.TextPlacement is not null && !entity.Text.AsSpan().ContainsAny('\r', '\n')) continue;
-                foreach (var line in entity.Text.ReplaceLineEndings("\n").Split('\n'))
-                    if (line.Length > 0 && !exporter._textWidths.ContainsKey(line))
-                        exporter._textWidths.Add(line, measureTextInEms(line));
+                if (!entity.IsViewVisible || !layers.Contains(entity.LayerId)) continue;
+                var measure = entity.Kind == EntityKind.Dimension ? measureDimensionInEms ?? measureTextInEms : measureTextInEms;
+                if (measure is null) continue;
+                var content = entity.Kind switch
+                {
+                    EntityKind.Text when entity.TextPlacement is null || entity.Text.AsSpan().ContainsAny('\r', '\n') => entity.Text,
+                    EntityKind.Leader when LeaderGeometry.Valid(entity) =>
+                        LeaderGeometry.Label(entity, snapshot.Units, snapshot.DimensionStyle),
+                    EntityKind.Dimension when DimensionGeometry.TryCreate(entity, out var dimension) =>
+                        DimensionGeometry.DisplayLabel(dimension, snapshot.Units, snapshot.DimensionStyle,
+                            entity.DimensionLabel, entity.MeasurementScale),
+                    _ => null
+                };
+                if (content is null) continue;
+                var widths = entity.Kind == EntityKind.Dimension ? exporter._dimensionWidths : exporter._textWidths;
+                foreach (var line in content.ReplaceLineEndings("\n").Split('\n'))
+                    if (line.Length > 0 && !widths.ContainsKey(line))
+                        widths.Add(line, measure(line));
             }
         }
         var destination = Path.GetFullPath(path);

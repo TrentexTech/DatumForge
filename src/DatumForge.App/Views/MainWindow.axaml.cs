@@ -62,6 +62,7 @@ public partial class MainWindow : Window
             ViewModel.RequestSavePathAsync = tab => new SaveDrawingDialog(ViewModel, tab).ShowDialog<string?>(this);
             ViewModel.RequestSvgPathAsync = PickSvgPathAsync;
             ViewModel.MeasureSvgTextInEms = MeasureSvgTextInEms;
+            ViewModel.MeasureSvgDimensionInEms = DrawingViewport.MeasureAnnotationInEms;
             ViewModel.Commands.MeasureTextInEms = MeasureSvgTextInEms;
             ViewModel.Commands.LineHeightInEms = DrawingViewport.FormatLettering("Mg", 100, Brushes.Black).Height / 100;
             _recoveryTimer.Start();
