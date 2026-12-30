@@ -95,7 +95,7 @@ public sealed partial class DrawingViewport : Control
 
     // Keep the direct scan for small drawings. All viewport queries share the same tree.
     private DrawingSpatialIndex? SpatialIndex => Drawing is { Entities.Count: >= 128 }
-        ? _spatialIndex ??= new DrawingSpatialIndex(RenderPadding)
+        ? _spatialIndex ??= new DrawingSpatialIndex(RenderPadding, MeasureLettering)
         : null;
 
     static DrawingViewport()

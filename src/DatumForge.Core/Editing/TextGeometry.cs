@@ -64,15 +64,21 @@ public static class TextGeometry
     public static double Width(string? text, double height) =>
         height * CharacterWidthFactor * Math.Max(1, text?.Length ?? 0);
 
-    public static CadPoint[] Corners(DrawingEntity entity)
+    private static (double Width, double Height) Size(DrawingEntity entity, TextPlacement? measured)
+    {
+        if (measured is null) return (Width(entity), LineHeight(entity));
+        var height = Height(entity);
+        return (height * measured.WidthInEms, height * measured.HeightInEms);
+    }
+
+    public static CadPoint[] Corners(DrawingEntity entity, TextPlacement? measured = null)
     {
         if (entity.Points.Count == 0) return [];
         var insertion = entity.Points[0];
         var radians = DegreesToRadians(entity.TextRotationDegrees);
         var baseline = new CadPoint(Math.Cos(radians), Math.Sin(radians));
         var vertical = new CadPoint(-baseline.Y, baseline.X);
-        var width = Width(entity);
-        var height = LineHeight(entity);
+        var (width, height) = Size(entity, measured);
         var lowerRight = Offset(insertion, baseline, width);
         var upperLeft = Offset(insertion, vertical, height);
         return
@@ -84,21 +90,21 @@ public static class TextGeometry
         ];
     }
 
-    public static bool Contains(DrawingEntity entity, CadPoint point, double tolerance)
+    public static bool Contains(DrawingEntity entity, CadPoint point, double tolerance, TextPlacement? measured = null)
     {
         if (entity.Points.Count == 0) return false;
-        var (x, y) = BoundsOffsets(entity, point);
+        var (x, y) = BoundsOffsets(entity, point, measured);
         return x <= tolerance && y <= tolerance;
     }
 
-    internal static double DistanceTo(DrawingEntity entity, CadPoint point)
+    internal static double DistanceTo(DrawingEntity entity, CadPoint point, TextPlacement? measured = null)
     {
-        var (x, y) = BoundsOffsets(entity, point);
+        var (x, y) = BoundsOffsets(entity, point, measured);
         return double.Hypot(Math.Max(0, x), Math.Max(0, y));
     }
 
     // Signed distances past the nearest boundary on each rotated local axis.
-    private static (double X, double Y) BoundsOffsets(DrawingEntity entity, CadPoint point)
+    private static (double X, double Y) BoundsOffsets(DrawingEntity entity, CadPoint point, TextPlacement? measured)
     {
         var insertion = entity.Points[0];
         var radians = DegreesToRadians(entity.TextRotationDegrees);
@@ -108,7 +114,8 @@ public static class TextGeometry
         var dy = point.Y - insertion.Y;
         var localX = dx * cosine + dy * sine;
         var localY = -dx * sine + dy * cosine;
-        return (Math.Max(-localX, localX - Width(entity)), Math.Max(-localY, localY - LineHeight(entity)));
+        var (width, height) = Size(entity, measured);
+        return (Math.Max(-localX, localX - width), Math.Max(-localY, localY - height));
     }
 
     public static double NormalizeDegrees(double degrees)

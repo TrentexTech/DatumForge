@@ -28,7 +28,7 @@ public sealed partial class DrawingViewport
             case "ZoomAll":
             case "ZoomSelection":
                 var selection = action == "ZoomSelection" ? Engine.Selection : null;
-                if (EntityGeometry.VisibleBounds(Drawing, selection) is not { } box)
+                if (EntityGeometry.VisibleBounds(Drawing, selection, MeasureLettering) is not { } box)
                     return selection is null ? "No visible geometry to fit." : "Select visible objects to zoom to.";
                 var visible = Drawing.Layers.Where(l => l.IsDrawable()).Select(l => l.Id).ToHashSet();
                 foreach (var entity in Drawing.Entities)

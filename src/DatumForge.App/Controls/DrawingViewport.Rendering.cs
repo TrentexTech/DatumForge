@@ -560,6 +560,22 @@ public sealed partial class DrawingViewport
     internal static FormattedText FormatLettering(string content, double size, IBrush brush) =>
         new(content, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface("Inter"), size, brush);
 
+    // Imported and legacy text may lack the line box saved by the Text tool.
+    private readonly Dictionary<string, TextPlacement> _letteringMetrics = new(StringComparer.Ordinal);
+
+    private TextPlacement MeasureLettering(DrawingEntity entity)
+    {
+        if (entity.TextPlacement is { } saved) return saved;
+        var content = TextContent(entity);
+        if (_letteringMetrics.TryGetValue(content, out var cached)) return cached;
+        var text = FormatLettering(content, 100, Brushes.Black);
+        var metrics = new TextPlacement(TextJustification.Left, TextVerticalAlignment.Bottom,
+            text.WidthIncludingTrailingWhitespace / 100, text.Height / 100);
+        if (_letteringMetrics.Count >= 512) _letteringMetrics.Clear();
+        if (content.Length <= 256) _letteringMetrics[content] = metrics;
+        return metrics;
+    }
+
     private const double MinVisibleFontSize = 0.5;
     private static double FontSizeAt(double height, double zoom) => Math.Min(2048, height * zoom);
 

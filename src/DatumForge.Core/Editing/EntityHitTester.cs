@@ -6,7 +6,7 @@ public static class EntityHitTester
 {
     public static DrawingEntity? HitTest(DrawingDocument drawing, CadPoint point, double tolerance,
         DrawingSpatialIndex? index = null, Predicate<DrawingEntity>? filter = null,
-        Func<DrawingLayer, double>? strokeRadius = null)
+        Func<DrawingLayer, double>? strokeRadius = null, Func<DrawingEntity, TextPlacement>? measureText = null)
     {
         if (tolerance < 0) throw new ArgumentOutOfRangeException(nameof(tolerance));
 
@@ -32,7 +32,7 @@ public static class EntityHitTester
             var entity = candidates[i];
             if (!entity.IsViewVisible || entity.Points.Count == 0 || !strokeRadii.TryGetValue(entity.LayerId, out var radius)) continue;
             if (entity.Kind == EntityKind.Text) radius = 0;
-            var gap = DistanceToGeometry(entity, point, drawing.Units, drawing.DimensionStyle.FilledArrows, radius, tolerance);
+            var gap = DistanceToGeometry(entity, point, drawing.Units, drawing.DimensionStyle.FilledArrows, radius, tolerance, measureText);
             if (!double.IsFinite(gap) || gap >= bestGap || filter is not null && !filter(entity)) continue;
             // Dense hatching must not hide a selectable source edge.
             if (entity.Kind == EntityKind.Hatch)
@@ -49,7 +49,7 @@ public static class EntityHitTester
 
     internal static double DistanceToGeometry(DrawingEntity entity, CadPoint point,
         DrawingUnits units = DrawingUnits.Millimeters, bool filledArrows = false,
-        double radius = 0, double tolerance = double.PositiveInfinity)
+        double radius = 0, double tolerance = double.PositiveInfinity, Func<DrawingEntity, TextPlacement>? measureText = null)
     {
         // Tolerance is a minimum pick radius, not extra padding around a wide stroke.
         double Gap(double distance) => distance <= Math.Max(tolerance, radius)
@@ -88,7 +88,7 @@ public static class EntityHitTester
                 CenterGeometry.Tips(entity.Points[0], entity.Points[1]).Min(tip => SegmentGap(entity.Points[0], tip)),
             EntityKind.Leader or EntityKind.Dimension => AnnotationPath.Create(entity, units) is { } annotation
                 ? AnnotationGap(annotation) : double.PositiveInfinity,
-            EntityKind.Text => Gap(TextGeometry.DistanceTo(entity, point)),
+            EntityKind.Text => Gap(TextGeometry.DistanceTo(entity, point, measureText?.Invoke(entity))),
             _ when entity.Points.Count > 1 => SegmentGap(entity.Points[0], entity.Points[1]),
             _ => Gap(Distance(entity.Points[0], point))
         };

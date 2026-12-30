@@ -8,11 +8,12 @@ public static class EntityGeometry
 {
     public static string? ValidationProblem(DrawingEntity entity) => EntityInspection.Problem(entity);
 
-    public static CadSelectionBounds? VisibleBounds(DrawingDocument drawing, IReadOnlySet<Guid>? selection = null)
+    public static CadSelectionBounds? VisibleBounds(DrawingDocument drawing, IReadOnlySet<Guid>? selection = null,
+        Func<DrawingEntity, TextPlacement>? measureText = null)
     {
         var visible = drawing.Layers.Where(layer => layer.IsDrawable()).Select(layer => layer.Id).ToHashSet();
         return SelectionBounds(drawing.Entities.Where(entity => entity.IsViewVisible && visible.Contains(entity.LayerId) &&
-            (selection is null || selection.Contains(entity.Id))));
+            (selection is null || selection.Contains(entity.Id))), measureText);
     }
 
     public static CadSelectionBounds? VisibleBoundsForText(DrawingEntity text)
@@ -24,11 +25,12 @@ public static class EntityGeometry
         return bounds;
     }
 
-    internal static CadSelectionBounds? SelectionBounds(IEnumerable<DrawingEntity> entities)
+    internal static CadSelectionBounds? SelectionBounds(IEnumerable<DrawingEntity> entities,
+        Func<DrawingEntity, TextPlacement>? measureText = null)
     {
         CadSelectionBounds? bounds = null;
         foreach (var entity in entities)
-            foreach (var point in BoundsPoints(entity))
+            foreach (var point in BoundsPoints(entity, measureText))
                 bounds = bounds?.Include(point) ?? CadSelectionBounds.Around(point, 0);
         return bounds;
     }
@@ -77,7 +79,7 @@ public static class EntityGeometry
         return new CadPoint(2 * projectedX - point.X, 2 * projectedY - point.Y);
     }
 
-    internal static IEnumerable<CadPoint> BoundsPoints(DrawingEntity entity)
+    internal static IEnumerable<CadPoint> BoundsPoints(DrawingEntity entity, Func<DrawingEntity, TextPlacement>? measureText = null)
     {
         if (entity.Kind == EntityKind.Hatch)
         {
@@ -120,7 +122,7 @@ public static class EntityGeometry
 
         if (entity.Kind == EntityKind.Text)
         {
-            foreach (var point in TextGeometry.Corners(entity)) yield return point;
+            foreach (var point in TextGeometry.Corners(entity, measureText?.Invoke(entity))) yield return point;
             yield break;
         }
 

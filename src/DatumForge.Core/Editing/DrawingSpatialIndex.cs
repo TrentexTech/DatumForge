@@ -23,8 +23,11 @@ public sealed class DrawingSpatialIndex
     private readonly record struct Node(CadSelectionBounds Bounds, int Index,
         double WorldPadding = 0, double PixelPadding = 0, bool CenterOnly = false);
 
-    public DrawingSpatialIndex(Func<DrawingEntity, (double World, double Pixels)>? renderPadding = null) =>
-        _renderPadding = renderPadding;
+    private readonly Func<DrawingEntity, TextPlacement>? _measureText;
+
+    public DrawingSpatialIndex(Func<DrawingEntity, (double World, double Pixels)>? renderPadding = null,
+        Func<DrawingEntity, TextPlacement>? measureText = null) =>
+        (_renderPadding, _measureText) = (renderPadding, measureText);
 
     public void Invalidate()
     {
@@ -120,7 +123,7 @@ public sealed class DrawingSpatialIndex
         {
             var entity = entities[i];
             if (entity.Points.Count == 0) continue;
-            var bounds = BoundsOf(entity, out var arcCenter);
+            var bounds = BoundsOf(entity, out var arcCenter, _measureText);
             if (AnnotationPath.Create(entity, _units) is { } annotation)
                 bounds = annotation.IncludeIn(bounds);
             var (world, pixels) = _renderPadding?.Invoke(entity) ?? default;
@@ -186,7 +189,8 @@ public sealed class DrawingSpatialIndex
     private static readonly IComparer<Node> ByY = Comparer<Node>.Create((a, b) =>
         (a.Bounds.Bottom + a.Bounds.Top).CompareTo(b.Bounds.Bottom + b.Bounds.Top));
 
-    internal static CadSelectionBounds BoundsOf(DrawingEntity entity, out CadPoint? arcCenter)
+    internal static CadSelectionBounds BoundsOf(DrawingEntity entity, out CadPoint? arcCenter,
+        Func<DrawingEntity, TextPlacement>? measureText = null)
     {
         arcCenter = null;
         var points = entity.Points;
@@ -203,7 +207,7 @@ public sealed class DrawingSpatialIndex
             return bounds.Inflate(arc.Radius * 1e-9);
         }
         if (entity.Kind is EntityKind.Hatch or EntityKind.CenterMark or EntityKind.Spline or EntityKind.Circle or EntityKind.Ellipse or EntityKind.EllipticalArc or EntityKind.Text or EntityKind.Dimension)
-            foreach (var point in EntityGeometry.BoundsPoints(entity)) bounds = bounds.Include(point);
+            foreach (var point in EntityGeometry.BoundsPoints(entity, measureText)) bounds = bounds.Include(point);
         return bounds.Inflate(bounds.SegmentMargin);
     }
 }

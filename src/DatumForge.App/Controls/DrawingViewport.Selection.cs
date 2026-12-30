@@ -104,7 +104,7 @@ public sealed partial class DrawingViewport
         var zoom = EffectiveZoom;
         var tolerance = labelIndex >= 0 ? 0 : PickRadius / zoom;
         var hit = EntityHitTester.HitTest(drawing, point, tolerance, SpatialIndex, TargetFilter,
-            strokeRadius: layer => LayerStrokeWidth(layer) / (2 * zoom));
+            strokeRadius: layer => LayerStrokeWidth(layer) / (2 * zoom), measureText: MeasureLettering);
         if (labelIndex >= 0 && (hit is null || drawing.Entities.IndexOf(hit) < labelIndex))
             return drawing.Entities[labelIndex];
         return hit;
@@ -140,7 +140,7 @@ public sealed partial class DrawingViewport
     }
 
     private IReadOnlyList<Guid> WindowMatches(SelectionDrag drag) => Drawing is { } drawing
-        ? EntityRectangleSelector.Select(drawing, ToWorld(drag.Start), ToWorld(drag.Current), drag.IsCrossing, SpatialIndex, TargetFilter)
+        ? EntityRectangleSelector.Select(drawing, ToWorld(drag.Start), ToWorld(drag.Current), drag.IsCrossing, SpatialIndex, TargetFilter, MeasureLettering)
         : [];
 
     private void UpdateSelectionWindowPreview(SelectionDrag drag, Point current)

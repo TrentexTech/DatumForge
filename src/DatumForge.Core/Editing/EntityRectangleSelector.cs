@@ -53,7 +53,8 @@ public static class EntityRectangleSelector
         CadPoint second,
         bool crossing,
         DrawingSpatialIndex? index = null,
-        Predicate<DrawingEntity>? filter = null)
+        Predicate<DrawingEntity>? filter = null,
+        Func<DrawingEntity, TextPlacement>? measureText = null)
     {
         var bounds = CadSelectionBounds.FromPoints(first, second);
         var visibleLayerIds = drawing.Layers
@@ -74,6 +75,14 @@ public static class EntityRectangleSelector
 
         bool Matches(DrawingEntity entity)
         {
+            if (entity.Kind == EntityKind.Text && entity.Points.Count > 0)
+            {
+                var metrics = measureText?.Invoke(entity);
+                var corners = TextGeometry.Corners(entity, metrics);
+                if (!crossing) return corners.All(p => bounds.Contains(p));
+                return TextGeometry.Contains(entity, new(bounds.Left, bounds.Bottom), 0, metrics) ||
+                    corners.Any(p => bounds.Contains(p)) || Segments(entity, corners).Any(s => SegmentIntersects(bounds, s.Start, s.End));
+            }
             if (entity.Kind is not (EntityKind.Leader or EntityKind.Dimension))
                 return crossing ? Intersects(entity, bounds) : IsContained(entity, bounds);
             if (AnnotationPath.Create(entity, drawing.Units) is not { } annotation) return false;
@@ -157,7 +166,6 @@ public static class EntityRectangleSelector
         {
             EntityKind.CenterMark when entity.Points.Count == 2 => CenterGeometry.Tips(entity.Points[0], entity.Points[1]),
             EntityKind.Rectangle => RectangleGeometry.Corners(entity.Points),
-            EntityKind.Text => TextGeometry.Corners(entity),
             _ => [.. entity.Points]
         };
 

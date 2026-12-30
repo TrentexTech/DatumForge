@@ -9,6 +9,44 @@ namespace DatumForge.Tests;
 
 public sealed partial class ViewportFeedbackTests
 {
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 0)]
+    [InlineData(true, 90)]
+    public Task UnmeasuredLetteringUsesPaintedWidthsForPickingAndFit(bool indexed, int angle) => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Select";
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 10 };
+        var drawing = viewport.Drawing!;
+        drawing.Units = DrawingUnits.Millimeters;
+        if (indexed) AddDistantLines(drawing);
+        var wide = new DrawingEntity
+        {
+            Kind = EntityKind.Text, LayerId = drawing.Layers[0].Id, Text = "WWWW", TextHeight = 3.5,
+            TextRotationDegrees = angle, Points = [default]
+        };
+        var narrow = new DrawingEntity
+        {
+            Kind = EntityKind.Text, LayerId = wide.LayerId, Text = "iiiiiiii", TextHeight = 3.5, Points = [new(0, -8)]
+        };
+        drawing.Entities.AddRange([wide, narrow]);
+        viewport.RevisionToken++;
+        IReadOnlyCollection<Guid>? selection = null;
+        viewport.SelectionChanged += (_, args) => selection = args.EntityIds;
+        var lastLetter = angle == 0 ? new Point(412, 180) : new Point(280, 88);
+        Click(window, lastLetter);
+        Assert.Equal(wide.Id, Assert.Single(selection!));
+        Click(window, new(430, 260));
+        Assert.Empty(selection!);
+        window.MouseDown(lastLetter + new Point(6, 6), MouseButton.Left);
+        window.MouseMove(lastLetter - new Point(6, 6));
+        window.MouseUp(lastLetter - new Point(6, 6), MouseButton.Left);
+        Assert.Equal(wide.Id, Assert.Single(selection!));
+        Assert.Null(viewport.Navigate("ZoomSelection"));
+        Assert.InRange(viewport.Layout.Zoom, angle == 0 ? 34 : 23, angle == 0 ? 45 : 30);
+        Assert.Null(wide.TextPlacement);
+    });
+
     [Fact]
     public Task InvisibleTextAndTransparentDimensionsLetClicksThrough() => InViewport((window, viewport) =>
     {
