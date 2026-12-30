@@ -140,7 +140,8 @@ public sealed partial class DrawingViewport
     }
 
     private IReadOnlyList<Guid> WindowMatches(SelectionDrag drag) => Drawing is { } drawing
-        ? EntityRectangleSelector.Select(drawing, ToWorld(drag.Start), ToWorld(drag.Current), drag.IsCrossing, SpatialIndex, TargetFilter, MeasureLettering)
+        ? EntityRectangleSelector.Select(drawing, ToWorld(drag.Start), ToWorld(drag.Current), drag.IsCrossing,
+            SpatialIndex, TargetFilter, MeasureLettering, VisibleLabelBounds, 1 / EffectiveZoom)
         : [];
 
     private void UpdateSelectionWindowPreview(SelectionDrag drag, Point current)

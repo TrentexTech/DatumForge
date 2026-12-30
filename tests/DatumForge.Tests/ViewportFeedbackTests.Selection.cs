@@ -10,6 +10,46 @@ namespace DatumForge.Tests;
 public sealed partial class ViewportFeedbackTests
 {
     [Theory]
+    [InlineData(EntityKind.Dimension, DimensionKind.Linear, 0)]
+    [InlineData(EntityKind.Dimension, DimensionKind.Angular, 0)]
+    [InlineData(EntityKind.Dimension, DimensionKind.Radius, 0)]
+    [InlineData(EntityKind.Dimension, DimensionKind.Diameter, 0)]
+    [InlineData(EntityKind.Leader, DimensionKind.Linear, 0)]
+    [InlineData(EntityKind.Leader, DimensionKind.Linear, 4)]
+    public Task SelectionWindowsIncludeAnnotationText(EntityKind kind, DimensionKind dimension, int holes) => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Select";
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 10 };
+        var drawing = viewport.Drawing!;
+        drawing.Units = DrawingUnits.Millimeters;
+        AddDistantLines(drawing);
+        var entity = new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id, Kind = kind, DimensionKind = dimension, HoleCount = holes,
+            Text = "Note", Radius = dimension == DimensionKind.Angular ? 6 : 5,
+            Points = dimension == DimensionKind.Angular ? [new(7, 0), default, new(0, 7)] : [new(-5, 0), new(5, 0)]
+        };
+        drawing.Entities.Add(entity);
+        viewport.RevisionToken++;
+        using var frame = CapturePixels(window);
+        var center = Assert.Single(viewport.PaintedLabels).Bounds.Center;
+        IReadOnlyCollection<Guid>? selection = null;
+        viewport.SelectionChanged += (_, args) => selection = args.EntityIds;
+        void Drag(Point start, Point end)
+        {
+            window.MouseDown(start, MouseButton.Left);
+            window.MouseMove(end);
+            window.MouseUp(end, MouseButton.Left);
+        }
+        Drag(center + new Point(7, 6), center - new Point(7, 6));
+        Assert.Equal(entity.Id, Assert.Single(selection!));
+        Drag(new(180, dimension == DimensionKind.Angular ? 110 : 180), new(392, 225));
+        Assert.Empty(selection!);
+        Drag(new(20, 20), new(598, 380));
+        Assert.Equal(entity.Id, Assert.Single(selection!));
+    });
+
+    [Theory]
     [InlineData(false, 0)]
     [InlineData(true, 0)]
     [InlineData(true, 90)]

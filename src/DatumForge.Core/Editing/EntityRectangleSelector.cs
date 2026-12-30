@@ -54,7 +54,9 @@ public static class EntityRectangleSelector
         bool crossing,
         DrawingSpatialIndex? index = null,
         Predicate<DrawingEntity>? filter = null,
-        Func<DrawingEntity, TextPlacement>? measureText = null)
+        Func<DrawingEntity, TextPlacement>? measureText = null,
+        Func<DrawingEntity, AnnotationPath, CadSelectionBounds?>? labelBounds = null,
+        double worldUnitsPerPixel = 0)
     {
         var bounds = CadSelectionBounds.FromPoints(first, second);
         var visibleLayerIds = drawing.Layers
@@ -65,7 +67,8 @@ public static class EntityRectangleSelector
         // The circle test uses a squared-distance tolerance and segment intersections
         // allow a small extension of each edge.
         var margin = Math.Sqrt(1e-9) + bounds.SegmentMargin;
-        var candidates = index?.Query(drawing, bounds.Inflate(margin)) ?? drawing.Entities;
+        // A crossing can reach only the lettering outside the path's indexed bounds.
+        var candidates = index?.Query(drawing, bounds.Inflate(margin), worldUnitsPerPixel: worldUnitsPerPixel) ?? drawing.Entities;
         return candidates
             .Where(entity => entity.IsViewVisible && visibleLayerIds.Contains(entity.LayerId))
             .Where(Matches)
@@ -86,6 +89,11 @@ public static class EntityRectangleSelector
             if (entity.Kind is not (EntityKind.Leader or EntityKind.Dimension))
                 return crossing ? Intersects(entity, bounds) : IsContained(entity, bounds);
             if (AnnotationPath.Create(entity, drawing.Units) is not { } annotation) return false;
+            if (labelBounds?.Invoke(entity, annotation) is { } label)
+            {
+                if (crossing && bounds.Intersects(label)) return true;
+                if (!crossing && (!bounds.Contains(new(label.Left, label.Bottom)) || !bounds.Contains(new(label.Right, label.Top)))) return false;
+            }
             if (annotation.Arc is { } arc)
             {
                 if (crossing && ArcIntersects(bounds, arc)) return true;

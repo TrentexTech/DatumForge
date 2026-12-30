@@ -762,6 +762,25 @@ public sealed partial class DrawingViewport
         return _annotationCache[key] = FormatAnnotation(label, size, new ImmutableSolidColorBrush(solid.Color, solid.Opacity));
     }
 
+    private CadSelectionBounds? LabelBounds(DrawingEntity entity, AnnotationPath path, double height)
+    {
+        LabelPlacement placement;
+        if (entity.Kind == EntityKind.Leader && path.Elbow is { } elbow)
+            placement = LeaderPlacement(entity, elbow);
+        else if (DimensionGeometry.TryCreate(entity, out var dimension))
+            placement = DimensionPlacement(path, dimension, entity.Points[0], entity.Points[1], entity);
+        else return null;
+        var anchor = placement.Anchor;
+        var label = LabelBox(placement, new(anchor.X, -anchor.Y), height, UnitsPerMillimeter);
+        return new(label.Left, -label.Bottom, label.Right, -label.Top);
+    }
+
+    private CadSelectionBounds? VisibleLabelBounds(DrawingEntity entity, AnnotationPath path)
+    {
+        var size = LabelSizeAt(EffectiveZoom);
+        return size < MinVisibleFontSize ? null : LabelBounds(entity, path, size / EffectiveZoom);
+    }
+
     private Rect LabelBox(LabelPlacement placement, Point midpoint, double size, double mm)
     {
         var (label, _, normal, inline, leader) = placement;

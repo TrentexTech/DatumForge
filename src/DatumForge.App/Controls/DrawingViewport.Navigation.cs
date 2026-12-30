@@ -37,15 +37,7 @@ public sealed partial class DrawingViewport
                         selection is not null && !selection.Contains(entity.Id) ||
                         AnnotationPath.Create(entity, Drawing.Units) is not { } path) continue;
                     box = path.IncludeIn(box);
-                    LabelPlacement placement;
-                    if (entity.Kind == EntityKind.Leader && path.Elbow is { } elbow)
-                        placement = LeaderPlacement(entity, elbow);
-                    else if (DimensionGeometry.TryCreate(entity, out var dimension))
-                        placement = DimensionPlacement(path, dimension, entity.Points[0], entity.Points[1], entity);
-                    else continue;
-                    var anchor = placement.Anchor;
-                    var label = LabelBox(placement, new(anchor.X, -anchor.Y), LabelHeight, UnitsPerMillimeter);
-                    box = box.Union(new(label.Left, -label.Bottom, label.Right, -label.Top));
+                    if (LabelBounds(entity, path, LabelHeight) is { } label) box = box.Union(label);
                 }
                 if (ViewportNavigation.Fit(box, Bounds.Width, Bounds.Height) is not { } fit)
                     return "Drawing bounds exceed the viewport range.";
