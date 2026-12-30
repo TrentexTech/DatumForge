@@ -410,7 +410,7 @@ public sealed partial class DrawingViewport
         Layout switch
         {
             { ShowLineWeights: false } => 1,
-            { ScaleLineWeights: true } => Math.Max(1, layer.LineWeightMm * 3 * Layout.Zoom),
+            { ScaleLineWeights: true } => Math.Max(1, layer.LineWeightMm * PixelsPerMillimeter),
             _ => LayerStroke.ScreenWidth(layer.LineWeightMm)
         };
 

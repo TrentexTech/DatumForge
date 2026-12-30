@@ -443,7 +443,9 @@ public sealed partial class ViewportFeedbackTests
         viewport.ActiveTool = "Select";
         viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 40, ScaleLineWeights = true };
         var drawing = viewport.Drawing!;
+        drawing.Units = DrawingUnits.Millimeters;
         var thick = drawing.Layers[0];
+        thick.LineWeightMm = 0.75;
         thick.Color = "#FF0000";
         var thin = new DrawingLayer { LineWeightMm = 0.025 };
         drawing.Layers.Add(thin);
@@ -491,7 +493,7 @@ public sealed partial class ViewportFeedbackTests
             Click(window, new Point(380, 200));
             Assert.Equal(top.Id, Assert.Single(selection!));
             viewport.ClearSelection();
-            window.MouseMove(new Point(20, 20));
+            window.MouseMove(new Point(20, 380));
         }
 
         CheckPicks();
@@ -500,12 +502,43 @@ public sealed partial class ViewportFeedbackTests
         CheckPicks();
     });
 
+    [Theory]
+    [InlineData(DrawingUnits.Millimeters)]
+    [InlineData(DrawingUnits.Centimeters)]
+    [InlineData(DrawingUnits.Meters)]
+    [InlineData(DrawingUnits.Inches)]
+    [InlineData(DrawingUnits.Feet)]
+    public Task ScaledWeightsUsePhysicalMillimeters(DrawingUnits units) => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Select";
+        var drawing = viewport.Drawing!;
+        drawing.Units = units;
+        var scale = units.MillimetersPerUnit();
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 40 * scale, ScaleLineWeights = true };
+        var layer = drawing.Layers[0];
+        layer.Color = "#FF0000";
+        layer.LineWeightMm = 0.25;
+        var line = new DrawingEntity { LayerId = layer.Id, Kind = EntityKind.Line, Points = [new(-10 / scale, 0), new(10 / scale, 0)] };
+        drawing.Entities.Add(line);
+        AddDistantLines(drawing);
+        viewport.RevisionToken++;
+        using var frame = CapturePixels(window);
+        Assert.Equal(10, Enumerable.Range(0, 400).Count(y => frame.GetPixel(380, y) == SkiaSharp.SKColors.Red));
+        IReadOnlyCollection<Guid>? selection = null;
+        viewport.SelectionChanged += (_, args) => selection = args.EntityIds;
+        Click(window, new(380, 196));
+        Assert.Equal(line.Id, Assert.Single(selection!));
+        Click(window, new(380, 194));
+        Assert.Empty(selection!);
+    });
+
     [Fact]
     public Task HoverTracksLineWeightChangesUnderAStationaryPointer() => InViewport((window, viewport) =>
     {
         viewport.ActiveTool = "Select";
-        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 4, ScaleLineWeights = true };
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 12, ScaleLineWeights = true };
         var drawing = viewport.Drawing!;
+        drawing.Units = DrawingUnits.Millimeters;
         var layer = drawing.Layers[0];
         layer.Color = "#FF0000";
         drawing.Entities.Add(new DrawingEntity { LayerId = layer.Id, Kind = EntityKind.Line, Points = [new(-50, 0), new(50, 0)] });
@@ -581,8 +614,9 @@ public sealed partial class ViewportFeedbackTests
     [Fact]
     public Task LayerChangesReachAllEntitiesOnTheNextFrame() => InViewport((window, viewport) =>
     {
-        viewport.Layout = new LayoutDefinition { ShowGrid = false, ScaleLineWeights = true };
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 3, ScaleLineWeights = true };
         var drawing = viewport.Drawing!;
+        drawing.Units = DrawingUnits.Millimeters;
         var layer = drawing.Layers[0];
         layer.Color = "#FF0000";
         layer.LineWeightMm = 1;
@@ -591,7 +625,7 @@ public sealed partial class ViewportFeedbackTests
             {
                 LayerId = layer.Id,
                 Kind = EntityKind.Line,
-                Points = [new(-200, y), new(-100, y)]
+                Points = [new(-200 / 3d, y / 3d), new(-100 / 3d, y / 3d)]
             });
 
         using var before = CapturePixels(window);

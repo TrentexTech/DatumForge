@@ -267,8 +267,9 @@ public sealed partial class ViewportFeedbackTests
     public Task ArcStrokeHasNoInteriorSeamsAtHighZoom() => InViewport((window, viewport) =>
     {
         var drawing = viewport.Drawing!;
+        drawing.Units = DrawingUnits.Millimeters;
         drawing.Layers[0].Color = "#FFFFFF";
-        drawing.Layers[0].LineWeightMm = 0.25;
+        drawing.Layers[0].LineWeightMm = 0.75;
         drawing.Entities.Add(new DrawingEntity
         {
             LayerId = drawing.Layers[0].Id,
