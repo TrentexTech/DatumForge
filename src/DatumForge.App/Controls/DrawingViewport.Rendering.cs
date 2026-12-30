@@ -328,8 +328,8 @@ public sealed partial class DrawingViewport
         return ActiveTool switch
         {
             "Move" or "Copy" => Engine.PreviewTranslation(target.Point),
-            "Rotate" => Engine.PreviewRotation(target.Point),
-            "Scale" => Engine.PreviewScale(target.Point),
+            "Rotate" => Engine.PreviewRotation(target.Point, target.TransformValue),
+            "Scale" => Engine.PreviewScale(target.Point, target.TransformValue),
             "Mirror" => Engine.PreviewMirror(target.Point),
             _ => null
         };

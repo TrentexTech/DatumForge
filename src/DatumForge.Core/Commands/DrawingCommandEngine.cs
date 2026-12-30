@@ -87,14 +87,14 @@ public sealed partial class DrawingCommandEngine
             ? DrawingEditJournal.TranslatedCopies(_transformSources, start, target)
             : [];
 
-    public IReadOnlyList<DrawingEntity> PreviewRotation(CadPoint target) =>
+    public IReadOnlyList<DrawingEntity> PreviewRotation(CadPoint target, double? degrees = null) =>
         Tool == DrawingCommand.Rotate && !PickingRotationReference && Pivot is { } pivot && Anchor is { } reference
-            ? DrawingEditJournal.RotatedCopies(_transformSources, pivot, reference, target)
+            ? DrawingEditJournal.RotatedCopies(_transformSources, pivot, degrees ?? EntityGeometry.RotationDegrees(pivot, reference, target))
             : [];
 
-    public IReadOnlyList<DrawingEntity> PreviewScale(CadPoint target) =>
+    public IReadOnlyList<DrawingEntity> PreviewScale(CadPoint target, double? factor = null) =>
         Tool == DrawingCommand.Scale && !PickingPivotReference && Pivot is { } pivot && Anchor is { } reference
-            ? DrawingEditJournal.ScaledCopies(_transformSources, pivot, reference, target)
+            ? DrawingEditJournal.ScaledCopies(_transformSources, pivot, factor ?? EntityGeometry.ScaleBetween(pivot, reference, target))
             : [];
 
     public IReadOnlyList<DrawingEntity> PreviewMirror(CadPoint target) =>
@@ -374,7 +374,7 @@ public sealed partial class DrawingCommandEngine
     }
 
     private CommandResult Transform(EntityTransformKind kind, IEnumerable<Guid> ids, CadPoint reference, CadPoint target,
-        CadPoint? pivot = null)
+        CadPoint? pivot = null, double? value = null)
     {
         if (Drawing is null) return CommandResult.Failure("Open a drawing first.");
         if (!IsFinite(reference) || !IsFinite(target)) return CommandResult.Failure("Point out of range.");
@@ -391,8 +391,8 @@ public sealed partial class DrawingCommandEngine
         {
             EntityTransformKind.Move => (Journal.Move(Drawing, selected, reference, target), "Moved"),
             EntityTransformKind.Copy => (Journal.Copy(Drawing, selected, reference, target), "Copied"),
-            EntityTransformKind.Rotate => (Journal.Rotate(Drawing, selected, reference, target, pivot), "Rotated"),
-            EntityTransformKind.Scale => (Journal.Scale(Drawing, selected, reference, target, pivot), "Scaled"),
+            EntityTransformKind.Rotate => (Journal.Rotate(Drawing, selected, reference, target, pivot, value), "Rotated"),
+            EntityTransformKind.Scale => (Journal.Scale(Drawing, selected, reference, target, pivot, value), "Scaled"),
             EntityTransformKind.Mirror => (Journal.Mirror(Drawing, selected, reference, target), "Mirrored"),
             _ => (0, "")
         };

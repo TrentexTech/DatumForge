@@ -809,6 +809,8 @@ Text defaults to height 12, zero rotation and the lower-left corner. Combine `AL
 
 Select objects on the canvas or enter `SELECT ALL`, `SELECT LAST`, `SELECT NONE` or `SELECT name` for a [named object](#named-geometry-and-construction-functions). Combine references with spaces, as in `SELECT #018 #019` or `SELECT Pilot #019`. Repeated references count once. Invalid or hidden references leave the selection unchanged. Locked objects can be selected for inspection and stay protected from edits. Each completed geometry edit takes one undo step.
 
+Typed rotations and scale factors use the entered value directly. Quarter turns use exact axis directions. For repeated placements, use an array to compute each position from the original geometry. Repeated individual transformations can accumulate rounding error, particularly far from the origin.
+
 | Example | Result |
 | --- | --- |
 | `MOVE 0,0 @10,-5` | Move from a base point to a target. `MOVE @10,-5` uses the origin as the base. |

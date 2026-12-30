@@ -44,7 +44,23 @@ public static class EntityGeometry
     internal static CadPoint? SelectionCenter(IEnumerable<DrawingEntity> entities)
     {
         if (SelectionBounds(entities) is not { } bounds) return null;
-        return new CadPoint((bounds.Left + bounds.Right) / 2, (bounds.Bottom + bounds.Top) / 2);
+        return new CadPoint(bounds.Left / 2 + bounds.Right / 2, bounds.Bottom / 2 + bounds.Top / 2);
+    }
+
+    internal static CadPoint RotatePoint(CadPoint point, CadPoint center, double sin, double cos)
+    {
+        var x = point.X - center.X;
+        var y = point.Y - center.Y;
+        // Finish the local rotation before adding a potentially much larger drawing origin.
+        return new(center.X + Math.FusedMultiplyAdd(x, cos, -y * sin),
+            center.Y + Math.FusedMultiplyAdd(y, cos, x * sin));
+    }
+
+    internal static double RotationDegrees(CadPoint center, CadPoint reference, CadPoint target)
+    {
+        if (new ConstructionLine(center, reference).Direction() is not { } a ||
+            new ConstructionLine(center, target).Direction() is not { } b) return double.NaN;
+        return double.Atan2Pi(a.X * b.Y - a.Y * b.X, a.X * b.X + a.Y * b.Y) * 180;
     }
 
     public static double AngleBetween(CadPoint center, CadPoint reference, CadPoint target)
@@ -62,7 +78,8 @@ public static class EntityGeometry
     }
 
     internal static CadPoint ScalePoint(CadPoint pivot, CadPoint point, double factor) =>
-        new(pivot.X + (point.X - pivot.X) * factor, pivot.Y + (point.Y - pivot.Y) * factor);
+        new(Math.FusedMultiplyAdd(point.X - pivot.X, factor, pivot.X),
+            Math.FusedMultiplyAdd(point.Y - pivot.Y, factor, pivot.Y));
 
     public static CadPoint ReflectAcrossLine(CadPoint point, CadPoint axisStart, CadPoint axisEnd)
     {

@@ -137,9 +137,7 @@ internal sealed partial class CommandExpressions
     private static CadPoint Rotate(CadPoint p, CadPoint center, double angle)
     {
         var (sin, cos) = double.SinCosPi((angle % 360) / 180);
-        var x = p.X - center.X;
-        var y = p.Y - center.Y;
-        return new(center.X + x * cos - y * sin, center.Y + x * sin + y * cos);
+        return EntityGeometry.RotatePoint(p, center, sin, cos);
     }
 
     private static CadArc Circle(CadPoint center, double radius) => radius > 0 && double.IsFinite(radius)

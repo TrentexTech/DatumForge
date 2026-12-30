@@ -137,60 +137,50 @@ public sealed partial class DrawingEditJournal
     }
 
     public int Rotate(DrawingDocument drawing, IEnumerable<Guid> entityIds, CadPoint reference, CadPoint target,
-        CadPoint? pivot = null)
+        CadPoint? pivot = null, double? degrees = null)
     {
         var entities = EditableEntities(drawing, entityIds).ToArray();
         if ((pivot ?? EntityGeometry.SelectionCenter(entities)) is not { } center) return 0;
-        var after = RotatedCopies(entities, center, reference, target);
+        var after = RotatedCopies(entities, center, degrees ?? EntityGeometry.RotationDegrees(center, reference, target));
         return CommitTransform(drawing, entities, "Rotate", after);
     }
 
-    internal static DrawingEntity[] RotatedCopies(DrawingEntity[] entities, CadPoint center, CadPoint reference, CadPoint target) =>
-        RotatedCopies(entities, center, EntityGeometry.AngleBetween(center, reference, target));
-
-    internal static DrawingEntity[] RotatedCopies(DrawingEntity[] entities, CadPoint center, double angle)
+    internal static DrawingEntity[] RotatedCopies(DrawingEntity[] entities, CadPoint center, double degrees)
     {
-        if (!double.IsFinite(angle) || Math.Abs(angle) < 1e-9) return [];
-        var (sine, cosine) = Math.SinCos(angle);
-        CadPoint RotatePoint(CadPoint point)
-        {
-            var x = point.X - center.X;
-            var y = point.Y - center.Y;
-            return new(center.X + x * cosine - y * sine, center.Y + x * sine + y * cosine);
-        }
+        degrees = Math.IEEERemainder(degrees, 360);
+        if (!double.IsFinite(degrees) || degrees == 0) return [];
+        var (sine, cosine) = double.SinCosPi(degrees / 180);
+        CadPoint RotatePoint(CadPoint point) => EntityGeometry.RotatePoint(point, center, sine, cosine);
         return TransformedCopies(entities, entity =>
         {
             for (var i = 0; i < entity.Points.Count; i++)
                 entity.Points[i] = RotatePoint(entity.Points[i]);
             if (entity.DimensionAxisDegrees is { } axis)
-                DimensionGeometry.SetAxis(entity, axis + angle * 180 / Math.PI);
+                DimensionGeometry.SetAxis(entity, axis + degrees);
             if (entity.Hatch is { } hatch)
-                entity.Hatch = hatch with { Angle = TextGeometry.NormalizeDegrees(hatch.Angle + angle * 180 / Math.PI) };
+                entity.Hatch = hatch with { Angle = TextGeometry.NormalizeDegrees(hatch.Angle + degrees) };
             if (entity.Kind == EntityKind.Text)
                 entity.TextRotationDegrees = TextGeometry.NormalizeDegrees(
-                    entity.TextRotationDegrees + angle * 180 / Math.PI);
+                    entity.TextRotationDegrees + degrees);
         }, view => view with
         {
             Origin = view.Origin is { } p ? RotatePoint(p) : null,
-            RotationDegrees = TextGeometry.NormalizeDegrees(view.RotationDegrees + angle * 180 / Math.PI)
+            RotationDegrees = TextGeometry.NormalizeDegrees(view.RotationDegrees + degrees)
         });
     }
 
     public int Scale(DrawingDocument drawing, IEnumerable<Guid> entityIds, CadPoint reference, CadPoint target,
-        CadPoint? pivot = null)
+        CadPoint? pivot = null, double? factor = null)
     {
         var entities = EditableEntities(drawing, entityIds).ToArray();
         if ((pivot ?? EntityGeometry.SelectionCenter(entities)) is not { } center) return 0;
-        var after = ScaledCopies(entities, center, reference, target);
+        var after = ScaledCopies(entities, center, factor ?? EntityGeometry.ScaleBetween(center, reference, target));
         return CommitTransform(drawing, entities, "Scale", after);
     }
 
-    internal static DrawingEntity[] ScaledCopies(DrawingEntity[] entities, CadPoint center, CadPoint reference, CadPoint target) =>
-        ScaledCopies(entities, center, EntityGeometry.ScaleBetween(center, reference, target));
-
     internal static DrawingEntity[] ScaledCopies(DrawingEntity[] entities, CadPoint center, double factor, bool detail = false)
     {
-        if (!double.IsFinite(factor) || factor <= 0 || Math.Abs(factor - 1) < 1e-9) return [];
+        if (!double.IsFinite(factor) || factor <= 0 || factor == 1) return [];
         return TransformedCopies(entities, entity =>
         {
             for (var i = 0; i < entity.Points.Count; i++)
@@ -382,7 +372,7 @@ public sealed partial class DrawingEditJournal
         var view = members[0].View!;
         var center = view.Origin!.Value;
         var changes = rotate
-            ? RotatedCopies(members, center, (TextGeometry.NormalizeDegrees(value) - view.RotationDegrees) * Math.PI / 180)
+            ? RotatedCopies(members, center, TextGeometry.NormalizeDegrees(value) - view.RotationDegrees)
             : ScaledCopies(members, center, value / view.Scale);
         return CommitTransform(drawing, members, rotate ? "Rotate view" : "Rescale view", changes);
     }
@@ -421,12 +411,7 @@ public sealed partial class DrawingEditJournal
         entity.MeasurementScale > 0 && double.IsFinite(entity.MeasurementScale) &&
         double.IsFinite(entity.Radius) && double.IsFinite(entity.TextHeight) && double.IsFinite(entity.TextRotationDegrees)
         && entity.Points.All(point => double.IsFinite(point.X) && double.IsFinite(point.Y))
-        && (entity.Kind != EntityKind.Bezier || BezierGeometry.Problem(entity.Points) is null)
-        && (entity.Kind != EntityKind.Hatch || HatchGeometry.Problem(entity) is null)
-        && (entity.Kind != EntityKind.Spline || SplineGeometry.Problem(entity.Points) is null)
-        && (entity.Kind != EntityKind.EllipticalArc || CadEllipse.TryCreate(entity, out _))
-        && (entity.Kind != EntityKind.Leader || LeaderGeometry.Valid(entity))
-        && (entity.Kind != EntityKind.Dimension || DimensionGeometry.TryCreate(entity, out _));
+        && EntityInspection.Problem(entity) is null;
 
     private static void ApplySnapshot(DrawingEntity entity, DrawingEntity snapshot)
     {

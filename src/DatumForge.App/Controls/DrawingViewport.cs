@@ -622,7 +622,8 @@ public sealed partial class DrawingViewport : Control
 
     private readonly record struct PointerTarget(
         CadPoint Point, string Mode, ObjectSnapKind? ObjectKind = null,
-        double? Distance = null, DirectionSnap? Direction = null, string? AngleText = null, DrawingEntity? DimensionSource = null);
+        double? Distance = null, DirectionSnap? Direction = null, string? AngleText = null, DrawingEntity? DimensionSource = null,
+        double? TransformValue = null);
 
     private PointerTarget ResolvePointerPoint(CadPoint point, bool forDistance = false, bool track = true)
     {

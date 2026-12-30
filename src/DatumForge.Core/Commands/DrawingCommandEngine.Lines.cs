@@ -185,7 +185,7 @@ public sealed partial class DrawingCommandEngine
         var factor = Expressions.Evaluate(input);
         if (factor <= 0)
             return CommandResult.Failure("Use SCALE with a positive factor.");
-        return Transform(EntityTransformKind.Scale, Selection, reference, new(center.X + factor, center.Y));
+        return Transform(EntityTransformKind.Scale, Selection, reference, new(center.X + factor, center.Y), value: factor);
     }
 
     private CommandResult VertexPathCommand(string[] args)

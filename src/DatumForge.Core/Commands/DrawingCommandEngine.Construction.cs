@@ -190,7 +190,8 @@ public sealed partial class DrawingCommandEngine
                 return TryNumber(input!, out var offset) ? FinishDimension(null, offset)
                     : CommandResult.Failure("Enter a signed offset or a placement point.");
             var target = ResolveMeasurement(input!, context, out var message);
-            return target is null ? CommandResult.Failure(message!) : ProcessPoint(target.Value.Point, target.Value.Distance);
+            return target is null ? CommandResult.Failure(message!) :
+                ProcessPoint(target.Value.Point, target.Value.Distance, target.Value.TransformValue);
         }
 
         return CoordinateParser.TryResolve(input, Anchor, out var point, out var error)
@@ -200,7 +201,7 @@ public sealed partial class DrawingCommandEngine
 
     private static bool IsFinite(CadPoint point) => double.IsFinite(point.X) && double.IsFinite(point.Y);
 
-    private CommandResult ProcessPoint(CadPoint point, double? distance = null)
+    private CommandResult ProcessPoint(CadPoint point, double? distance = null, double? transformValue = null)
     {
         if (IsSelectingTargets) return CommandResult.Failure(TargetPrompt);
         if (Drawing is null) return CommandResult.Failure("Open a drawing before entering coordinates.");
@@ -256,7 +257,7 @@ public sealed partial class DrawingCommandEngine
             }
             if (Tool == DrawingCommand.Mirror && EntityGeometry.Distance(reference, point) < 1e-9)
                 return CommandResult.Failure("Pick a second point away from the axis start.");
-            return Transform(transform, _selection, reference, point, UsesPickedPivot ? Pivot : null);
+            return Transform(transform, _selection, reference, point, UsesPickedPivot ? Pivot : null, transformValue);
         }
 
         if (Tool == DrawingCommand.Text)

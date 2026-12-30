@@ -138,6 +138,7 @@ public sealed partial class DrawingViewport
             aim is { Mode: not "Free" } source && source.Point != _anchor
             ? new DirectionSnap(source.Point, source.Mode, source.ObjectKind)
             : null;
-        return new PointerTarget(value.Point, "Typed", Distance: value.Distance, Direction: direction, AngleText: value.AngleText);
+        return new PointerTarget(value.Point, "Typed", Distance: value.Distance, Direction: direction,
+            AngleText: value.AngleText, TransformValue: value.TransformValue);
     }
 }

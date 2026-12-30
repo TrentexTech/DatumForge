@@ -7,7 +7,11 @@ namespace DatumForge.Core.Commands;
 /// <param name="Pointer">Raw world point for quadrant and angle-only input.</param>
 /// <param name="Aim">Optional snapped direction or free-axis target supplied by an interactive host.</param>
 public readonly record struct MeasurementContext(CadPoint? Pointer, CadPoint? Aim = null);
-public readonly record struct MeasurementTarget(CadPoint Point, double? Distance = null, string? AngleText = null);
+public readonly record struct MeasurementTarget(CadPoint Point, double? Distance = null, string? AngleText = null)
+{
+    // Keep typed degrees or scale independent of the quantized world-space preview point.
+    public double? TransformValue { get; init; }
+}
 
 public sealed partial class DrawingCommandEngine
 {
@@ -67,13 +71,13 @@ public sealed partial class DrawingCommandEngine
                 error = "Scale factor out of range";
                 return null;
             }
-            if (!preview && Math.Abs(factor - 1) < 1e-9)
+            if (!preview && factor == 1)
             {
                 error = "Choose a factor other than 1";
                 return null;
             }
             error = null;
-            return new(scaled);
+            return new(scaled) { TransformValue = factor };
         }
         if (_angleRays is { } rays)
         {
@@ -127,7 +131,7 @@ public sealed partial class DrawingCommandEngine
 
         var (sin, cos) = double.SinCosPi((degrees % 360) / 180);
         if (Tool == DrawingCommand.Rotate)
-            return ResolveRotation(anchor, sin, cos, angle, out error);
+            return ResolveRotation(anchor, sin, cos, degrees, angle, out error);
 
         // A typed angle fixes the direction. With no length, measure directly
         // to the pointer so that snapping cannot pull the endpoint off the ray.
@@ -199,7 +203,7 @@ public sealed partial class DrawingCommandEngine
         return new MeasurementTarget(point, value, angle);
     }
 
-    private MeasurementTarget? ResolveRotation(CadPoint reference, double sin, double cos, string angle, out string? error)
+    private MeasurementTarget? ResolveRotation(CadPoint reference, double sin, double cos, double degrees, string angle, out string? error)
     {
         if (Pivot is not { } center || double.Hypot(reference.X - center.X, reference.Y - center.Y) < 1e-9)
         {
@@ -207,17 +211,15 @@ public sealed partial class DrawingCommandEngine
             return null;
         }
 
-        var x = reference.X - center.X;
-        var y = reference.Y - center.Y;
-        var point = new CadPoint(center.X + x * cos - y * sin, center.Y + x * sin + y * cos);
-        if (!double.IsFinite(point.X) || !double.IsFinite(point.Y) || point == reference)
+        var point = EntityGeometry.RotatePoint(reference, center, sin, cos);
+        if (!IsFinite(point) || degrees % 360 == 0)
         {
             error = "Enter a nonzero rotation";
             return null;
         }
 
         error = null;
-        return new MeasurementTarget(point, AngleText: angle);
+        return new MeasurementTarget(point, AngleText: angle) { TransformValue = degrees };
     }
 
     private MeasurementTarget? ResolveRectangle(string input, MeasurementContext context, out string? error, bool preview)

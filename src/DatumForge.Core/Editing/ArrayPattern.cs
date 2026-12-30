@@ -49,8 +49,7 @@ public sealed record ArrayPattern(ArrayMode Mode, int Count, int Rows = 1, doubl
 
         var copies = new DrawingEntity[(Positions - 1) * sources.Length];
         // Full turns omit the coincident final position. Partial arcs include both ends.
-        var angleStep = Mode == ArrayMode.Circular
-            ? SweepDegrees / (Math.Abs(SweepDegrees) == 360 ? Count : Count - 1) * Math.PI / 180 : 0;
+        var intervals = Math.Abs(SweepDegrees) == 360 ? Count : Count - 1;
         for (var i = 1; i < Positions; i++)
         {
             // Derive every placement from the originals to avoid accumulating rounding errors.
@@ -58,7 +57,7 @@ public sealed record ArrayPattern(ArrayMode Mode, int Count, int Rows = 1, doubl
             {
                 ArrayMode.Linear => DrawingEditJournal.TranslatedCopies(sources, default, new(i * dx, i * dy)),
                 ArrayMode.Rectangular => DrawingEditJournal.TranslatedCopies(sources, default, new(i % Count * dx, i / Count * dy)),
-                ArrayMode.Circular => DrawingEditJournal.RotatedCopies(sources, stepOrCenter, i * angleStep),
+                ArrayMode.Circular => DrawingEditJournal.RotatedCopies(sources, stepOrCenter, i * SweepDegrees / intervals),
                 _ => throw new ArgumentOutOfRangeException(nameof(Mode))
             };
             if (group.Length == 0 || group.Any(e => EntityInspection.Problem(e) is not null))
