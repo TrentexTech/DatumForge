@@ -157,8 +157,7 @@ public static class DimensionGeometry
 
     public static string Label(CadDimension dimension, DrawingUnits units, DimensionStyle? style = null)
     {
-        string Number(double value) => style?.Precision is >= 0 and <= 6 and var places
-            ? DraftingNumbers.Fixed(value, places) : DraftingNumbers.Compact(value);
+        string Number(double value) => DraftingNumbers.Measurement(value, style?.Precision);
         if (dimension.AngleArc is { } arc) return Number(arc.SweepAngle * 180 / Math.PI) + "°";
         var prefix = dimension.Kind switch
         {

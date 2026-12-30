@@ -1,4 +1,5 @@
 using System.Globalization;
+using DatumForge.Core.Models;
 
 namespace DatumForge.Core.Editing;
 
@@ -26,7 +27,16 @@ public static class DraftingNumbers
         return Integer(ratio);
     }
 
-    internal static string Fixed(double value, int places)
+    internal static string Measurement(double value, int? precision)
+    {
+        if (precision is not (>= 0 and <= DimensionStyle.MaximumPrecision)) return Compact(value);
+        var text = Fixed(value, precision.Value);
+        // A dimension reporting zero implies there is no feature. Preserve a visible
+        // magnitude even when the requested number of places cannot express it.
+        return value != 0 && !text.AsSpan().ContainsAnyExcept('0', '.') ? Compact(value) : text;
+    }
+
+    private static string Fixed(double value, int places)
     {
         if (Math.Abs(value) >= 1e16 || !TryDecimal(value, out var number))
             return value.ToString($"F{places}", Invariant);
@@ -34,6 +44,20 @@ public static class DraftingNumbers
         return (rounded == 0 ? 0m : rounded).ToString($"F{places}", Invariant);
     }
 
-    public static string Compact(double value, int places = 3) =>
-        places == 0 ? Fixed(value, 0) : Fixed(value, places).TrimEnd('0').TrimEnd('.');
+    public static string Compact(double value, int places = 3)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(places);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(places, DimensionStyle.MaximumPrecision);
+        if (value == 0) return "0";
+        if (places == 0) return Measurement(value, 0);
+        var magnitude = Math.Abs(value);
+        if (magnitude < .1)
+        {
+            // Retain three significant digits below one tenth of a drawing unit.
+            var needed = 2 - (int)Math.Floor(Math.Log10(magnitude));
+            if (needed > DimensionStyle.MaximumPrecision) return value.ToString("G3", Invariant);
+            places = Math.Max(places, needed);
+        }
+        return Fixed(value, places).TrimEnd('0').TrimEnd('.');
+    }
 }

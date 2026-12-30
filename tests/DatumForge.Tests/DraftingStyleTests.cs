@@ -123,7 +123,7 @@ public sealed class DraftingStyleTests
         var style = DimensionStyle.Technical with { Precision = 2, LabelHeightMm = 5 };
         Assert.False(engine.SetDimensionStyle(style with { LabelHeightMm = double.NaN }).Success);
         Assert.True(engine.SetDimensionStyle(style).Success);
-        Assert.False(engine.SetDimensionStyle(style with { Precision = 7 }).Success);
+        Assert.False(engine.SetDimensionStyle(style with { Precision = DimensionStyle.MaximumPrecision + 1 }).Success);
         engine.Execute("UNDO");
         Assert.Equal(DimensionStyle.Classic, drawing.DimensionStyle);
         engine.Execute("REDO");

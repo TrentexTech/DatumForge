@@ -121,7 +121,7 @@ public sealed partial class EntityPropertiesViewModel : ViewModelBase
     private void UpdateMeasurements(IReadOnlyList<DrawingEntity> entities)
     {
         Measurements = entities.Count != 1 ? [] : EntityProperties.Measurements(entities[0]).Select(m =>
-            new PropertyMeasurement(m.Label, FormattableString.Invariant($"{m.Value:G8} {_owner.UnitSymbol}{(m.IsArea ? "²" : "")}"))).ToArray();
+            new PropertyMeasurement(m.Label, FormattableString.Invariant($"{m.Value:R} {_owner.UnitSymbol}{(m.IsArea ? "²" : "")}"))).ToArray();
     }
 
     [RelayCommand]

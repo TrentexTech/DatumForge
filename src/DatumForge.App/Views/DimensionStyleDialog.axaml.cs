@@ -12,7 +12,8 @@ public partial class DimensionStyleDialog : ModalDialog
     {
         InitializeComponent();
         LabelHeight.ItemsSource = new[] { 1, 1.8, 2.5, 3, 3.5, 5, 7, 10, 14, 20, 25, style.LabelHeightMm }.Distinct().Order().ToArray();
-        Precision.ItemsSource = new[] { "Auto (up to 3)", "0", "1", "2", "3", "4", "5", "6" };
+        Precision.ItemsSource = Enumerable.Range(0, DimensionStyle.MaximumPrecision + 1)
+            .Select(n => n.ToString()).Prepend("Auto (adaptive)").ToArray();
         LoadStyle(style);
     }
 
