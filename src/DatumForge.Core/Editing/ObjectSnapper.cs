@@ -92,7 +92,7 @@ public static class ObjectSnapper
             var spans = entities.Where(e => e.Kind is EntityKind.Spline or EntityKind.Bezier)
                 .SelectMany(e => CubicPath.Spans(e).Where(span => span.ControlBounds.Contains(pointer, tolerance))
                     .Select(span => (e.Id, span))).ToArray();
-            candidates = candidates.Concat(Intersections(segments, curves, ellipses, spans)
+            candidates = candidates.Concat(Intersections(segments, curves, ellipses, spans, GeometryTolerance.Distance(drawing.Units))
                 .Select(point => new ObjectSnapResult(point, ObjectSnapKind.Intersection, null, 0)));
         }
 
@@ -117,7 +117,7 @@ public static class ObjectSnapper
     }
 
     private static IEnumerable<CadPoint> Intersections(Segment[] segments, CadArc[] curves, List<CadEllipse> ellipses,
-        (Guid Id, CubicSpan Span)[] spans)
+        (Guid Id, CubicSpan Span)[] spans, double distanceTolerance)
     {
         for (var i = 0; i < spans.Length; i++)
         {
@@ -126,7 +126,7 @@ public static class ObjectSnapper
             {
                 var other = spans[j].Span;
                 if (id == spans[j].Id && (span.End == other.Start || other.End == span.Start)) continue;
-                foreach (var point in span.Intersections(other)) yield return point;
+                foreach (var point in span.Intersections(other, distanceTolerance)) yield return point;
             }
             foreach (var segment in segments)
                 foreach (var point in span.Intersections(segment.Start, segment.End)) yield return point;

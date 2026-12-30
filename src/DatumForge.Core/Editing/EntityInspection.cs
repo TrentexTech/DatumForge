@@ -5,8 +5,6 @@ namespace DatumForge.Core.Editing;
 /// <summary>Read-only geometry shared by measurement, checks and drawing searches.</summary>
 internal static class EntityInspection
 {
-    public const double DefaultTolerance = GeometryTolerance.DistanceMm;
-
     public static double Distance(CadPoint a, CadPoint b) => EntityGeometry.Distance(a, b);
 
     public static string? Problem(DrawingEntity entity)
@@ -63,7 +61,7 @@ internal static class EntityInspection
                 {
                     var a = new ConstructionLine(corners[i], corners[(i + 1) % 4]).Direction();
                     var b = new ConstructionLine(corners[i], corners[(i + 3) % 4]).Direction();
-                    if (a is null || b is null || Math.Abs(a.Value.X * b.Value.X + a.Value.Y * b.Value.Y) > DefaultTolerance)
+                    if (a is null || b is null || Math.Abs(a.Value.X * b.Value.X + a.Value.Y * b.Value.Y) > GeometryTolerance.Orthogonality)
                         return "Invalid rectangle edges";
                 }
                 return null;

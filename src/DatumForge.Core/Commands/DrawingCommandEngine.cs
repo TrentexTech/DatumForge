@@ -212,7 +212,7 @@ public sealed partial class DrawingCommandEngine
 
     public GripEdit? BeginGrip(EntityGrip grip) =>
         EditableGripSource(grip.EntityId) is { } source && EntityInspection.Problem(source) is null &&
-        EntityGrip.Handles(source).Contains(grip) ? new(source, grip) : null;
+        EntityGrip.Handles(source).Contains(grip) ? new(source, grip, DistanceTolerance) : null;
 
     public CommandResult ApplyGrip(GripEdit edit, CadPoint target, double? radius = null)
     {

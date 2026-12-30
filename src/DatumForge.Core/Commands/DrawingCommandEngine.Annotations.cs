@@ -73,7 +73,7 @@ public sealed partial class DrawingCommandEngine
                 DraftAttachment? match = null;
                 for (var i = 0; i < lines.Length; i++)
                     for (var j = i + 1; j < lines.Length; j++)
-                        if (AngularDimension.Link(dimension, lines[i], lines[j]) is { } link)
+                        if (AngularDimension.Link(dimension, lines[i], lines[j], DistanceTolerance) is { } link)
                         {
                             if (match != null) throw new ExpressionError("Ambiguous angle. Select the two measured lines.");
                             match = link;

@@ -86,7 +86,7 @@ public sealed partial class DrawingCommandEngine
         radius ??= FilletRadius;
         error = FilletRadiusPrompt;
         if (Tool != DrawingCommand.Fillet || radius is not > 0 || !double.IsFinite(radius.Value)) return null;
-        return PreviewCorner(point, new(radius.Value), out error) is { } plan
+        return PreviewCorner(point, new(radius.Value, DistanceTolerance), out error) is { } plan
             ? new(plan.First, plan.Second, plan.Join) : null;
     }
 

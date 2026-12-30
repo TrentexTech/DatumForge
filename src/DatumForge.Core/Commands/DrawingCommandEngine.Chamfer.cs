@@ -27,7 +27,7 @@ public sealed partial class DrawingCommandEngine
         distances ??= ChamferSize;
         error = ChamferDistancePrompt;
         if (Tool != DrawingCommand.Chamfer || distances is not { Valid: true } size) return null;
-        return PreviewCorner(point, new(size), out error) is { } plan
+        return PreviewCorner(point, new(size, DistanceTolerance), out error) is { } plan
             ? new(plan.First, plan.Second, plan.Join) : null;
     }
 

@@ -9,10 +9,10 @@ internal readonly record struct AngularDimension(CadPoint First, CadPoint Vertex
 
     // Store the endpoint direction for each ray in counterclockwise order.
     // The chosen sector can extend either line beyond its endpoints.
-    internal static DraftAttachment? Link(DrawingEntity dimension, DrawingEntity a, DrawingEntity b)
+    internal static DraftAttachment? Link(DrawingEntity dimension, DrawingEntity a, DrawingEntity b, double tolerance)
     {
         if (a.Kind != EntityKind.Line || b.Kind != EntityKind.Line || dimension.Points.Count != 3 ||
-            !TryFromLines(a, b, out var rays) || EntityInspection.Distance(rays.Vertex, dimension.Points[1]) > 1e-8)
+            !TryFromLines(a, b, out var rays) || EntityInspection.Distance(rays.Vertex, dimension.Points[1]) > tolerance)
             return null;
         var start = dimension.Points[0];
         var end = dimension.Points[2];
@@ -24,7 +24,7 @@ internal readonly record struct AngularDimension(CadPoint First, CadPoint Vertex
         {
             var length = EntityInspection.Distance(rays.Vertex, point);
             for (var i = 0; i < 2; i++)
-                if (EntityInspection.Distance(point, Ray(line, i, rays.Vertex, length)) < 1e-8)
+                if (EntityInspection.Distance(point, Ray(line, i, rays.Vertex, length)) < tolerance)
                     return new(line.Id, i);
             return null;
         }

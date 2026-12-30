@@ -37,7 +37,7 @@ public sealed partial class DrawingCommandEngine
         if (ArcEllipse is not { } oval || EllipseStart is not { } start || point == oval.Center) return false;
         var sweep = degrees.HasValue ? degrees.Value * Math.PI / 180 :
             ArcGeometry.NormalizePositive(oval.Parameter(point) - start);
-        return oval.TryArc(start, sweep, out arc) && !EntitySplitter.Near(arc.Start, arc.End);
+        return oval.TryArc(start, sweep, out arc) && !GeometryTolerance.Near(arc.Start, arc.End, DistanceTolerance);
     }
 
     private string? EllipseProblem(CadPoint point, double? radius, out CadEllipse ellipse)

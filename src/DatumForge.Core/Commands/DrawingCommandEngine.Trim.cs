@@ -11,14 +11,14 @@ public sealed partial class DrawingCommandEngine
 
     public CadPoint? ProjectTrimPoint(CadPoint point, double tolerance) =>
         Tool == DrawingCommand.Trim && SelectedPath is { } source
-            ? EntitySplitter.Locate(source, point, tolerance, DistanceTolerance)?.Point : null;
+            ? EntitySplitter.Locate(source, point, DistanceTolerance, tolerance)?.Point : null;
 
     // Reuse intersections while moving the cursor. A commit always checks the live drawing again.
     public TrimPreview? PreviewTrim(CadPoint point, out string error)
     {
         error = "Pick a point on the selected object.";
         if (Tool != DrawingCommand.Trim || Drawing is null || SelectedPath is not { } source ||
-            EntitySplitter.Locate(source, point, DistanceTolerance, DistanceTolerance) is not { } pick) return null;
+            EntitySplitter.Locate(source, point, DistanceTolerance) is not { } pick) return null;
         if (PathProblem(source, DrawingCommand.Trim) is { } problem)
         {
             error = problem;
@@ -48,7 +48,7 @@ public sealed partial class DrawingCommandEngine
     {
         var source = SelectedPath;
         if (PathProblem(source, DrawingCommand.Trim) is { } error) return CommandResult.Failure(error);
-        if (source is null || EntitySplitter.Locate(source, point, DistanceTolerance, DistanceTolerance) is not { } pick)
+        if (source is null || EntitySplitter.Locate(source, point, DistanceTolerance) is not { } pick)
             return CommandResult.Failure("Pick a point on the selected object.");
 
         if (ResolveBoundaries(source, specified) is not { } cutters)

@@ -17,14 +17,12 @@ internal sealed record CornerPlan(DrawingEntity First, DrawingEntity? Second, Dr
 internal readonly record struct LineCorner(DrawingEntity First, DrawingEntity Second, CadPoint Vertex,
     CadPoint FirstDirection, CadPoint SecondDirection)
 {
-    private const double Tolerance = EntityInspection.DefaultTolerance;
-
     public static LineCorner? FromLines(DrawingEntity first, DrawingEntity second)
     {
         var a = new ConstructionLine(first.Points[0], first.Points[1]);
         var b = new ConstructionLine(second.Points[0], second.Points[1]);
         return a.Direction() is { } u && b.Direction() is { } v &&
-            Math.Abs(Cross(u, v)) > 1e-10 && a.TryIntersect(b, out var vertex)
+            Math.Abs(Cross(u, v)) > GeometryTolerance.CornerSine && a.TryIntersect(b, out var vertex)
             ? new(first, second, vertex, u, v) : null;
     }
 
@@ -36,7 +34,7 @@ internal readonly record struct LineCorner(DrawingEntity First, DrawingEntity Se
         var delta = new CadPoint(pick.X - Vertex.X, pick.Y - Vertex.Y);
         var a = Cross(delta, v);
         var b = Cross(u, delta);
-        if (!double.IsFinite(a) || !double.IsFinite(b) || Math.Min(Math.Abs(a), Math.Abs(b)) <= Tolerance)
+        if (!double.IsFinite(a) || !double.IsFinite(b) || Math.Min(Math.Abs(a), Math.Abs(b)) <= cut.Tolerance)
             return null;
 
         // The signs of the pick's coefficients in the two-line basis choose the retained rays.

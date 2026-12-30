@@ -60,7 +60,7 @@ internal sealed class EntityOffset(double tolerance)
             }
             if (ellipse.PointAt(0, signedDistance) == ellipse.Quadrant(0)) return null;
             copy.Kind = EntityKind.Polyline;
-            copy.Points = CurveSampling.Offset(ellipse, signedDistance);
+            copy.Points = CurveSampling.Offset(ellipse, signedDistance, tolerance);
         }
         else if (ObjectSnapper.TryGetCurve(source, out var arc))
         {

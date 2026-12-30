@@ -5,12 +5,16 @@ namespace DatumForge.Core.Editing;
 internal static class GeometryTolerance
 {
     public const double DistanceMm = 1e-8;
+    public const double Orthogonality = 1e-8;
+    public const double CornerSine = 1e-10;
     public const double AngleDegrees = 1e-8;
     public const double AngleRadians = 1e-9;
     public const double RelativeIntersection = 1e-14;
     public const double RelativeDegeneracy = 1e-12;
 
     public static double Distance(DrawingUnits units) => DistanceMm / units.MillimetersPerUnit();
+
+    public static bool Near(CadPoint a, CadPoint b, double tolerance) => EntityGeometry.Distance(a, b) <= tolerance;
 
     // Project the uncertainty in each endpoint onto the segment. An unrelated large
     // coordinate must not relax a comparison (e.g. a horizontal line at Y = 1e12).

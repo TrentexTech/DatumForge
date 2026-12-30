@@ -11,20 +11,20 @@ public sealed record ExtendPreview(bool AtStart, CadPoint From, CadPoint To, Cad
 internal static class EntityExtender
 {
     // Use distance along the path so a folded polyline or major arc has a predictable halfway point.
-    public static bool? PickStart(DrawingEntity source, CadPoint point)
+    public static bool? PickStart(DrawingEntity source, CadPoint point, double tolerance)
     {
         if (CadEllipse.TryCreate(source, out var ellipse))
         {
-            if (EntitySplitter.Near(point, ellipse.Start)) return true;
-            if (EntitySplitter.Near(point, ellipse.End)) return false;
-            if (EntitySplitter.Locate(source, point, EntitySplitter.Tolerance) is not { } cut) return null;
+            if (GeometryTolerance.Near(point, ellipse.Start, tolerance)) return true;
+            if (GeometryTolerance.Near(point, ellipse.End, tolerance)) return false;
+            if (EntitySplitter.Locate(source, point, tolerance) is not { } cut) return null;
             return ellipse.TryArc(ellipse.StartAngle, Math.CopySign(cut.Position, ellipse.SweepAngle), out var part) &&
                 part.Length < ellipse.Length * (0.5 - 1e-12);
         }
         var toStart = EntityInspection.Distance(point, source.Points[0]);
         var toEnd = EntityInspection.Distance(point, source.Points[^1]);
-        if (Math.Min(toStart, toEnd) <= EntitySplitter.Tolerance) return toStart < toEnd;
-        if (EntitySplitter.Locate(source, point, EntitySplitter.Tolerance) is not { } pick) return null;
+        if (Math.Min(toStart, toEnd) <= tolerance) return toStart < toEnd;
+        if (EntitySplitter.Locate(source, point, tolerance) is not { } pick) return null;
         if (ObjectSnapper.TryGetCurve(source, out var arc))
             return pick.Position < Math.Abs(arc.SweepAngle) / 2 - 1e-14;
 
@@ -41,7 +41,7 @@ internal static class EntityExtender
         return along < total / 2;
     }
 
-    public static ExtendPreview? Plan(DrawingEntity source, bool atStart, IEnumerable<DrawingEntity> boundaries,
+    public static ExtendPreview? Plan(DrawingEntity source, bool atStart, IEnumerable<DrawingEntity> boundaries, double tolerance,
         out DrawingEntity? extended, out string error)
     {
         extended = null;
@@ -55,9 +55,9 @@ internal static class EntityExtender
             var from = atStart ? oval.Start : oval.End;
             var distance = Math.Tau - Math.Abs(oval.SweepAngle);
             CadEllipse? portion = null;
-            foreach (var cut in EntityTrimmer.Boundaries(full, boundaries))
+            foreach (var cut in EntityTrimmer.Boundaries(full, boundaries, tolerance))
             {
-                if (EntitySplitter.Near(cut.Point, oval.Start) || EntitySplitter.Near(cut.Point, oval.End)) continue;
+                if (GeometryTolerance.Near(cut.Point, oval.Start, tolerance) || GeometryTolerance.Near(cut.Point, oval.End, tolerance)) continue;
                 var gap = ArcGeometry.NormalizePositive(sign * (cut.Position - endpointAngle));
                 if (gap >= distance || !oval.TryArc(endpointAngle, sign * gap, out var part)) continue;
                 distance = gap;
@@ -150,11 +150,11 @@ internal static class EntityExtender
 
         void Consider(CadPoint hit)
         {
-            if (EntitySplitter.Near(hit, endpoint)) return;
+            if (GeometryTolerance.Near(hit, endpoint, tolerance)) return;
             double distance;
             if (curved)
             {
-                if (EntitySplitter.Near(hit, atStart ? points[^1] : points[0])) return;
+                if (GeometryTolerance.Near(hit, atStart ? points[^1] : points[0], tolerance)) return;
                 var heading = Math.Atan2(hit.Y - arc.Center.Y, hit.X - arc.Center.X);
                 distance = ArcGeometry.NormalizePositive(sense * (heading - angle));
             }

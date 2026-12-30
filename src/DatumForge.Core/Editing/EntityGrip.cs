@@ -54,16 +54,18 @@ public readonly record struct EntityGrip(Guid EntityId, int Index, CadPoint Posi
 public sealed class GripEdit
 {
     private readonly DrawingEntity _source;
+    private readonly double _tolerance;
     public EntityGrip Grip { get; }
     public bool IsRadius => _source.Kind is EntityKind.Circle or EntityKind.Ellipse && Grip.Index != 0;
     public string Measurement => IsRadius ? "Radius" : _source.Kind == EntityKind.Line ? "Length" : "Distance";
     public CadPoint Reference => IsRadius ? _source.Points[0] :
         _source.Kind == EntityKind.Line ? _source.Points[1 - Grip.Index] : Grip.Position;
 
-    internal GripEdit(DrawingEntity source, EntityGrip grip)
+    internal GripEdit(DrawingEntity source, EntityGrip grip, double tolerance)
     {
         _source = source.Clone();
         Grip = grip;
+        _tolerance = tolerance;
     }
 
     internal bool Matches(DrawingEntity entity) => DrawingEditJournal.SameEntity(_source, entity);
@@ -101,7 +103,7 @@ public sealed class GripEdit
                 var sign = Math.Sign(arc.SweepAngle);
                 copy.EllipseStart = start;
                 copy.EllipseSweep = sign * ArcGeometry.NormalizePositive(sign * (end - start));
-                if (EntitySplitter.Near(arc.PointAt(start), arc.PointAt(end)))
+                if (GeometryTolerance.Near(arc.PointAt(start), arc.PointAt(end), _tolerance))
                 {
                     error = "Choose distinct elliptical arc endpoints.";
                     return null;

@@ -30,6 +30,23 @@ public sealed partial class PrecisionTests
     }
 
     [Fact]
+    public void SmallEditsInMetersHonorMillimeterToleranceAcrossTools()
+    {
+        Drawing.Units = DrawingUnits.Meters;
+        Run("LINE 0,0 1,0");
+        Run("LINE 1.000000005,-1 1.000000005,1");
+        Run("SELECT #1");
+        Run("EXTEND END TO #2");
+        Assert.Equal(1.000000005, Drawing.Entities[0].Points[^1].X);
+        Run("SELECT #1");
+        Run("SPLIT 5e-9,0");
+        Assert.Equal(5e-9, Drawing.Entities[0].Points[^1].X, 15);
+        Run("RECT 0,0 1,1");
+        Run("CHAMFER #4 5e-9 0,0");
+        Assert.Equal(6, Drawing.Entities.Last().Points.Count);
+    }
+
+    [Fact]
     public void FarOriginLengthComparisonAccountsForResolutionOnlyAlongTheMeasuredAxis()
     {
         Run("LINE 0,0 0.001,0");

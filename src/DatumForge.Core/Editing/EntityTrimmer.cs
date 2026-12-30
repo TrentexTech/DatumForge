@@ -13,7 +13,7 @@ internal static class EntityTrimmer
 
     internal static bool CanBound(EntityKind kind) => kind == EntityKind.Spline || Supports(kind);
 
-    internal static List<Cut> Boundaries(DrawingEntity target, IEnumerable<DrawingEntity> cutters, double tolerance = Tolerance)
+    internal static List<Cut> Boundaries(DrawingEntity target, IEnumerable<DrawingEntity> cutters, double tolerance)
     {
         var cuts = new List<Cut>();
         var curved = ObjectSnapper.TryGetCurve(target, out var arc);
@@ -32,7 +32,7 @@ internal static class EntityTrimmer
                     else if (ObjectSnapper.TryGetCurve(cutter, out var arcBoundary)) AddHits(span.Intersections(arcBoundary));
                     else if (cutter.Kind is EntityKind.Bezier or EntityKind.Spline)
                     {
-                        foreach (var other in CubicPath.Spans(cutter)) AddHits(span.Intersections(other));
+                        foreach (var other in CubicPath.Spans(cutter)) AddHits(span.Intersections(other, tolerance));
                     }
                     else
                     {
@@ -102,16 +102,16 @@ internal static class EntityTrimmer
         var unique = new List<Cut>();
         foreach (var cut in cuts)
         {
-            if (!closed && (Near(cut.Point, path[0], tolerance) || Near(cut.Point, path[^1], tolerance))) continue;
-            if (unique.Count == 0 || !Near(cut.Point, unique[^1].Point, tolerance)) unique.Add(cut);
+            if (!closed && (GeometryTolerance.Near(cut.Point, path[0], tolerance) || GeometryTolerance.Near(cut.Point, path[^1], tolerance))) continue;
+            if (unique.Count == 0 || !GeometryTolerance.Near(cut.Point, unique[^1].Point, tolerance)) unique.Add(cut);
         }
-        if (closed && unique.Count > 1 && Near(unique[0].Point, unique[^1].Point, tolerance)) unique.RemoveAt(unique.Count - 1);
+        if (closed && unique.Count > 1 && GeometryTolerance.Near(unique[0].Point, unique[^1].Point, tolerance)) unique.RemoveAt(unique.Count - 1);
         return unique;
 
         void AddCurveHits(IEnumerable<CadPoint> hits)
         {
             foreach (var hit in hits)
-                if (Locate(target, hit, tolerance, tolerance) is { } cut) cuts.Add(cut);
+                if (Locate(target, hit, tolerance) is { } cut) cuts.Add(cut);
         }
 
         void AddSegmentHit(int index, CadPoint point)
@@ -132,8 +132,8 @@ internal static class EntityTrimmer
         var before = index > 0 ? cuts[index - 1] : closed ? cuts[^1] : Start(target);
         var after = index < cuts.Count ? cuts[index] : closed ? cuts[0] : End(target);
         error = "Pick a portion between intersections, away from a cutting edge.";
-        if ((closed || index > 0) && Near(pick.Point, before.Point, tolerance) ||
-            (closed || index < cuts.Count) && Near(pick.Point, after.Point, tolerance)) return null;
+        if ((closed || index > 0) && GeometryTolerance.Near(pick.Point, before.Point, tolerance) ||
+            (closed || index < cuts.Count) && GeometryTolerance.Near(pick.Point, after.Point, tolerance)) return null;
 
         error = "The trim would leave geometry too small to represent.";
         var removed = Portion(target, before, after, tolerance);

@@ -5,12 +5,12 @@ namespace DatumForge.Core.Editing;
 /// <summary>A fillet derives equal setbacks from its radius. A chamfer specifies both directly.</summary>
 internal readonly struct CornerCut
 {
-    private const double Tolerance = EntityInspection.DefaultTolerance;
+    public double Tolerance { get; }
     private readonly double? _radius;
     private readonly ChamferDistances _distances;
 
-    public CornerCut(double radius) => _radius = radius;
-    public CornerCut(ChamferDistances distances) => _distances = distances;
+    public CornerCut(double radius, double tolerance) => (_radius, Tolerance) = (radius, tolerance);
+    public CornerCut(ChamferDistances distances, double tolerance) => (_distances, Tolerance) = (distances, tolerance);
 
     // Both rays point away from the corner toward the endpoints that will stay fixed.
     public DrawingEntity? CreateJoin(Guid layerId, CadPoint vertex, CadPoint u, CadPoint v,
@@ -21,7 +21,7 @@ internal readonly struct CornerCut
         var cross = u.X * v.Y - u.Y * v.X;
         var sine = Math.Abs(cross);
         error = "Choose a corner where the path changes direction.";
-        if (sine <= 1e-10) return null;
+        if (sine <= GeometryTolerance.CornerSine) return null;
         var cosine = u.X * v.X + u.Y * v.Y;
         var distances = _distances;
         if (_radius is { } r)
@@ -42,8 +42,8 @@ internal readonly struct CornerCut
         {
             error = "The bevel cannot be represented accurately.";
             var length = EntityInspection.Distance(start, end);
-            if (!double.IsFinite(length) || length <= Tolerance || EntitySplitter.Near(start, vertex) ||
-                EntitySplitter.Near(end, vertex)) return null;
+            if (!double.IsFinite(length) || length <= Tolerance || GeometryTolerance.Near(start, vertex, Tolerance) ||
+                GeometryTolerance.Near(end, vertex, Tolerance)) return null;
             error = "";
             return new() { Kind = EntityKind.Line, LayerId = layerId, Points = [start, end], Radius = length };
         }

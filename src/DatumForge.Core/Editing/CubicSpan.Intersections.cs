@@ -4,7 +4,7 @@ namespace DatumForge.Core.Editing;
 
 public readonly partial record struct CubicSpan
 {
-    internal IEnumerable<CadPoint> Intersections(CubicSpan other)
+    internal IEnumerable<CadPoint> Intersections(CubicSpan other, double tolerance)
     {
         if (!ControlBounds.Intersects(other.ControlBounds) || this == other ||
             this == new CubicSpan(other.End, other.Second, other.First, other.Start)) yield break;
@@ -27,7 +27,7 @@ public readonly partial record struct CubicSpan
             var hit = PointAt(t);
             if (!other.ControlBounds.Contains(hit)) continue;
             var nearest = CubicPath.Nearest(other.Start, [other], hit);
-            if (EntitySplitter.Near(nearest.Point, hit)) yield return hit;
+            if (GeometryTolerance.Near(nearest.Point, hit, tolerance)) yield return hit;
         }
     }
 

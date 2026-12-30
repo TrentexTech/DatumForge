@@ -36,7 +36,7 @@ public sealed partial class DrawingCommandEngine
         if (entity.Kind == EntityKind.Dimension && _dimensionCurve is { } source)
             entity.Attachment = new(new(source.Id, 0));
         if (entity.DimensionKind == DimensionKind.Angular && FirstAngleLine != null && _secondAngleLine != null)
-            entity.Attachment = AngularDimension.Link(entity, FirstAngleLine, _secondAngleLine);
+            entity.Attachment = AngularDimension.Link(entity, FirstAngleLine, _secondAngleLine, DistanceTolerance);
         if (entity.View != null) entity.MeasurementScale = entity.View.Scale;
     }
 

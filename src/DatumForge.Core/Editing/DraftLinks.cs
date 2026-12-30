@@ -50,7 +50,7 @@ internal static class DraftLinks
             if (target.DimensionKind == DimensionKind.Angular)
             {
                 target.Attachment = link.Second is { } other && Source(first) is { } a && Source(other) is { } b
-                    ? AngularDimension.Link(target, a, b) : null;
+                    ? AngularDimension.Link(target, a, b, tolerance) : null;
                 continue;
             }
             if (target.Points.Count != 2) continue;

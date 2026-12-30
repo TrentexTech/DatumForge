@@ -249,7 +249,7 @@ internal sealed partial class CommandExpressions(DrawingDocument? drawing)
             if (!Take(')')) throw Error($"Expected ')' after arguments to {name}.");
             if (args is [double a]) return Function(name, a, null);
             if (args is [double b, double c]) return Function(name, b, c);
-            return GeometryFunction(name, args);
+            return scope.GeometryFunction(name, args);
         }
 
         private double Number()

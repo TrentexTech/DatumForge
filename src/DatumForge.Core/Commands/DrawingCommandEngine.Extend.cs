@@ -25,7 +25,7 @@ public sealed partial class DrawingCommandEngine
             error = problem;
             return null;
         }
-        if (EntityExtender.PickStart(source, point) is not { } atStart) return null;
+        if (EntityExtender.PickStart(source, point, DistanceTolerance) is not { } atStart) return null;
 
         // Moving along the same half of the path doesn't change the first boundary ahead.
         var visible = Drawing.Layers.Where(l => l.IsVisible).Select(l => l.Id);
@@ -34,7 +34,7 @@ public sealed partial class DrawingCommandEngine
         {
             var layers = visible.ToHashSet();
             var preview = EntityExtender.Plan(source, atStart, Drawing.Entities.Where(e => e.IsViewVisible && layers.Contains(e.LayerId)),
-                out _, out error);
+                DistanceTolerance, out _, out error);
             _extendCache = cache = new(source, atStart, Drawing.GeometryRevision, Drawing.Entities.Count, layers, preview, error);
         }
         error = cache.Error;
@@ -64,13 +64,13 @@ public sealed partial class DrawingCommandEngine
         var source = SelectedPath;
         if (PathProblem(source, DrawingCommand.Extend) is { } error) return CommandResult.Failure(error);
         if (source is null) return CommandResult.Failure("Select one object to extend.");
-        if (point is { } pick) atStart = EntityExtender.PickStart(source, pick);
+        if (point is { } pick) atStart = EntityExtender.PickStart(source, pick, DistanceTolerance);
         if (atStart is null) return CommandResult.Failure("Pick a point on the selected object, or enter START or END.");
         if (ResolveBoundaries(source, specified) is not { } boundaries)
             return CommandResult.Failure("Use other visible lines, polylines, splines, Bézier curves, arcs, circles, ellipses or rectangles as boundaries.");
 
         // Resolve against live geometry even if a preview was displayed earlier.
-        var plan = EntityExtender.Plan(source, atStart.Value, boundaries, out var extended, out var problem);
+        var plan = EntityExtender.Plan(source, atStart.Value, boundaries, DistanceTolerance, out var extended, out var problem);
         if (plan is null || extended is null) return CommandResult.Failure(problem);
         Journal.ReplacePath(Drawing!, "Extend", source, extended, null);
         ReturnToSelect();

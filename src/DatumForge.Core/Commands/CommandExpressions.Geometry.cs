@@ -71,7 +71,7 @@ internal sealed partial class CommandExpressions
         return entity;
     }
 
-    private static object GeometryFunction(string name, List<object> args)
+    private object GeometryFunction(string name, List<object> args)
     {
         object value = (name, args) switch
         {
@@ -167,7 +167,7 @@ internal sealed partial class CommandExpressions
         return new(line.Start.X + along * u.X, line.Start.Y + along * u.Y);
     }
 
-    private static IEnumerable<CadPoint> Intersections(object first, object second) => (first, second) switch
+    private IEnumerable<CadPoint> Intersections(object first, object second) => (first, second) switch
     {
         (DrawingEntity { Kind: EntityKind.Spline or EntityKind.Bezier } path, _) => CubicPath.Spans(path)
             .SelectMany(span => second switch
@@ -176,7 +176,8 @@ internal sealed partial class CommandExpressions
                 CadArc arc => span.Intersections(arc),
                 CadEllipse ellipse => span.Intersections(ellipse),
                 DrawingEntity { Kind: EntityKind.Spline or EntityKind.Bezier } other =>
-                    CubicPath.Spans(other).SelectMany(span.Intersections),
+                    CubicPath.Spans(other).SelectMany(candidate => span.Intersections(candidate,
+                        GeometryTolerance.Distance(drawing!.Units))),
                 _ => throw new ExpressionError("Intersect this curve with a line, circle, ellipse, arc, spline or Bézier curve.")
             }).Distinct(),
         (_, DrawingEntity { Kind: EntityKind.Spline or EntityKind.Bezier }) => Intersections(second, first),

@@ -5,15 +5,14 @@ namespace DatumForge.Core.Editing;
 /// <summary>Locate cuts on the stored path and build two independent pieces without editing the drawing.</summary>
 internal static class EntitySplitter
 {
-    internal const double Tolerance = EntityInspection.DefaultTolerance;
-
     public static bool Closed(DrawingEntity entity) => EntityInspection.Closed(entity);
 
     // Position is the segment index plus its fractional distance, or radians along a curve.
     internal readonly record struct Cut(CadPoint Point, double Position);
 
-    public static Cut? Locate(DrawingEntity entity, CadPoint input, double tolerance, double endpointTolerance = Tolerance)
+    public static Cut? Locate(DrawingEntity entity, CadPoint input, double endpointTolerance, double? aperture = null)
     {
+        var tolerance = aperture ?? endpointTolerance;
         if (entity.Kind == EntityKind.Bezier)
         {
             var cut = CubicPath.Nearest(entity, input);
@@ -55,14 +54,12 @@ internal static class EntitySplitter
         return best;
     }
 
-    internal static Cut SegmentCut(int index, CadPoint a, CadPoint b, CadPoint point, double tolerance = Tolerance)
+    internal static Cut SegmentCut(int index, CadPoint a, CadPoint b, CadPoint point, double tolerance)
     {
-        if (Near(point, a, tolerance)) return new(a, index);
-        if (Near(point, b, tolerance)) return new(b, index + 1);
+        if (GeometryTolerance.Near(point, a, tolerance)) return new(a, index);
+        if (GeometryTolerance.Near(point, b, tolerance)) return new(b, index + 1);
         return new(point, index + EntityInspection.Distance(a, point) / EntityInspection.Distance(a, b));
     }
-
-    internal static bool Near(CadPoint a, CadPoint b, double tolerance = Tolerance) => EntityInspection.Distance(a, b) <= tolerance;
 
     internal static Cut Start(DrawingEntity source) =>
         new(CadEllipse.TryCreate(source, out var ellipse) ? ellipse.Start : source.Points[0], 0);
@@ -77,7 +74,7 @@ internal static class EntitySplitter
         var to = End(source);
         if (Closed(source))
         {
-            if (anchor is not { } point || Locate(source, point, tolerance, tolerance) is not { } start) return null;
+            if (anchor is not { } point || Locate(source, point, tolerance) is not { } start) return null;
             from = to = start;
         }
 
@@ -89,9 +86,9 @@ internal static class EntitySplitter
     }
 
     // Follow the stored direction, wrapping across the seam only for closed paths.
-    internal static DrawingEntity? Portion(DrawingEntity source, Cut from, Cut to, double tolerance = Tolerance)
+    internal static DrawingEntity? Portion(DrawingEntity source, Cut from, Cut to, double tolerance)
     {
-        if (Near(from.Point, to.Point, tolerance) || !Closed(source) && from.Position >= to.Position) return null;
+        if (GeometryTolerance.Near(from.Point, to.Point, tolerance) || !Closed(source) && from.Position >= to.Position) return null;
         var piece = new DrawingEntity { Id = source.Id, Kind = source.Kind, LayerId = source.LayerId };
         if (source.Kind == EntityKind.Bezier)
             piece.Points = BezierGeometry.Slice(source.Points, from, to);

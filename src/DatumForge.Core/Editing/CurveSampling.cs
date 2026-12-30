@@ -18,7 +18,7 @@ internal static class CurveSampling
         return points;
     }
 
-    public static List<CadPoint> Offset(CadEllipse ellipse, double offset)
+    public static List<CadPoint> Offset(CadEllipse ellipse, double offset, double tolerance)
     {
         // On eccentric ellipses the normal can turn rapidly near an axis tip.
         // Sample the normal angle too, so both parts of the offset stay smooth.
@@ -39,10 +39,10 @@ internal static class CurveSampling
             foreach (var t in samples.Where(t => ellipse.Position(t) < Math.Abs(ellipse.SweepAngle)).OrderBy(ellipse.Position))
             {
                 var point = ellipse.PointAt(t, offset);
-                if (!EntitySplitter.Near(point, points[^1])) points.Add(point);
+                if (!GeometryTolerance.Near(point, points[^1], tolerance)) points.Add(point);
             }
             var last = ellipse.PointAt(ellipse.StartAngle + ellipse.SweepAngle, offset);
-            if (points.Count > 1 && EntitySplitter.Near(last, points[^1])) points[^1] = last;
+            if (points.Count > 1 && GeometryTolerance.Near(last, points[^1], tolerance)) points[^1] = last;
             else points.Add(last);
             return points;
         }
