@@ -105,7 +105,7 @@ public sealed class ProjectStore
     public async Task<DrawingDocument> LoadDrawingAsync(string drawingFilePath, CancellationToken cancellationToken = default)
     {
         var drawing = await ReadAsync<DrawingDocument>(drawingFilePath, cancellationToken);
-        ValidateVersion(drawing.FormatVersion, DrawingDocument.CurrentFormatVersion, "drawing");
+        ValidateVersion(drawing.FormatVersion, DrawingDocument.ExtendedPrecisionFormatVersion, "drawing");
         ValidateHatches(drawing);
         return drawing;
     }
@@ -187,6 +187,7 @@ public sealed class ProjectStore
         };
         await WriteAtomicAsync(Path.GetFullPath(path), snapshot, cancellationToken, overwrite: false);
         drawing.Name = snapshot.Name;
+        drawing.FormatVersion = snapshot.FormatVersion;
         drawing.Revision = snapshot.Revision;
         drawing.UpdatedAtUtc = snapshot.UpdatedAtUtc;
     }

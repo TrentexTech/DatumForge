@@ -14,6 +14,7 @@ public sealed partial class PrecisionTests
     [InlineData(0, "0.0004 m")]
     [InlineData(3, "0.0004 m")]
     [InlineData(6, "0.000400 m")]
+    [InlineData(7, "0.0004000 m")]
     [InlineData(12, "0.000400000000 m")]
     public async Task SubmillimeterFeaturesSurviveStyleAndFileRoundTrips(int? precision, string label)
     {
@@ -33,8 +34,33 @@ public sealed partial class PrecisionTests
             var store = new ProjectStore();
             await store.SaveNewDrawingAsync(path, Drawing);
             var loaded = await store.LoadDrawingAsync(path);
+            Assert.Equal(precision > 6 ? 19 : 18, loaded.FormatVersion);
             Assert.Equal(style, loaded.DimensionStyle);
             Assert.Equal(Drawing.Entities.Single().Points, loaded.Entities.Single().Points);
+            loaded.DimensionStyle = style with { Precision = 6 };
+            await store.SaveDrawingAsync(path, loaded);
+            Assert.Equal(18, (await store.LoadDrawingAsync(path)).FormatVersion);
+        }
+        finally { directory.Delete(true); }
+    }
+
+    [Fact]
+    public async Task RecoveryKeepsExtendedPrecisionAndRejectsFutureFormats()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        try
+        {
+            Drawing.DimensionStyle = DimensionStyle.Technical with { Precision = 12 };
+            using (var writer = new DrawingRecoveryStore(directory.FullName))
+                await writer.WriteAsync(Drawing);
+            using var reader = new DrawingRecoveryStore(directory.FullName);
+            var recovered = Assert.Single(await reader.RecoverAsync());
+            Assert.Equal(19, recovered.FormatVersion);
+            Assert.Equal(Drawing.DimensionStyle, recovered.DimensionStyle);
+            var path = Path.Combine(directory.FullName, "Future.dfdraw");
+            await File.WriteAllTextAsync(path, """{"formatVersion":20,"dimensionStyle":{"precision":12}}""");
+            var error = await Assert.ThrowsAsync<InvalidDataException>(() => new ProjectStore().LoadDrawingAsync(path));
+            Assert.Contains("supports up to 19", error.Message);
         }
         finally { directory.Delete(true); }
     }

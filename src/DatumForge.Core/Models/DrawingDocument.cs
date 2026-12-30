@@ -17,8 +17,15 @@ public static class DrawingUnitConversions
 
 public sealed partial class DrawingDocument
 {
+    // Keep ordinary saves readable by v18. Those readers discard the whole style
+    // when they encounter more than six decimal places, so gate that extension.
     public const int CurrentFormatVersion = 18;
-    public int FormatVersion { get; set; } = CurrentFormatVersion;
+    public const int ExtendedPrecisionFormatVersion = 19;
+    public int FormatVersion
+    {
+        get => DimensionStyle.Precision > 6 ? Math.Max(field, ExtendedPrecisionFormatVersion) : field;
+        set;
+    } = CurrentFormatVersion;
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid? ProjectId { get; set; }
     public string Name { get; set; } = "Drawing 1";

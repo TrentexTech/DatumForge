@@ -38,7 +38,7 @@ public sealed class DrawingRecoveryStore(string settingsDirectory) : IDisposable
                 await using var stream = File.OpenRead(path);
                 var drawing = await JsonSerializer.DeserializeAsync<DrawingDocument>(stream, RecoveryOptions);
                 if (drawing is null || drawing.Id != id || drawing.ProjectId is not null ||
-                    drawing.FormatVersion > DrawingDocument.CurrentFormatVersion ||
+                    drawing.FormatVersion > DrawingDocument.ExtendedPrecisionFormatVersion ||
                     drawing.Layers is not { Count: > 0 } || drawing.Layers.Any(layer => layer is null) ||
                     drawing.Entities is null || drawing.Entities.Any(entity => entity?.Points is null))
                     throw new InvalidDataException("Invalid temporary drawing.");

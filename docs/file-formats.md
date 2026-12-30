@@ -52,9 +52,11 @@ Drawing format version 16 adds an optional `view` to each member with a shared I
 
 Drawing format version 17 stores each view once in the drawing's `views` collection. Each record has an ID, unique name, sheet-space `origin`, scale, rotation in degrees, visibility and ordered `memberIds`. Geometry stays in sheet coordinates and retains its layer and draw order. A member can belong to one view. Text can carry a `viewCaption` value to follow the view name or detail scale. Older captions remain plain text.
 
-Loading version 16 consolidates inline records by ID and numbers duplicate names. Saving upgrades the file to version 18, which earlier builds cannot open.
+Loading version 16 consolidates inline records by ID and numbers duplicate names. Saving upgrades the file to at least version 18, which earlier builds cannot open.
 
 Version 18 groups the source geometry and destination caption of a drawing marker by a shared `marker` ID, kind and letter. The target caption retains its own view membership. Older section and detail graphics stay independent.
+
+Version 19 extends `dimensionStyle.precision` to 7–12 decimal places. Only drawings using this range require version 19. Older readers reject these drawings to protect the style. To share with version 18 readers, select Auto or 0–6 places and save a copy. Changing display precision preserves model coordinates. SVG carries the same setting as `data-precision`.
 
 Leaders can have a feature attachment. Index −1 identifies a circle rim and `otherHoles` lists the remaining circle IDs in a counted callout. A detached leader keeps its points, text and last measured radius.
 
