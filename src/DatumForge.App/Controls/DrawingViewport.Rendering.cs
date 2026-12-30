@@ -694,8 +694,8 @@ public sealed partial class DrawingViewport
         }
         var startReference = ToScreen(start);
         var endReference = ToScreen(end);
-        DrawWitnessLine(context, pen, startReference, first, normal);
-        DrawWitnessLine(context, pen, endReference, second, normal);
+        DrawWitnessLine(start, dimension.Start);
+        DrawWitnessLine(end, dimension.End);
         DrawAnnotationArrowhead(context, pen, first, direction, arrowLength);
         DrawAnnotationArrowhead(context, pen, second, direction * -1, arrowLength);
 
@@ -705,6 +705,12 @@ public sealed partial class DrawingViewport
             normal = new Point(-normal.X, -normal.Y);
         DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, ToScreen(dimension.Midpoint), normal, entity,
             Drawing?.DimensionStyle.InlineText == true ? screenLength - 2 * arrowLength : 0);
+
+        void DrawWitnessLine(CadPoint reference, CadPoint point)
+        {
+            var line = DimensionGeometry.ExtensionLine(dimension, reference, point, Drawing?.Units ?? DrawingUnits.Millimeters);
+            DrawSegment(context, pen, ToScreen(line.Start), ToScreen(line.End));
+        }
     }
 
     private void DrawAngularDimension(DrawingContext context, IPen pen, CadDimension dimension,
@@ -713,11 +719,12 @@ public sealed partial class DrawingViewport
         static Point Radial(double angle) => new(Math.Cos(angle), -Math.Sin(angle));
         var center = ToScreen(arc.Center);
         var length = AnnotationArrowhead.DimensionLength(dimension.Length * EffectiveZoom, PixelsPerMillimeter);
+        var overshoot = DimensionGeometry.ExtensionOvershootMm * PixelsPerMillimeter;
         void DrawArm(CadPoint end, CadPoint tip, double angle, int direction)
         {
             var normal = Radial(angle);
             var tangent = new Point(normal.Y, -normal.X) * direction;
-            DrawSegment(context, pen, center, ToScreen(end) + normal * 5);
+            DrawSegment(context, pen, center, ToScreen(end) + normal * overshoot);
             DrawAnnotationArrowhead(context, pen, ToScreen(tip), tangent, length);
         }
         DrawArc(context, pen, arc);
@@ -725,19 +732,6 @@ public sealed partial class DrawingViewport
         DrawArm(dimension.End, arc.End, arc.StartAngle + arc.SweepAngle, -1);
         DrawDimensionLabel(context, pen.Brush ?? Brushes.White, DimensionLabel(dimension, entity?.DimensionLabel),
             ToScreen(dimension.Midpoint), Radial(arc.StartAngle + arc.SweepAngle / 2), entity);
-    }
-
-    private void DrawWitnessLine(
-        DrawingContext context,
-        IPen pen,
-        Point reference,
-        Point point,
-        Point normal)
-    {
-        var distance = (point.X - reference.X) * normal.X + (point.Y - reference.Y) * normal.Y;
-        var direction = distance < 0 ? -1 : 1;
-        var from = Math.Abs(distance) > 8 ? reference + normal * (direction * 3) : point - normal * (direction * 5);
-        DrawSegment(context, pen, from, point + normal * (direction * 5));
     }
 
     private void DrawAnnotationArrowhead(DrawingContext context, IPen pen, Point tip, Point direction, double length) =>

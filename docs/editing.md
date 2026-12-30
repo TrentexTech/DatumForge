@@ -444,6 +444,8 @@ Use **Annotate → Style** to change existing and future dimensions in this draw
 
 Dimension and leader arrowheads scale with zoom from a physical length of 2.5 mm, matching SVG export. On short spans, arrowheads shrink to at most one third of the dimension line or arc length, or half the distance from a leader's tip to its bend.
 
+Linear extension lines leave a 1 mm gap at the measured point and extend 1.5 mm beyond the dimension line. When the point is 2 mm or less from the dimension line, a short mark extends 1.5 mm on each side instead. Angular dimension arms extend 1.5 mm past the reference point or the arc, whichever is farther from the vertex. These distances scale with zoom and match SVG export.
+
 On **Annotate**, choose a dimension tool and pick two reference points. Move the pointer to preview the dimension line, extension lines, arrows and label. Click to place it, type a signed offset and press **Enter**, or press **Enter** with an empty input to put the line through the first point. **Esc** cancels an unfinished dimension. Each finished dimension takes one Undo step.
 
 For a row of holes, turn on **Chain** beside the command field. Place the first dimension normally, then click each remaining center once. Horizontal and vertical spans share the first dimension line. Aligned spans reuse its signed offset as the path turns. **Enter** or **Esc** finishes the chain and keeps the spans already placed. Turn off **Chain** to resume individual placement.

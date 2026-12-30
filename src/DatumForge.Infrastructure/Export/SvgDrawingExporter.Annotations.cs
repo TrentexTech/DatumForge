@@ -145,13 +145,10 @@ public sealed partial class SvgDrawingExporter
 
         void Arrow(CadPoint tip, CadPoint direction) => group.Add(Arrowhead(tip, direction, length));
 
-        void Witness(CadPoint reference, CadPoint point, CadPoint perpendicular)
+        void Witness(CadPoint reference, CadPoint point)
         {
-            var gap = Projection(point, reference, perpendicular);
-            var sign = gap < 0 ? -1 : 1;
-            var start = Math.Abs(gap) > 2 * mm ? Offset(reference, perpendicular, sign * mm)
-                : Offset(point, perpendicular, -sign * 1.5 * mm);
-            group.Add(Line(start, Offset(point, perpendicular, sign * 1.5 * mm)));
+            var line = DimensionGeometry.ExtensionLine(dimension, reference, point, _units);
+            group.Add(Line(line.Start, line.End));
         }
 
         if (dimension.AngleArc is { } arc)
@@ -160,7 +157,7 @@ public sealed partial class SvgDrawingExporter
             void Arm(CadPoint end, CadPoint tip, double angle, int sign)
             {
                 var radial = Radial(angle);
-                group.Add(Line(arc.Center, Offset(end, radial, 1.5 * mm)));
+                group.Add(Line(arc.Center, Offset(end, radial, DimensionGeometry.ExtensionOvershootMm * mm)));
                 Arrow(tip, new(-sign * radial.Y, sign * radial.X));
             }
             group.Add(Arc(arc, arc.Start, arc.End));
@@ -182,8 +179,8 @@ public sealed partial class SvgDrawingExporter
             else group.Add(Line(first, second));
             if (dimension.Kind == DimensionKind.Linear)
             {
-                Witness(entity.Points[0], first, normal);
-                Witness(entity.Points[1], second, normal);
+                Witness(entity.Points[0], first);
+                Witness(entity.Points[1], second);
                 Arrow(first, direction);
                 Arrow(second, Reverse(direction));
                 var outward = Projection(first, entity.Points[0], normal) + Projection(second, entity.Points[1], normal);

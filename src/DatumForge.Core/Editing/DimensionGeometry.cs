@@ -13,6 +13,23 @@ public readonly record struct CadDimension(
 
 public static class DimensionGeometry
 {
+    public const double ExtensionOvershootMm = 1.5;
+
+    // Work in drawing units so zoom cannot switch a short mark to a full extension line.
+    public static (CadPoint Start, CadPoint End) ExtensionLine(
+        CadDimension dimension, CadPoint reference, CadPoint point, DrawingUnits units)
+    {
+        var mm = 1 / units.MillimetersPerUnit();
+        var nx = (dimension.End.Y - dimension.Start.Y) / dimension.Length;
+        var ny = (dimension.Start.X - dimension.End.X) / dimension.Length;
+        var gap = (point.X - reference.X) * nx + (point.Y - reference.Y) * ny;
+        var direction = gap < 0 ? -1 : 1;
+        var overshoot = direction * ExtensionOvershootMm * mm;
+        CadPoint Offset(CadPoint p, double distance) => new(p.X + nx * distance, p.Y + ny * distance);
+        var start = Math.Abs(gap) > 2 * mm ? Offset(reference, direction * mm) : Offset(point, -overshoot);
+        return (start, Offset(point, overshoot));
+    }
+
     public static bool TryCreate(CadPoint start, CadPoint end, out CadDimension dimension) =>
         TryPlace(start, end, null, null, 0, out dimension);
 

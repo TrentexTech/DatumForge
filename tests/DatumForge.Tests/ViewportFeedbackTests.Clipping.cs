@@ -141,6 +141,69 @@ public sealed partial class ViewportFeedbackTests
     });
 
     [Theory]
+    [InlineData(4000, 4, 6)]
+    [InlineData(10000, 10, 15)]
+    public Task ExtensionLinesScaleAcrossTheShortMarkThreshold(int zoom, int gap, int overshoot) =>
+        InViewport((window, viewport) =>
+        {
+            viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = zoom };
+            var drawing = viewport.Drawing!;
+            drawing.Units = DrawingUnits.Meters;
+            drawing.Entities.Add(new DrawingEntity
+            {
+                LayerId = drawing.Layers[0].Id,
+                Kind = EntityKind.Dimension,
+                Points = [new(-.020, 0), new(.020, .012)],
+                DimensionAxisDegrees = 0,
+                DimensionOffset = .002
+            });
+
+            using var frame = CapturePixels(window);
+            var left = 300 - zoom * 20 / 1000;
+            var right = 300 + zoom * 20 / 1000;
+            var line = 200 - zoom * 2 / 1000;
+            var reference = 200 - zoom * 12 / 1000;
+            void CheckExtent(int x, int top, int bottom)
+            {
+                bool Lit(int y) => frame.GetPixel(x, y).Red > 100;
+                Assert.False(Lit(top - 2));
+                Assert.True(Lit(top + 1));
+                Assert.True(Lit(bottom - 2));
+                Assert.False(Lit(bottom + 1));
+            }
+
+            // The left reference is exactly 2 mm away. The right reference is 10 mm above the line.
+            CheckExtent(left, line - overshoot, line + overshoot);
+            CheckExtent(right, reference + gap, line + overshoot);
+        });
+
+    [Theory]
+    [InlineData(4, 6)]
+    [InlineData(10, 15)]
+    public Task AngularArmsExtendPastTheFartherOfReferenceAndArc(int zoom, int overshoot) => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = zoom };
+        var drawing = viewport.Drawing!;
+        drawing.Units = DrawingUnits.Millimeters;
+        drawing.Entities.Add(new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Dimension,
+            DimensionKind = DimensionKind.Angular,
+            Points = [new(15, 0), new(0, 0), new(0, 5)],
+            Radius = 10
+        });
+
+        using var frame = CapturePixels(window);
+        var right = 300 + 15 * zoom + overshoot;
+        var top = 200 - 10 * zoom - overshoot;
+        Assert.True(frame.GetPixel(right - 2, 200).Red > 100);
+        Assert.True(frame.GetPixel(right + 1, 200).Red < 50);
+        Assert.True(frame.GetPixel(300, top + 1).Red > 100);
+        Assert.True(frame.GetPixel(300, top - 2).Red < 50);
+    });
+
+    [Theory]
     [InlineData(EntityKind.Dimension, 4000, .020, 10)]
     [InlineData(EntityKind.Dimension, 10000, .020, 25)]
     [InlineData(EntityKind.Dimension, 10000, .003, 10)]
