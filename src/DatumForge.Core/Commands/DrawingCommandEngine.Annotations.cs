@@ -104,10 +104,10 @@ public sealed partial class DrawingCommandEngine
                     {
                         if (index != 0 || !ObjectSnapper.TryGetCurve(source, out var curve) ||
                             source.Kind == EntityKind.Arc && dimension.DimensionKind != DimensionKind.Radius ||
-                            Math.Abs(curve.Radius - dimension.Radius) > 1e-8) continue;
+                            Math.Abs(curve.Radius - dimension.Radius) > DistanceTolerance) continue;
                         location = curve.Center;
                     }
-                    if (EntityInspection.Distance(location, reference) > 1e-8) continue;
+                    if (EntityInspection.Distance(location, reference) > DistanceTolerance) continue;
                     if (match != null && match.Source != source.Id)
                         throw new ExpressionError("Ambiguous reference. Select only the measured source objects and dimensions.");
                     match ??= new(source.Id, index);

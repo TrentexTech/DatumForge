@@ -66,13 +66,13 @@ public sealed partial class DrawingCommandEngine
             DrawingView? match = null;
             FeaturePoint? feature = null;
             var shared = false;
-            foreach (var source in _viewFeatures.Query(Drawing, CadSelectionBounds.Around(pick, 1e-8)))
+            foreach (var source in _viewFeatures.Query(Drawing, CadSelectionBounds.Around(pick, DistanceTolerance)))
             {
                 if (!source.IsViewVisible || !visible.Contains(source.LayerId)) continue;
                 var features = DraftLinks.Features(source);
                 for (var i = 0; i < features.Count; i++)
                 {
-                    if (EntityInspection.Distance(features[i], pick) >= 1e-8) continue;
+                    if (EntityInspection.Distance(features[i], pick) >= DistanceTolerance) continue;
                     if (feature != null && source.View?.Id != match?.Id) return default;
                     if (feature != null && source.Id != feature.Source) shared = true;
                     feature ??= new(source.Id, i);

@@ -12,7 +12,7 @@ internal static class EntitySplitter
     // Position is the segment index plus its fractional distance, or radians along a curve.
     internal readonly record struct Cut(CadPoint Point, double Position);
 
-    public static Cut? Locate(DrawingEntity entity, CadPoint input, double tolerance)
+    public static Cut? Locate(DrawingEntity entity, CadPoint input, double tolerance, double endpointTolerance = Tolerance)
     {
         if (entity.Kind == EntityKind.Bezier)
         {
@@ -50,19 +50,19 @@ internal static class EntitySplitter
             var distance = EntityInspection.Distance(input, point);
             if (!double.IsFinite(distance) || distance > tolerance || best.HasValue && distance == tolerance) continue;
             tolerance = distance;
-            best = SegmentCut(i, a, b, point);
+            best = SegmentCut(i, a, b, point, endpointTolerance);
         }
         return best;
     }
 
-    internal static Cut SegmentCut(int index, CadPoint a, CadPoint b, CadPoint point)
+    internal static Cut SegmentCut(int index, CadPoint a, CadPoint b, CadPoint point, double tolerance = Tolerance)
     {
-        if (Near(point, a)) return new(a, index);
-        if (Near(point, b)) return new(b, index + 1);
+        if (Near(point, a, tolerance)) return new(a, index);
+        if (Near(point, b, tolerance)) return new(b, index + 1);
         return new(point, index + EntityInspection.Distance(a, point) / EntityInspection.Distance(a, b));
     }
 
-    internal static bool Near(CadPoint a, CadPoint b) => EntityInspection.Distance(a, b) <= Tolerance;
+    internal static bool Near(CadPoint a, CadPoint b, double tolerance = Tolerance) => EntityInspection.Distance(a, b) <= tolerance;
 
     internal static Cut Start(DrawingEntity source) =>
         new(CadEllipse.TryCreate(source, out var ellipse) ? ellipse.Start : source.Points[0], 0);
@@ -71,27 +71,27 @@ internal static class EntitySplitter
         source.Kind == EntityKind.Bezier ? (source.Points.Count - 1) / 3 :
         ObjectSnapper.TryGetCurve(source, out var arc) ? Math.Abs(arc.SweepAngle) : source.Points.Count - 1);
 
-    public static (DrawingEntity First, DrawingEntity Second)? Divide(DrawingEntity source, Cut cut, CadPoint? anchor)
+    public static (DrawingEntity First, DrawingEntity Second)? Divide(DrawingEntity source, Cut cut, CadPoint? anchor, double tolerance)
     {
         var from = Start(source);
         var to = End(source);
         if (Closed(source))
         {
-            if (anchor is not { } point || Locate(source, point, Tolerance) is not { } start) return null;
+            if (anchor is not { } point || Locate(source, point, tolerance, tolerance) is not { } start) return null;
             from = to = start;
         }
 
-        var left = Portion(source, from, cut);
-        var right = Portion(source, cut, to);
+        var left = Portion(source, from, cut, tolerance);
+        var right = Portion(source, cut, to, tolerance);
         if (left is null || right is null) return null;
         right.Id = Guid.NewGuid();
         return (left, right);
     }
 
     // Follow the stored direction, wrapping across the seam only for closed paths.
-    internal static DrawingEntity? Portion(DrawingEntity source, Cut from, Cut to)
+    internal static DrawingEntity? Portion(DrawingEntity source, Cut from, Cut to, double tolerance = Tolerance)
     {
-        if (Near(from.Point, to.Point) || !Closed(source) && from.Position >= to.Position) return null;
+        if (Near(from.Point, to.Point, tolerance) || !Closed(source) && from.Position >= to.Position) return null;
         var piece = new DrawingEntity { Id = source.Id, Kind = source.Kind, LayerId = source.LayerId };
         if (source.Kind == EntityKind.Bezier)
             piece.Points = BezierGeometry.Slice(source.Points, from, to);

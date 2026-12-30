@@ -220,7 +220,7 @@ public sealed partial class DrawingCommandEngine
         if (DrawingCommands.IsRadialDimension(Tool))
         {
             if (_dimensionCurve is not null) return FinishRadialDimension(point);
-            return FindDimensionCurve(point, EntityInspection.DefaultTolerance) is { } pick
+            return FindDimensionCurve(point, DistanceTolerance) is { } pick
                 ? BeginRadialDimension(pick.Source) : CommandResult.Failure(RadialPrompt);
         }
         if (DrawingCommands.TransformKind(Tool) is { } transform)

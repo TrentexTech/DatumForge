@@ -6,7 +6,7 @@ internal static class PathAssembly
 {
     internal static bool CanJoin(DrawingEntity entity) =>
         entity.Kind is EntityKind.Line or EntityKind.Polyline or EntityKind.Spline or EntityKind.Bezier or EntityKind.Arc or EntityKind.EllipticalArc && EntityInspection.Problem(entity) is null &&
-        !EntitySplitter.Near(EntityInspection.Path(entity)[0], EntityInspection.Path(entity)[^1]);
+        !EntityInspection.Closed(entity);
 
     internal static bool CanExplode(DrawingEntity entity) =>
         entity.Kind is EntityKind.Hatch or EntityKind.Polyline or EntityKind.Spline or EntityKind.Bezier or EntityKind.Rectangle or EntityKind.Circle or EntityKind.Arc or EntityKind.Ellipse or EntityKind.EllipticalArc &&
@@ -84,14 +84,14 @@ internal static class PathAssembly
         return lines;
     }
 
-    internal static DrawingEntity? Join(DrawingEntity[] sources, out string error)
+    internal static DrawingEntity? Join(DrawingEntity[] sources, double tolerance, out string error)
     {
         // Each source owns two endpoints. Even numbers enter at the start, odd at the end.
         var ends = sources.Select(EntityInspection.Path).SelectMany(p => new[] { p[0], p[^1] }).ToArray();
         var mates = new int[ends.Length];
         Array.Fill(mates, -1);
         error = "Join needs one chain without branches or ambiguous endpoints.";
-        if (!MatchEndpoints(ends, mates)) return null;
+        if (!MatchEndpoints(ends, mates, tolerance)) return null;
 
         error = "Join needs a single connected chain or loop.";
         var start = Array.IndexOf(mates, -1);
@@ -138,7 +138,7 @@ internal static class PathAssembly
             }
             return joined;
         }
-        if (CommonCircle(sources, out var arcs))
+        if (CommonCircle(sources, tolerance, out var arcs))
             return JoinArcs(sources[0], order, ends, arcs, closed, out error);
 
         var bezier = sources.All(e => e.Kind == EntityKind.Bezier);
@@ -173,15 +173,15 @@ internal static class PathAssembly
         return result;
     }
 
-    private static bool CommonCircle(DrawingEntity[] sources, out CadArc[] arcs)
+    private static bool CommonCircle(DrawingEntity[] sources, double tolerance, out CadArc[] arcs)
     {
         arcs = [];
         if (sources.Any(e => e.Kind != EntityKind.Arc)) return false;
         arcs = new CadArc[sources.Length];
         for (var i = 0; i < sources.Length; i++)
             if (!ObjectSnapper.TryGetCurve(sources[i], out arcs[i]) ||
-                !EntitySplitter.Near(arcs[0].Center, arcs[i].Center) ||
-                Math.Abs(arcs[0].Radius - arcs[i].Radius) > EntitySplitter.Tolerance) return false;
+                EntityInspection.Distance(arcs[0].Center, arcs[i].Center) > tolerance ||
+                Math.Abs(arcs[0].Radius - arcs[i].Radius) > tolerance) return false;
         return true;
     }
 
@@ -212,10 +212,10 @@ internal static class PathAssembly
             EntitySplitter.SetArc(result, circle, from, ends[order[^1] ^ 1], startAngle, sweep) ? result : null;
     }
 
-    private static bool MatchEndpoints(CadPoint[] ends, int[] mates)
+    private static bool MatchEndpoints(CadPoint[] ends, int[] mates, double tolerance)
     {
         // Look in neighboring cells too so matches across a grid boundary are not missed.
-        const double cellSize = 2 * EntityInspection.DefaultTolerance;
+        var cellSize = 2 * tolerance;
         var cells = new Dictionary<(double, double), List<int>>();
         for (var i = 0; i < ends.Length; i++)
         {
@@ -228,7 +228,8 @@ internal static class PathAssembly
                     if (!cells.TryGetValue((x + dx, y + dy), out var candidates)) continue;
                     foreach (var other in candidates)
                     {
-                        if (mates[i] == other || !EntitySplitter.Near(ends[i], ends[other])) continue;
+                        if (i / 2 == other / 2 || mates[i] == other ||
+                            EntityInspection.Distance(ends[i], ends[other]) > tolerance) continue;
                         if (mates[i] >= 0 || mates[other] >= 0) return false;
                         mates[i] = other;
                         mates[other] = i;

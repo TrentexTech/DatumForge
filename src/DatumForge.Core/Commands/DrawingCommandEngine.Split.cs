@@ -43,9 +43,9 @@ public sealed partial class DrawingCommandEngine
         (EditingEllipse ? " · Creates two elliptical arcs" : "");
 
     // Only pointer input has a screen-space pick aperture. Commands require points on the path.
-    public CadPoint? ProjectSplitPoint(CadPoint point, double tolerance = EntitySplitter.Tolerance) =>
+    public CadPoint? ProjectSplitPoint(CadPoint point, double? tolerance = null) =>
         Tool == DrawingCommand.Split && SelectedPath is { } source
-            ? EntitySplitter.Locate(source, point, tolerance)?.Point : null;
+            ? EntitySplitter.Locate(source, point, tolerance ?? DistanceTolerance, DistanceTolerance)?.Point : null;
 
     public (DrawingEntity First, DrawingEntity Second)? PreviewSplit(CadPoint point) =>
         PreviewSplit(point, out _);
@@ -75,14 +75,14 @@ public sealed partial class DrawingCommandEngine
             error = problem;
             return null;
         }
-        if (source is null || EntitySplitter.Locate(source, point, EntitySplitter.Tolerance) is not { } cut) return null;
+        if (source is null || EntitySplitter.Locate(source, point, DistanceTolerance, DistanceTolerance) is not { } cut) return null;
         error = null;
         if (EntitySplitter.Closed(source) && Anchor is null)
         {
             firstCut = cut.Point;
             return null;
         }
-        var pieces = EntitySplitter.Divide(source, cut, Anchor);
+        var pieces = EntitySplitter.Divide(source, cut, Anchor, DistanceTolerance);
         if (pieces is null) error = "Choose a distinct interior point that leaves two valid pieces.";
         return pieces;
     }

@@ -29,7 +29,8 @@ public sealed partial class DrawingCommandEngine
         }
         error = "Pick a point clearly to one side of the object.";
         if (!IsFinite(point)) return null;
-        var side = EntityOffset.Side(source!, point);
+        var offset = new EntityOffset(DistanceTolerance);
+        var side = offset.Side(source!, point);
         if (side == 0) return null;
         var signed = distance.Value * side;
         // Only the side changes as the pointer moves. Always recompute on commit.
@@ -39,7 +40,7 @@ public sealed partial class DrawingCommandEngine
             error = cache.Error;
             return cache.Copy;
         }
-        var copy = EntityOffset.Create(source!, signed, out error);
+        var copy = offset.Create(source!, signed, out error);
         if (copy != null) copy.View = source!.View;
         if (preview) _offsetCache = new(source!, Drawing!.GeometryRevision, signed, copy, error);
         return copy;

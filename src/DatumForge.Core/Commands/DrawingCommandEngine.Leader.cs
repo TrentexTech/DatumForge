@@ -15,17 +15,17 @@ public sealed partial class DrawingCommandEngine
         if (sources.Length == 0)
         {
             var visible = Drawing!.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();
-            sources = _viewFeatures.Query(Drawing, CadSelectionBounds.Around(tip, 1e-8))
+            sources = _viewFeatures.Query(Drawing, CadSelectionBounds.Around(tip, DistanceTolerance))
                 .Where(e => e.IsViewVisible && visible.Contains(e.LayerId) && (creating || e.View?.Id == leader.View?.Id)).ToArray();
         }
         var holes = sources.Where(e => e.Kind == EntityKind.Circle).ToArray();
         if (leader.HoleCount > 0 && (holes.Length != leader.HoleCount || holes.Any(h =>
-            Math.Abs(h.Radius - holes[0].Radius) > 1e-8 || h.View?.Id != holes[0].View?.Id))) return false;
+            Math.Abs(h.Radius - holes[0].Radius) > DistanceTolerance || h.View?.Id != holes[0].View?.Id))) return false;
         DrawingEntity? owner = null;
         DraftAttachment? link = null;
         foreach (var source in leader.HoleCount > 0 ? holes : sources)
         {
-            if (source.Kind == EntityKind.Circle && Math.Abs(EntityGeometry.Distance(tip, source.Points[0]) - source.Radius) < 1e-8)
+            if (source.Kind == EntityKind.Circle && Math.Abs(EntityGeometry.Distance(tip, source.Points[0]) - source.Radius) < DistanceTolerance)
             {
                 if (owner != null) return false;
                 owner = source;
@@ -36,7 +36,7 @@ public sealed partial class DrawingCommandEngine
             var features = DraftLinks.Features(source);
             for (var i = 0; i < features.Count; i++)
             {
-                if (EntityGeometry.Distance(features[i], tip) > 1e-8) continue;
+                if (EntityGeometry.Distance(features[i], tip) > DistanceTolerance) continue;
                 if (owner != null) return false;
                 owner = source;
                 link = new(new(source.Id, i));
@@ -62,7 +62,7 @@ public sealed partial class DrawingCommandEngine
         if (Drawing is null) return CommandResult.Failure("Open a drawing first.");
         var selected = Drawing.Entities.Where(e => Selection.Contains(e.Id)).ToArray();
         if (selected.Length != Selection.Count || selected.Any(e => e.Kind != EntityKind.Circle || EntityInspection.Problem(e) is not null ||
-            Math.Abs(e.Radius - selected[0].Radius) > 1e-8))
+            Math.Abs(e.Radius - selected[0].Radius) > DistanceTolerance))
             return CommandResult.Failure("Select equal circles for a hole callout, or clear the selection for a note.");
         ReturnToSelect();
         Tool = DrawingCommand.Leader;

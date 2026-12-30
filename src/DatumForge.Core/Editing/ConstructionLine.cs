@@ -30,10 +30,10 @@ internal readonly record struct ConstructionLine(CadPoint Start, CadPoint End, b
         return double.IsFinite(intersection.X) && double.IsFinite(intersection.Y);
     }
 
-    public bool IntersectsSegment(ConstructionLine other)
+    public bool IntersectsSegment(ConstructionLine other, double tolerance = EntitySplitter.Tolerance)
     {
-        static bool Touches(ConstructionLine edge, CadPoint p) =>
-            EntitySplitter.Near(p, ObjectSnapper.ClosestPoint(edge.Start, edge.End, p));
+        bool Touches(ConstructionLine edge, CadPoint p) =>
+            EntitySplitter.Near(p, ObjectSnapper.ClosestPoint(edge.Start, edge.End, p), tolerance);
 
         return TryIntersect(other, out _) || Touches(this, other.Start) || Touches(this, other.End) ||
             Touches(other, Start) || Touches(other, End);

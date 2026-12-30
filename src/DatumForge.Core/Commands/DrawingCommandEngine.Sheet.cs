@@ -10,7 +10,7 @@ public sealed partial class DrawingCommandEngine
     {
         if (selection.Length == 0) throw new ExpressionError("Select the title block or its top horizontal edge.");
         var horizontal = selection.Where(e => e.Kind == EntityKind.Line && e.Points.Count == 2 &&
-            Math.Abs(e.Points[0].Y - e.Points[1].Y) < 1e-8).OrderByDescending(e => e.Points[0].Y).FirstOrDefault();
+            Math.Abs(e.Points[0].Y - e.Points[1].Y) < DistanceTolerance).OrderByDescending(e => e.Points[0].Y).FirstOrDefault();
         var reference = horizontal ?? (selection.Length == 1 && selection[0].Kind == EntityKind.Rectangle ? selection[0] : null);
         if (reference == null || EntityGeometry.SelectionBounds([reference]) is not { } box)
             throw new ExpressionError("Select a horizontal line, rectangle or generated title block.");

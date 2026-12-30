@@ -33,6 +33,7 @@ internal static class DraftLinks
     internal static void Expand(DrawingDocument drawing, ref DrawingEntity[] originals, ref DrawingEntity[] edits)
     {
         if (!drawing.Entities.Any(e => e.Attachment != null)) return;
+        var tolerance = GeometryTolerance.Distance(drawing.Units);
         var changed = new Dictionary<Guid, DrawingEntity>();
         for (var i = 0; i < edits.Length; i++)
         {
@@ -57,17 +58,17 @@ internal static class DraftLinks
             {
                 var attached = first.Index == -1
                     ? Source(first) is { Kind: EntityKind.Circle } hole &&
-                        Math.Abs(EntityGeometry.Distance(hole.Points[0], target.Points[0]) - hole.Radius) < 1e-8 &&
-                        (target.HoleCount == 0 || Math.Abs(target.Radius - hole.Radius) < 1e-8 && EqualHoles(link, hole))
-                    : Resolve(first, true) is { } tip && EntityGeometry.Distance(tip, target.Points[0]) < 1e-8;
+                        Math.Abs(EntityGeometry.Distance(hole.Points[0], target.Points[0]) - hole.Radius) < tolerance &&
+                        (target.HoleCount == 0 || Math.Abs(target.Radius - hole.Radius) < tolerance && EqualHoles(link, hole))
+                    : Resolve(first, true) is { } tip && EntityGeometry.Distance(tip, target.Points[0]) < tolerance;
                 if (!attached) target.Attachment = null;
                 continue;
             }
             if (target.Kind == EntityKind.Dimension && target.DimensionKind is DimensionKind.Radius or DimensionKind.Diameter)
             {
                 if (Source(first) is not { } curve || !ObjectSnapper.TryGetCurve(curve, out var arc) ||
-                    EntityInspection.Distance(arc.Center, target.Points[0]) >= 1e-8 ||
-                    Math.Abs(arc.Radius - target.Radius) >= 1e-8)
+                    EntityInspection.Distance(arc.Center, target.Points[0]) >= tolerance ||
+                    Math.Abs(arc.Radius - target.Radius) >= tolerance)
                     target.Attachment = null;
                 continue;
             }
@@ -76,8 +77,8 @@ internal static class DraftLinks
             {
                 EntityKind.Dimension when target.DimensionKind == DimensionKind.Linear =>
                     link.Second is { } second && Resolve(second, includeUnchanged: true) is { } end &&
-                    EntityInspection.Distance(p, target.Points[0]) < 1e-8 && EntityInspection.Distance(end, target.Points[1]) < 1e-8,
-                _ => target.Points.All(q => Math.Abs(link.Vertical ? q.X - p.X : q.Y - p.Y) < 1e-8)
+                    EntityInspection.Distance(p, target.Points[0]) < tolerance && EntityInspection.Distance(end, target.Points[1]) < tolerance,
+                _ => target.Points.All(q => Math.Abs(link.Vertical ? q.X - p.X : q.Y - p.Y) < tolerance)
             };
             if (!matches) target.Attachment = null;
         }
@@ -153,7 +154,7 @@ internal static class DraftLinks
         edits = [.. edits, .. after];
 
         bool EqualHoles(DraftAttachment link, DrawingEntity hole) => link.OtherHoles.IsDefaultOrEmpty ||
-            link.OtherHoles.All(id => Source(new(id, 0)) is { Kind: EntityKind.Circle } other && Math.Abs(other.Radius - hole.Radius) < 1e-8);
+            link.OtherHoles.All(id => Source(new(id, 0)) is { Kind: EntityKind.Circle } other && Math.Abs(other.Radius - hole.Radius) < tolerance);
 
         DrawingEntity? Source(FeaturePoint point) => changed.GetValueOrDefault(point.Source) ??
             drawing.Entities.Find(e => e.Id == point.Source);

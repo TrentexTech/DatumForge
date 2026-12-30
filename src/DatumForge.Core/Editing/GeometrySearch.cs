@@ -4,7 +4,7 @@ using static DatumForge.Core.Editing.EntityInspection;
 namespace DatumForge.Core.Editing;
 
 /// <summary>Compare actual paths after using the drawing index to exclude distant objects.</summary>
-internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance, double? closureTolerance)
+internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance, double? explicitTolerance)
 {
     private readonly DrawingSpatialIndex _index = new();
 
@@ -31,7 +31,7 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance, 
     {
         foreach (var (index, entity) in drawing.Entities.Index())
         {
-            if (entity.Kind is not (EntityKind.Line or EntityKind.Polyline or EntityKind.Spline or EntityKind.Bezier or EntityKind.Arc or EntityKind.EllipticalArc) || Closed(entity, closureTolerance))
+            if (entity.Kind is not (EntityKind.Line or EntityKind.Polyline or EntityKind.Spline or EntityKind.Bezier or EntityKind.Arc or EntityKind.EllipticalArc) || Closed(entity, explicitTolerance))
                 continue;
             var path = Path(entity);
             foreach (var point in new[] { path[0], path[^1] })
@@ -74,7 +74,8 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance, 
         if (first.Kind == EntityKind.Text || second.Kind == EntityKind.Text)
             return first.Kind == second.Kind && Near(first.Points[0], second.Points[0]) && first.Text == second.Text &&
                 Math.Abs(TextGeometry.Height(first) - TextGeometry.Height(second)) <= tolerance &&
-                Math.Abs(Math.IEEERemainder(first.TextRotationDegrees - second.TextRotationDegrees, 360)) <= tolerance;
+                Math.Abs(Math.IEEERemainder(first.TextRotationDegrees - second.TextRotationDegrees, 360)) <=
+                (explicitTolerance ?? GeometryTolerance.AngleDegrees);
         if ((first.Kind == EntityKind.Dimension) != (second.Kind == EntityKind.Dimension)) return false;
         if (first.Kind == EntityKind.Dimension && (first.DimensionKind != second.DimensionKind ||
             first.DimensionKind != DimensionKind.Linear && !Near(first.Points[1], second.Points[1]))) return false;
@@ -91,8 +92,8 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance, 
 
         var p = first.Kind == EntityKind.Dimension ? DimensionGeometry.Path(first) : Path(first);
         var q = second.Kind == EntityKind.Dimension ? DimensionGeometry.Path(second) : Path(second);
-        var closed = Closed(first, closureTolerance);
-        if (p.Count != q.Count || closed != Closed(second, closureTolerance)) return false;
+        var closed = Closed(first, explicitTolerance);
+        if (p.Count != q.Count || closed != Closed(second, explicitTolerance)) return false;
         var count = closed ? p.Count - 1 : p.Count;
         if (!closed) return Matches(0, 1) || Matches(count - 1, -1);
         for (var start = 0; start < count; start++)

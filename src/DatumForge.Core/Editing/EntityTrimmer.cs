@@ -13,7 +13,7 @@ internal static class EntityTrimmer
 
     internal static bool CanBound(EntityKind kind) => kind == EntityKind.Spline || Supports(kind);
 
-    internal static List<Cut> Boundaries(DrawingEntity target, IEnumerable<DrawingEntity> cutters)
+    internal static List<Cut> Boundaries(DrawingEntity target, IEnumerable<DrawingEntity> cutters, double tolerance = Tolerance)
     {
         var cuts = new List<Cut>();
         var curved = ObjectSnapper.TryGetCurve(target, out var arc);
@@ -102,26 +102,26 @@ internal static class EntityTrimmer
         var unique = new List<Cut>();
         foreach (var cut in cuts)
         {
-            if (!closed && (Near(cut.Point, path[0]) || Near(cut.Point, path[^1]))) continue;
-            if (unique.Count == 0 || !Near(cut.Point, unique[^1].Point)) unique.Add(cut);
+            if (!closed && (Near(cut.Point, path[0], tolerance) || Near(cut.Point, path[^1], tolerance))) continue;
+            if (unique.Count == 0 || !Near(cut.Point, unique[^1].Point, tolerance)) unique.Add(cut);
         }
-        if (closed && unique.Count > 1 && Near(unique[0].Point, unique[^1].Point)) unique.RemoveAt(unique.Count - 1);
+        if (closed && unique.Count > 1 && Near(unique[0].Point, unique[^1].Point, tolerance)) unique.RemoveAt(unique.Count - 1);
         return unique;
 
         void AddCurveHits(IEnumerable<CadPoint> hits)
         {
             foreach (var hit in hits)
-                if (Locate(target, hit, Tolerance) is { } cut) cuts.Add(cut);
+                if (Locate(target, hit, tolerance, tolerance) is { } cut) cuts.Add(cut);
         }
 
         void AddSegmentHit(int index, CadPoint point)
         {
-            var hit = SegmentCut(index, path[index], path[index + 1], point);
+            var hit = SegmentCut(index, path[index], path[index + 1], point, tolerance);
             cuts.Add(closed && hit.Position == path.Count - 1 ? new(path[0], 0) : hit);
         }
     }
 
-    internal static TrimPreview? Plan(DrawingEntity target, List<Cut> cuts, Cut pick, out string error)
+    internal static TrimPreview? Plan(DrawingEntity target, List<Cut> cuts, Cut pick, double tolerance, out string error)
     {
         var closed = Closed(target);
         error = closed ? "A closed object needs two distinct intersections." : "No interior intersection to trim to.";
@@ -132,22 +132,22 @@ internal static class EntityTrimmer
         var before = index > 0 ? cuts[index - 1] : closed ? cuts[^1] : Start(target);
         var after = index < cuts.Count ? cuts[index] : closed ? cuts[0] : End(target);
         error = "Pick a portion between intersections, away from a cutting edge.";
-        if ((closed || index > 0) && Near(pick.Point, before.Point) ||
-            (closed || index < cuts.Count) && Near(pick.Point, after.Point)) return null;
+        if ((closed || index > 0) && Near(pick.Point, before.Point, tolerance) ||
+            (closed || index < cuts.Count) && Near(pick.Point, after.Point, tolerance)) return null;
 
         error = "The trim would leave geometry too small to represent.";
-        var removed = Portion(target, before, after);
+        var removed = Portion(target, before, after, tolerance);
         if (removed is null) return null;
         DrawingEntity? first;
         DrawingEntity? second = null;
-        if (closed) first = Portion(target, after, before);
-        else if (index == 0) first = Portion(target, after, End(target));
+        if (closed) first = Portion(target, after, before, tolerance);
+        else if (index == 0) first = Portion(target, after, End(target), tolerance);
         else
         {
-            first = Portion(target, Start(target), before);
+            first = Portion(target, Start(target), before, tolerance);
             if (index < cuts.Count)
             {
-                second = Portion(target, after, End(target));
+                second = Portion(target, after, End(target), tolerance);
                 if (second is null) return null;
                 second.Id = Guid.NewGuid();
             }

@@ -11,14 +11,14 @@ public sealed partial class DrawingCommandEngine
 
     public CadPoint? ProjectTrimPoint(CadPoint point, double tolerance) =>
         Tool == DrawingCommand.Trim && SelectedPath is { } source
-            ? EntitySplitter.Locate(source, point, tolerance)?.Point : null;
+            ? EntitySplitter.Locate(source, point, tolerance, DistanceTolerance)?.Point : null;
 
     // Reuse intersections while moving the cursor. A commit always checks the live drawing again.
     public TrimPreview? PreviewTrim(CadPoint point, out string error)
     {
         error = "Pick a point on the selected object.";
         if (Tool != DrawingCommand.Trim || Drawing is null || SelectedPath is not { } source ||
-            EntitySplitter.Locate(source, point, EntitySplitter.Tolerance) is not { } pick) return null;
+            EntitySplitter.Locate(source, point, DistanceTolerance, DistanceTolerance) is not { } pick) return null;
         if (PathProblem(source, DrawingCommand.Trim) is { } problem)
         {
             error = problem;
@@ -29,10 +29,10 @@ public sealed partial class DrawingCommandEngine
             cache.Count != Drawing.Entities.Count || !cache.Visible.SetEquals(visible))
         {
             var layers = visible.ToHashSet();
-            var cuts = EntityTrimmer.Boundaries(source, Drawing.Entities.Where(e => e.IsViewVisible && layers.Contains(e.LayerId)));
+            var cuts = EntityTrimmer.Boundaries(source, Drawing.Entities.Where(e => e.IsViewVisible && layers.Contains(e.LayerId)), DistanceTolerance);
             _trimCache = cache = new(source, Drawing.GeometryRevision, Drawing.Entities.Count, layers, cuts);
         }
-        return EntityTrimmer.Plan(source, cache.Boundaries, pick, out error);
+        return EntityTrimmer.Plan(source, cache.Boundaries, pick, DistanceTolerance, out error);
     }
 
     private CommandResult TrimArguments(string[] args)
@@ -48,13 +48,13 @@ public sealed partial class DrawingCommandEngine
     {
         var source = SelectedPath;
         if (PathProblem(source, DrawingCommand.Trim) is { } error) return CommandResult.Failure(error);
-        if (source is null || EntitySplitter.Locate(source, point, EntitySplitter.Tolerance) is not { } pick)
+        if (source is null || EntitySplitter.Locate(source, point, DistanceTolerance, DistanceTolerance) is not { } pick)
             return CommandResult.Failure("Pick a point on the selected object.");
 
         if (ResolveBoundaries(source, specified) is not { } cutters)
             return CommandResult.Failure("Use other visible lines, polylines, splines, Bézier curves, arcs, circles, ellipses or rectangles as cutters.");
-        var boundaries = EntityTrimmer.Boundaries(source, cutters);
-        var plan = EntityTrimmer.Plan(source, boundaries, pick, out var problem);
+        var boundaries = EntityTrimmer.Boundaries(source, cutters, DistanceTolerance);
+        var plan = EntityTrimmer.Plan(source, boundaries, pick, DistanceTolerance, out var problem);
         if (plan is null) return CommandResult.Failure(problem);
 
         var kind = source.Kind;

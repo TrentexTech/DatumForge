@@ -19,7 +19,7 @@ public sealed partial class DrawingCommandEngine
                 return CommandResult.Failure("Join objects in the same view or remove them from their views first.");
             if (sources.Length < 2 || !sources.All(PathAssembly.CanJoin))
                 return CommandResult.Failure("Select at least two connected lines, arcs, open polylines, splines or Bézier curves to join.");
-            if (PathAssembly.Join(sources, out var error) is not { } joined) return CommandResult.Failure(error);
+            if (PathAssembly.Join(sources, DistanceTolerance, out var error) is not { } joined) return CommandResult.Failure(error);
             var sampled = joined.Kind == EntityKind.Polyline && sources.Any(e => e.Kind is EntityKind.Arc or EntityKind.EllipticalArc or EntityKind.Spline or EntityKind.Bezier);
 
             var replacements = sources.ToDictionary(e => e.Id, _ => Array.Empty<DrawingEntity>());

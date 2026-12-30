@@ -13,7 +13,7 @@ public sealed partial class DrawingCommandEngine
 
     private DrawingEntity[] Holes(DrawingEntity[] sources, string operation, string[] args)
     {
-        if (sources.Length == 0 || sources.Any(e => e.Kind != EntityKind.Circle || Math.Abs(e.Radius - sources[0].Radius) > 1e-8)
+        if (sources.Length == 0 || sources.Any(e => e.Kind != EntityKind.Circle || Math.Abs(e.Radius - sources[0].Radius) > DistanceTolerance)
             || sources.Select(e => e.Points[0]).Distinct().Count() != sources.Length)
             throw new ExpressionError("Select equal pilot circles at distinct centers.");
         var diameter = DraftNumber(args[1], true);

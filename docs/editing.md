@@ -977,7 +977,9 @@ A failed `CHECK` or `VALIDATE` stops execution at its line. The default **One un
 
 Use `CLOSE` to return exactly to the first vertex. For polylines, inspection, area, grips, hatching and path edits also recognize small arithmetic errors at the seam. The allowance depends on the shorter adjacent edge and the floating-point spacing of each coordinate. It never exceeds 0.001% of that edge per axis. The stored vertices stay unchanged during inspection and hatching.
 
-Append `TOL` and a nonnegative value or expression to override the inspection tolerance, as in `CHECK EQUAL_LENGTH Square TOL 0.001`. `CHECK CLOSED Square TOL 0` requires exactly matching endpoints. A looser check does not change the path or its eligibility for editing.
+Distance checks, searches, endpoint joins and typed split/trim picks use the equivalent of `1e-8` mm in the drawing units. Angle checks use `1e-8` degrees. Straight segment length and on-circle checks also account for the resolution of the endpoint coordinates along the measured direction, capped at 0.01% of the length per segment.
+
+Append `TOL` and a nonnegative absolute value or expression in drawing units (degrees for angle comparisons) to replace the automatic allowance, as in `CHECK EQUAL_LENGTH Square TOL 0.001`. `CHECK CLOSED Square TOL 0` requires exactly matching endpoints. A looser check does not change the path or its eligibility for editing.
 
 ### Finding geometry
 

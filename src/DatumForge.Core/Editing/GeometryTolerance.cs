@@ -10,6 +10,19 @@ internal static class GeometryTolerance
     public const double RelativeIntersection = 1e-14;
     public const double RelativeDegeneracy = 1e-12;
 
+    public static double Distance(DrawingUnits units) => DistanceMm / units.MillimetersPerUnit();
+
+    // Project the uncertainty in each endpoint onto the segment. An unrelated large
+    // coordinate must not relax a comparison (e.g. a horizontal line at Y = 1e12).
+    public static double LengthNoise(CadPoint a, CadPoint b)
+    {
+        var length = EntityGeometry.Distance(a, b);
+        if (length == 0 || !double.IsFinite(length)) return 0;
+        var x = Math.Abs((b.X - a.X) / length) * (Resolution(a.X) + Resolution(b.X));
+        var y = Math.Abs((b.Y - a.Y) / length) * (Resolution(a.Y) + Resolution(b.Y));
+        return Math.Min(x + y, length * 1e-4);
+    }
+
     // Use the spacing on the finite side even at double.MaxValue.
     public static double Resolution(double value)
     {

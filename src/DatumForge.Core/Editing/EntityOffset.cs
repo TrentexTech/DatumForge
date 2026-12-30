@@ -3,22 +3,20 @@ using DatumForge.Core.Models;
 namespace DatumForge.Core.Editing;
 
 /// <summary>Parallel paths with straight, mitered joins. The original geometry is never edited.</summary>
-internal static class EntityOffset
+internal sealed class EntityOffset(double tolerance)
 {
-    private const double Tolerance = EntityInspection.DefaultTolerance;
-
     // Positive means radially outward on curves and left of traversal on straight paths.
-    public static int Side(DrawingEntity source, CadPoint pick)
+    public int Side(DrawingEntity source, CadPoint pick)
     {
         if (CadEllipse.TryCreate(source, out var ellipse))
         {
-            if (EntityInspection.Distance(ellipse.Nearest(pick), pick) <= Tolerance) return 0;
+            if (EntityInspection.Distance(ellipse.Nearest(pick), pick) <= tolerance) return 0;
             return ellipse.Contains(pick) ? -1 : 1;
         }
         if (ObjectSnapper.TryGetCurve(source, out var arc))
         {
             var gap = EntityInspection.Distance(arc.Center, pick) - arc.Radius;
-            return Math.Abs(gap) > Tolerance ? Math.Sign(gap) : 0;
+            return Math.Abs(gap) > tolerance ? Math.Sign(gap) : 0;
         }
 
         var path = EntityInspection.Path(source);
@@ -32,7 +30,7 @@ internal static class EntityOffset
             if (new ConstructionLine(a, b).Direction() is not { } direction) return 0;
             var gap = direction.X * (pick.Y - a.Y) - direction.Y * (pick.X - a.X);
             var distance = EntityInspection.Distance(pick, ObjectSnapper.ClosestPoint(a, b, pick));
-            if (distance <= Tolerance) return 0;
+            if (distance <= tolerance) return 0;
             // A corner can be closest on both edges. Prefer the clearer side.
             if (distance < nearest || distance == nearest && Math.Abs(gap) > Math.Abs(signed))
             {
@@ -41,13 +39,13 @@ internal static class EntityOffset
             }
             if ((a.Y > pick.Y) != (b.Y > pick.Y) && (gap > 0) == (b.Y > a.Y)) inside = !inside;
         }
-        if (!EntitySplitter.Closed(source)) return Math.Abs(signed) > Tolerance ? Math.Sign(signed) : 0;
+        if (!EntitySplitter.Closed(source)) return Math.Abs(signed) > tolerance ? Math.Sign(signed) : 0;
         // A pick beyond a corner can lie on the extension of an edge. Use polygon containment.
         var area = EntityInspection.SignedArea(path);
         return double.IsFinite(area) ? Math.Sign(area) * (inside ? 1 : -1) : 0;
     }
 
-    public static DrawingEntity? Create(DrawingEntity source, double signedDistance, out string error)
+    public DrawingEntity? Create(DrawingEntity source, double signedDistance, out string error)
     {
         error = "The offset cannot be represented accurately.";
         var copy = new DrawingEntity { Kind = source.Kind, LayerId = source.LayerId };
@@ -118,7 +116,7 @@ internal static class EntityOffset
         return copy;
     }
 
-    private static List<CadPoint>? ParallelPath(IReadOnlyList<CadPoint> path, bool closed, double distance)
+    private List<CadPoint>? ParallelPath(IReadOnlyList<CadPoint> path, bool closed, double distance)
     {
         var count = path.Count - 1;
         var normals = new CadPoint[count];
@@ -153,12 +151,12 @@ internal static class EntityOffset
             var dx = points[i + 1].X - points[i].X;
             var dy = points[i + 1].Y - points[i].Y;
             // Even a simple-looking inset can have passed through a zero-length edge.
-            if (dx * normals[i].Y - dy * normals[i].X <= Tolerance) return null;
+            if (dx * normals[i].Y - dy * normals[i].X <= tolerance) return null;
         }
         return points;
     }
 
-    private static bool IntersectsItself(IReadOnlyList<CadPoint> path, bool closed)
+    private bool IntersectsItself(IReadOnlyList<CadPoint> path, bool closed)
     {
         // Sweep along the longer axis so long polylines need few exact intersection tests.
         var count = path.Count - 1;
@@ -176,7 +174,7 @@ internal static class EntityOffset
         for (var i = 0; i < count; i++)
         {
             var (a, box) = edges[i];
-            var range = box.Inflate(Tolerance);
+            var range = box.Inflate(tolerance);
             var end = horizontal ? range.Right : range.Top;
             var edge = new ConstructionLine(path[a], path[a + 1], true);
             for (var j = i + 1; j < count && Start(edges[j].Box) <= end; j++)
@@ -185,7 +183,7 @@ internal static class EntityOffset
                 var gap = Math.Abs(a - b);
                 if (gap == 1 || closed && gap == count - 1 || !range.Intersects(otherBox)) continue;
                 var other = new ConstructionLine(path[b], path[b + 1], true);
-                if (edge.IntersectsSegment(other)) return true;
+                if (edge.IntersectsSegment(other, tolerance)) return true;
             }
         }
         return false;

@@ -18,6 +18,7 @@ public sealed partial class DrawingCommandEngine
 
     private DrawingEditJournal Journal { get; }
     public DrawingDocument? Drawing { get; private set; }
+    private double DistanceTolerance => GeometryTolerance.Distance(Drawing!.Units);
     public LayoutDefinition? Layout { get; set; }
     public ArcPointOrder ArcOrder { get; set; }
     public DrawingCommand Tool { get; private set; } = DrawingCommand.Select;

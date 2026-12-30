@@ -34,7 +34,7 @@ public sealed partial class DrawingCommandEngine
         var bore = bores[0];
         var seat = bores[^1];
         var center = bore.Points[0];
-        if (depth > 0 && (EntityGeometry.Distance(center, seat.Points[0]) > 1e-8 || seat.Radius <= bore.Radius))
+        if (depth > 0 && (EntityGeometry.Distance(center, seat.Points[0]) > DistanceTolerance || seat.Radius <= bore.Radius))
             throw new ExpressionError("Choose concentric circles with a larger seat.");
         var outer = sources.Except(bores).Single();
         if (HatchGeometry.Boundary(outer) is not { } loop || EntityGeometry.SelectionBounds([outer]) is not { } box)

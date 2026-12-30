@@ -9,7 +9,7 @@ internal sealed class InspectionCommands(DrawingDocument drawing, IReadOnlySet<G
 {
     private const int ReportLimit = 200;
     private double? _override;
-    private double Tolerance => _override ?? DefaultTolerance;
+    private double Tolerance => _override ?? GeometryTolerance.Distance(drawing.Units);
     private static string Number(double n) => double.IsFinite(n) ? CommandExpressions.Format(n)
         : throw new ExpressionError("Measurement is outside the finite range.");
     private static string Point(CadPoint p) => $"({CommandExpressions.PointText(p)})";
@@ -177,24 +177,24 @@ internal sealed class InspectionCommands(DrawingDocument drawing, IReadOnlySet<G
             case "EQUAL_LENGTH":
                 if (args.Length > 2)
                 {
-                    var lengths = args.Skip(1).Select(name => Length(Valid(name)) ??
-                        throw new ExpressionError($"Cannot measure length of {name}."));
-                    return Compare(lengths, null, "object");
+                    return Compare(args.Skip(1).Select(MeasureObject), null, "object");
                 }
                 if (entity.Kind is not (EntityKind.Rectangle or EntityKind.Polyline))
                     throw new ExpressionError("Supply a path with multiple edges or two or more objects.");
-                return Compare(Lengths(Path(entity)), null, "edge");
+                var path = Path(entity);
+                return Compare(path.Zip(path.Skip(1), MeasureEdge), null, "edge");
             case "ANGLES" when args.Length == 3:
                 if (entity.Kind is not (EntityKind.Rectangle or EntityKind.Polyline) || !Closed(entity, _override))
                     return Failed("Use a closed polygon.");
                 var angle = expressions.Evaluate(args[2]);
                 if (angle <= 0 || angle >= 360) return Failed("Specify an interior angle between 0 and 360 degrees.");
-                return Compare(InteriorAngles(Path(entity)), angle, "vertex");
+                return Compare(InteriorAngles(Path(entity)).Select(value => (value, 0d)), angle, "vertex",
+                    _override ?? GeometryTolerance.AngleDegrees);
             case "ON_CIRCLE" when args.Length == 3:
                 var circle = Valid(args[2]);
                 if (circle.Kind != EntityKind.Circle || entity.Kind is not (EntityKind.Line or EntityKind.Polyline or EntityKind.Rectangle))
                     throw new ExpressionError("Use CHECK ON_CIRCLE path circle.");
-                return Compare(Path(entity).Select(p => Distance(circle.Points[0], p)), circle.Radius, "vertex");
+                return Compare(Path(entity).Select(p => MeasureEdge(circle.Points[0], p)), circle.Radius, "vertex");
             default:
                 throw new ExpressionError("Use CHECK CLOSED path, EQUAL_LENGTH path, ANGLES path degrees, ON_CIRCLE path circle or NO_DUPLICATES.");
         }
@@ -202,20 +202,37 @@ internal sealed class InspectionCommands(DrawingDocument drawing, IReadOnlySet<G
 
         CommandResult Failed(string reason) => Result($"{label} failed · {reason}", success: false);
 
-        CommandResult Compare(IEnumerable<double> values, double? expected, string item)
+        (double, double) MeasureEdge(CadPoint a, CadPoint b) =>
+            (Distance(a, b), _override.HasValue ? 0 : GeometryTolerance.LengthNoise(a, b));
+
+        (double, double) MeasureObject(string name)
+        {
+            var source = Valid(name);
+            if (source.Kind is EntityKind.Line or EntityKind.Centerline)
+                return MeasureEdge(source.Points[0], source.Points[1]);
+            return (Length(source) ?? throw new ExpressionError($"Cannot measure length of {name}."), 0);
+        }
+
+        CommandResult Compare(IEnumerable<(double Value, double Noise)> values, double? expected, string item,
+            double? limit = null)
         {
             var count = 0;
             var min = double.PositiveInfinity;
             var max = double.NegativeInfinity;
-            foreach (var value in values)
+            var lower = double.NegativeInfinity;
+            var upper = double.PositiveInfinity;
+            var tolerance = limit ?? Tolerance;
+            foreach (var (value, noise) in values)
             {
                 count++;
                 if (!double.IsFinite(value)) return Failed($"Invalid measurement at {item} {count}.");
                 min = Math.Min(min, value);
                 max = Math.Max(max, value);
-                if (expected is { } target && Math.Abs(value - target) > Tolerance)
+                lower = Math.Max(lower, value - noise);
+                upper = Math.Min(upper, value + noise);
+                if (expected is { } target && Math.Abs(value - target) > tolerance + noise)
                     return Failed($"{item} {count} measured {Number(value)}, expected {Number(target)}.");
-                if (expected is null && max - min > Tolerance)
+                if (expected is null && lower - upper > tolerance)
                     return Failed($"{item} {count} · lengths range from {Number(min)} to {Number(max)}.");
             }
             return count < 2 ? Failed("Insufficient or degenerate geometry.") : Result($"{label} passed");
