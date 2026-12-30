@@ -8,6 +8,47 @@ namespace DatumForge.Tests;
 
 public sealed partial class ViewportFeedbackTests
 {
+    [Theory]
+    [InlineData(DimensionKind.Linear)]
+    [InlineData(DimensionKind.Angular)]
+    [InlineData(DimensionKind.Radius)]
+    [InlineData(DimensionKind.Diameter)]
+    public Task BothFitCommandsIncludeDimensionLabelsAndDecorations(DimensionKind kind) => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Select";
+        var drawing = viewport.Drawing!;
+        drawing.Units = DrawingUnits.Millimeters;
+        var entity = new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Dimension,
+            DimensionKind = kind,
+            Radius = kind == DimensionKind.Angular ? 6 : 5,
+            Points = kind switch
+            {
+                DimensionKind.Angular => [new(7, 0), default, new(0, 7)],
+                DimensionKind.Linear => [new(-5, 0), new(5, 0)],
+                _ => [new(-4, 1), new(5, 1)]
+            }
+        };
+        drawing.Entities.Add(entity);
+        foreach (var action in new[] { "ZoomAll", "ZoomSelection" })
+        {
+            Assert.Null(viewport.Navigate(action));
+            using var frame = CapturePixels(window);
+            var label = Assert.Single(viewport.PaintedLabels).Bounds;
+            Assert.True(new Rect(viewport.Bounds.Size).Contains(label));
+            var view = CadSelectionBounds.FromPoints(viewport.ToWorld(default), viewport.ToWorld(new(600, 400)));
+            var path = AnnotationPath.Create(entity, drawing.Units)!;
+            Assert.Equal(view, path.IncludeIn(view));
+            if (action == "ZoomAll")
+            {
+                Click(window, label.Center);
+                Assert.Null(viewport.Navigate("100"));
+            }
+        }
+    });
+
     [Fact]
     public Task NavigationFitsOnlyVisibleOrSelectedGeometryAndPreservesSelection() => InViewport((window, viewport) =>
     {

@@ -30,25 +30,26 @@ public sealed partial class DrawingViewport
                 var selection = action == "ZoomSelection" ? Engine.Selection : null;
                 if (EntityGeometry.VisibleBounds(Drawing, selection) is not { } box)
                     return selection is null ? "No visible geometry to fit." : "Select visible objects to zoom to.";
+                var visible = Drawing.Layers.Where(l => l.IsDrawable()).Select(l => l.Id).ToHashSet();
+                foreach (var entity in Drawing.Entities)
+                {
+                    if (!entity.IsViewVisible || !visible.Contains(entity.LayerId) ||
+                        selection is not null && !selection.Contains(entity.Id) ||
+                        AnnotationPath.Create(entity, Drawing.Units) is not { } path) continue;
+                    box = path.IncludeIn(box);
+                    LabelPlacement placement;
+                    if (entity.Kind == EntityKind.Leader && path.Elbow is { } elbow)
+                        placement = LeaderPlacement(entity, elbow);
+                    else if (DimensionGeometry.TryCreate(entity, out var dimension))
+                        placement = DimensionPlacement(path, dimension, entity.Points[0], entity.Points[1], entity);
+                    else continue;
+                    var anchor = placement.Anchor;
+                    var label = LabelBox(placement, new(anchor.X, -anchor.Y), LabelHeight, UnitsPerMillimeter);
+                    box = box.Union(new(label.Left, -label.Bottom, label.Right, -label.Top));
+                }
                 if (ViewportNavigation.Fit(box, Bounds.Width, Bounds.Height) is not { } fit)
                     return "Drawing bounds exceed the viewport range.";
-                var mm = UnitsPerMillimeter;
-                var visible = Drawing.Layers.Where(l => l.IsVisible).Select(l => l.Id).ToHashSet();
-                var padded = box;
-                foreach (var leader in Drawing.Entities)
-                {
-                    if (!leader.IsViewVisible || leader.Kind != EntityKind.Leader || !visible.Contains(leader.LayerId) ||
-                        selection is not null && !selection.Contains(leader.Id) || !LeaderGeometry.Valid(leader)) continue;
-                    var text = LeaderGeometry.Label(leader, Drawing.Units, Drawing.DimensionStyle);
-                    var label = MeasureLabel(text, LabelHeight);
-                    var width = label.Width + (AnnotationLabel.ElbowMm + AnnotationLabel.LeaderGapMm + AnnotationLabel.PaddingMm) * mm;
-                    var halfHeight = label.Height / 2 + AnnotationLabel.PaddingMm * mm;
-                    var end = leader.Points[1];
-                    var sign = end.X < leader.Points[0].X ? -1 : 1;
-                    padded = padded.Include(new(end.X + sign * width, end.Y + halfHeight))
-                        .Include(new(end.X, end.Y - halfHeight));
-                }
-                ApplyView(padded == box ? fit : ViewportNavigation.Fit(padded, Bounds.Width, Bounds.Height) ?? fit);
+                ApplyView(fit);
                 break;
             case "ZoomWindow":
                 _zoomWindow = true;

@@ -65,6 +65,16 @@ public sealed record AnnotationPath((CadPoint Start, CadPoint End)[] Lines, Anno
     private static CadPoint ElbowEnd(CadPoint start, CadPoint landing, double mm) =>
         new(landing.X + (landing.X < start.X ? -1 : 1) * AnnotationLabel.ElbowMm * mm, landing.Y);
 
+    public CadSelectionBounds IncludeIn(CadSelectionBounds bounds)
+    {
+        if (Arc is { } arc)
+            foreach (var point in ArcGeometry.BoundsPoints(arc)) bounds = bounds.Include(point);
+        // Open and filled arrows share the same vertices.
+        foreach (var (a, b) in Segments(filled: false))
+            bounds = bounds.Include(a).Include(b);
+        return bounds;
+    }
+
     internal IEnumerable<(CadPoint Start, CadPoint End)> Segments(bool filled)
     {
         foreach (var line in Lines) yield return line;

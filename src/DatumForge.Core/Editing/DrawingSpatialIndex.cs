@@ -122,11 +122,7 @@ public sealed class DrawingSpatialIndex
             if (entity.Points.Count == 0) continue;
             var bounds = BoundsOf(entity, out var arcCenter);
             if (AnnotationPath.Create(entity, _units) is { } annotation)
-            {
-                // BoundsOf already includes arc extrema. Open and filled arrows share the same vertices.
-                foreach (var (a, b) in annotation.Segments(filled: false))
-                    bounds = bounds.Include(a).Include(b);
-            }
+                bounds = annotation.IncludeIn(bounds);
             var (world, pixels) = _renderPadding?.Invoke(entity) ?? default;
             leaves.Add(new Node(bounds, i, world, pixels));
 

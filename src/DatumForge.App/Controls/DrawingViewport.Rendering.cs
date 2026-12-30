@@ -603,9 +603,7 @@ public sealed partial class DrawingViewport
     {
         if (Drawing is null || AnnotationPath.Create(entity, Drawing.Units) is not { Elbow: { } elbow } path) return;
         DrawAnnotationPath(context, pen, path);
-        var side = new Point(elbow.X < entity.Points[1].X ? -1 : 1, 0);
-        var label = LeaderGeometry.Label(entity, Drawing.Units, Drawing.DimensionStyle);
-        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, ToScreen(elbow), side, preview ? null : entity, leader: true);
+        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, LeaderPlacement(entity, elbow), preview ? null : entity);
     }
 
     private double UnitsPerMillimeter => 1 / (Drawing?.Units ?? DrawingUnits.Millimeters).MillimetersPerUnit();
@@ -625,42 +623,47 @@ public sealed partial class DrawingViewport
         DrawingEntity? entity)
     {
         var path = AnnotationPath.ForDimension(dimension, start, end, Drawing?.Units ?? DrawingUnits.Millimeters);
+        DrawAnnotationPath(context, pen, path);
+        if (dimension.Kind == DimensionKind.Radius)
+        {
+            var first = ToScreen(dimension.Start);
+            DrawSegment(context, pen, first - new Point(4, 0), first + new Point(4, 0));
+            DrawSegment(context, pen, first - new Point(0, 4), first + new Point(0, 4));
+        }
+        var placement = DimensionPlacement(path, dimension, start, end, entity);
+        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, placement, entity);
+    }
+
+    // Anchors are model points. Normals point in screen directions (positive Y down).
+    private readonly record struct LabelPlacement(string Text, CadPoint Anchor, Point Normal, bool Inline = false, bool Leader = false);
+
+    private LabelPlacement LeaderPlacement(DrawingEntity entity, CadPoint elbow) =>
+        new(LeaderGeometry.Label(entity, Drawing!.Units, Drawing.DimensionStyle), elbow,
+            new Point(elbow.X < entity.Points[1].X ? -1 : 1, 0), Leader: true);
+
+    private LabelPlacement DimensionPlacement(AnnotationPath path, CadDimension dimension, CadPoint start, CadPoint end, DrawingEntity? entity)
+    {
         if (path.Arc is { } arc)
         {
-            DrawAnnotationPath(context, pen, path);
             var angle = arc.StartAngle + arc.SweepAngle / 2;
-            DrawDimensionLabel(context, pen.Brush ?? Brushes.White, DimensionLabel(dimension, entity?.DimensionLabel),
-                ToScreen(dimension.Midpoint), new Point(Math.Cos(angle), -Math.Sin(angle)), entity);
-            return;
+            return new(DimensionLabel(dimension, entity?.DimensionLabel), dimension.Midpoint, new(Math.Cos(angle), -Math.Sin(angle)));
         }
-        var first = ToScreen(dimension.Start);
-        var second = ToScreen(dimension.End);
-        // Even a subpixel span can have visible extension lines and an elbow.
         var normal = new Point((dimension.End.Y - dimension.Start.Y) / dimension.Length,
             (dimension.End.X - dimension.Start.X) / dimension.Length);
-        DrawAnnotationPath(context, pen, path);
         var label = DimensionLabel(dimension, entity?.DimensionLabel, entity?.MeasurementScale ?? Engine.PendingMeasurementScale(end));
         if (dimension.Kind != DimensionKind.Linear)
         {
-            if (dimension.Kind == DimensionKind.Radius)
-            {
-                DrawSegment(context, pen, first - new Point(4, 0), first + new Point(4, 0));
-                DrawSegment(context, pen, first - new Point(0, 4), first + new Point(0, 4));
-            }
             if (path.Elbow is { } elbow) normal = new Point(elbow.X < end.X ? -1 : 1, 0);
             else if (normal.Y > 0 || normal.Y == 0 && normal.X > 0) normal *= -1;
-            DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, ToScreen(path.Elbow ?? end), normal, entity);
-            return;
+            return new(label, path.Elbow ?? end, normal);
         }
-        var startReference = ToScreen(start);
-        var endReference = ToScreen(end);
-        var outward = (first.X - startReference.X + second.X - endReference.X) * normal.X +
-            (first.Y - startReference.Y + second.Y - endReference.Y) * normal.Y;
+        var outward = (dimension.Start.X - start.X + dimension.End.X - end.X) * normal.X +
+            (start.Y - dimension.Start.Y + end.Y - dimension.End.Y) * normal.Y;
         if (outward < 0 || outward == 0 && (normal.Y > 0 || Math.Abs(normal.Y) < 1e-9 && normal.X > 0))
-            normal = new Point(-normal.X, -normal.Y);
+            normal *= -1;
         var inline = Drawing?.DimensionStyle.InlineText == true &&
             MeasureLabel(label, LabelHeight).InlineGap(dimension, UnitsPerMillimeter) > 0;
-        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, ToScreen(dimension.Midpoint), normal, entity, inline);
+        return new(label, dimension.Midpoint, normal, inline);
     }
 
     private void DrawAnnotationPath(DrawingContext context, IPen pen, AnnotationPath path)
@@ -743,30 +746,29 @@ public sealed partial class DrawingViewport
         return _annotationCache[key] = FormatAnnotation(label, size, new ImmutableSolidColorBrush(solid.Color, solid.Opacity));
     }
 
-    private void DrawDimensionLabel(
-        DrawingContext context,
-        IBrush brush,
-        string label,
-        Point midpoint,
-        Point normal,
-        DrawingEntity? entity,
-        bool inline = false,
-        bool leader = false)
+    private Rect LabelBox(LabelPlacement placement, Point midpoint, double size, double mm)
     {
-        var size = LabelSizeAt(EffectiveZoom);
-        if (size < MinVisibleFontSize || !MayShowText(midpoint, label, size)) return;
-        var mm = PixelsPerMillimeter;
+        var (label, _, normal, inline, leader) = placement;
         var bounds = MeasureLabel(label, size);
         var clearance = leader ? bounds.Width / 2 + AnnotationLabel.LeaderGapMm * mm
             : bounds.Clearance(normal.X, normal.Y, mm);
         var center = inline ? midpoint : midpoint + normal * clearance;
         var origin = new Point(center.X - bounds.Width / 2, center.Y - bounds.Height / 2);
-        var box = new Rect(origin, new Size(bounds.Width, bounds.Height)).Inflate(AnnotationLabel.PaddingMm * mm);
+        return new Rect(origin, new Size(bounds.Width, bounds.Height)).Inflate(AnnotationLabel.PaddingMm * mm);
+    }
+
+    private void DrawDimensionLabel(DrawingContext context, IBrush brush, LabelPlacement placement, DrawingEntity? entity)
+    {
+        var size = LabelSizeAt(EffectiveZoom);
+        var midpoint = ToScreen(placement.Anchor);
+        if (size < MinVisibleFontSize || !MayShowText(midpoint, placement.Text, size)) return;
+        var box = LabelBox(placement, midpoint, size, PixelsPerMillimeter);
         if (!new Rect(Bounds.Size).Intersects(box)) return;
+        var origin = box.Deflate(AnnotationLabel.PaddingMm * PixelsPerMillimeter).TopLeft;
         var background = ParseBrush(Layout?.BackgroundColor, "#101419");
-        background.Opacity = inline ? 1 : 0.92;
+        background.Opacity = placement.Inline ? 1 : 0.92;
         context.FillRectangle(background, box);
-        DrawAnnotationText(context, label, brush, size, origin);
+        DrawAnnotationText(context, placement.Text, brush, size, origin);
         if (entity is not null) _dimensionLabels.Add((box, entity));
     }
 
