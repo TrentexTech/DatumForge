@@ -7,6 +7,47 @@ namespace DatumForge.Tests;
 
 public sealed partial class ViewportFeedbackTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task OffsetLabelPaddingPreservesBothArrowWingsAndExtensionMarks(bool filled) => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Select";
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 20 };
+        var drawing = viewport.Drawing!;
+        drawing.Units = DrawingUnits.Millimeters;
+        drawing.DimensionStyle = new(FilledArrows: filled);
+        drawing.Entities.Add(new DrawingEntity
+        {
+            Kind = EntityKind.Dimension, LayerId = drawing.Layers[0].Id, Points = [new(-5, 0), new(5, 0)]
+        });
+        using var frame = CapturePixels(window);
+        foreach (var x in new[] { 200, 240, 359, 399 })
+        {
+            Assert.True(Enumerable.Range(182, 5).Max(y => frame.GetPixel(x, y).Red) > 80);
+            Assert.True(Enumerable.Range(213, 5).Max(y => frame.GetPixel(x, y).Red) > 80);
+        }
+    });
+
+    [Fact]
+    public Task InlineLabelStillMasksTheDimensionLine() => InViewport((window, viewport) =>
+    {
+        viewport.ActiveTool = "Select";
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 10 };
+        var drawing = viewport.Drawing!;
+        drawing.Units = DrawingUnits.Millimeters;
+        drawing.DimensionStyle = new(InlineText: true);
+        drawing.Entities.Add(new DrawingEntity
+        {
+            Kind = EntityKind.Dimension, LayerId = drawing.Layers[0].Id, Points = [new(-20, 0), new(20, 0)]
+        });
+        using var frame = CapturePixels(window);
+        var box = Assert.Single(viewport.PaintedLabels).Bounds;
+        Assert.Equal(200, box.Center.Y, 6);
+        Assert.Equal(frame.GetPixel(10, 10), frame.GetPixel((int)box.Left + 4, 200));
+        Assert.True(frame.GetPixel((int)box.Left - 4, 200).Red > 80);
+    });
+
     [Fact]
     public Task NearCollinearPreviewAndFinishedDashedArcDrawBothEndsWithoutClosingTheGap() => InViewport((window, viewport) =>
     {

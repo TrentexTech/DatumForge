@@ -618,8 +618,7 @@ public sealed partial class DrawingViewport
     private void DrawLeader(DrawingContext context, IPen pen, DrawingEntity entity, bool preview)
     {
         if (Drawing is null || AnnotationPath.Create(entity, Drawing.Units) is not { Elbow: { } elbow } path) return;
-        DrawAnnotationPath(context, pen, path);
-        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, LeaderPlacement(entity, elbow), preview ? null : entity);
+        DrawAnnotation(context, pen, path, LeaderPlacement(entity, elbow), preview ? null : entity);
     }
 
     private double UnitsPerMillimeter => 1 / (Drawing?.Units ?? DrawingUnits.Millimeters).MillimetersPerUnit();
@@ -639,9 +638,8 @@ public sealed partial class DrawingViewport
         DrawingEntity? entity)
     {
         var path = AnnotationPath.ForDimension(dimension, start, end, Drawing?.Units ?? DrawingUnits.Millimeters);
-        DrawAnnotationPath(context, pen, path);
         var placement = DimensionPlacement(path, dimension, start, end, entity);
-        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, placement, entity);
+        DrawAnnotation(context, pen, path, placement, entity);
     }
 
     // Anchors are model points. Normals point in screen directions (positive Y down).
@@ -786,18 +784,25 @@ public sealed partial class DrawingViewport
         return new Rect(origin, new Size(bounds.Width, bounds.Height)).Inflate(AnnotationLabel.PaddingMm * mm);
     }
 
-    private void DrawDimensionLabel(DrawingContext context, IBrush brush, LabelPlacement placement, DrawingEntity? entity)
+    private void DrawAnnotation(DrawingContext context, IPen pen, AnnotationPath path, LabelPlacement placement, DrawingEntity? entity)
     {
         var size = LabelSizeAt(EffectiveZoom);
         var midpoint = ToScreen(placement.Anchor);
-        if (size < MinVisibleFontSize || !MayShowText(midpoint, placement.Text, size)) return;
-        var box = LabelBox(placement, midpoint, size, PixelsPerMillimeter);
-        if (!new Rect(Bounds.Size).Intersects(box)) return;
+        var box = size >= MinVisibleFontSize && MayShowText(midpoint, placement.Text, size)
+            ? LabelBox(placement, midpoint, size, PixelsPerMillimeter) : default;
+        if (box == default || !new Rect(Bounds.Size).Intersects(box))
+        {
+            DrawAnnotationPath(context, pen, path);
+            return;
+        }
+        // Only inline labels mask their own path. Offset padding can overlap arrow wings.
+        if (placement.Inline) DrawAnnotationPath(context, pen, path);
         var origin = box.Deflate(AnnotationLabel.PaddingMm * PixelsPerMillimeter).TopLeft;
         var background = ParseBrush(Layout?.BackgroundColor, "#101419");
         background.Opacity = placement.Inline ? 1 : 0.92;
         context.FillRectangle(background, box);
-        DrawAnnotationText(context, placement.Text, brush, size, origin);
+        if (!placement.Inline) DrawAnnotationPath(context, pen, path);
+        DrawAnnotationText(context, placement.Text, pen.Brush ?? Brushes.White, size, origin);
         if (entity is not null) _dimensionLabels.Add((box, entity));
     }
 
