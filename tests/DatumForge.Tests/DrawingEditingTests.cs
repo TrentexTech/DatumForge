@@ -5,6 +5,29 @@ namespace DatumForge.Tests;
 
 public sealed class EntityHitTesterTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FlatEndsDoNotStealHitsFromVisibleLines(bool indexed)
+    {
+        var drawing = DrawingWithLayer(out var wide);
+        var thin = new DrawingLayer();
+        drawing.Layers.Add(thin);
+        var bottom = Line(thin.Id, new(0, 0), new(100, 0));
+        var top = Line(wide.Id, new(0, 0), new(80, 0));
+        drawing.Entities.AddRange([bottom, top]);
+        var index = indexed ? new DrawingSpatialIndex() : null;
+        DrawingEntity? Pick(double x, double y) => EntityHitTester.HitTest(drawing, new(x, y), 3, index,
+            strokeRadius: layer => layer == wide ? 15 : 0.5);
+
+        Assert.Same(top, Pick(79, 14));
+        Assert.Same(bottom, Pick(92, 0));
+        Assert.Null(Pick(92, 5));
+        Assert.Null(Pick(-12, 0));
+        Assert.Same(bottom, Pick(103, 0));
+        Assert.Null(Pick(104, 0));
+    }
+
     [Fact]
     public void HitTestChoosesTopmostVisibleEntity()
     {

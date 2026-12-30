@@ -32,10 +32,7 @@ public static class EntityHitTester
             var entity = candidates[i];
             if (!entity.IsViewVisible || entity.Points.Count == 0 || !strokeRadii.TryGetValue(entity.LayerId, out var radius)) continue;
             if (entity.Kind == EntityKind.Text) radius = 0;
-            var distance = DistanceToGeometry(entity, point, drawing.Units, drawing.DimensionStyle.FilledArrows);
-            // Tolerance is a minimum radius, not extra padding around a wide stroke.
-            if (distance > Math.Max(tolerance, radius)) continue;
-            var gap = Math.Max(0, distance - radius);
+            var gap = DistanceToGeometry(entity, point, drawing.Units, drawing.DimensionStyle.FilledArrows, radius, tolerance);
             if (!double.IsFinite(gap) || gap >= bestGap || filter is not null && !filter(entity)) continue;
             // Dense hatching must not hide a selectable source edge.
             if (entity.Kind == EntityKind.Hatch)
@@ -51,67 +48,68 @@ public static class EntityHitTester
     }
 
     internal static double DistanceToGeometry(DrawingEntity entity, CadPoint point,
-        DrawingUnits units = DrawingUnits.Millimeters, bool filledArrows = false)
+        DrawingUnits units = DrawingUnits.Millimeters, bool filledArrows = false,
+        double radius = 0, double tolerance = double.PositiveInfinity)
     {
+        // Tolerance is a minimum pick radius, not extra padding around a wide stroke.
+        double Gap(double distance) => distance <= Math.Max(tolerance, radius)
+            ? Math.Max(0, distance - radius) : double.PositiveInfinity;
+
+        double SegmentGap(CadPoint start, CadPoint end)
+        {
+            var dx = end.X - start.X;
+            var dy = end.Y - start.Y;
+            var lengthSquared = dx * dx + dy * dy;
+            var along = (point.X - start.X) * dx + (point.Y - start.Y) * dy;
+            if (lengthSquared > 0 && along >= 0 && along <= lengthSquared)
+                return Gap(Math.Abs((point.X - start.X) * dy - (point.Y - start.Y) * dx) / Math.Sqrt(lengthSquared));
+
+            // Flat caps stop at the endpoint. Keep a proximity pick for thin strokes
+            // without treating the space past the cap as a direct hit.
+            var distance = Distance(along <= 0 ? start : end, point);
+            return radius < tolerance && distance <= tolerance ? distance : double.PositiveInfinity;
+        }
+
         return entity.Kind switch
         {
             EntityKind.Hatch when entity.Hatch?.Pattern == HatchPattern.Solid =>
                 HatchGeometry.Contains(entity, point) ? 0 : double.PositiveInfinity,
-            EntityKind.Hatch => HatchGeometry.Strokes(entity).Select(s => SegmentDistance(s.Start, s.End, point))
+            EntityKind.Hatch => HatchGeometry.Strokes(entity).Select(s => SegmentGap(s.Start, s.End))
                 .DefaultIfEmpty(double.PositiveInfinity).Min(),
-            EntityKind.Ellipse or EntityKind.EllipticalArc when CadEllipse.TryCreate(entity, out var ellipse) => Distance(ellipse.Nearest(point), point),
-            EntityKind.Circle => Math.Abs(Distance(entity.Points[0], point) - entity.Radius),
+            EntityKind.Ellipse or EntityKind.EllipticalArc when CadEllipse.TryCreate(entity, out var ellipse) => Gap(Distance(ellipse.Nearest(point), point)),
+            EntityKind.Circle => Gap(Math.Abs(Distance(entity.Points[0], point) - entity.Radius)),
             EntityKind.Arc when entity.Points.Count > 2 &&
                                 ArcGeometry.TryCreate(entity.Points[0], entity.Points[1], entity.Points[2], out var arc) =>
-                ArcGeometry.DistanceTo(arc, point),
-            EntityKind.Rectangle when entity.Points.Count > 1 => RectangleDistance(entity.Points, point),
-            EntityKind.Spline or EntityKind.Bezier => Distance(CubicPath.Nearest(entity, point).Point, point),
-            EntityKind.Polyline => PolylineDistance(entity.Points, point),
+                Gap(ArcGeometry.DistanceTo(arc, point)),
+            EntityKind.Rectangle when entity.Points.Count > 1 => PathGap(RectangleGeometry.Corners(entity.Points), closed: true),
+            EntityKind.Spline or EntityKind.Bezier => Gap(Distance(CubicPath.Nearest(entity, point).Point, point)),
+            EntityKind.Polyline => PathGap(entity.Points, closed: false),
             EntityKind.CenterMark when entity.Points.Count == 2 =>
-                CenterGeometry.Tips(entity.Points[0], entity.Points[1]).Min(tip => SegmentDistance(entity.Points[0], tip, point)),
+                CenterGeometry.Tips(entity.Points[0], entity.Points[1]).Min(tip => SegmentGap(entity.Points[0], tip)),
             EntityKind.Leader or EntityKind.Dimension => AnnotationPath.Create(entity, units) is { } annotation
-                ? AnnotationDistance(annotation, point, filledArrows) : double.PositiveInfinity,
-            EntityKind.Text => TextGeometry.DistanceTo(entity, point),
-            _ when entity.Points.Count > 1 => SegmentDistance(entity.Points[0], entity.Points[1], point),
-            _ => Distance(entity.Points[0], point)
+                ? AnnotationGap(annotation) : double.PositiveInfinity,
+            EntityKind.Text => Gap(TextGeometry.DistanceTo(entity, point)),
+            _ when entity.Points.Count > 1 => SegmentGap(entity.Points[0], entity.Points[1]),
+            _ => Gap(Distance(entity.Points[0], point))
         };
-    }
 
-    private static double AnnotationDistance(AnnotationPath annotation, CadPoint point, bool filled)
-    {
-        if (filled && annotation.ContainsFill(point)) return 0;
-        var distance = annotation.Arc is { } arc ? ArcGeometry.DistanceTo(arc, point) : double.PositiveInfinity;
-        foreach (var (start, end) in annotation.Segments(filled))
-            distance = Math.Min(distance, SegmentDistance(start, end, point));
-        return distance;
-    }
+        double AnnotationGap(AnnotationPath annotation)
+        {
+            if (filledArrows && annotation.ContainsFill(point)) return 0;
+            var gap = annotation.Arc is { } arc ? Gap(ArcGeometry.DistanceTo(arc, point)) : double.PositiveInfinity;
+            foreach (var (start, end) in annotation.Segments(filledArrows))
+                gap = Math.Min(gap, SegmentGap(start, end));
+            return gap;
+        }
 
-    private static double PolylineDistance(IReadOnlyList<CadPoint> points, CadPoint point)
-    {
-        if (points.Count == 1) return Distance(points[0], point);
-        var distance = double.MaxValue;
-        for (var index = 1; index < points.Count; index++)
-            distance = Math.Min(distance, SegmentDistance(points[index - 1], points[index], point));
-        return distance;
-    }
-
-    private static double RectangleDistance(IReadOnlyList<CadPoint> points, CadPoint point)
-    {
-        var corners = RectangleGeometry.Corners(points);
-        return Enumerable.Range(0, corners.Length)
-            .Min(index => SegmentDistance(corners[index], corners[(index + 1) % corners.Length], point));
-    }
-
-    private static double SegmentDistance(CadPoint start, CadPoint end, CadPoint point)
-    {
-        var dx = end.X - start.X;
-        var dy = end.Y - start.Y;
-        var lengthSquared = dx * dx + dy * dy;
-        if (lengthSquared == 0) return Distance(start, point);
-
-        var projection = ((point.X - start.X) * dx + (point.Y - start.Y) * dy) / lengthSquared;
-        projection = Math.Clamp(projection, 0, 1);
-        return Distance(new CadPoint(start.X + projection * dx, start.Y + projection * dy), point);
+        double PathGap(IReadOnlyList<CadPoint> points, bool closed)
+        {
+            if (points.Count == 1) return Gap(Distance(points[0], point));
+            var gap = closed ? SegmentGap(points[^1], points[0]) : double.PositiveInfinity;
+            for (var index = 1; index < points.Count; index++)
+                gap = Math.Min(gap, SegmentGap(points[index - 1], points[index]));
+            return gap;
+        }
     }
 
     private static double Distance(CadPoint first, CadPoint second) =>
