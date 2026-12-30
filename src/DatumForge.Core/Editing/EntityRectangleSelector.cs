@@ -67,10 +67,24 @@ public static class EntityRectangleSelector
         var candidates = index?.Query(drawing, bounds.Inflate(margin)) ?? drawing.Entities;
         return candidates
             .Where(entity => entity.IsViewVisible && visibleLayerIds.Contains(entity.LayerId))
-            .Where(entity => crossing ? Intersects(entity, bounds) : IsContained(entity, bounds))
+            .Where(Matches)
             .Where(entity => filter is null || filter(entity))
             .Select(entity => entity.Id)
             .ToArray();
+
+        bool Matches(DrawingEntity entity)
+        {
+            if (!LeaderPath.TryCreate(entity, drawing.Units, out var leader))
+                return crossing ? Intersects(entity, bounds) : IsContained(entity, bounds);
+            var filled = drawing.DimensionStyle.FilledArrows;
+            if (crossing && filled && leader.ContainsFill(new(bounds.Left, bounds.Bottom))) return true;
+            foreach (var (start, end) in leader.Segments(filled))
+            {
+                if (crossing && SegmentIntersects(bounds, start, end)) return true;
+                if (!crossing && (!bounds.Contains(start) || !bounds.Contains(end))) return false;
+            }
+            return !crossing;
+        }
     }
 
     private static bool IsContained(DrawingEntity entity, CadSelectionBounds bounds)

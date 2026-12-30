@@ -184,6 +184,64 @@ public sealed class RadialDimensionTests
     }
 
     [Fact]
+    public void VerticalLeaderExtensionTracksUnitsAndWindowSelection()
+    {
+        _drawing.Units = DrawingUnits.Meters;
+        var leader = Run("LEADER 0,0 0,10 Note").CreatedEntity!;
+        var index = new DrawingSpatialIndex();
+        Assert.Null(EntityHitTester.HitTest(_drawing, new(1, 10), .01, index));
+        _drawing.Units = DrawingUnits.Millimeters;
+        Assert.Same(leader, EntityHitTester.HitTest(_drawing, new(3, 10), .01, index));
+        Assert.Null(EntityHitTester.HitTest(_drawing, new(3.1, 10), .01, index));
+        Assert.Null(EntityHitTester.HitTest(_drawing, new(-1, 10), .01, index));
+        Assert.Equal(leader.Id, Assert.Single(EntityRectangleSelector.Select(_drawing, new(1, 9), new(2, 11), true, index)));
+        Assert.Empty(EntityRectangleSelector.Select(_drawing, new(-2, -1), new(2, 11), false, index));
+        Assert.Equal(leader.Id, Assert.Single(EntityRectangleSelector.Select(_drawing, new(-2, -1), new(3, 11), false, index)));
+    }
+
+    [Theory]
+    [InlineData(DimensionKind.Radius)]
+    [InlineData(DimensionKind.Diameter)]
+    public void OnlyRadialLabelsOnOrOutsideTheRimHaveAnExtension(DimensionKind kind)
+    {
+        _drawing.Units = DrawingUnits.Millimeters;
+        var entity = new DrawingEntity
+        {
+            LayerId = _drawing.Layers[0].Id,
+            Kind = EntityKind.Dimension,
+            DimensionKind = kind,
+            Radius = 10,
+            Points = [new(0, 0), new(0, 5)]
+        };
+        _drawing.Entities.Add(entity);
+        Assert.Null(EntityHitTester.HitTest(_drawing, new(2, 5), .01));
+        entity.Points[1] = new(0, 10);
+        Assert.Same(entity, EntityHitTester.HitTest(_drawing, new(2, 10), .01));
+        entity.Points[1] = new(0, 15);
+        Assert.Same(entity, EntityHitTester.HitTest(_drawing, new(0, 13), .01));
+        Assert.Same(entity, EntityHitTester.HitTest(_drawing, new(2, 15), .01));
+    }
+
+    [Theory]
+    [InlineData("LEADER 0,0 10,0 Note", 0, 1)]
+    [InlineData("DRA #001 20,0", 10, 1)]
+    [InlineData("DDI #001 20,0", 10, -1)]
+    [InlineData("DDI #001 20,0", -10, 1)]
+    public void PickingDistinguishesOpenAndFilledLeaderArrows(string command, double tip, int direction)
+    {
+        _drawing.Units = DrawingUnits.Millimeters;
+        Run("CIRCLE 0,0 10");
+        var leader = Run(command).CreatedEntity!;
+        var index = new DrawingSpatialIndex();
+        DrawingEntity? Pick(double x, double y) => EntityHitTester.HitTest(_drawing, new(tip + direction * x, y), .01, index);
+        Assert.Same(leader, Pick(2.5, 1));
+        Assert.Null(Pick(2, .4));
+        _drawing.DimensionStyle = DimensionStyle.Technical;
+        Assert.Same(leader, Pick(2, .4));
+        Assert.Null(Pick(2.6, .4));
+    }
+
+    [Fact]
     public void IndexHitTestsAndSnapsIncludeFarRimAndLeader()
     {
         Run("CIRCLE 0,0 10");

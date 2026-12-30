@@ -444,6 +444,8 @@ Use **Annotate → Style** to change existing and future dimensions in this draw
 
 Labels stay anchored when you zoom or pan, even when they overlap. Dimension text sits 1.5 mm clear of the line or arc. Inline text has 1 mm of space on each side. Leaders and external radial dimensions use a 3 mm horizontal extension. Leader text starts 1 mm beyond that extension. The viewport uses 1 mm of padding around labels for the background and selection.
 
+Hover over or click any part of a leader, including the arrowhead and horizontal extension, to highlight or select the annotation. This also works for hole callouts and radius and diameter dimensions.
+
 Dimension and leader arrowheads scale with zoom from a physical length of 2.5 mm, matching SVG export. On short spans, arrowheads shrink to at most one third of the dimension line or arc length, or half the distance from a leader's tip to its bend.
 
 Linear extension lines leave a 1 mm gap at the measured point and extend 1.5 mm beyond the dimension line. When the point is 2 mm or less from the dimension line, a short mark extends 1.5 mm on each side instead. Angular dimension arms extend 1.5 mm past the reference point or the arc, whichever is farther from the vertex. These distances scale with zoom and match SVG export.

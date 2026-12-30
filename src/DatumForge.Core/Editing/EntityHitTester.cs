@@ -32,7 +32,9 @@ public static class EntityHitTester
             var entity = candidates[i];
             if (!entity.IsViewVisible || entity.Points.Count == 0 || !strokeRadii.TryGetValue(entity.LayerId, out var radius)) continue;
             if (entity.Kind == EntityKind.Text) radius = 0;
-            var distance = DistanceToGeometry(entity, point);
+            var distance = LeaderPath.TryCreate(entity, drawing.Units, out var leader)
+                ? LeaderDistance(leader, point, drawing.DimensionStyle.FilledArrows)
+                : DistanceToGeometry(entity, point);
             // Tolerance is a minimum radius, not extra padding around a wide stroke.
             if (distance > Math.Max(tolerance, radius)) continue;
             var gap = Math.Max(0, distance - radius);
@@ -73,6 +75,15 @@ public static class EntityHitTester
             _ when entity.Points.Count > 1 => SegmentDistance(entity.Points[0], entity.Points[1], point),
             _ => Distance(entity.Points[0], point)
         };
+    }
+
+    private static double LeaderDistance(LeaderPath leader, CadPoint point, bool filled)
+    {
+        if (filled && leader.ContainsFill(point)) return 0;
+        var distance = double.PositiveInfinity;
+        foreach (var (start, end) in leader.Segments(filled))
+            distance = Math.Min(distance, SegmentDistance(start, end, point));
+        return distance;
     }
 
     private static double DimensionDistance(DrawingEntity entity, CadPoint point)

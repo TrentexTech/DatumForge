@@ -10,6 +10,46 @@ namespace DatumForge.Tests;
 public sealed partial class ViewportFeedbackTests
 {
     [Theory]
+    [InlineData(EntityKind.Leader, DimensionKind.Linear, 1, false)]
+    [InlineData(EntityKind.Leader, DimensionKind.Linear, -1, true)]
+    [InlineData(EntityKind.Dimension, DimensionKind.Radius, -1, false)]
+    [InlineData(EntityKind.Dimension, DimensionKind.Radius, 1, true)]
+    [InlineData(EntityKind.Dimension, DimensionKind.Diameter, 1, false)]
+    [InlineData(EntityKind.Dimension, DimensionKind.Diameter, -1, true)]
+    public Task HoverAndClickPickTheHorizontalLeaderExtension(EntityKind kind, DimensionKind dimension, int side, bool indexed) =>
+        InViewport((window, viewport) =>
+        {
+            viewport.ActiveTool = "Select";
+            viewport.Layout = new LayoutDefinition { ShowGrid = false, ShowLineWeights = false, Zoom = 10000 };
+            var drawing = viewport.Drawing!;
+            drawing.Units = DrawingUnits.Meters;
+            if (indexed) AddDistantLines(drawing);
+            var annotation = new DrawingEntity
+            {
+                LayerId = drawing.Layers[0].Id,
+                Kind = kind,
+                DimensionKind = dimension,
+                Text = "Note",
+                HoleCount = kind == EntityKind.Leader && indexed ? 4 : 0,
+                Radius = .0045,
+                Points = [new(-side * .006, .009), new(0, .003)]
+            };
+            drawing.Entities.Add(annotation);
+            IReadOnlyCollection<Guid>? selection = null;
+            viewport.SelectionChanged += (_, args) => selection = args.EntityIds;
+            var point = new Point(300 + side * 15, 170);
+            using var initial = CapturePixels(window);
+            Assert.False(Assert.Single(viewport.PaintedLabels).Bounds.Contains(point));
+            window.MouseMove(point);
+            using var hover = CapturePixels(window);
+            var highlight = new SkiaSharp.SKColor(0x67, 0xD6, 0xAD);
+            Assert.Equal(highlight, hover.GetPixel((int)point.X, 170));
+            Assert.Equal(highlight, hover.GetPixel(300 - side * 15, 155));
+            Click(window, point);
+            Assert.Equal(annotation.Id, Assert.Single(selection!));
+        });
+
+    [Theory]
     [InlineData(1, 12)]
     [InlineData(1.25, 15)]
     [InlineData(1.5, 18)]

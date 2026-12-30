@@ -14,6 +14,7 @@ public sealed class DrawingSpatialIndex
     private readonly List<Node[]> _levels = [];
     private readonly List<Node> _appended = [];
     private List<DrawingEntity>? _source;
+    private DrawingUnits _units;
     private int _count;
     private int _revision;
 
@@ -35,7 +36,7 @@ public sealed class DrawingSpatialIndex
     /// <summary>Keep the packed tree for small, known appends. Rebuild lazily for other edits.</summary>
     public void OnDrawingChanged(DrawingDocument? drawing)
     {
-        if (drawing is not null && _source == drawing.Entities && _levels.Count > 0 &&
+        if (drawing is not null && _source == drawing.Entities && _units == drawing.Units && _levels.Count > 0 &&
             drawing.GeometryRevision == _revision + 1 && drawing.LastAppendStart == _count &&
             _appended.Count + drawing.Entities.Count - _count <= AppendLimit)
         {
@@ -51,7 +52,8 @@ public sealed class DrawingSpatialIndex
         bool includeArcCenters = false, double worldUnitsPerPixel = 0)
     {
         var entities = drawing.Entities;
-        if (_source is not null && (_source != entities || _count != entities.Count || _revision != drawing.GeometryRevision))
+        if (_source is not null && (_source != entities || _units != drawing.Units ||
+            _count != entities.Count || _revision != drawing.GeometryRevision))
             OnDrawingChanged(drawing);
         if (_source is null) Build(drawing);
         if (_levels.Count == 0) return [];
@@ -119,6 +121,12 @@ public sealed class DrawingSpatialIndex
             var entity = entities[i];
             if (entity.Points.Count == 0) continue;
             var bounds = BoundsOf(entity, out var arcCenter);
+            if (LeaderPath.TryCreate(entity, _units, out var leader))
+            {
+                if (leader.Elbow is { } elbow) bounds = bounds.Include(elbow);
+                bounds = bounds.Include(leader.Arrow.Left).Include(leader.Arrow.Right);
+                if (leader.OppositeArrow is { } other) bounds = bounds.Include(other.Left).Include(other.Right);
+            }
             var (world, pixels) = _renderPadding?.Invoke(entity) ?? default;
             leaves.Add(new Node(bounds, i, world, pixels));
 
@@ -131,6 +139,7 @@ public sealed class DrawingSpatialIndex
 
     private void Build(DrawingDocument drawing)
     {
+        _units = drawing.Units;
         var leaves = new List<Node>(drawing.Entities.Count);
         AddLeaves(drawing.Entities, 0, leaves);
         if (leaves.Count > 0)
