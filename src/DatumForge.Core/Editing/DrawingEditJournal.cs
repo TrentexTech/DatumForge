@@ -411,7 +411,11 @@ public sealed partial class DrawingEditJournal
         entity.MeasurementScale > 0 && double.IsFinite(entity.MeasurementScale) &&
         double.IsFinite(entity.Radius) && double.IsFinite(entity.TextHeight) && double.IsFinite(entity.TextRotationDegrees)
         && entity.Points.All(point => double.IsFinite(point.X) && double.IsFinite(point.Y))
-        && EntityInspection.Problem(entity) is null;
+        // The journal can also copy partial paths. Validate every existing edge
+        // without imposing the construction tool's minimum vertex count.
+        && (entity.Kind is EntityKind.Line or EntityKind.Centerline or EntityKind.Polyline
+            ? EntityInspection.Lengths(entity.Points).All(length => length > 0 && double.IsFinite(length))
+            : EntityInspection.Problem(entity) is null);
 
     private static void ApplySnapshot(DrawingEntity entity, DrawingEntity snapshot)
     {

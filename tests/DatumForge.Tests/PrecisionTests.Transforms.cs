@@ -43,6 +43,16 @@ public sealed partial class PrecisionTests
     }
 
     [Fact]
+    public void StableDistanceDoesNotBypassConstructionRangeLimits()
+    {
+        Assert.Equal(1e308, EntityGeometry.Distance(default, new(1e308, 0)));
+        Assert.False(_engine.Execute("LINE 0,0 1e308,0").Success);
+        Assert.False(_engine.Execute("CIRCLE 0,0 1e308,0").Success);
+        Assert.Empty(Drawing.Entities);
+        Assert.False(_engine.CanUndo);
+    }
+
+    [Fact]
     public void PrecisionLossCannotCollapseAnEdgeOrPartiallyCommitASelection()
     {
         Run("LINE 0,0 100,0");

@@ -307,7 +307,9 @@ public sealed partial class DrawingCommandEngine
 
     private string? ShapeProblem(CadPoint point, double distance)
     {
-        if (!double.IsFinite(distance)) return "Distance out of range.";
+        // Hypot can return a finite length whose square overflows downstream
+        // projection and hit tests. Enforce the same range as typed distances.
+        if (!double.IsFinite(distance * distance)) return "Distance out of range.";
         return Tool switch
         {
             DrawingCommand.Circle when distance == 0 => "Choose a point away from the circle center.",
