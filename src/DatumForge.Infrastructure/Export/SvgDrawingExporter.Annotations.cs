@@ -90,7 +90,7 @@ public sealed partial class SvgDrawingExporter
         var end = Offset(landing, side, 3 * mm);
         var group = new XElement(Svg + "g", new XAttribute("data-dimension", "Leader"),
             new XAttribute("data-references", $"{N(tip.X)},{N(-tip.Y)} {N(landing.X)},{N(-landing.Y)}"),
-            Line(tip, landing), Line(landing, end), Arrowhead(tip, direction, Math.Min(2.5 * mm, distance / 2)));
+            Line(tip, landing), Line(landing, end), Arrowhead(tip, direction, AnnotationArrowhead.LeaderLength(distance, mm)));
         if (entity.HoleCount > 0)
         {
             group.SetAttributeValue("data-holes", entity.HoleCount);
@@ -108,7 +108,8 @@ public sealed partial class SvgDrawingExporter
     {
         var back = Offset(tip, direction, length);
         var side = new CadPoint(-direction.Y, direction.X);
-        var head = Polyline([Offset(back, side, length * .4), tip, Offset(back, side, -length * .4)], _style.FilledArrows);
+        var halfWidth = AnnotationArrowhead.HalfWidth(length);
+        var head = Polyline([Offset(back, side, halfWidth), tip, Offset(back, side, -halfWidth)], _style.FilledArrows);
         if (_style.FilledArrows)
         {
             head.SetAttributeValue("fill", "currentColor");
@@ -129,7 +130,7 @@ public sealed partial class SvgDrawingExporter
         if (entity.DimensionKind != DimensionKind.Linear) group.SetAttributeValue("data-radius", N(entity.Radius));
         if (!string.IsNullOrWhiteSpace(entity.Text)) group.SetAttributeValue("data-label", entity.Text);
         var mm = 1 / _mmPerUnit;
-        var length = Math.Min(2.5 * mm, dimension.Length / 3);
+        var length = AnnotationArrowhead.DimensionLength(dimension.Length, mm);
         var first = dimension.Start;
         var second = dimension.End;
         var anchor = dimension.Midpoint;

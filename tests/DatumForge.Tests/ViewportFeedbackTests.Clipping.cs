@@ -141,6 +141,66 @@ public sealed partial class ViewportFeedbackTests
     });
 
     [Theory]
+    [InlineData(EntityKind.Dimension, 4000, .020, 10)]
+    [InlineData(EntityKind.Dimension, 10000, .020, 25)]
+    [InlineData(EntityKind.Dimension, 10000, .003, 10)]
+    [InlineData(EntityKind.Leader, 4000, .020, 10)]
+    [InlineData(EntityKind.Leader, 10000, .020, 25)]
+    [InlineData(EntityKind.Leader, 10000, .003, 15)]
+    public Task ArrowheadsScaleInMetersAndShortenOnSmallSpans(EntityKind kind, double zoom, double span, int length) =>
+        InViewport((window, viewport) =>
+        {
+            viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = zoom };
+            var drawing = viewport.Drawing!;
+            drawing.Units = DrawingUnits.Meters;
+            drawing.DimensionStyle = new(FilledArrows: true);
+            drawing.Entities.Add(new DrawingEntity
+            {
+                LayerId = drawing.Layers[0].Id,
+                Kind = kind,
+                Text = "Note",
+                Points = [new(0, 0), new(span, 0)]
+            });
+
+            using var frame = CapturePixels(window);
+            // Sample below the shaft, just inside and outside the base of the first arrow.
+            var halfWidth = length * 2 / 5;
+            Assert.True(frame.GetPixel(300 + length - 1, 200 + halfWidth - 1).Red > 120);
+            Assert.True(frame.GetPixel(300 + length - 1, 200 + halfWidth + 1).Red < 50);
+            Assert.True(frame.GetPixel(300 + length + 1, 202).Red < 50);
+        });
+
+    [Theory]
+    [InlineData(DimensionKind.Radius)]
+    [InlineData(DimensionKind.Diameter)]
+    [InlineData(DimensionKind.Angular)]
+    public Task OpenArrowheadsMatchTheScaledSvgProfile(DimensionKind kind) => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 10 };
+        var drawing = viewport.Drawing!;
+        drawing.Units = DrawingUnits.Millimeters;
+        // Each dimension puts a tip at the origin with its base to the right.
+        drawing.Entities.Add(new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Dimension,
+            DimensionKind = kind,
+            Radius = 10,
+            Points = kind switch
+            {
+                DimensionKind.Radius => [new(-10, 0), new(10, 0)],
+                DimensionKind.Diameter => [new(10, 0), new(25, 0)],
+                _ => [new(0, 0), new(0, 10), new(10, 10)]
+            }
+        });
+
+        using var frame = CapturePixels(window);
+        Assert.Contains(Enumerable.Range(208, 3), y => frame.GetPixel(323, y).Red > 100);
+        Assert.True(frame.GetPixel(323, 204).Red < 50);
+        Assert.True(frame.GetPixel(328, 211).Red < 50);
+    });
+
+    [Theory]
     [InlineData(EntityKind.Dimension)]
     [InlineData(EntityKind.Leader)]
     public Task AnnotationLetteringScalesWithZoomAndDisappearsBelowHalfAPixel(EntityKind kind) => InViewport((window, viewport) =>

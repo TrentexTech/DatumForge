@@ -622,10 +622,9 @@ public sealed partial class DrawingViewport
         var distance = double.Hypot(vector.X, vector.Y);
         if (!double.IsFinite(distance) || distance < .01) return;
         var direction = vector / distance;
-        var length = Math.Min(9, distance / 2);
+        var length = AnnotationArrowhead.LeaderLength(distance, PixelsPerMillimeter);
         DrawSegment(context, pen, tip, landing);
-        DrawArrowhead(context, pen, tip, direction, new(-direction.Y, direction.X), length, length * .35,
-            Drawing.DimensionStyle.FilledArrows);
+        DrawAnnotationArrowhead(context, pen, tip, direction, length);
         var side = new Point(direction.X < 0 ? -1 : 1, 0);
         var end = landing + side * 12;
         DrawSegment(context, pen, landing, end);
@@ -633,6 +632,7 @@ public sealed partial class DrawingViewport
         DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, end, side, preview ? null : entity);
     }
 
+    private double PixelsPerMillimeter => EffectiveZoom / (Drawing?.Units ?? DrawingUnits.Millimeters).MillimetersPerUnit();
     private const double LabelOffset = 12;
     private double LabelHeight => Drawing is { } drawing
         ? drawing.DimensionStyle.LabelHeightMm / drawing.Units.MillimetersPerUnit()
@@ -664,14 +664,13 @@ public sealed partial class DrawingViewport
 
         var direction = new Point(dx / screenLength, dy / screenLength);
         var normal = new Point(-direction.Y, direction.X);
-        var arrowLength = Math.Min(9, screenLength / 3);
-        var arrowWidth = Math.Min(4, screenLength / 6);
+        var arrowLength = AnnotationArrowhead.DimensionLength(screenLength, PixelsPerMillimeter);
         DrawSegment(context, pen, first, second);
         var label = DimensionLabel(dimension, entity?.DimensionLabel, entity?.MeasurementScale ?? Engine.PendingMeasurementScale(end));
         if (dimension.Kind != DimensionKind.Linear)
         {
             if (dimension.Kind == DimensionKind.Diameter)
-                DrawArrowhead(context, pen, first, direction, normal, arrowLength, arrowWidth, Drawing?.DimensionStyle.FilledArrows == true);
+                DrawAnnotationArrowhead(context, pen, first, direction, arrowLength);
             else
             {
                 DrawSegment(context, pen, first - new Point(4, 0), first + new Point(4, 0));
@@ -681,7 +680,7 @@ public sealed partial class DrawingViewport
             var extension = (landing.X - second.X) * direction.X + (landing.Y - second.Y) * direction.Y;
             if (extension > 0) DrawSegment(context, pen, second, landing);
             var arrow = dimension.Kind == DimensionKind.Radius && extension > arrowLength ? direction : direction * -1;
-            DrawArrowhead(context, pen, second, arrow, normal, arrowLength, arrowWidth, Drawing?.DimensionStyle.FilledArrows == true);
+            DrawAnnotationArrowhead(context, pen, second, arrow, arrowLength);
             if (extension >= 0)
             {
                 normal = new Point(direction.X < 0 ? -1 : 1, 0);
@@ -697,8 +696,8 @@ public sealed partial class DrawingViewport
         var endReference = ToScreen(end);
         DrawWitnessLine(context, pen, startReference, first, normal);
         DrawWitnessLine(context, pen, endReference, second, normal);
-        DrawArrowhead(context, pen, first, direction, normal, arrowLength, arrowWidth, Drawing?.DimensionStyle.FilledArrows == true);
-        DrawArrowhead(context, pen, second, new Point(-direction.X, -direction.Y), normal, arrowLength, arrowWidth, Drawing?.DimensionStyle.FilledArrows == true);
+        DrawAnnotationArrowhead(context, pen, first, direction, arrowLength);
+        DrawAnnotationArrowhead(context, pen, second, direction * -1, arrowLength);
 
         var outward = (first.X - startReference.X + second.X - endReference.X) * normal.X +
             (first.Y - startReference.Y + second.Y - endReference.Y) * normal.Y;
@@ -713,13 +712,13 @@ public sealed partial class DrawingViewport
     {
         static Point Radial(double angle) => new(Math.Cos(angle), -Math.Sin(angle));
         var center = ToScreen(arc.Center);
-        var length = Math.Min(9, dimension.Length * EffectiveZoom / 3);
+        var length = AnnotationArrowhead.DimensionLength(dimension.Length * EffectiveZoom, PixelsPerMillimeter);
         void DrawArm(CadPoint end, CadPoint tip, double angle, int direction)
         {
             var normal = Radial(angle);
             var tangent = new Point(normal.Y, -normal.X) * direction;
             DrawSegment(context, pen, center, ToScreen(end) + normal * 5);
-            DrawArrowhead(context, pen, ToScreen(tip), tangent, normal, length, length * .45, Drawing?.DimensionStyle.FilledArrows == true);
+            DrawAnnotationArrowhead(context, pen, ToScreen(tip), tangent, length);
         }
         DrawArc(context, pen, arc);
         DrawArm(dimension.Start, arc.Start, arc.StartAngle, 1);
@@ -740,6 +739,10 @@ public sealed partial class DrawingViewport
         var from = Math.Abs(distance) > 8 ? reference + normal * (direction * 3) : point - normal * (direction * 5);
         DrawSegment(context, pen, from, point + normal * (direction * 5));
     }
+
+    private void DrawAnnotationArrowhead(DrawingContext context, IPen pen, Point tip, Point direction, double length) =>
+        DrawArrowhead(context, pen, tip, direction, new(-direction.Y, direction.X), length,
+            AnnotationArrowhead.HalfWidth(length), Drawing?.DimensionStyle.FilledArrows == true);
 
     private void DrawArrowhead(
         DrawingContext context,

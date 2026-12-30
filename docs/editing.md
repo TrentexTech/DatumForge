@@ -442,6 +442,8 @@ Use **Annotate → Style** to change existing and future dimensions in this draw
 
 **Label height** in **Annotate → Style** controls both dimension and leader lettering. The default is 3.5 mm. Labels scale with zoom like regular text. In a drawing that uses meters, the default label reaches a font size of 35 pixels at maximum zoom (1,000,000%). The viewport hides text smaller than 0.5 pixels and caps the font size at 2,048 pixels. SVG uses the specified physical height.
 
+Dimension and leader arrowheads scale with zoom from a physical length of 2.5 mm, matching SVG export. On short spans, arrowheads shrink to at most one third of the dimension line or arc length, or half the distance from a leader's tip to its bend.
+
 On **Annotate**, choose a dimension tool and pick two reference points. Move the pointer to preview the dimension line, extension lines, arrows and label. Click to place it, type a signed offset and press **Enter**, or press **Enter** with an empty input to put the line through the first point. **Esc** cancels an unfinished dimension. Each finished dimension takes one Undo step.
 
 For a row of holes, turn on **Chain** beside the command field. Place the first dimension normally, then click each remaining center once. Horizontal and vertical spans share the first dimension line. Aligned spans reuse its signed offset as the path turns. **Enter** or **Esc** finishes the chain and keeps the spans already placed. Turn off **Chain** to resume individual placement.
