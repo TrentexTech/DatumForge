@@ -97,6 +97,10 @@ dotnet test DatumForge.slnx --configuration Release --no-build
 
 ## Project folder
 
+Choose **New project** on Welcome or the File tab. Enter a project name and the first drawing's name, then choose the parent folder. Check the project file path before selecting **Create project**. DatumForge creates a new subfolder with the project name and leaves existing files and folders untouched.
+
+Under **Project defaults**, choose the units, grid spacing, grid visibility and grid snapping for the first drawing and future drawings. Spacing uses the selected units. Changes you make to an individual layout stay with that layout.
+
 Use **File → New drawing** or the **+** beside **Drawings**. Without an active project, a new untitled drawing opens immediately. **Ctrl+S** asks for a name and folder on the first save. Modified untitled drawings have local [recovery copies](docs/user-data.md#temporary-drawings).
 
 With a project active, **Project drawing** is selected by default. **Save** writes all project drawings and their layouts. Each drawing has its own file in the project folder. Choose **Standalone drawing** to start a separate untitled drawing instead.

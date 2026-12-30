@@ -8,6 +8,19 @@ public sealed class MainViewModelTests : IDisposable
 {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), $"DatumForge.ViewModelTests.{Guid.NewGuid():N}");
 
+    [Fact]
+    public async Task RecentFilesWriteFailureDoesNotReportProjectCreationAsFailed()
+    {
+        Directory.CreateDirectory(_directory);
+        var settings = Path.Combine(_directory, "settings");
+        await File.WriteAllTextAsync(settings, "occupied");
+        using var owner = new MainViewModel(new ProjectStore(), new UserSettingsStore(settings));
+        await owner.CreateProjectInNewFolderAsync(_directory, "Workshop", "Plate", new ProjectSettings());
+        Assert.Equal("Plate", owner.ActiveDrawing!.Name);
+        Assert.True(File.Exists(owner.SelectedProjectTab!.Workspace!.ProjectFilePath));
+        Assert.Contains("Created Workshop but could not save recent files", owner.StatusText);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

@@ -547,30 +547,8 @@ public partial class MainWindow : Window
         CoordinateInput.Focus();
     }
 
-    private async void NewProject_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
-    {
-        var folders = await StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
-        {
-            Title = "Choose a parent folder for the new DatumForge project",
-            AllowMultiple = false
-        });
-        var parent = folders.FirstOrDefault()?.TryGetLocalPath();
-        if (parent is null) return;
-
-        const string baseName = "DatumForge Project";
-        var directory = Path.Combine(parent, baseName);
-        var suffix = 2;
-        while (Directory.Exists(directory)) directory = Path.Combine(parent, $"{baseName} {suffix++}");
-
-        try
-        {
-            await ViewModel.CreateProjectAsync(directory, Path.GetFileName(directory));
-        }
-        catch (Exception exception)
-        {
-            ViewModel.StatusText = $"Could not create project: {exception.Message}";
-        }
-    }
+    private async void NewProject_OnClick(object? sender, RoutedEventArgs e) =>
+        await new NewProjectDialog(ViewModel).ShowDialog(this);
 
     private async void OpenProject_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {

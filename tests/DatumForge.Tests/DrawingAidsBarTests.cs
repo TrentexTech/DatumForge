@@ -331,6 +331,7 @@ public sealed partial class DrawingAidsBarTests
     {
         DatumForge.App.Views.ModalDialog[] dialogs =
         [
+            new DatumForge.App.Views.NewProjectDialog(owner),
             new DatumForge.App.Views.NewDrawingDialog(owner),
             new DatumForge.App.Views.SaveDrawingDialog(owner, owner.SelectedDrawingTab!),
             new DatumForge.App.Views.LayerPropertiesDialog { DataContext = new LayerEditorViewModel(owner, owner.Layers[0]) },

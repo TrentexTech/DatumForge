@@ -1,0 +1,68 @@
+<views:ModalDialog xmlns:views="using:DatumForge.App.Views" xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:DatumForge.App.Controls"
+        x:Class="DatumForge.App.Views.NewProjectDialog"
+        AutomationProperties.Name="New project" Width="540" Classes="dialog prompt">
+    <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
+        <TextBlock Classes="dialog-title" Text="New project" />
+        <ScrollViewer Grid.Row="1" Classes="dialog-body">
+            <StackPanel Classes="dialog-sections">
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                    <StackPanel Classes="form-field">
+                        <TextBlock Classes="field-label" Text="Project name" />
+                        <TextBox x:Name="ProjectName" Classes="form" AutomationProperties.Name="Project name"
+                                 controls:Field.Error="{Binding #NameError.Text}" />
+                        <TextBlock x:Name="NameError" Classes="field-error" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Classes="form-field">
+                        <TextBlock Classes="field-label" Text="First drawing" />
+                        <TextBox x:Name="DrawingName" Classes="form" AutomationProperties.Name="First drawing name"
+                                 controls:Field.Error="{Binding #DrawingError.Text}" />
+                        <TextBlock x:Name="DrawingError" Classes="field-error" />
+                    </StackPanel>
+                </Grid>
+                <StackPanel Classes="form-field">
+                    <TextBlock Classes="field-label" Text="Parent folder" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                        <TextBox x:Name="Folder" Classes="form" PlaceholderText="Choose a folder" AutomationProperties.Name="Parent folder"
+                                 controls:Field.Error="{Binding #FolderError.Text}" ToolTip.Tip="{Binding #Folder.Text}" />
+                        <Button Grid.Column="1" Classes="action" Content="Browse…" Click="Browse_OnClick" />
+                    </Grid>
+                    <TextBlock x:Name="FolderError" Classes="field-error" />
+                </StackPanel>
+                <StackPanel Classes="form-field" IsVisible="{Binding #Destination.Text, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                    <TextBlock Classes="field-label" Text="Project file" />
+                    <TextBlock x:Name="Destination" Classes="dialog-detail" />
+                </StackPanel>
+                <Border Classes="dialog-group">
+                    <StackPanel Spacing="12">
+                        <StackPanel Spacing="4">
+                            <TextBlock Classes="dialog-caption" Text="PROJECT DEFAULTS" />
+                            <TextBlock Classes="dialog-detail" Text="Each new drawing in this project starts with these settings." />
+                        </StackPanel>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                            <StackPanel Classes="form-field">
+                                <TextBlock Classes="field-label" Text="Drawing units" />
+                                <ComboBox x:Name="Units" Classes="form" AutomationProperties.Name="Drawing units" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Classes="form-field">
+                                <TextBlock x:Name="SpacingLabel" Classes="field-label" />
+                                <TextBox x:Name="GridSpacing" Classes="form" AutomationProperties.Name="{Binding #SpacingLabel.Text}"
+                                         controls:Field.Error="{Binding #SpacingError.Text}" />
+                                <TextBlock x:Name="SpacingError" Classes="field-error" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                            <CheckBox x:Name="ShowGrid" Classes="option" Content="Show grid" />
+                            <CheckBox Grid.Column="1" x:Name="SnapToGrid" Classes="option" Content="Snap to grid" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="2" Classes="actions">
+            <Button Classes="action" Content="Cancel" IsCancel="True" Click="Cancel_OnClick" />
+            <Button x:Name="CreateProject" Content="Create project" Classes="action primary" IsDefault="True" Click="Create_OnClick" />
+        </StackPanel>
+    </Grid>
+</views:ModalDialog>

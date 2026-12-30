@@ -240,18 +240,19 @@ public partial class MainViewModel : ViewModelBase
         RefreshLayoutState();
     }
 
-    public async Task CreateProjectAsync(string directory, string name)
+    public async Task CreateProjectAsync(string directory, string name) =>
+        await OpenWorkspaceAsync(await _store.CreateAsync(directory, name), $"Created {name}");
+
+    public async Task CreateProjectInNewFolderAsync(string parent, string name, string firstDrawingName, ProjectSettings settings)
     {
-        var workspace = await _store.CreateAsync(directory, name);
-        await OpenWorkspaceAsync(workspace);
-        StatusText = $"Created {name}";
+        var workspace = await _store.CreateInNewFolderAsync(parent, name, firstDrawingName, settings);
+        await OpenWorkspaceAsync(workspace, $"Created {workspace.Project.Name}");
     }
 
     public async Task OpenProjectAsync(string path)
     {
         var workspace = await _store.LoadProjectAsync(path);
-        await OpenWorkspaceAsync(workspace);
-        StatusText = $"Opened {Path.GetFileName(path)}";
+        await OpenWorkspaceAsync(workspace, $"Opened {Path.GetFileName(path)}");
     }
 
     private (ProjectTabViewModel Project, DrawingTabViewModel Drawing)? FindOpenDrawing(string fullPath)
@@ -561,7 +562,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void DismissWarning() => WarningMessage = null;
 
-    private async Task OpenWorkspaceAsync(ProjectWorkspace workspace)
+    private async Task OpenWorkspaceAsync(ProjectWorkspace workspace, string status)
     {
         var tab = ProjectTabs.FirstOrDefault(item => item.Workspace?.Project.Id == workspace.Project.Id);
         if (tab is null)
@@ -573,7 +574,12 @@ public partial class MainViewModel : ViewModelBase
 
         SelectedProjectTab = tab;
         UserSettings.RememberProject(workspace.ProjectFilePath, workspace.Project.Name);
-        await SaveRecentItemsAsync();
+        try
+        {
+            await SaveRecentItemsAsync();
+            StatusText = status;
+        }
+        catch (Exception exception) { StatusText = $"{status} but could not save recent files: {exception.Message}"; }
     }
 
     private void RestoreProjectViews(ProjectDocument project)
