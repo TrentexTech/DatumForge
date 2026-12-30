@@ -1679,6 +1679,25 @@ public sealed partial class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task SelectAndItsDropdownShareOneEdgeAtEveryScale() => InWorkspace((window, owner, _) =>
+    {
+        window.Width = window.MinWidth;
+        owner.SelectedRibbonTab = "Modify";
+        window.UpdateLayout();
+        var select = window.GetVisualDescendants().OfType<Button>()
+            .Single(b => b.Classes.Contains("ribbon-command") && AutomationProperties.GetName(b) == "Select");
+        var dropdown = window.FindControl<Button>("SelectionOptionsButton")!;
+        foreach (var scale in new[] { 1, 1.25, 1.5, 2 })
+        {
+            window.SetRenderScaling(scale);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.True(select.Bounds.Width > 0);
+            Assert.Equal(select.Bounds.Right, dropdown.Bounds.Left, 6);
+        }
+    });
+
+    [Fact]
     public Task QuickSelectionMenuAndCanvasShortcutsKeepFocusAndRespectEditors() => InWorkspace((window, owner, _) =>
     {
         owner.NewTemporaryDrawing();

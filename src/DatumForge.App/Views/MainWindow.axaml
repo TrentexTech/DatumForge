@@ -313,7 +313,7 @@
                 <ScrollViewer Classes="ribbon-page modify" IsVisible="{Binding IsModifyRibbonTab}">
                     <StackPanel Classes="ribbon-groups">
                         <HeaderedContentControl Classes="ribbon-group" Header="SELECTION">
-                            <StackPanel Orientation="Horizontal">
+                            <StackPanel Orientation="Horizontal" Spacing="0">
                                 <Button Classes="ribbon-command split" Command="{Binding SelectToolCommand}" CommandParameter="Select"
                                         Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Select}"
                                         ToolTip.Tip="{Binding ToolTips[Select]}" AutomationProperties.Name="Select">
