@@ -15,7 +15,7 @@ public sealed partial class SvgDrawingExporter
     private DimensionStyle _style = DimensionStyle.Classic;
     private readonly double _mmPerUnit;
     private readonly Dictionary<string, double> _textWidths = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, double> _dimensionWidths = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, double> _annotationWidths = new(StringComparer.Ordinal);
     private CadSelectionBounds? _bounds;
     private double _maxStroke;
 
@@ -58,7 +58,8 @@ public sealed partial class SvgDrawingExporter
             foreach (var entity in snapshot.Entities)
             {
                 if (!entity.IsViewVisible || !layers.Contains(entity.LayerId)) continue;
-                var measure = entity.Kind == EntityKind.Dimension ? measureDimensionInEms ?? measureTextInEms : measureTextInEms;
+                var annotation = entity.Kind is EntityKind.Dimension or EntityKind.Leader;
+                var measure = annotation ? measureDimensionInEms ?? measureTextInEms : measureTextInEms;
                 if (measure is null) continue;
                 var content = entity.Kind switch
                 {
@@ -71,7 +72,7 @@ public sealed partial class SvgDrawingExporter
                     _ => null
                 };
                 if (content is null) continue;
-                var widths = entity.Kind == EntityKind.Dimension ? exporter._dimensionWidths : exporter._textWidths;
+                var widths = annotation ? exporter._annotationWidths : exporter._textWidths;
                 foreach (var line in content.ReplaceLineEndings("\n").Split('\n'))
                     if (line.Length > 0 && !widths.ContainsKey(line))
                         widths.Add(line, measure(line));

@@ -196,6 +196,7 @@ public sealed class SvgExportTests
         var labels = root.Descendants(Svg + "g").Where(g => g.Attribute("data-dimension") != null)
             .Select(g => g.Element(Svg + "text")!).ToArray();
         Assert.Equal(4, labels.Length);
+        Assert.All(labels, label => Assert.Equal("600", (string?)label.Attribute("font-weight")));
         Assert.All(labels.SelectMany(label => label.DescendantsAndSelf()), run =>
         {
             Assert.Null(run.Attribute("textLength"));
@@ -209,8 +210,33 @@ public sealed class SvgExportTests
         Assert.Equal(14, (double)labels[2].Attribute("x")!);
         Assert.Equal(2, labels[3].Elements(Svg + "tspan").Count());
         var caption = root.Descendants(Svg + "text").Single(t => t.Value == "Caption");
+        Assert.Null(caption.Attribute("font-weight"));
         Assert.NotNull(caption.Attribute("textLength"));
         Assert.Equal("spacingAndGlyphs", (string?)caption.Attribute("lengthAdjust"));
+    }
+
+    [Fact]
+    public async Task LeadersAndDimensionsShareSemiboldMeasurements()
+    {
+        var directory = Directory.CreateTempSubdirectory("DatumForge.Svg.");
+        try
+        {
+            var file = Path.Combine(directory.FullName, "annotations.svg");
+            var drawing = Drawing(
+                new() { Kind = EntityKind.Dimension, Points = [new(0, 0), new(40, 0)], Text = "Note" },
+                new() { Kind = EntityKind.Leader, Points = [new(0, 0), new(-10, 5)], Text = "Note" },
+                new() { Kind = EntityKind.Leader, Points = [new(0, 0), new(10, 5)], Text = "Leader only" });
+            var measured = new List<string>();
+            await SvgDrawingExporter.SaveAsync(file, drawing, _ => throw new InvalidOperationException("Unexpected regular text"),
+                line => { measured.Add(line); return 2.25; });
+            Assert.Equal(["Note", "Leader only"], measured);
+            var labels = XDocument.Load(file).Descendants(Svg + "text").ToArray();
+            Assert.Equal(3, labels.Length);
+            Assert.All(labels, label => Assert.Equal("600", (string?)label.Attribute("font-weight")));
+            Assert.Equal(-14, (double)labels[1].Attribute("x")!);
+            Assert.Equal(14, (double)labels[2].Attribute("x")!);
+        }
+        finally { directory.Delete(recursive: true); }
     }
 
     [Fact]

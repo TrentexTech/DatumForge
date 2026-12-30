@@ -7,12 +7,12 @@ namespace DatumForge.Infrastructure.Export;
 public sealed partial class SvgDrawingExporter
 {
     // Without a desktop font provider, reserve a conservative extent. Never force it onto the glyphs.
-    private double AnnotationWidthInEms(string line, bool semibold) =>
-        (semibold ? _dimensionWidths : _textWidths).TryGetValue(line, out var width) && width > 0 && double.IsFinite(width)
+    private double AnnotationWidthInEms(string line) =>
+        _annotationWidths.TryGetValue(line, out var width) && width > 0 && double.IsFinite(width)
             ? width : line.Length;
 
     private XElement Text(CadPoint origin, string content, double height, double rotation,
-        TextPlacement? placement = null, TextJustification? annotationAnchor = null, bool semibold = false)
+        TextPlacement? placement = null, TextJustification? annotationAnchor = null)
     {
         var lines = content.ReplaceLineEndings("\n").Split('\n');
         var angle = TextGeometry.NormalizeDegrees(rotation);
@@ -20,7 +20,7 @@ public sealed partial class SvgDrawingExporter
         var text = new XElement(Svg + "text", new XAttribute("fill", "currentColor"), new XAttribute("stroke", "none"),
             new XAttribute("font-size", N(height)), new XAttribute(XNamespace.Xml + "space", "preserve"));
         if (angle != 0) text.SetAttributeValue("transform", $"rotate({N(-angle)} {N(origin.X)} {N(-origin.Y)})");
-        if (semibold) text.SetAttributeValue("font-weight", "600");
+        if (annotationAnchor is not null) text.SetAttributeValue("font-weight", "600");
         if (lines.Length > 1) placement = null;
         var alignment = annotationAnchor ?? placement?.Horizontal ?? TextJustification.Left;
         if (annotationAnchor is not null || placement is not null)
@@ -45,7 +45,7 @@ public sealed partial class SvgDrawingExporter
             var line = lines[i];
             if (line.Length == 0) continue;
             var baseline = ((lines.Length - 1 - i) * AnnotationLabel.LineSpacing + AnnotationLabel.BaselineFromBottom) * height;
-            var width = annotationAnchor is not null ? AnnotationWidthInEms(line, semibold) * height :
+            var width = annotationAnchor is not null ? AnnotationWidthInEms(line) * height :
                 placement?.WidthInEms * height ??
                 (_textWidths.TryGetValue(line, out var ems) && ems > 0 && double.IsFinite(ems)
                     ? ems * height : TextGeometry.Width(line, height));
@@ -115,7 +115,7 @@ public sealed partial class SvgDrawingExporter
         var height = _style.LabelHeightMm * mm;
         var alignment = side.X < 0 ? TextJustification.Right : TextJustification.Left;
         var x = end.X + side.X * AnnotationLabel.LeaderGapMm * mm -
-            TextGeometry.DistanceFromLeft(alignment, AnnotationWidthInEms(label, false) * height);
+            TextGeometry.DistanceFromLeft(alignment, AnnotationWidthInEms(label) * height);
         group.Add(Text(new(x, end.Y - height / 2), label, height, 0, annotationAnchor: alignment));
         return group;
     }
@@ -154,7 +154,7 @@ public sealed partial class SvgDrawingExporter
         var inline = false;
         var label = DimensionGeometry.DisplayLabel(dimension, _units, _style, entity.DimensionLabel, entity.MeasurementScale);
         var height = _style.LabelHeightMm * mm;
-        var bounds = AnnotationLabel.Measure(label, height, line => AnnotationWidthInEms(line, true));
+        var bounds = AnnotationLabel.Measure(label, height, AnnotationWidthInEms);
 
         void Arrow(CadPoint tip, CadPoint direction) => group.Add(Arrowhead(tip, direction, length));
 
@@ -227,7 +227,7 @@ public sealed partial class SvgDrawingExporter
         var alignment = inline || Math.Abs(normal.Y) > 1e-9 ? TextJustification.Center
             : normal.X < 0 ? TextJustification.Right : TextJustification.Left;
         group.Add(Text(new(center.X - bounds.Width / 2, center.Y - bounds.Height / 2), label, height, 0,
-            annotationAnchor: alignment, semibold: true));
+            annotationAnchor: alignment));
         return group;
     }
 
