@@ -12,9 +12,7 @@ public static class EntityProperties
     private sealed record Field(string Key, string Label, double Value, Action<double> Write, bool Positive = false);
 
     public static int VertexCount(DrawingEntity entity) =>
-        entity.Kind is not (EntityKind.Polyline or EntityKind.Spline or EntityKind.Bezier) ? 0 : entity.Points.Count - (RepeatedStart(entity.Points) ? 1 : 0);
-
-    private static bool RepeatedStart(List<CadPoint> points) => points.Count > 3 && points[0] == points[^1];
+        entity.Kind is not (EntityKind.Polyline or EntityKind.Spline or EntityKind.Bezier) ? 0 : entity.Points.Count - (EntityInspection.Closed(entity) ? 1 : 0);
 
     public static IReadOnlyList<EntityProperty> Common(IReadOnlyList<DrawingEntity> selection, int vertex = 1)
     {
@@ -252,7 +250,7 @@ public static class EntityProperties
                     yield return field with { Label = $"{label} {field.Label}" };
                 break;
             case EntityKind.Polyline or EntityKind.Spline when vertex > 0 && vertex <= VertexCount(entity):
-                var closed = RepeatedStart(p);
+                var closed = EntityInspection.Closed(entity);
                 foreach (var field in Position($"V{vertex}", p[vertex - 1], point =>
                 {
                     p[vertex - 1] = point;

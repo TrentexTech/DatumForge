@@ -16,7 +16,7 @@ internal readonly record struct ConstructionLine(CadPoint Start, CadPoint End, b
         var productY = dy * otherDx;
         var denominator = productX - productY;
         // A fixed area cutoff discards short segments even at right angles.
-        const double epsilon = 1e-14;
+        const double epsilon = GeometryTolerance.RelativeIntersection;
         if (Math.Abs(denominator) <= epsilon * (Math.Abs(productX) + Math.Abs(productY))) return false;
 
         var deltaX = other.Start.X - Start.X;

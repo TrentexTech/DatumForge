@@ -4,7 +4,7 @@ using static DatumForge.Core.Editing.EntityInspection;
 namespace DatumForge.Core.Editing;
 
 /// <summary>Compare actual paths after using the drawing index to exclude distant objects.</summary>
-internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
+internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance, double? closureTolerance)
 {
     private readonly DrawingSpatialIndex _index = new();
 
@@ -31,7 +31,7 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
     {
         foreach (var (index, entity) in drawing.Entities.Index())
         {
-            if (entity.Kind is not (EntityKind.Line or EntityKind.Polyline or EntityKind.Spline or EntityKind.Bezier or EntityKind.Arc or EntityKind.EllipticalArc) || Closed(entity, tolerance))
+            if (entity.Kind is not (EntityKind.Line or EntityKind.Polyline or EntityKind.Spline or EntityKind.Bezier or EntityKind.Arc or EntityKind.EllipticalArc) || Closed(entity, closureTolerance))
                 continue;
             var path = Path(entity);
             foreach (var point in new[] { path[0], path[^1] })
@@ -91,8 +91,8 @@ internal sealed class GeometrySearch(DrawingDocument drawing, double tolerance)
 
         var p = first.Kind == EntityKind.Dimension ? DimensionGeometry.Path(first) : Path(first);
         var q = second.Kind == EntityKind.Dimension ? DimensionGeometry.Path(second) : Path(second);
-        var closed = Closed(first, tolerance);
-        if (p.Count != q.Count || closed != Closed(second, tolerance)) return false;
+        var closed = Closed(first, closureTolerance);
+        if (p.Count != q.Count || closed != Closed(second, closureTolerance)) return false;
         var count = closed ? p.Count - 1 : p.Count;
         if (!closed) return Matches(0, 1) || Matches(count - 1, -1);
         for (var start = 0; start < count; start++)

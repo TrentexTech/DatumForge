@@ -24,7 +24,7 @@ public sealed partial class DrawingCommandEngine
         if (source is null) return $"Select exactly one object to {command.ToString().ToLowerInvariant()}.";
         if (command == DrawingCommand.Extend &&
             (source.Kind is not (EntityKind.Line or EntityKind.Polyline or EntityKind.Arc or EntityKind.EllipticalArc) ||
-             source.Points.Count > 1 && source.Points[0] == source.Points[^1]))
+             EntitySplitter.Closed(source)))
             return "Extend needs a line, arc or open polyline.";
         if (source.Kind == EntityKind.Bezier && command == DrawingCommand.Offset)
             return "Offset is unavailable for Bézier curves.";

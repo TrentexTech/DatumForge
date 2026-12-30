@@ -5,7 +5,7 @@ namespace DatumForge.Core.Editing;
 // A full turn represents a circle. Clip each solution to the actual sweeps.
 internal static class CircularIntersections
 {
-    private const double RelativeTolerance = 1e-14;
+    private const double RelativeTolerance = GeometryTolerance.RelativeIntersection;
 
     public static IEnumerable<CadPoint> WithSegment(CadArc curve, CadPoint start, CadPoint end, bool bounded = true)
     {

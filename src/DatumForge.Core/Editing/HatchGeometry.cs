@@ -69,8 +69,11 @@ public static class HatchGeometry
         List<CadPoint> points;
         if (source.Kind == EntityKind.Rectangle)
             points = [.. EntityInspection.Path(source)];
-        else if (source.Kind == EntityKind.Polyline && EntityInspection.Closed(source, 0))
+        else if (source.Kind == EntityKind.Polyline && EntityInspection.Closed(source))
+        {
             points = [.. source.Points];
+            points[^1] = points[0];
+        }
         else if (source.Kind == EntityKind.Ellipse && CadEllipse.TryCreate(source, out var ellipse))
             points = CurveSampling.Ellipse(ellipse, 0, Math.Tau, ellipse.Start, ellipse.Start);
         else if (source.Kind is EntityKind.Spline or EntityKind.Bezier && CubicPath.Closed(source.Points))
@@ -200,8 +203,8 @@ public static class HatchGeometry
                 var points = source.Kind switch
                 {
                     EntityKind.Rectangle => RectangleGeometry.Corners(source.Points),
-                    EntityKind.Polyline when source.Points.Count >= 4 && source.Points[0] == source.Points[^1]
-                        => source.Points.Skip(1).ToArray(),
+                    EntityKind.Polyline when EntityInspection.Closed(source)
+                        => source.Points.SkipLast(1).ToArray(),
                     _ => throw new ArgumentException("Expected a closed contour.")
                 };
                 var a = Local(points[^1]);

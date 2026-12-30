@@ -4,7 +4,7 @@ namespace DatumForge.Core.Editing;
 
 internal static class DirectionalSnaps
 {
-    private const double RelativeTolerance = 1e-14;
+    private const double RelativeTolerance = GeometryTolerance.RelativeIntersection;
 
     public static CadPoint? PerpendicularFoot(CadPoint start, CadPoint end, CadPoint origin)
     {

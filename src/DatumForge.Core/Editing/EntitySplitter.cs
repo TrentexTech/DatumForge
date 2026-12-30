@@ -7,7 +7,7 @@ internal static class EntitySplitter
 {
     internal const double Tolerance = EntityInspection.DefaultTolerance;
 
-    public static bool Closed(DrawingEntity entity) => EntityInspection.Closed(entity, 0);
+    public static bool Closed(DrawingEntity entity) => EntityInspection.Closed(entity);
 
     // Position is the segment index plus its fractional distance, or radians along a curve.
     internal readonly record struct Cut(CadPoint Point, double Position);

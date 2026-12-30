@@ -137,5 +137,5 @@ public static class EntityGeometry
     }
 
     public static double Distance(CadPoint first, CadPoint second) =>
-        Math.Sqrt(Math.Pow(first.X - second.X, 2) + Math.Pow(first.Y - second.Y, 2));
+        double.Hypot(first.X - second.X, first.Y - second.Y);
 }

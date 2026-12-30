@@ -5,9 +5,9 @@ namespace DatumForge.Core.Editing;
 /// <summary>Read-only geometry shared by measurement, checks and drawing searches.</summary>
 internal static class EntityInspection
 {
-    public const double DefaultTolerance = 1e-8;
+    public const double DefaultTolerance = GeometryTolerance.DistanceMm;
 
-    public static double Distance(CadPoint a, CadPoint b) => double.Hypot(b.X - a.X, b.Y - a.Y);
+    public static double Distance(CadPoint a, CadPoint b) => EntityGeometry.Distance(a, b);
 
     public static string? Problem(DrawingEntity entity)
     {
@@ -87,11 +87,12 @@ internal static class EntityInspection
         return [.. corners, corners[0]];
     }
 
-    public static bool Closed(DrawingEntity entity, double tolerance) =>
+    public static bool Closed(DrawingEntity entity, double? tolerance = null) =>
         entity.Kind is EntityKind.Rectangle or EntityKind.Circle or EntityKind.Ellipse ||
         entity.Kind is EntityKind.Spline or EntityKind.Bezier && CubicPath.Closed(entity.Points) ||
         entity.Kind == EntityKind.Polyline && entity.Points.Count >= 4 &&
-        Distance(entity.Points[0], entity.Points[^1]) <= tolerance;
+        (tolerance is { } limit ? Distance(entity.Points[0], entity.Points[^1]) <= limit
+            : GeometryTolerance.ClosedPolyline(entity.Points));
 
     public static IEnumerable<double> Lengths(IReadOnlyList<CadPoint> path)
     {
@@ -116,7 +117,7 @@ internal static class EntityInspection
         if (entity.Kind is EntityKind.Spline or EntityKind.Bezier)
             return CubicPath.Closed(entity.Points)
                 ? Math.Abs(CubicPath.Spans(entity).Sum(span => span.SignedArea(entity.Points[0]))) : null;
-        return Closed(entity, DefaultTolerance) ? Math.Abs(SignedArea(Path(entity))) : null;
+        return Closed(entity) ? Math.Abs(SignedArea(Path(entity))) : null;
     }
 
     internal static double SignedArea(IReadOnlyList<CadPoint> path)

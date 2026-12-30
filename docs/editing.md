@@ -975,7 +975,9 @@ A failed `CHECK` or `VALIDATE` stops execution at its line. The default **One un
 | `CHECK NO_DUPLICATES` | The drawing has no duplicate objects. |
 | `VALIDATE` | Check entity IDs, layer references, finite coordinates and the required geometry for each object type. Report entity, layer and invalid object counts. |
 
-Checks and searches use an absolute tolerance of `1e-8` drawing units, or degrees for angles. Append `TOL` and a nonnegative value or expression to override it, as in `CHECK EQUAL_LENGTH Square TOL 0.001`.
+Use `CLOSE` to return exactly to the first vertex. For polylines, inspection, area, grips, hatching and path edits also recognize small arithmetic errors at the seam. The allowance depends on the shorter adjacent edge and the floating-point spacing of each coordinate. It never exceeds 0.001% of that edge per axis. The stored vertices stay unchanged during inspection and hatching.
+
+Append `TOL` and a nonnegative value or expression to override the inspection tolerance, as in `CHECK EQUAL_LENGTH Square TOL 0.001`. `CHECK CLOSED Square TOL 0` requires exactly matching endpoints. A looser check does not change the path or its eligibility for editing.
 
 ### Finding geometry
 

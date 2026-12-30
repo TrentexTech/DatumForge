@@ -8,7 +8,8 @@ namespace DatumForge.Core.Commands;
 internal sealed class InspectionCommands(DrawingDocument drawing, IReadOnlySet<Guid> selection, CommandExpressions expressions)
 {
     private const int ReportLimit = 200;
-    private double _tolerance = DefaultTolerance;
+    private double? _override;
+    private double Tolerance => _override ?? DefaultTolerance;
     private static string Number(double n) => double.IsFinite(n) ? CommandExpressions.Format(n)
         : throw new ExpressionError("Measurement is outside the finite range.");
     private static string Point(CadPoint p) => $"({CommandExpressions.PointText(p)})";
@@ -21,8 +22,8 @@ internal sealed class InspectionCommands(DrawingDocument drawing, IReadOnlySet<G
     {
         if (command is DrawingCommand.Check or DrawingCommand.Find && args.Length >= 3 && Is(args[^2], "TOL"))
         {
-            _tolerance = expressions.Evaluate(args[^1]);
-            if (_tolerance < 0) throw new ExpressionError("Tolerance must be nonnegative.");
+            _override = expressions.Evaluate(args[^1]);
+            if (_override < 0) throw new ExpressionError("Tolerance must be nonnegative.");
             args = args[..^2];
         }
         return command switch
@@ -120,11 +121,11 @@ internal sealed class InspectionCommands(DrawingDocument drawing, IReadOnlySet<G
             if (entity.Kind == EntityKind.Dimension)
                 text += $" · {DimensionGeometry.Mode(entity.DimensionAxisDegrees)} · Offset {Number(entity.DimensionOffset)}";
             if (entity.Kind == EntityKind.Bezier)
-                text += $" · {(path.Count - 1) / 3} cubic spans · {(Closed(entity, DefaultTolerance) ? "closed" : "open")}";
+                text += $" · {(path.Count - 1) / 3} cubic spans · {(Closed(entity) ? "closed" : "open")}";
             if (entity.Kind == EntityKind.Spline)
-                text += $" · {EntityProperties.VertexCount(entity)} fit points · {(Closed(entity, DefaultTolerance) ? "closed" : "open")}";
+                text += $" · {EntityProperties.VertexCount(entity)} fit points · {(Closed(entity) ? "closed" : "open")}";
             if (entity.Kind is EntityKind.Polyline or EntityKind.Rectangle)
-                text += $" · {path.Count - 1} edges · {(Closed(entity, DefaultTolerance) ? "closed" : "open")}";
+                text += $" · {path.Count - 1} edges · {(Closed(entity) ? "closed" : "open")}";
             text += " · " + string.Join(" → ", path.Take(32).Select(Point)) + (path.Count > 32 ? " …" : "");
         }
         if (Length(entity) is { } length) text += $" · Length {Number(length)}";
@@ -171,7 +172,7 @@ internal sealed class InspectionCommands(DrawingDocument drawing, IReadOnlySet<G
         switch (args[0].ToUpperInvariant())
         {
             case "CLOSED" when args.Length == 2:
-                if (!Closed(entity, _tolerance)) return Failed("Path is open or has fewer than three edges.");
+                if (!Closed(entity, _override)) return Failed("Path is open or has fewer than three edges.");
                 break;
             case "EQUAL_LENGTH":
                 if (args.Length > 2)
@@ -184,7 +185,7 @@ internal sealed class InspectionCommands(DrawingDocument drawing, IReadOnlySet<G
                     throw new ExpressionError("Supply a path with multiple edges or two or more objects.");
                 return Compare(Lengths(Path(entity)), null, "edge");
             case "ANGLES" when args.Length == 3:
-                if (entity.Kind is not (EntityKind.Rectangle or EntityKind.Polyline) || !Closed(entity, _tolerance))
+                if (entity.Kind is not (EntityKind.Rectangle or EntityKind.Polyline) || !Closed(entity, _override))
                     return Failed("Use a closed polygon.");
                 var angle = expressions.Evaluate(args[2]);
                 if (angle <= 0 || angle >= 360) return Failed("Specify an interior angle between 0 and 360 degrees.");
@@ -212,9 +213,9 @@ internal sealed class InspectionCommands(DrawingDocument drawing, IReadOnlySet<G
                 if (!double.IsFinite(value)) return Failed($"Invalid measurement at {item} {count}.");
                 min = Math.Min(min, value);
                 max = Math.Max(max, value);
-                if (expected is { } target && Math.Abs(value - target) > _tolerance)
+                if (expected is { } target && Math.Abs(value - target) > Tolerance)
                     return Failed($"{item} {count} measured {Number(value)}, expected {Number(target)}.");
-                if (expected is null && max - min > _tolerance)
+                if (expected is null && max - min > Tolerance)
                     return Failed($"{item} {count} · lengths range from {Number(min)} to {Number(max)}.");
             }
             return count < 2 ? Failed("Insufficient or degenerate geometry.") : Result($"{label} passed");
@@ -225,7 +226,7 @@ internal sealed class InspectionCommands(DrawingDocument drawing, IReadOnlySet<G
     {
         foreach (var (index, entity) in drawing.Entities.Index())
             if (Problem(entity) is { } problem) throw new ExpressionError($"{Label(index)} · {problem}. Run VALIDATE.");
-        var search = new GeometrySearch(drawing, _tolerance);
+        var search = new GeometrySearch(drawing, Tolerance, _override);
         var category = kind.ToUpperInvariant();
         IEnumerable<string> matches = category switch
         {

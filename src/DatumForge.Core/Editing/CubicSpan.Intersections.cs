@@ -38,7 +38,7 @@ public readonly partial record struct CubicSpan
         var h = Cross(q[1], q[3]);
         var k = Cross(q[2], q[3]);
         // A straight span may still have nonuniform parameter speed.
-        const double epsilon = 1e-14;
+        const double epsilon = GeometryTolerance.RelativeIntersection;
         if (Math.Max(Math.Abs(g), Math.Max(Math.Abs(h), Math.Abs(k))) < epsilon)
             return Column(Enumerable.Range(1, 3).MaxBy(i => Dot(q[i], q[i])));
 
