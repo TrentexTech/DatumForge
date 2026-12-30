@@ -601,19 +601,14 @@ public sealed partial class DrawingViewport
 
     private void DrawLeader(DrawingContext context, IPen pen, DrawingEntity entity, bool preview)
     {
-        if (Drawing is null || !LeaderPath.TryCreate(entity, Drawing.Units, out var leader) || leader.Elbow is not { } elbow) return;
-        var tip = ToScreen(leader.Start);
-        var landing = ToScreen(leader.Landing);
-        var vector = landing - tip;
+        if (Drawing is null || AnnotationPath.Create(entity, Drawing.Units) is not { Elbow: { } elbow } path) return;
+        var vector = ToScreen(entity.Points[1]) - ToScreen(entity.Points[0]);
         var distance = double.Hypot(vector.X, vector.Y);
         if (!double.IsFinite(distance) || distance < .01) return;
-        DrawSegment(context, pen, tip, landing);
-        DrawLeaderArrow(context, pen, leader.Arrow);
-        var side = new Point(leader.Side, 0);
-        var end = ToScreen(elbow);
-        DrawSegment(context, pen, landing, end);
+        DrawAnnotationPath(context, pen, path);
+        var side = new Point(elbow.X < entity.Points[1].X ? -1 : 1, 0);
         var label = LeaderGeometry.Label(entity, Drawing.Units, Drawing.DimensionStyle);
-        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, end, side, preview ? null : entity, leader: true);
+        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, ToScreen(elbow), side, preview ? null : entity, leader: true);
     }
 
     private double UnitsPerMillimeter => 1 / (Drawing?.Units ?? DrawingUnits.Millimeters).MillimetersPerUnit();
@@ -632,9 +627,13 @@ public sealed partial class DrawingViewport
         CadDimension dimension,
         DrawingEntity? entity)
     {
-        if (dimension.AngleArc is { } angle)
+        var path = AnnotationPath.ForDimension(dimension, start, end, Drawing?.Units ?? DrawingUnits.Millimeters);
+        if (path.Arc is { } arc)
         {
-            DrawAngularDimension(context, pen, dimension, angle, entity);
+            DrawAnnotationPath(context, pen, path);
+            var angle = arc.StartAngle + arc.SweepAngle / 2;
+            DrawDimensionLabel(context, pen.Brush ?? Brushes.White, DimensionLabel(dimension, entity?.DimensionLabel),
+                ToScreen(dimension.Midpoint), new Point(Math.Cos(angle), -Math.Sin(angle)), entity);
             return;
         }
         var first = ToScreen(dimension.Start);
@@ -644,42 +643,23 @@ public sealed partial class DrawingViewport
         var screenLength = double.Hypot(dx, dy);
         if (!double.IsFinite(screenLength) || screenLength < 0.01) return;
 
-        var direction = new Point(dx / screenLength, dy / screenLength);
-        var normal = new Point(-direction.Y, direction.X);
-        DrawSegment(context, pen, first, second);
+        var normal = new Point(-dy / screenLength, dx / screenLength);
+        DrawAnnotationPath(context, pen, path);
         var label = DimensionLabel(dimension, entity?.DimensionLabel, entity?.MeasurementScale ?? Engine.PendingMeasurementScale(end));
         if (dimension.Kind != DimensionKind.Linear)
         {
-            var leader = LeaderPath.Radial(dimension, end, UnitsPerMillimeter);
-            if (leader.OppositeArrow is { } opposite)
-                DrawLeaderArrow(context, pen, opposite);
-            else
+            if (dimension.Kind == DimensionKind.Radius)
             {
                 DrawSegment(context, pen, first - new Point(4, 0), first + new Point(4, 0));
                 DrawSegment(context, pen, first - new Point(0, 4), first + new Point(0, 4));
             }
-            var landing = ToScreen(leader.Landing);
-            if (leader.Elbow is not null && second != landing) DrawSegment(context, pen, second, landing);
-            DrawLeaderArrow(context, pen, leader.Arrow);
-            if (leader.Elbow is { } elbow)
-            {
-                normal = new Point(leader.Side, 0);
-                var anchor = ToScreen(elbow);
-                DrawSegment(context, pen, landing, anchor);
-                landing = anchor;
-            }
+            if (path.Elbow is { } elbow) normal = new Point(elbow.X < end.X ? -1 : 1, 0);
             else if (normal.Y > 0 || normal.Y == 0 && normal.X > 0) normal *= -1;
-            DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, landing, normal, entity);
+            DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, ToScreen(path.Elbow ?? end), normal, entity);
             return;
         }
         var startReference = ToScreen(start);
         var endReference = ToScreen(end);
-        DrawWitnessLine(start, dimension.Start);
-        DrawWitnessLine(end, dimension.End);
-        var arrowLength = AnnotationArrowhead.DimensionLength(screenLength, PixelsPerMillimeter);
-        DrawAnnotationArrowhead(context, pen, first, direction, arrowLength);
-        DrawAnnotationArrowhead(context, pen, second, direction * -1, arrowLength);
-
         var outward = (first.X - startReference.X + second.X - endReference.X) * normal.X +
             (first.Y - startReference.Y + second.Y - endReference.Y) * normal.Y;
         if (outward < 0 || outward == 0 && (normal.Y > 0 || Math.Abs(normal.Y) < 1e-9 && normal.X > 0))
@@ -687,42 +667,20 @@ public sealed partial class DrawingViewport
         var inline = Drawing?.DimensionStyle.InlineText == true &&
             MeasureLabel(label, LabelHeight).InlineGap(dimension, UnitsPerMillimeter) > 0;
         DrawDimensionLabel(context, pen.Brush ?? Brushes.White, label, ToScreen(dimension.Midpoint), normal, entity, inline);
-
-        void DrawWitnessLine(CadPoint reference, CadPoint point)
-        {
-            var line = DimensionGeometry.ExtensionLine(dimension, reference, point, Drawing?.Units ?? DrawingUnits.Millimeters);
-            DrawSegment(context, pen, ToScreen(line.Start), ToScreen(line.End));
-        }
     }
 
-    private void DrawAngularDimension(DrawingContext context, IPen pen, CadDimension dimension,
-        CadArc arc, DrawingEntity? entity)
+    private void DrawAnnotationPath(DrawingContext context, IPen pen, AnnotationPath path)
     {
-        static Point Radial(double angle) => new(Math.Cos(angle), -Math.Sin(angle));
-        var center = ToScreen(arc.Center);
-        var length = AnnotationArrowhead.DimensionLength(dimension.Length * EffectiveZoom, PixelsPerMillimeter);
-        var overshoot = DimensionGeometry.ExtensionOvershootMm * PixelsPerMillimeter;
-        void DrawArm(CadPoint end, CadPoint tip, double angle, int direction)
-        {
-            var normal = Radial(angle);
-            var tangent = new Point(normal.Y, -normal.X) * direction;
-            DrawSegment(context, pen, center, ToScreen(end) + normal * overshoot);
-            DrawAnnotationArrowhead(context, pen, ToScreen(tip), tangent, length);
-        }
-        DrawArc(context, pen, arc);
-        DrawArm(dimension.Start, arc.Start, arc.StartAngle, 1);
-        DrawArm(dimension.End, arc.End, arc.StartAngle + arc.SweepAngle, -1);
-        DrawDimensionLabel(context, pen.Brush ?? Brushes.White, DimensionLabel(dimension, entity?.DimensionLabel),
-            ToScreen(dimension.Midpoint), Radial(arc.StartAngle + arc.SweepAngle / 2), entity);
+        if (path.Arc is { } arc) DrawArc(context, pen, arc);
+        foreach (var (start, end) in path.Lines)
+            DrawSegment(context, pen, ToScreen(start), ToScreen(end));
+        DrawArrow(path.Arrow);
+        if (path.OppositeArrow is { } opposite) DrawArrow(opposite);
+
+        void DrawArrow(AnnotationArrow arrow) =>
+            DrawArrowhead(context, pen, ToScreen(arrow.Tip), ToScreen(arrow.Left), ToScreen(arrow.Right),
+                Drawing?.DimensionStyle.FilledArrows == true);
     }
-
-    private void DrawAnnotationArrowhead(DrawingContext context, IPen pen, Point tip, Point direction, double length) =>
-        DrawArrowhead(context, pen, tip, direction, new(-direction.Y, direction.X), length,
-            AnnotationArrowhead.HalfWidth(length), Drawing?.DimensionStyle.FilledArrows == true);
-
-    private void DrawLeaderArrow(DrawingContext context, IPen pen, LeaderArrow arrow) =>
-        DrawArrowhead(context, pen, ToScreen(arrow.Tip), ToScreen(arrow.Left), ToScreen(arrow.Right),
-            Drawing?.DimensionStyle.FilledArrows == true);
 
     private void DrawArrowhead(
         DrawingContext context,

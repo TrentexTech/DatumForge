@@ -74,11 +74,17 @@ public static class EntityRectangleSelector
 
         bool Matches(DrawingEntity entity)
         {
-            if (!LeaderPath.TryCreate(entity, drawing.Units, out var leader))
+            if (entity.Kind is not (EntityKind.Leader or EntityKind.Dimension))
                 return crossing ? Intersects(entity, bounds) : IsContained(entity, bounds);
+            if (AnnotationPath.Create(entity, drawing.Units) is not { } annotation) return false;
+            if (annotation.Arc is { } arc)
+            {
+                if (crossing && ArcIntersects(bounds, arc)) return true;
+                if (!crossing && !ArcGeometry.BoundsPoints(arc).All(point => bounds.Contains(point))) return false;
+            }
             var filled = drawing.DimensionStyle.FilledArrows;
-            if (crossing && filled && leader.ContainsFill(new(bounds.Left, bounds.Bottom))) return true;
-            foreach (var (start, end) in leader.Segments(filled))
+            if (crossing && filled && annotation.ContainsFill(new(bounds.Left, bounds.Bottom))) return true;
+            foreach (var (start, end) in annotation.Segments(filled))
             {
                 if (crossing && SegmentIntersects(bounds, start, end)) return true;
                 if (!crossing && (!bounds.Contains(start) || !bounds.Contains(end))) return false;
@@ -106,8 +112,6 @@ public static class EntityRectangleSelector
         if (TryGetArc(entity, out var arc))
             return ArcGeometry.BoundsPoints(arc).All(point => bounds.Contains(point));
 
-        if (AngularDimension.TryGetArc(entity, out var angle) &&
-            !ArcGeometry.BoundsPoints(angle).All(point => bounds.Contains(point))) return false;
         return GeometryPoints(entity).All(point => bounds.Contains(point));
     }
 
@@ -142,7 +146,6 @@ public static class EntityRectangleSelector
         if (entity.Points.Count == 0) return false;
         if (entity.Kind == EntityKind.Circle) return CircleIntersects(bounds, entity.Points[0], Math.Abs(entity.Radius));
         if (TryGetArc(entity, out var arc)) return ArcIntersects(bounds, arc);
-        if (AngularDimension.TryGetArc(entity, out var angle) && ArcIntersects(bounds, angle)) return true;
 
         var points = GeometryPoints(entity);
         if (points.Any(point => bounds.Contains(point))) return true;
@@ -155,7 +158,6 @@ public static class EntityRectangleSelector
             EntityKind.CenterMark when entity.Points.Count == 2 => CenterGeometry.Tips(entity.Points[0], entity.Points[1]),
             EntityKind.Rectangle => RectangleGeometry.Corners(entity.Points),
             EntityKind.Text => TextGeometry.Corners(entity),
-            EntityKind.Dimension => DimensionGeometry.Path(entity),
             _ => [.. entity.Points]
         };
 

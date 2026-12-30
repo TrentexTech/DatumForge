@@ -10,6 +10,49 @@ namespace DatumForge.Tests;
 public sealed partial class ViewportFeedbackTests
 {
     [Theory]
+    [InlineData(DimensionKind.Linear, 100, 169, false)] // Short mark above the dimension line.
+    [InlineData(DimensionKind.Linear, 500, 191, false)] // Long extension past the line.
+    [InlineData(DimensionKind.Linear, 120, 172, false)] // Open arrow wing.
+    [InlineData(DimensionKind.Linear, 480, 184, true)]  // Inside the opposite arrow.
+    [InlineData(DimensionKind.Angular, 460, 200, false)] // Beyond the reference point.
+    [InlineData(DimensionKind.Angular, 300, 90, false)]  // Beyond the arc.
+    [InlineData(DimensionKind.Angular, 408, 180, false)]
+    [InlineData(DimensionKind.Angular, 320, 96, true)]
+    public Task HoverAndClickPickDimensionExtensionsAndArrows(DimensionKind kind, int x, int y, bool filled) =>
+        InViewport((window, viewport) =>
+        {
+            viewport.ActiveTool = "Select";
+            viewport.Layout = new LayoutDefinition { ShowGrid = false, ShowLineWeights = false, Zoom = 10000 };
+            var drawing = viewport.Drawing!;
+            drawing.Units = DrawingUnits.Meters;
+            drawing.DimensionStyle = new(FilledArrows: filled);
+            AddDistantLines(drawing);
+            var linear = kind == DimensionKind.Linear;
+            var dimension = new DrawingEntity
+            {
+                LayerId = drawing.Layers[0].Id,
+                Kind = EntityKind.Dimension,
+                DimensionKind = kind,
+                Points = linear ? [new(-.020, 0), new(.020, .012)] : [new(.015, 0), new(0, 0), new(0, .005)],
+                DimensionAxisDegrees = linear ? 0 : null,
+                DimensionOffset = linear ? .002 : 0,
+                Radius = linear ? 0 : .010
+            };
+            drawing.Entities.Add(dimension);
+            IReadOnlyCollection<Guid>? selection = null;
+            viewport.SelectionChanged += (_, args) => selection = args.EntityIds;
+            var point = new Point(x, y);
+            using var initial = CapturePixels(window);
+            Assert.False(Assert.Single(viewport.PaintedLabels).Bounds.Contains(point));
+            window.MouseMove(point);
+            using var hover = CapturePixels(window);
+            var highlight = new SkiaSharp.SKColor(0x67, 0xD6, 0xAD);
+            Assert.Equal(highlight, linear ? hover.GetPixel(180, 180) : hover.GetPixel(370, 200));
+            Click(window, point);
+            Assert.Equal(dimension.Id, Assert.Single(selection!));
+        });
+
+    [Theory]
     [InlineData(EntityKind.Leader, DimensionKind.Linear, 1, false)]
     [InlineData(EntityKind.Leader, DimensionKind.Linear, -1, true)]
     [InlineData(EntityKind.Dimension, DimensionKind.Radius, -1, false)]

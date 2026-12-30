@@ -158,6 +158,51 @@ public sealed class LinearDimensionTests
     }
 
     [Fact]
+    public void ShortAlignedArrowsStopAtOneThirdOfTheSpan()
+    {
+        _drawing.Units = DrawingUnits.Millimeters;
+        var entity = new DrawingEntity
+        {
+            LayerId = _drawing.Layers[0].Id,
+            Kind = EntityKind.Dimension,
+            Points = [new(0, 0), new(1.8, 2.4)]
+        };
+        _drawing.Entities.Add(entity);
+        // Along (0.6, 0.8), the first wing ends 1 mm forward and 0.4 mm to the left.
+        Assert.Same(entity, EntityHitTester.HitTest(_drawing, new(.28, 1.04), .01));
+        Assert.Null(EntityHitTester.HitTest(_drawing, new(.56, 2.08), .01));
+    }
+
+    [Fact]
+    public void SelectionFollowsTheExtensionGapShortMarkAndOverhang()
+    {
+        _drawing.Units = DrawingUnits.Millimeters;
+        var entity = Run("DHO 0,0 40,12 0,2").CreatedEntity!;
+        foreach (var index in new DrawingSpatialIndex?[] { null, new() })
+        {
+            void Check(CadPoint point, bool hit)
+            {
+                Assert.Equal(hit, EntityHitTester.HitTest(_drawing, point, .01, index) == entity);
+                var box = CadSelectionBounds.Around(point, .01);
+                var selection = EntityRectangleSelector.Select(_drawing, new(box.Left, box.Bottom), new(box.Right, box.Top), true, index);
+                Assert.Equal(hit, selection.Contains(entity.Id));
+            }
+            Check(new(0, .2), false);
+            Check(new(0, .5), true);
+            Check(new(0, 3.5), true);
+            Check(new(0, 3.6), false);
+            Check(new(40, 11.5), false);
+            Check(new(40, 11), true);
+            Check(new(40, .5), true);
+            Check(new(2.5, 3), true);
+            Check(new(37.5, 1), true);
+            Check(new(2, 2.4), false);
+            Assert.Empty(EntityRectangleSelector.Select(_drawing, new(-1, 1), new(41, 12), false, index));
+            Assert.Equal(entity.Id, Assert.Single(EntityRectangleSelector.Select(_drawing, new(-1, .5), new(41, 11), false, index)));
+        }
+    }
+
+    [Fact]
     public void HitTestingBoundsSnapsAndSelectionFollowVisibleGeometry()
     {
         var entity = Run("DHO 0,0 40,30 0,-20").CreatedEntity!;

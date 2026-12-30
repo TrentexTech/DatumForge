@@ -236,6 +236,48 @@ public sealed class AngularDimensionTests
     }
 
     [Fact]
+    public void ShortTangentArrowsStopAtOneThirdOfTheArcLength()
+    {
+        _drawing.Units = DrawingUnits.Millimeters;
+        var radius = 6 / Math.PI; // A quarter circle with a 3 mm arc.
+        var entity = new DrawingEntity
+        {
+            LayerId = _drawing.Layers[0].Id,
+            Kind = EntityKind.Dimension,
+            DimensionKind = DimensionKind.Angular,
+            Points = [new(1, 0), new(0, 0), new(0, 1)],
+            Radius = radius
+        };
+        _drawing.Entities.Add(entity);
+        Assert.Same(entity, EntityHitTester.HitTest(_drawing, new(radius + .4, 1), .01));
+        Assert.Null(EntityHitTester.HitTest(_drawing, new(radius + .8, 2), .01));
+    }
+
+    [Fact]
+    public void SelectionIncludesExtendedArmsAndTangentArrowsWithoutAddingAChord()
+    {
+        _drawing.Units = DrawingUnits.Millimeters;
+        var entity = Run("DAN3 15,0 0,0 0,5 6,8").CreatedEntity!;
+        var index = new DrawingSpatialIndex();
+        DrawingEntity? Pick(double x, double y) => EntityHitTester.HitTest(_drawing, new(x, y), .01, index);
+        Assert.Same(entity, Pick(16.5, 0));
+        Assert.Same(entity, Pick(0, 11.5));
+        Assert.Null(Pick(16.6, 0));
+        Assert.Null(Pick(0, 11.6));
+        Assert.Same(entity, Pick(11, 2.5));
+        Assert.Same(entity, Pick(2.5, 11));
+        Assert.Same(entity, Pick(6, 8));
+        Assert.Null(Pick(5, 5));
+        Assert.Null(Pick(10.4, 2));
+        Assert.Empty(EntityRectangleSelector.Select(_drawing, new(-1, -1), new(16, 12), false, index));
+        Assert.Equal(entity.Id, Assert.Single(EntityRectangleSelector.Select(_drawing, new(-1, -1), new(17, 12), false, index)));
+        Assert.Equal(entity.Id, Assert.Single(EntityRectangleSelector.Select(_drawing, new(-1, 11), new(1, 12), true, index)));
+        _drawing.DimensionStyle = DimensionStyle.Technical;
+        Assert.Same(entity, Pick(10.4, 2));
+        Assert.Equal(entity.Id, Assert.Single(EntityRectangleSelector.Select(_drawing, new(10.3, 2), new(10.5, 2.1), true, index)));
+    }
+
+    [Fact]
     public void IndexedHitTestsSelectionAndSnapsIncludeTheArcAndExcludeItsChord()
     {
         var entity = Run("DAN3 1,0 0,0 0,1 -6,-8").CreatedEntity!;
