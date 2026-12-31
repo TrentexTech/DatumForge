@@ -135,6 +135,8 @@ Depth works on a single circular or elliptical face, or one rectangle with detai
 
 ## Sheet templates
 
+Open **Drafting → Designer**. Enter the paper size, scale and title block information. Choose **Fit title block** to inspect lettering and **Fit all** to return to the whole sheet. **Create sheet** adds the frame and title block together.
+
 `DRAFT SHEET A3 Auto BH-160 "Bearing housing" "6061-T6" A` creates an editable landscape sheet and title block around visible printable geometry. Choose A4, A3 or Letter. Auto chooses a whole-number scale denominator of at least one. Supply a denominator instead of Auto to set the scale. The drawing stays at model size. Check label clearance in the preview and use the indicated scale when printing.
 
-To extend the block, select its top horizontal edge, a rectangle, or the generated title block. **Extend title block** or `DRAFT ROW SCALES "Detail B 3:1" Auto` adds a fitted row above it. Auto uses one eighteenth of the width for the row height. Enter a height instead for custom spacing. Repeat with the new row selected to stack another row. Check clearance above the block before applying.
+To extend the block, select its top horizontal edge, a rectangle, or the generated title block. **Drafting → Add row** or `DRAFT ROW SCALES "Detail B 3:1" Auto` adds a fitted row above it. Auto uses one eighteenth of the width for the row height. Enter a height instead for custom spacing. Repeat with the new row selected to stack another row. Check clearance above the block before applying.

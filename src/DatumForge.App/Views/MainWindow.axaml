@@ -834,6 +834,27 @@
                                 </Button>
                             </StackPanel>
                         </HeaderedContentControl>
+                        <Border Classes="ribbon-divider" />
+                        <HeaderedContentControl Classes="ribbon-group" Header="SHEET">
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="SheetDesigner" Classes="ribbon-command" Click="Draft_OnClick" Tag="SHEET"
+                                        IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Designer"
+                                        ToolTip.Tip="Design a landscape sheet and title block">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M2,4 H22 V20 H2 Z M5,7 H19 V17 H5 Z M10,17 V13 H19 M15,13 V17" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Designer" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="ExtendTitleBlock" Classes="ribbon-command" Click="Draft_OnClick" Tag="ROW"
+                                        IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Add row"
+                                        ToolTip.Tip="Extend the selected title block by one row">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M2,10 H22 V21 H2 Z M2,15 H22 M9,10 V21 M12,2 V8 M9,5 H15" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Add row" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </HeaderedContentControl>
                     </StackPanel>
                 </ScrollViewer>
 

@@ -619,6 +619,7 @@ public partial class MainWindow : Window
             "COUNTERBORE" => new HoleFeaturesDialog(engine),
             "DATUM" => new MechanicalSymbolsDialog(engine),
             "GEAR" => new GearGeneratorDialog(engine),
+            "SHEET" or "ROW" => new SheetDesignerDialog(engine, code),
             _ => new MechanicalDialog(engine, code)
         };
         await ShowDraftAsync(dialog);

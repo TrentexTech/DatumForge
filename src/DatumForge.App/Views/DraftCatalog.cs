@@ -90,10 +90,19 @@ internal static class DraftCatalog
             new("Rotation (°)", "0")),
     ];
 
-    internal static readonly DraftTool[] Remaining =
+    internal static readonly DraftTool[] Sheet =
     [
+        new("Sheet and title block", "SHEET", "Frame visible printable geometry. Auto fits the sheet without resizing the part.",
+            new("Landscape sheet", "A3", "A4", "A3", "Letter") { Section = "PAPER" },
+            new("Scale denominator", "Auto") { BesidePrevious = true },
+            new("Drawing number", "001") { Section = "TITLE BLOCK" }, new("Title", "PART"),
+            new("Material", "—"), new("Revision", "A") { BesidePrevious = true }),
         new("Extend title block", "ROW", "Select the top horizontal edge, a rectangle or the title block. Repeat to add another row.",
             new("Field name", "SCALES"), new("Value", "Detail B 3:1"), new("Height or Auto", "Auto")),
+    ];
+
+    internal static readonly DraftTool[] Remaining =
+    [
         new("Hatch", "HATCH", "Select closed boundaries together. Nested loops leave openings.",
             new("Spacing", "3"), new("Angle (°)", "45")),
         new("Link dimensions and leaders", "LINK", "Select annotations to find visible sources in their view. Include specific geometry to resolve ambiguity."),
@@ -104,12 +113,9 @@ internal static class DraftCatalog
             new DraftField("Tolerance or fit", "±0.02")),
         new("Space annotations", "SPACE", "Select horizontal or vertical dimensions and leaders. Positive places dimensions above or right, negative below or left.",
             new("Side", "Positive", "Positive", "Negative"), new("Spacing", "10")),
-        new("Sheet and title block", "SHEET", "Frame visible printable geometry. Auto fits the sheet around it without resizing the part.",
-            new("Landscape sheet", "A3", "A4", "A3", "Letter"), new("Scale denominator or Auto", "Auto"),
-            new("Drawing number", "001"), new("Title", "PART"), new("Material", "—"), new("Revision", "A")),
     ];
 
-    private static readonly DraftTool[] All = [.. Views, .. Projection, .. Sections, .. Details, .. Holes, .. Symbols, .. Gear, .. Remaining];
+    private static readonly DraftTool[] All = [.. Views, .. Projection, .. Sections, .. Details, .. Holes, .. Symbols, .. Gear, .. Sheet, .. Remaining];
     internal static IEnumerable<string> Codes => All.Select(t => t.Code);
 
     internal static string? Usage(string code)

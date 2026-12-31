@@ -569,6 +569,51 @@ public sealed partial class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task SheetDesignerChecksScaleAndCanInspectAndExtendTheTitleBlock() => InWorkspace((window, owner, _) =>
+    {
+        owner.RunScript("RECT 0,0 500,200");
+        owner.SelectedRibbonTab = "Drafting";
+        Click(window, window.FindControl<Button>("SheetDesigner")!);
+        Dispatcher.UIThread.RunJobs();
+        var dialog = Assert.Single(window.GetVisualDescendants().OfType<SheetDesignerDialog>());
+        var apply = dialog.FindControl<Button>("ApplyDraft")!;
+        var preview = dialog.FindControl<DrawingViewport>("PreviewCanvas")!;
+        TextBox Input(string name) => dialog.FindControl<StackPanel>("Fields")!.GetVisualDescendants()
+            .OfType<TextBox>().Single(t => Avalonia.Automation.AutomationProperties.GetName(t) == name);
+        Input("Scale denominator").Text = "1";
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(apply.IsEnabled);
+        Input("Scale denominator").Text = "Auto";
+        Input("Title").Text = "Drive plate";
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(apply.IsEnabled);
+        Assert.Single(owner.ActiveDrawing!.Entities);
+        Assert.Contains(preview.Drawing!.Entities, e => e.Text == "1:2");
+        var zoom = preview.Layout!.Zoom;
+        Click(window, dialog.FindControl<Button>("FocusPreview")!);
+        Assert.True(preview.Layout.Zoom > zoom);
+        Click(window, apply);
+        Dispatcher.UIThread.RunJobs();
+        var drawing = owner.ActiveDrawing;
+        Assert.Contains(drawing.Entities, e => e.Text == "Drive plate");
+        var count = drawing.Entities.Count;
+        Click(window, window.FindControl<Button>("ExtendTitleBlock")!);
+        Dispatcher.UIThread.RunJobs();
+        dialog = Assert.Single(window.GetVisualDescendants().OfType<SheetDesignerDialog>());
+        Assert.Equal("Extend title block", dialog.FindControl<ComboBox>("Mode")!.SelectedItem);
+        Input("Field name").Text = "CHECKED";
+        Input("Value").Text = "AB";
+        Dispatcher.UIThread.RunJobs();
+        Click(window, dialog.FindControl<Button>("ApplyDraft")!);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains(drawing.Entities, e => e.Text == "CHECKED" && e.View?.Name == "Title block");
+        owner.Commands.Execute("UNDO");
+        Assert.Equal(count, drawing.Entities.Count);
+        owner.Commands.Execute("UNDO");
+        Assert.Single(drawing.Entities);
+    });
+
+    [Fact]
     public Task SectionDialogKeepsCutTypesTogether() => InWorkspace((window, owner, _) =>
     {
         owner.RunScript("RECT 0,0 40,20\nSELECT ALL");

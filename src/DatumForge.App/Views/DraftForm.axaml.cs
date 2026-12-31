@@ -230,9 +230,11 @@ public partial class DraftForm : ModalDialog
         if (!_manual) Fit();
     }
 
+    private protected virtual Guid[] FocusIds(Guid[] selection) => selection;
+
     private void Fit()
     {
-        if (_fitSelection) PreviewCanvas.FitPreview(_focus);
+        if (_fitSelection) PreviewCanvas.FitPreview(FocusIds(_focus));
         else PreviewCanvas.Navigate("ZoomAll");
     }
 
