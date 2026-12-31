@@ -102,7 +102,6 @@ public partial class MainViewModel : ViewModelBase
 
     public Func<string, Task<string?>>? RequestSvgPathAsync { get; set; }
     internal Func<string, double>? MeasureSvgTextInEms { get; set; }
-    internal Func<string, double>? MeasureSvgDimensionInEms { get; set; }
 
     public async Task<bool> ImportSvgAsync(string path)
     {
@@ -164,7 +163,7 @@ public partial class MainViewModel : ViewModelBase
                 StatusText = "SVG export cancelled.";
                 return;
             }
-            await SvgDrawingExporter.SaveAsync(path, drawing, MeasureSvgTextInEms, MeasureSvgDimensionInEms);
+            await SvgDrawingExporter.SaveAsync(path, drawing, MeasureSvgTextInEms);
             StatusText = $"Exported {drawing.Name} to {Path.GetFileName(path)}";
         }
         catch (Exception exception) { StatusText = $"Could not export SVG: {exception.Message}"; }

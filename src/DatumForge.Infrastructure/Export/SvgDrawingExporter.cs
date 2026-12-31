@@ -50,7 +50,7 @@ public sealed partial class SvgDrawingExporter
             Layers = drawing.Layers.Select(layer => layer.Clone()).ToList(),
             Entities = drawing.Entities.Select(entity => entity.Clone()).ToList()
         };
-        // Font metrics belong to the desktop thread. Measure each distinct line once per weight.
+        // Font metrics belong to the desktop thread. Cache each distinct line per measurement provider.
         var exporter = new SvgDrawingExporter(snapshot.Units);
         if (measureTextInEms is not null || measureDimensionInEms is not null)
         {
@@ -96,7 +96,7 @@ public sealed partial class SvgDrawingExporter
     {
         var root = new XElement(Svg + "svg", new XAttribute("fill", "none"), new XAttribute("stroke-linejoin", "round"),
             new XAttribute("data-datumforge-units", _units),
-            new XAttribute("font-family", "Inter, sans-serif"), new XElement(Svg + "title", drawing.Name));
+            new XAttribute("font-family", "osifont, Inter, sans-serif"), new XElement(Svg + "title", drawing.Name));
         _style = drawing.DimensionStyle;
         root.SetAttributeValue("data-label-height-mm", N(_style.LabelHeightMm));
         if (_style.FilledArrows) root.SetAttributeValue("data-filled-arrows", "true");

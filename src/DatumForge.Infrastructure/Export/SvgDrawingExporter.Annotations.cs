@@ -20,7 +20,6 @@ public sealed partial class SvgDrawingExporter
         var text = new XElement(Svg + "text", new XAttribute("fill", "currentColor"), new XAttribute("stroke", "none"),
             new XAttribute("font-size", N(height)), new XAttribute(XNamespace.Xml + "space", "preserve"));
         if (angle != 0) text.SetAttributeValue("transform", $"rotate({N(-angle)} {N(origin.X)} {N(-origin.Y)})");
-        if (annotationAnchor is not null) text.SetAttributeValue("font-weight", "600");
         if (lines.Length > 1) placement = null;
         var alignment = annotationAnchor ?? placement?.Horizontal ?? TextJustification.Left;
         if (annotationAnchor is not null || placement is not null)

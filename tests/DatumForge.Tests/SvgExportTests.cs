@@ -196,7 +196,8 @@ public sealed class SvgExportTests
         var labels = root.Descendants(Svg + "g").Where(g => g.Attribute("data-dimension") != null)
             .Select(g => g.Element(Svg + "text")!).ToArray();
         Assert.Equal(4, labels.Length);
-        Assert.All(labels, label => Assert.Equal("600", (string?)label.Attribute("font-weight")));
+        Assert.Equal("osifont, Inter, sans-serif", (string?)root.Attribute("font-family"));
+        Assert.All(labels, label => Assert.Null(label.Attribute("font-weight")));
         Assert.All(labels.SelectMany(label => label.DescendantsAndSelf()), run =>
         {
             Assert.Null(run.Attribute("textLength"));
@@ -216,7 +217,7 @@ public sealed class SvgExportTests
     }
 
     [Fact]
-    public async Task LeadersAndDimensionsShareSemiboldMeasurements()
+    public async Task LeadersAndDimensionsShareAnnotationMeasurements()
     {
         var directory = Directory.CreateTempSubdirectory("DatumForge.Svg.");
         try
@@ -232,7 +233,7 @@ public sealed class SvgExportTests
             Assert.Equal(["Note", "Leader only"], measured);
             var labels = XDocument.Load(file).Descendants(Svg + "text").ToArray();
             Assert.Equal(3, labels.Length);
-            Assert.All(labels, label => Assert.Equal("600", (string?)label.Attribute("font-weight")));
+            Assert.All(labels, label => Assert.Null(label.Attribute("font-weight")));
             Assert.Equal(-14, (double)labels[1].Attribute("x")!);
             Assert.Equal(14, (double)labels[2].Attribute("x")!);
         }

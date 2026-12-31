@@ -558,8 +558,11 @@ public sealed partial class DrawingViewport
         string.IsNullOrWhiteSpace(entity.Text) ? "Text" : entity.Text;
 
     internal static FormattedText FormatLettering(string content, double size, IBrush brush) =>
-        new(content, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-            new Typeface(FontManager.Current.DefaultFontFamily), size, brush);
+        new(content, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, AppFonts.Lettering, size, brush);
+
+    // Measure at a fixed size so font rounding cannot move the label as the viewport zooms.
+    internal static double MeasureLetteringInEms(string line) =>
+        FormatLettering(line, 100, Brushes.Black).WidthIncludingTrailingWhitespace / 100;
 
     // Imported and legacy text may lack the line box saved by the Text tool.
     private readonly Dictionary<string, TextPlacement> _letteringMetrics = new(StringComparer.Ordinal);
@@ -588,12 +591,22 @@ public sealed partial class DrawingViewport
         if (fontSize < MinVisibleFontSize || !MayShowText(insertion, content, fontSize)) return;
 
         var text = FormatLettering(content, fontSize, brush);
-        var origin = new Point(insertion.X, insertion.Y - text.Height);
+        // Existing drawings may have been measured with a different font. Match the saved
+        // advance used for alignment, hit testing and SVG textLength without rewriting the model.
+        var width = text.WidthIncludingTrailingWhitespace;
+        var scale = 1.0;
+        if (entity.TextPlacement is { } saved && width > 0 && !content.AsSpan().ContainsAny('\r', '\n'))
+        {
+            var ratio = saved.WidthInEms * fontSize / width;
+            if (ratio > 0 && double.IsFinite(ratio)) scale = ratio;
+        }
         var radians = -TextGeometry.NormalizeDegrees(entity.TextRotationDegrees) * Math.PI / 180;
-        var rotation = Matrix.CreateRotation(radians, insertion);
-        var bounds = new Rect(origin, new Size(text.WidthIncludingTrailingWhitespace, text.Height));
-        if (!new Rect(Bounds.Size).Intersects(bounds.Inflate(fontSize).TransformToAABB(rotation))) return;
-        using (context.PushTransform(rotation))
+        var transform = Matrix.CreateScale(scale, 1) * Matrix.CreateRotation(radians) *
+            Matrix.CreateTranslation(insertion.X, insertion.Y);
+        var origin = new Point(0, -text.Height);
+        var bounds = new Rect(origin, new Size(width, text.Height));
+        if (!new Rect(Bounds.Size).Intersects(bounds.Inflate(fontSize).TransformToAABB(transform))) return;
+        using (context.PushTransform(transform))
             context.DrawText(text, origin);
     }
 
@@ -728,19 +741,11 @@ public sealed partial class DrawingViewport
     private readonly List<(Rect Bounds, DrawingEntity Entity)> _dimensionLabels = [];
     internal IReadOnlyList<(Rect Bounds, DrawingEntity Entity)> PaintedLabels => _dimensionLabels;
 
-    private static FormattedText FormatAnnotation(string line, double size, IBrush brush) =>
-        new(line, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-            new Typeface(FontManager.Current.DefaultFontFamily, FontStyle.Normal, FontWeight.SemiBold), size, brush);
-
-    // Measure at a fixed size so font rounding cannot move the label as the viewport zooms.
-    internal static double MeasureAnnotationInEms(string line) =>
-        FormatAnnotation(line, 100, Brushes.Black).WidthIncludingTrailingWhitespace / 100;
-
     private AnnotationLabel MeasureLabel(string label, double height)
     {
         if (!_annotationMetrics.TryGetValue(label, out var ems))
         {
-            ems = AnnotationLabel.Measure(label, 1, MeasureAnnotationInEms);
+            ems = AnnotationLabel.Measure(label, 1, MeasureLetteringInEms);
             if (_annotationMetrics.Count >= 512) _annotationMetrics.Clear();
             if (label.Length <= 256) _annotationMetrics[label] = ems;
         }
@@ -749,11 +754,11 @@ public sealed partial class DrawingViewport
 
     private FormattedText AnnotationText(string label, IBrush brush, double size)
     {
-        if (brush is not ISolidColorBrush solid || label.Length > 256) return FormatAnnotation(label, size, brush);
+        if (brush is not ISolidColorBrush solid || label.Length > 256) return FormatLettering(label, size, brush);
         var key = (label, size, solid.Color, solid.Opacity);
         if (_annotationCache.TryGetValue(key, out var cached)) return cached;
         if (_annotationCache.Count >= 512) _annotationCache.Clear();
-        return _annotationCache[key] = FormatAnnotation(label, size, new ImmutableSolidColorBrush(solid.Color, solid.Opacity));
+        return _annotationCache[key] = FormatLettering(label, size, new ImmutableSolidColorBrush(solid.Color, solid.Opacity));
     }
 
     private CadSelectionBounds? LabelBounds(DrawingEntity entity, AnnotationPath path, double height)

@@ -163,17 +163,22 @@ public sealed partial class ViewportFeedbackTests
         viewport.RevisionToken++;
         IReadOnlyCollection<Guid>? selection = null;
         viewport.SelectionChanged += (_, args) => selection = args.EntityIds;
-        var lastLetter = angle == 0 ? new Point(412, 180) : new Point(280, 88);
+        // Probe the last glyph and the whitespace beyond the narrow line using the actual font.
+        var width = DrawingViewport.MeasureLetteringInEms(wide.Text) * wide.TextHeight;
+        var widePixels = width * viewport.Layout.Zoom;
+        var narrowPixels = DrawingViewport.MeasureLetteringInEms(narrow.Text) * narrow.TextHeight * viewport.Layout.Zoom;
+        var lastLetter = angle == 0 ? new Point(300 + widePixels - 5, 180) : new Point(280, 200 - widePixels + 5);
         Click(window, lastLetter);
         Assert.Equal(wide.Id, Assert.Single(selection!));
-        Click(window, new(430, 260));
+        Click(window, new(300 + narrowPixels + 12, 260));
         Assert.Empty(selection!);
         window.MouseDown(lastLetter + new Point(6, 6), MouseButton.Left);
         window.MouseMove(lastLetter - new Point(6, 6));
         window.MouseUp(lastLetter - new Point(6, 6), MouseButton.Left);
         Assert.Equal(wide.Id, Assert.Single(selection!));
         Assert.Null(viewport.Navigate("ZoomSelection"));
-        Assert.InRange(viewport.Layout.Zoom, angle == 0 ? 34 : 23, angle == 0 ? 45 : 30);
+        var available = angle == 0 ? viewport.Bounds.Width : viewport.Bounds.Height;
+        Assert.Equal(0.9 * available, width * viewport.Layout.Zoom, 6);
         Assert.Null(wide.TextPlacement);
     });
 

@@ -59,7 +59,9 @@ Choose **File → Export SVG**, select a local `.svg` file and confirm the filen
 
 Bézier curves and splines export as cubic paths. The SVG includes geometry on visible, printable layers, including locked layers. It places solid hatches behind other entities and preserves their relative order, layer colors, opacity, dash patterns and line weights. The page has a transparent background, so light layer colors may need a dark background in your viewer. Zoom, pan, selection, the grid and unfinished previews do not affect the output.
 
-The page uses millimeters at 1:1 scale with a small margin around the geometry. Circles, ellipses and arcs remain curves. Text stays editable and uses Inter when available. Dimensions export as grouped lines, arrows, arcs and text using the drawing's label height.
+The page uses millimeters at 1:1 scale with a small margin around the geometry. Circles, ellipses and arcs remain curves. Dimensions export as grouped lines, arrows, arcs and text using the drawing's label height.
+
+Text stays editable. SVG files request osifont by name without embedding the font. To match DatumForge's lettering in another viewer, install `Fonts/osifont-lgpl3fe.ttf` from the application folder on the viewing computer. Otherwise the viewer can substitute Inter or another sans-serif font.
 
 ## Project drawings
 
@@ -441,6 +443,8 @@ The **Polyline** tool keeps accepting vertices and previews both its committed s
 Use **Annotate → Style** to change existing and future dimensions in this drawing. **Classic** keeps open arrows and units. **Technical** uses filled arrows, hides length units and centers linear measurements in the line when they fit. Choose **Auto** or a fixed precision from zero to twelve decimal places. Undo and Redo include style changes. SVG export uses the drawing style, and opening the SVG as a new drawing restores it. Import into an existing drawing follows its style.
 
 Auto normally shows up to three decimal places. Below 0.1 it keeps up to three significant digits, switching to scientific notation when those would need more than twelve places. Fixed precision retains trailing zeros. If a nonzero measurement would read as zero, the label falls back to Auto, so a 0.4 mm feature in a meter drawing reads `0.0004 m` even at three fixed places. Use Properties or `MEASURE` for the full value.
+
+DatumForge uses the bundled osifont for drawing text, dimensions and leaders. If the font file is unavailable, the viewport falls back to Inter. Single-line text with a stored width keeps that width when opened, so lettering measured with an earlier font may appear slightly stretched or compressed.
 
 **Label height** in **Annotate → Style** controls both dimension and leader lettering. The default is 3.5 mm. Labels scale with zoom like regular text. In a drawing that uses meters, the default label reaches a font size of 35 pixels at maximum zoom (1,000,000%). The viewport hides text smaller than 0.5 pixels and caps the font size at 2,048 pixels. SVG uses the specified physical height. The viewport and SVG use natural character widths, so a viewer that substitutes a different font may show slightly wider or narrower labels.
 

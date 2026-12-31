@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Input;
+using DatumForge.App.Controls;
 using DatumForge.Core.Commands;
 using DatumForge.Core.Models;
 using DatumForge.Infrastructure.Export;
@@ -69,18 +70,20 @@ public sealed partial class ViewportFeedbackTests
         new() { Kind = EntityKind.Text, Points = [new(4, 8)], Text = "iiiiiiii", TextHeight = 3.5, TextRotationDegrees = 323 });
 
     [Theory]
-    [InlineData(0, 37, 11, 16)]
-    [InlineData(1, -37, 5, 12)]
-    public Task DrawingQaObliqueTextUsesLocalAxesForClicksAndWindows(int index, int degrees, double inside, double outside) =>
+    [InlineData(0, 37)]
+    [InlineData(1, -37)]
+    public Task DrawingQaObliqueTextUsesLocalAxesForClicksAndWindows(int index, int degrees) =>
         InQaDrawing(28, 10, ObliqueText, view =>
         {
             var entity = view.Drawing.Entities[index];
             var start = entity.Points[0];
             var (sin, cos) = Math.SinCos(degrees * Math.PI / 180);
             CadPoint Local(double x, double y) => new(start.X + x * cos - y * sin, start.Y + x * sin + y * cos);
-            var hit = Local(inside, 2);
-            var miss = Local(outside, 2);
-            var below = Local(inside / 2, -1);
+            Assert.NotNull(entity.Text);
+            var width = DrawingViewport.MeasureLetteringInEms(entity.Text) * entity.TextHeight;
+            var hit = Local(width - 1, 2);
+            var miss = Local(width + 1, 2);
+            var below = Local(width / 2, -1);
             view.Pick(hit.X, hit.Y, entity);
             view.Pick(miss.X, miss.Y, null);
             view.Pick(below.X, below.Y, null);

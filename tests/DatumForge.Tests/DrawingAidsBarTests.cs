@@ -94,25 +94,44 @@ public sealed partial class DrawingAidsBarTests
     }
 
     [Fact]
-    public Task WorkspaceAndDrawingUseBundledInter() => InWorkspace((window, _, _) =>
+    public Task WorkspaceUsesInterAndDrawingUsesOsifont() => InWorkspace((window, owner, _) =>
     {
         var bundled = new FontFamily("fonts:Inter#Inter");
         Assert.Equal(bundled.Key!.Source, FontManager.Current.DefaultFontFamily.Key?.Source);
         Assert.Equal(bundled.Key.Source, window.FontFamily.Key?.Source);
         Assert.Equal(bundled.Name, window.FontFamily.Name);
 
-        const string sample = "4 × Ø10 mm Wi";
-        foreach (var weight in new[] { FontWeight.Normal, FontWeight.SemiBold })
+        Assert.StartsWith("Inter", new Typeface(window.FontFamily).GlyphTypeface.FamilyName);
+        var face = new Typeface("fonts:Drawing#osifont");
+        Assert.Equal("osifont", face.GlyphTypeface.FamilyName);
+        Assert.Equal("osifont", AppFonts.Lettering.GlyphTypeface.FamilyName);
+        const string sample = "4 × Ø10 mm Wi ";
+        var reference = new FormattedText(sample, System.Globalization.CultureInfo.InvariantCulture,
+            FlowDirection.LeftToRight, face, 100, Brushes.Black);
+        var width = reference.WidthIncludingTrailingWhitespace / 100;
+        Assert.Equal(width, DrawingViewport.MeasureLetteringInEms(sample));
+        Assert.Equal(width, owner.MeasureSvgTextInEms!(sample));
+        Assert.Equal(width, owner.Commands.MeasureTextInEms!(sample));
+        Assert.Equal(reference.Height / 100, owner.Commands.LineHeightInEms);
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task UnavailableDrawingFontFallsBackToInter(bool corrupt) => InWorkspace((_, _, _) =>
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.ttf");
+        try
         {
-            var face = new Typeface(bundled, FontStyle.Normal, weight);
-            Assert.StartsWith("Inter", face.GlyphTypeface.FamilyName);
-            Assert.Equal(weight, face.GlyphTypeface.Weight);
-            var reference = new FormattedText(sample, System.Globalization.CultureInfo.InvariantCulture,
-                FlowDirection.LeftToRight, face, 100, Brushes.Black);
-            var actual = weight == FontWeight.Normal
-                ? DrawingViewport.FormatLettering(sample, 100, Brushes.Black).WidthIncludingTrailingWhitespace / 100
-                : DrawingViewport.MeasureAnnotationInEms(sample);
-            Assert.Equal(reference.WidthIncludingTrailingWhitespace / 100, actual);
+            if (corrupt) File.WriteAllText(path, "Invalid font");
+            FontManager.Current.RemoveFontCollection(new Uri("fonts:Drawing"));
+            AppFonts.RegisterLettering(FontManager.Current, path);
+            Assert.StartsWith("Inter", AppFonts.Lettering.GlyphTypeface.FamilyName);
+            Assert.True(DrawingViewport.MeasureLetteringInEms("Ø10") > 0);
+        }
+        finally
+        {
+            if (corrupt) File.Delete(path);
         }
     });
 
@@ -3056,7 +3075,6 @@ public sealed partial class DrawingAidsBarTests
         var export = window.GetVisualDescendants().OfType<Button>()
             .Single(button => AutomationProperties.GetName(button) == "Export SVG");
         Assert.True(owner.MeasureSvgTextInEms!("WWW") > owner.MeasureSvgTextInEms("iii"));
-        Assert.True(owner.MeasureSvgDimensionInEms!("WWW") > owner.MeasureSvgDimensionInEms("iii"));
         Assert.True(export.IsEffectivelyVisible);
         Assert.True(export.IsEffectivelyEnabled);
         owner.SelectedProjectTab = owner.ProjectTabs[0];

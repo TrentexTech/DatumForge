@@ -318,7 +318,7 @@ public sealed partial class ViewportFeedbackTests
         drawing.Units = DrawingUnits.Millimeters;
         drawing.DimensionStyle = DimensionStyle.Technical;
         // Natural text width, 2 mm of padding and two 2.5 mm arrows.
-        var span = DrawingViewport.MeasureAnnotationInEms("Note") * 3.5 + 2 + 5 + margin;
+        var span = DrawingViewport.MeasureLetteringInEms("Note") * 3.5 + 2 + 5 + margin;
         drawing.Entities.Add(new DrawingEntity
         {
             LayerId = drawing.Layers[0].Id,
@@ -361,7 +361,7 @@ public sealed partial class ViewportFeedbackTests
                 }
             });
 
-            var width = DrawingViewport.MeasureAnnotationInEms("Note") * 3.5;
+            var width = DrawingViewport.MeasureLetteringInEms("Note") * 3.5;
             foreach (var zoom in new[] { 10000, 1000, 250 })
             {
                 viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = zoom, Pan = new(.002, -.003) };
@@ -439,6 +439,32 @@ public sealed partial class ViewportFeedbackTests
         viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 0.9 };
         using var hidden = CapturePixels(window);
         Assert.Empty(viewport.PaintedLabels);
+    });
+
+    [Fact]
+    public Task SavedLetteringKeepsItsAdvanceWhenTheFontChanges() => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 10 };
+        var drawing = viewport.Drawing!;
+        var placement = new TextPlacement(TextJustification.Right, TextVerticalAlignment.Bottom, 4, 1.2);
+        var entity = new DrawingEntity
+        {
+            LayerId = drawing.Layers[0].Id,
+            Kind = EntityKind.Text,
+            Text = "WWWW",
+            TextHeight = 4,
+            TextPlacement = placement,
+            Points = [new(-20, 6)]
+        };
+        drawing.Entities.Add(entity);
+        viewport.RevisionToken++;
+        using var frame = CapturePixels(window);
+        // The saved 16-unit advance ends at x=260. Natural osifont would stop near x=222.
+        var ink = Enumerable.Range(60, 240).Where(x =>
+            Enumerable.Range(90, 50).Any(y => frame.GetPixel(x, y).Red > 120)).ToArray();
+        Assert.InRange(ink.First(), 100, 110);
+        Assert.InRange(ink.Last(), 250, 260);
+        Assert.Same(placement, entity.TextPlacement);
     });
 
     [Fact]

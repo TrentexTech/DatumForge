@@ -61,9 +61,8 @@ public partial class MainWindow : Window
             ApplyKeyBindings();
             ViewModel.RequestSavePathAsync = tab => new SaveDrawingDialog(ViewModel, tab).ShowDialog<string?>(this);
             ViewModel.RequestSvgPathAsync = PickSvgPathAsync;
-            ViewModel.MeasureSvgTextInEms = MeasureSvgTextInEms;
-            ViewModel.MeasureSvgDimensionInEms = DrawingViewport.MeasureAnnotationInEms;
-            ViewModel.Commands.MeasureTextInEms = MeasureSvgTextInEms;
+            ViewModel.MeasureSvgTextInEms = DrawingViewport.MeasureLetteringInEms;
+            ViewModel.Commands.MeasureTextInEms = DrawingViewport.MeasureLetteringInEms;
             ViewModel.Commands.LineHeightInEms = DrawingViewport.FormatLettering("Mg", 100, Brushes.Black).Height / 100;
             _recoveryTimer.Start();
             await ViewModel.RecoverTemporaryDrawingsAsync();
@@ -664,9 +663,6 @@ public partial class MainWindow : Window
         }
         ViewModel.CloseStandaloneDrawing(tab, discard: choice == UnsavedChangesChoice.Discard);
     }
-
-    private static double MeasureSvgTextInEms(string line) =>
-        DrawingViewport.FormatLettering(line, 100, Brushes.Black).WidthIncludingTrailingWhitespace / 100;
 
     private static readonly FilePickerFileType SvgFile = new("Scalable Vector Graphics")
     {
