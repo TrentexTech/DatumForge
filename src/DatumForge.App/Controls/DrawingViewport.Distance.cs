@@ -62,14 +62,14 @@ public sealed partial class DrawingViewport
     private bool IsMeasurementText(string? text, string? tool = null) =>
         DrawingCommandEngine.IsMeasurementText(text, (tool ?? ActiveTool) is "Rectangle" or "Chamfer");
 
-    private bool HasGearInput => Engine.IsPlacingGear && !string.IsNullOrWhiteSpace(CommandText);
+    private bool HasPlacementInput => Engine.IsPlacingDraft && !string.IsNullOrWhiteSpace(CommandText);
     private bool EditingMeasurement => MeasurementLabel is not null && IsMeasurementText(CommandText);
 
     protected override void OnTextInput(TextInputEventArgs e)
     {
         base.OnTextInput(e);
         if (e.Handled || _zoomWindow || string.IsNullOrEmpty(e.Text) || _lastPanPosition is not null) return;
-        if (Engine.IsPlacingGear && _anchor is null && e.Text.AsSpan().IndexOfAnyExcept("0123456789.+-,@<eE°") < 0)
+        if (Engine.IsPlacingDraft && _anchor is null && e.Text.AsSpan().IndexOfAnyExcept("0123456789.+-,@<eE°") < 0)
         {
             SetCurrentValue(CommandTextProperty, CommandText + e.Text);
             e.Handled = true;
@@ -101,9 +101,9 @@ public sealed partial class DrawingViewport
             return true;
         }
 
-        if (!EditingMeasurement && !HasGearInput)
+        if (!EditingMeasurement && !HasPlacementInput)
         {
-            if (!Engine.IsPlacingGear || e.Key != Key.Enter) return false;
+            if (!Engine.IsPlacingDraft || e.Key != Key.Enter) return false;
             SubmitCoordinate("");
             return true;
         }

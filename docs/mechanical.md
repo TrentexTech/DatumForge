@@ -120,13 +120,31 @@ The vertical cut through the bore center must cross one continuous outer profile
 
 ## Machining details
 
+### Holes
+
+Open **Insert → Holes**. On a blank drawing you can leave **Through hole** selected, enter the full opening diameter, choose **Place in drawing** and click the center. Grid and object snaps work here. You can also type `30,40` and press **Enter**. **Esc** cancels placement.
+
+- **New hole** draws the opening and its details. For exact placement, type the center coordinates or click the preview, then choose **Create at X,Y**. Use **Fit all** to see the rest of the drawing.
+- **Use existing circles** keeps the original openings. Select circles before opening Holes or click their edges in the preview. The list shows the object number, diameter and center. Click again to remove a circle. Gold shows your choices and blue shows the proposed additions. Choose **Apply to circles** to confirm.
+
+| Hole type | What to enter |
+| --- | --- |
+| Through hole | The diameter of the straight opening. |
+| Counterbore | The smaller opening, then the wider recess diameter and depth to its flat bottom. |
+| Countersink | The smaller opening, then the widest diameter at the surface and the full angle between the two slopes. |
+| Tapped hole | The drilled opening in drawing units, then the thread diameter and pitch in millimeters. Pitch is the distance between adjacent threads. |
+
+The small cross-sections explain the shapes. The drawing shows a top view and a size note. Depth and angle appear in the note. The example sizes are editable drafting values. They do not determine the correct drill for a particular fastener.
+
 Use `DRAFT HOLE 8 30 40 Right` to create a through hole of diameter 8 at (30, 40), a center mark and a note on the right. Append a feature, for example `DRAFT HOLE 8 30 40 Right COUNTERBORE 14 6`. The opening and all annotations share one undo step. Use `DRAFT THROUGH Right` on existing circles to add just the marks and note.
 
-Select equal pilot circles and open **Insert → Holes**. Choose Counterbore, Countersink or Tapped hole. The following commands add rims, center marks and one counted leader. Use Left or Right for the leader side.
+For selected circles of equal diameter, the following commands add the feature, center marks and a shared note with the hole count. Use Left or Right to position the note.
 
 - `DRAFT COUNTERBORE 14 6 Right` specifies outer diameter and recess depth.
 - `DRAFT COUNTERSINK 16 90 Left` specifies outer diameter and included angle in degrees.
 - `DRAFT TAP 10 1.5 Right` draws a three-quarter thread arc for a through thread. Both nominal diameter and pitch are in millimeters, even in an inch drawing.
+
+### Mechanical symbols
 
 Select a single line and open **Annotate → Symbols** for `DRAFT DATUM A Left` or `DRAFT FINISH 3.2 Left`. Side follows the line from start to end. Surface roughness is Ra in µm. Symbols and notes are static drafting aids. Check dimensions, thread sizes and machining requirements against your part specification.
 

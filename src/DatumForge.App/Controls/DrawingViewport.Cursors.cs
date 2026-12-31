@@ -343,6 +343,7 @@ public sealed partial class DrawingViewport
             "Arc" => "M4,13 A6,6 0 0 1 16,13",
             "Hatch" => "M4,4 H16 V16 H4 Z M4,10 L10,4 M4,16 L16,4 M10,16 L16,10",
             "Rectangle" => "M4,6 H16 V14 H4 Z",
+            "Hole" => "M4,10 A6,6 0 1 1 16,10 A6,6 0 1 1 4,10 M1,10 H7 M13,10 H19 M10,1 V7 M10,13 V19",
             "Gear" => "M5,10 A5,5 0 1 1 15,10 A5,5 0 1 1 5,10 M8,10 A2,2 0 1 1 12,10 A2,2 0 1 1 8,10 M10,2 V5 M10,15 V18 M2,10 H5 M15,10 H18 M4,4 L6.5,6.5 M13.5,13.5 L16,16 M4,16 L6.5,13.5 M13.5,6.5 L16,4",
             "CenterMark" => "M2,10 H18 M10,2 V18 M6,6 H7 M13,14 H14",
             "Centerline" => "M2,15 L7,10 M9,8 L10,7 M12,5 L15,2 M6,18 L18,6",

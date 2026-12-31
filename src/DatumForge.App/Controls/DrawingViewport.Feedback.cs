@@ -77,10 +77,11 @@ public sealed partial class DrawingViewport
                 }
                 return $"{CommandText}   ·   {_measurementError}";
             }
-            if (Engine.IsPlacingGear)
+            if (Engine.IsPlacingDraft)
             {
                 if (_constructionError is not null) return _constructionError;
-                if (_anchor is null) return HasGearInput ? $"Center  {CommandText}" : Engine.GearPrompt;
+                if (_anchor is null) return HasPlacementInput ? $"Center  {CommandText}" :
+                    Engine.IsPlacingHole ? HolePrompt : Engine.GearPrompt;
                 return PendingGear is { } gear ? $"First tooth  {gear.Degrees:0.##}°" : Engine.GearPrompt;
             }
             if (_target is not { Point: var point }) return null;

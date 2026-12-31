@@ -1,0 +1,126 @@
+<views:ModalDialog xmlns:views="using:DatumForge.App.Views" xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:DatumForge.App.Controls"
+        x:Class="DatumForge.App.Views.HoleFeaturesDialog" Classes="dialog"
+        AutomationProperties.Name="Holes" Width="948" Height="680" MinWidth="760" MinHeight="480">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.problem">
+            <Setter Property="Foreground" Value="{DynamicResource DfError}" />
+        </Style>
+    </UserControl.Styles>
+    <Grid Classes="dialog-layout" RowDefinitions="Auto,Auto,*,Auto">
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="dialog-title" Text="Holes" />
+            <TextBlock Grid.Column="1" x:Name="LayerInfo" Classes="dialog-detail" VerticalAlignment="Center" />
+        </Grid>
+        <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
+            <RadioButton x:Name="Through" Grid.Column="0" Classes="choice" GroupName="HoleType" AutomationProperties.Name="Through hole">
+                <StackPanel Spacing="6">
+                    <Canvas Width="60" Height="34" HorizontalAlignment="Left">
+                        <Path Data="M1,3 H22 V31 H1 Z M38,3 H59 V31 H38 Z" Fill="{DynamicResource DfSecondary}" Opacity="0.28" />
+                        <Path Data="M1,3 H22 V31 H1 Z M38,3 H59 V31 H38 Z" Stroke="{DynamicResource DfAccentText}" StrokeThickness="1.5" StrokeJoin="Round" />
+                        <Path Data="M30,0 V34" Stroke="{DynamicResource DfMuted}" StrokeDashArray="4,2" />
+                    </Canvas>
+                    <TextBlock Text="Through hole" FontWeight="SemiBold" />
+                </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="Counterbore" Grid.Column="1" Classes="choice" GroupName="HoleType" AutomationProperties.Name="Counterbore">
+                <StackPanel Spacing="6">
+                    <Canvas Width="60" Height="34" HorizontalAlignment="Left">
+                        <Path Data="M1,3 H12 V16 H22 V31 H1 Z M48,3 H59 V31 H38 V16 H48 Z" Fill="{DynamicResource DfSecondary}" Opacity="0.28" />
+                        <Path Data="M1,3 H12 V16 H22 V31 H1 Z M48,3 H59 V31 H38 V16 H48 Z" Stroke="{DynamicResource DfAccentText}" StrokeThickness="1.5" StrokeJoin="Round" />
+                        <Path Data="M30,0 V34" Stroke="{DynamicResource DfMuted}" StrokeDashArray="4,2" />
+                    </Canvas>
+                    <TextBlock Text="Counterbore" FontWeight="SemiBold" />
+                </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="Countersink" Grid.Column="2" Classes="choice" GroupName="HoleType" AutomationProperties.Name="Countersink">
+                <StackPanel Spacing="6">
+                    <Canvas Width="60" Height="34" HorizontalAlignment="Left">
+                        <Path Data="M1,3 H9 L22,16 V31 H1 Z M51,3 H59 V31 H38 V16 Z" Fill="{DynamicResource DfSecondary}" Opacity="0.28" />
+                        <Path Data="M1,3 H9 L22,16 V31 H1 Z M51,3 H59 V31 H38 V16 Z" Stroke="{DynamicResource DfAccentText}" StrokeThickness="1.5" StrokeJoin="Round" />
+                        <Path Data="M30,0 V34" Stroke="{DynamicResource DfMuted}" StrokeDashArray="4,2" />
+                    </Canvas>
+                    <TextBlock Text="Countersink" FontWeight="SemiBold" />
+                </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="TappedHole" Grid.Column="3" Classes="choice" GroupName="HoleType" AutomationProperties.Name="Tapped hole">
+                <StackPanel Spacing="6">
+                    <Canvas Width="60" Height="34" HorizontalAlignment="Left">
+                        <Path Data="M1,3 H22 L17,7 22,11 17,15 22,19 17,23 22,27 17,31 H1 Z M59,3 H38 L43,7 38,11 43,15 38,19 43,23 38,27 43,31 H59 Z" Fill="{DynamicResource DfSecondary}" Opacity="0.28" />
+                        <Path Data="M1,3 H22 L17,7 22,11 17,15 22,19 17,23 22,27 17,31 H1 Z M59,3 H38 L43,7 38,11 43,15 38,19 43,23 38,27 43,31 H59 Z" Stroke="{DynamicResource DfAccentText}" StrokeThickness="1.5" StrokeJoin="Round" />
+                        <Path Data="M30,0 V34" Stroke="{DynamicResource DfMuted}" StrokeDashArray="4,2" />
+                    </Canvas>
+                    <TextBlock Text="Tapped hole" FontWeight="SemiBold" />
+                </StackPanel>
+            </RadioButton>
+        </Grid>
+        <Grid Grid.Row="2" ColumnDefinitions="332,*">
+            <ScrollViewer Classes="dialog-body">
+                <StackPanel Margin="0,0,16,0" Spacing="12">
+                    <StackPanel Orientation="Horizontal" Spacing="14">
+                        <RadioButton x:Name="NewHole" Content="New hole" GroupName="HoleSource" />
+                        <RadioButton x:Name="Existing" Content="Use existing circles" GroupName="HoleSource" />
+                    </StackPanel>
+                    <TextBlock x:Name="Hint" Classes="dialog-detail" />
+                    <StackPanel x:Name="OpeningFields" Spacing="12">
+                        <StackPanel Classes="form-field">
+                            <TextBlock x:Name="OpeningLabel" Classes="field-label" Text="Opening diameter" />
+                            <TextBox x:Name="Opening" Classes="form" AutomationProperties.Name="Opening diameter" />
+                        </StackPanel>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <StackPanel Classes="form-field">
+                                <TextBlock x:Name="CenterXLabel" Classes="field-label" Text="Center X" />
+                                <TextBox x:Name="CenterX" Classes="form" AutomationProperties.Name="Center X" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Classes="form-field">
+                                <TextBlock x:Name="CenterYLabel" Classes="field-label" Text="Center Y" />
+                                <TextBox x:Name="CenterY" Classes="form" AutomationProperties.Name="Center Y" />
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                    <StackPanel x:Name="CircleFields" Spacing="6">
+                        <Grid ColumnDefinitions="*,Auto">
+                            <TextBlock x:Name="SelectedSize" Classes="field-label" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <Button Grid.Column="1" x:Name="ClearPicks" Content="Clear" Click="Clear_OnClick" />
+                        </Grid>
+                        <ListBox x:Name="Circles" Classes="field" Height="96" SelectionMode="Multiple,Toggle"
+                                 AutomationProperties.Name="Circles in the drawing" ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+                    </StackPanel>
+                    <Grid x:Name="FeatureFields" ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <StackPanel Classes="form-field">
+                            <TextBlock x:Name="DiameterLabel" Classes="field-label" Text="Diameter" />
+                            <TextBox x:Name="Diameter" Classes="form" AutomationProperties.Name="Diameter" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Classes="form-field">
+                            <TextBlock x:Name="DetailLabel" Classes="field-label" Text="Depth" />
+                            <TextBox x:Name="Detail" Classes="form" AutomationProperties.Name="Depth" />
+                        </StackPanel>
+                    </Grid>
+                    <StackPanel Classes="form-field">
+                        <TextBlock Classes="field-label" Text="Size note position" />
+                        <ComboBox x:Name="Side" Classes="form" AutomationProperties.Name="Note side" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+            <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="10">
+                <TextBlock x:Name="Instructions" Classes="dialog-detail" />
+                <controls:DrawingViewport x:Name="PreviewCanvas" Grid.Row="1" NavigationOnly="True" />
+                <Grid Grid.Row="2" ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8">
+                    <Button x:Name="FitHole" Classes="action" Content="Fit hole" Click="FitHole_OnClick" />
+                    <Button Grid.Column="1" Classes="action" Content="Fit all" Click="FitAll_OnClick" />
+                    <TextBlock Grid.Column="2" x:Name="Note" TextWrapping="Wrap" VerticalAlignment="Center"
+                               Foreground="{DynamicResource DfAccentText}" HorizontalAlignment="Right" />
+                </Grid>
+            </Grid>
+        </Grid>
+        <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="14">
+            <TextBlock x:Name="Feedback" Classes="dialog-detail" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Classes="actions">
+                <Button Content="Cancel" Classes="action" Click="Cancel_OnClick" IsCancel="True" />
+                <Button x:Name="CreateAt" Classes="action" Content="Create at X,Y" Click="CreateAt_OnClick" />
+                <Button x:Name="ApplyDraft" Classes="action primary" Click="Apply_OnClick" IsDefault="True" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</views:ModalDialog>

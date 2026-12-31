@@ -46,7 +46,11 @@ public partial class MainViewModel : ViewModelBase
     [ObservableProperty] public partial ProjectTabViewModel? SelectedProjectTab { get; set; }
     [ObservableProperty] public partial DrawingTabViewModel? SelectedDrawingTab { get; set; }
     [ObservableProperty] public partial LayoutDefinition? SelectedLayout { get; set; }
-    public string ActiveTool { get => Commands.IsPlacingGear ? "Gear" : Commands.Tool.ToString(); set => SelectTool(value); }
+    public string ActiveTool
+    {
+        get => Commands.IsPlacingGear ? "Gear" : Commands.IsPlacingHole ? "Hole" : Commands.Tool.ToString();
+        set => SelectTool(value);
+    }
     [ObservableProperty] public partial string StatusText { get; set; } = "Ready";
     [ObservableProperty] public partial string? WarningMessage { get; set; }
     [ObservableProperty] public partial string ProjectSummary { get; set; } = "No project open";

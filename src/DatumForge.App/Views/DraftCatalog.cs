@@ -66,12 +66,13 @@ internal static class DraftCatalog
 
     internal static readonly DraftTool[] Holes =
     [
-        new("Counterbore", "COUNTERBORE", "Select one or more equal through circles.",
-            new("Recess diameter", "14"), new("Depth", "6"), Side),
-        new("Countersink", "COUNTERSINK", "Select one or more equal through circles.",
+        new("Through hole", "THROUGH", "A straight opening all the way through the part. The drawing shows a circle, a center mark and a size note.", Side),
+        new("Counterbore", "COUNTERBORE", "The smaller opening goes all the way through. The wider recess has a flat bottom. Measure depth from the top surface.",
+            new("Recess diameter", "14"), new("Recess depth", "6"), Side),
+        new("Countersink", "COUNTERSINK", "The smaller opening widens into a cone at the top. The mouth is its widest part. Enter the full angle between the sloping sides.",
             new("Mouth diameter", "16"), new("Included angle (°)", "90"), Side),
-        new("Tapped hole", "TAP", "Select equal pilot circles for metric through threads. Enter nominal size and pitch in mm.",
-            new("Nominal diameter (mm)", "10"), new("Pitch (mm)", "1.5"), Side),
+        new("Tapped hole", "TAP", "An internal thread. The opening is the smaller drilled hole. Pitch is the distance between threads. Use mm for both thread values.",
+            new("Thread diameter (mm)", "10"), new("Pitch (mm)", "1.5"), Side),
     ];
 
     internal static readonly DraftTool[] Symbols =
@@ -122,7 +123,9 @@ internal static class DraftCatalog
     ];
 
     private static readonly DraftTool[] All =
-        [.. Views, .. Projection, .. Sections, .. Details, .. Holes, .. Symbols, .. Gear, .. Sheet, .. Annotations, .. Hatch];
+        [.. Views, .. Projection, .. Sections, .. Details, .. Holes, .. Symbols, .. Gear, .. Sheet, .. Annotations, .. Hatch,
+            new("New hole", "HOLE", "", new("Opening diameter", "8"), new("Center X", "0"), new("Center Y", "0"),
+                Side, new("[COUNTERBORE diameter depth | COUNTERSINK diameter angle | TAP diameter pitch]", ""))];
     internal static IEnumerable<string> Codes => All.Select(t => t.Code);
 
     internal static string? Usage(string code)

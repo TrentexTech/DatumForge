@@ -17,9 +17,9 @@ public sealed partial class DrawingViewport
         var context = Engine.CanMeasure && !DrawingCommands.TrySplit(input, out _, out _)
             ? MeasurementInput(_lastPointerPosition is { } mouse ? ToWorld(mouse) : null, out _)
             : default;
-        var placingGear = Engine.IsPlacingGear;
+        var placingDraft = Engine.IsPlacingDraft;
         var result = Engine.Execute(input, context);
-        if (placingGear && result.Success) SetCurrentValue(CommandTextProperty, string.Empty);
+        if (placingDraft && result.Success) SetCurrentValue(CommandTextProperty, string.Empty);
         return ProcessResult(result);
     }
 

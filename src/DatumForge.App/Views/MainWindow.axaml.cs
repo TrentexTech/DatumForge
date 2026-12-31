@@ -466,7 +466,7 @@ public partial class MainWindow : Window
         if (ViewModel.Commands.HasPendingInput)
         {
             var tool = ViewModel.ActiveTool;
-            if (ViewModel.Commands.IsPlacingGear) ViewModel.ActiveTool = "Select";
+            if (ViewModel.Commands.IsPlacingDraft) ViewModel.ActiveTool = "Select";
             else ViewModel.Commands.Cancel();
             ViewModel.CoordinateInputText = string.Empty;
             ViewModel.StatusText = $"Cancelled {tool} operation";
@@ -548,7 +548,7 @@ public partial class MainWindow : Window
         var result = ViewportModulesHost.SubmitCoordinate(input) ?? ViewModel.Commands.Execute(input);
         CommandError.Text = result.Success ? null : result.Message;
         if (!result.Success) return;
-        if (result.ReplayCommand is null && !ViewModel.Commands.IsPlacingGear) history?.Remember(input);
+        if (result.ReplayCommand is null && !ViewModel.Commands.IsPlacingDraft) history?.Remember(input);
         ViewModel.CoordinateInputText = string.Empty;
         // A coordinate submitted here keeps keyboard entry and history in this field.
         CoordinateInput.Focus();
@@ -570,6 +570,23 @@ public partial class MainWindow : Window
 
         try { await ViewModel.OpenProjectAsync(path); }
         catch (Exception exception) { ViewModel.StatusText = $"Could not open project: {exception.Message}"; }
+    }
+
+    private async void Holes_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel.ActiveDrawing is not { } drawing) return;
+        var dialog = new HoleFeaturesDialog(ViewModel.Commands, ViewportModulesHost.Canvas is { IsEffectivelyVisible: true });
+        if (await dialog.ShowDialog<HoleFeaturesDialog.Result?>(this) is not { } result || ViewModel.ActiveDrawing != drawing) return;
+        ViewModel.ActiveTool = "Select";
+        if (result.Place)
+        {
+            ViewModel.CoordinateInputText = string.Empty;
+            CommandError.Text = null;
+            if (ViewModel.Commands.BeginHolePlacement(result.Command).Success) ViewportModulesHost.Canvas?.Focus();
+            return;
+        }
+        if (result.Circles.Length > 0) ViewModel.Commands.SetSelection(result.Circles);
+        if (ViewModel.Commands.Execute(result.Command).Success) CurrentHistory?.Remember(result.Command);
     }
 
     private async void Hatch_OnClick(object? sender, RoutedEventArgs e)
@@ -625,7 +642,6 @@ public partial class MainWindow : Window
             "PROJECT" or "ISO" or "SYNC" or "GUIDES" => new ProjectionDialog(engine, code),
             "SECTION" or "AXIAL" or "CUTMARK" => new SectionDialog(engine, code),
             "DETAIL" or "DETAILMARK" or "RELABEL" => new DetailDialog(engine, code),
-            "COUNTERBORE" => new HoleFeaturesDialog(engine),
             "DATUM" => new MechanicalSymbolsDialog(engine),
             "GEAR" => new GearGeneratorDialog(engine, ViewportModulesHost.Canvas is { IsEffectivelyVisible: true }),
             "SHEET" or "ROW" => new SheetDesignerDialog(engine, code),

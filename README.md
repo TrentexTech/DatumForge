@@ -48,6 +48,8 @@ Use [Modify → Stretch](docs/editing.md#stretch) to move several vertices toget
 
 Use [Modify → Array](docs/editing.md#array) to repeat selected objects along a line, in a rectangular grid or around a center. Set the counts beside the command field and preview the copies on the canvas.
 
+Choose [Insert → Holes](docs/mechanical.md#holes) to place a through hole, counterbore, countersink or tapped hole. Start with a diameter, or pick existing circles in the preview to add details and a shared note.
+
 Choose [Insert → Spur gear](docs/mechanical.md#external-spur-gears) to preview an external involute gear and an optional bore. Choose **Place in drawing** to snap or type the center and aim the first tooth, or **Create at X,Y** to use the dialog values. Try `DRAFT GEAR 24 2 20 10` for 24 teeth, module 2, a 20° pressure angle and a Ø10 bore.
 
 Use [Modify → Split](docs/editing.md#split) to divide a selected object into two pieces. Pick one point on a line, arc, open Bézier curve or open polyline, or pick two points on a circle, ellipse, rectangle, closed Bézier curve or closed polyline. Ellipse pieces stay editable as elliptical arcs. Both pieces stay on the original layer.

@@ -670,6 +670,128 @@ public sealed partial class DrawingAidsBarTests
         Assert.Equal(original.Id, Assert.Single(owner.Commands.Selection));
     });
 
+    private static HoleFeaturesDialog OpenHoles(Window window)
+    {
+        ((DatumForge.App.ViewModels.MainViewModel)window.DataContext!).SelectedRibbonTab = "Insert";
+        Click(window, window.FindControl<Button>("HoleFeatures")!);
+        Dispatcher.UIThread.RunJobs();
+        return Assert.Single(window.GetVisualDescendants().OfType<HoleFeaturesDialog>());
+    }
+
+    [Fact]
+    public Task HoleFeaturesStartWithAThroughHoleAndSnapInAnEmptyDrawing() => InWorkspace((window, owner, _) =>
+    {
+        var dialog = OpenHoles(window);
+        Assert.True(dialog.FindControl<RadioButton>("NewHole")!.IsChecked);
+        Assert.False(dialog.FindControl<RadioButton>("Existing")!.IsEnabled);
+        Assert.Equal("Ø8 THRU", dialog.FindControl<TextBlock>("Note")!.Text);
+        var apply = dialog.FindControl<Button>("ApplyDraft")!;
+        Assert.True(apply.IsEnabled);
+        Assert.Empty(owner.ActiveDrawing!.Entities);
+        Click(window, apply);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Hole", owner.ActiveTool);
+        var canvas = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        var origin = canvas.TranslatePoint(new Rect(canvas.Bounds.Size).Center, window)!.Value;
+        var pick = origin + new Vector(48, -72);
+        window.MouseMove(pick);
+        Assert.Equal("Grid", canvas.SnapModeText);
+        Assert.Empty(owner.ActiveDrawing.Entities);
+        window.MouseDown(pick, MouseButton.Left);
+        window.MouseUp(pick, MouseButton.Left);
+        Assert.Equal("Select", owner.ActiveTool);
+        Assert.Equal(3, owner.ActiveDrawing.Entities.Count);
+        Assert.Equal(new CadPoint(50, 75), owner.ActiveDrawing.Entities[0].Points[0]);
+        Assert.Equal(4, owner.ActiveDrawing.Entities[0].Radius);
+        owner.UndoCommand.Execute(null);
+        Assert.Empty(owner.ActiveDrawing.Entities);
+        var input = window.FindControl<TextBox>("CoordinateInput")!;
+        input.Focus();
+        Press(window, PhysicalKey.ArrowUp);
+        Assert.Equal("DRAFT HOLE 8 50 75 Right", input.Text);
+    });
+
+    [Fact]
+    public Task HoleFeaturesShowSpecificFeedbackAndCreateAtEnteredCenter() => InWorkspace((window, owner, _) =>
+    {
+        var dialog = OpenHoles(window);
+        Click(window, dialog.FindControl<RadioButton>("Counterbore")!);
+        var diameter = dialog.FindControl<TextBox>("Diameter")!;
+        var create = dialog.FindControl<Button>("CreateAt")!;
+        diameter.Text = "7";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("8 mm", dialog.FindControl<TextBlock>("Feedback")!.Text);
+        Assert.False(create.IsEnabled);
+        Assert.False(dialog.FindControl<Button>("ApplyDraft")!.IsEnabled);
+        diameter.Text = "15";
+        dialog.FindControl<TextBox>("CenterX")!.Text = "31.5";
+        dialog.FindControl<TextBox>("CenterY")!.Text = "-5";
+        dialog.FindControl<ComboBox>("Side")!.SelectedItem = "Left";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Ø8 THRU  ⌴ Ø15 ↧6", dialog.FindControl<TextBlock>("Note")!.Text);
+        Click(window, create);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(4, owner.ActiveDrawing!.Entities.Count);
+        Assert.Equal(new CadPoint(31.5, -5), owner.ActiveDrawing.Entities[0].Points[0]);
+        Assert.True(owner.ActiveDrawing.Entities[^1].Points[1].X < 31.5);
+    });
+
+    [Fact]
+    public Task HoleFeaturesPickExistingCirclesAndCorrectMixedSizesWithoutClosing() => InWorkspace((window, owner, _) =>
+    {
+        owner.RunScript("RECT 0,0 100,60\nC 15,15 4\nC 85,15 4\nC 50,40 10");
+        var dialog = OpenHoles(window);
+        Click(window, dialog.FindControl<RadioButton>("Existing")!);
+        Click(window, dialog.FindControl<RadioButton>("Countersink")!);
+        var apply = dialog.FindControl<Button>("ApplyDraft")!;
+        Assert.False(apply.IsEnabled);
+        var preview = dialog.FindControl<DrawingViewport>("PreviewCanvas")!;
+        var list = dialog.FindControl<ListBox>("Circles")!;
+        Assert.Equal(3, list.ItemCount);
+        var view = preview.Layout!;
+        var at = new Rect(preview.Bounds.Size).Center + new Vector((19 + view.Pan.X) * view.Zoom, -(15 + view.Pan.Y) * view.Zoom);
+        var point = preview.TranslatePoint(at, window)!.Value;
+        window.MouseMove(point);
+        window.MouseDown(point, MouseButton.Left);
+        window.MouseUp(point, MouseButton.Left);
+        Assert.Single(list.SelectedItems!.Cast<object>());
+        Click(window, (Control)list.ContainerFromIndex(2)!);
+        Assert.Contains("different diameters", dialog.FindControl<TextBlock>("Feedback")!.Text);
+        Assert.False(apply.IsEnabled);
+        Click(window, (Control)list.ContainerFromIndex(2)!);
+        Click(window, (Control)list.ContainerFromIndex(1)!);
+        Assert.Equal("2 × Ø8 THRU  ⌵ Ø16 × 90°", dialog.FindControl<TextBlock>("Note")!.Text);
+        Assert.Equal(4, owner.ActiveDrawing!.Entities.Count);
+        Assert.Empty(owner.Commands.Selection);
+        Click(window, apply);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(9, owner.ActiveDrawing.Entities.Count);
+        Assert.Equal("2 × Ø8 THRU  ⌵ Ø16 × 90°", owner.ActiveDrawing.Entities[^1].Text);
+        owner.UndoCommand.Execute(null);
+        Assert.Equal(4, owner.ActiveDrawing.Entities.Count);
+    });
+
+    [Fact]
+    public Task HoleFeaturesCancelKeepsTheOriginalSelectionAndDrawing() => InWorkspace((window, owner, _) =>
+    {
+        owner.RunScript("C 0,0 3\nSELECT ALL");
+        var dialog = OpenHoles(window);
+        Click(window, dialog.FindControl<Button>("ClearPicks")!);
+        Click(window, dialog.FindControl<RadioButton>("NewHole")!);
+        Assert.True(dialog.FindControl<TextBox>("Opening")!.IsEffectivelyVisible);
+        Press(window, PhysicalKey.Escape);
+        Assert.Equal(Assert.Single(owner.ActiveDrawing!.Entities).Id, Assert.Single(owner.Commands.Selection));
+        dialog = OpenHoles(window);
+        Click(window, dialog.FindControl<RadioButton>("NewHole")!);
+        Click(window, dialog.FindControl<Button>("ApplyDraft")!);
+        Dispatcher.UIThread.RunJobs();
+        window.KeyTextInput("12,8");
+        Press(window, PhysicalKey.Escape);
+        Assert.Empty(owner.CoordinateInputText);
+        Assert.Equal("Select", owner.ActiveTool);
+        Assert.Single(owner.ActiveDrawing.Entities);
+    });
+
     [Fact]
     public Task HoleFeaturesSwitchToTappedPilot() => InWorkspace((window, owner, _) =>
     {
@@ -678,9 +800,8 @@ public sealed partial class DrawingAidsBarTests
         Click(window, window.FindControl<Button>("HoleFeatures")!);
         Dispatcher.UIThread.RunJobs();
         var dialog = Assert.Single(window.GetVisualDescendants().OfType<HoleFeaturesDialog>());
-        var mode = dialog.FindControl<ComboBox>("Mode")!;
-        Assert.Equal(3, mode.ItemCount);
-        mode.SelectedItem = "Tapped hole";
+        Assert.True(dialog.FindControl<RadioButton>("Existing")!.IsChecked);
+        Click(window, dialog.FindControl<RadioButton>("TappedHole")!);
         Dispatcher.UIThread.RunJobs();
         Assert.Single(owner.ActiveDrawing!.Entities);
         Assert.True(dialog.FindControl<Button>("ApplyDraft")!.IsEnabled);
@@ -783,7 +904,7 @@ public sealed partial class DrawingAidsBarTests
     {
         foreach (var (tab, codes) in new[]
         {
-            ("Insert", "GEAR COUNTERBORE GUIDES"),
+            ("Insert", "GEAR GUIDES"),
             ("Annotate", "TOLERANCE DATUM"),
             ("Drafting", "VIEW PROJECT ISO SYNC SECTION AXIAL CUTMARK DETAIL DETAILMARK RELABEL SHEET ROW")
         })
@@ -811,7 +932,7 @@ public sealed partial class DrawingAidsBarTests
     {
         const string operations = "PROJECT GEAR DETAIL DETAILMARK CUTMARK RELABEL SYNC AXIAL VIEW ADDVIEW REMOVEVIEW " +
             "RENAMEVIEW PLACEVIEW SCALEVIEW CALIBRATEVIEW ROTATEVIEW HIDEVIEW SHOWVIEW ALIGN CAPTION UNGROUP ROW " +
-            "GUIDES HATCH SECTION COUNTERBORE COUNTERSINK TAP DATUM FINISH LINK UNLINK REFERENCE TOLERANCE SPACE ISO SHEET";
+            "GUIDES HATCH SECTION HOLE THROUGH COUNTERBORE COUNTERSINK TAP DATUM FINISH LINK UNLINK REFERENCE TOLERANCE SPACE ISO SHEET";
         Assert.Equal(operations.Split(' ').Order(), DraftCatalog.Codes.Order());
         foreach (var code in DraftCatalog.Codes)
             Assert.StartsWith($"DRAFT {code} ", DraftCatalog.Usage(code.ToLowerInvariant()));

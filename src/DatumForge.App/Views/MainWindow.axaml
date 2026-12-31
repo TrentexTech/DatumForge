@@ -321,9 +321,10 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Spur gear" />
                                     </StackPanel>
                                 </Button>
-                                <Button x:Name="HoleFeatures" Classes="ribbon-command" Click="Draft_OnClick" Tag="COUNTERBORE"
+                                <Button x:Name="HoleFeatures" Classes="ribbon-command" Click="Holes_OnClick"
+                                        Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Hole}"
                                         IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Holes"
-                                        ToolTip.Tip="Counterbore, countersink or tap selected pilot circles">
+                                        ToolTip.Tip="Create a new hole or add details to existing circles">
                                     <StackPanel>
                                         <Path Classes="ribbon-icon" Data="M2,12 A10,10 0 1 1 22,12 A10,10 0 1 1 2,12 M7,12 A5,5 0 1 1 17,12 A5,5 0 1 1 7,12 M1,12 H5 M19,12 H23 M12,1 V5 M12,19 V23" />
                                         <TextBlock Classes="ribbon-command-label" Text="Holes" />

@@ -9,6 +9,7 @@ namespace DatumForge.App.Controls;
 
 public sealed partial class DrawingViewport
 {
+    private static readonly ImmutablePen PlacementPen = new(0xFF67D6AD, 1.5);
     private static readonly ImmutablePen PreviewPen = new(0xCC67D6AD, 1.5, new ImmutableDashStyle([6, 4], 0));
     private static readonly ImmutablePen TransformPen = new(0xCCF4B95E, 1.5, new ImmutableDashStyle([6, 4], 0));
     private static readonly ImmutablePen HandlePen = new(0xFF65D6FF, 1, new ImmutableDashStyle([4, 3], 0));
@@ -79,6 +80,11 @@ public sealed partial class DrawingViewport
                 DrawEntity(context, change, TransformPreviewPen, change.Kind == EntityKind.Bezier);
         }
         else if (Engine.IsPlacingGear) DrawGearPreview(context);
+        else if (Engine.IsPlacingHole)
+        {
+            if (_target is { } hole) DrawAlignmentGuides(context, ToScreen(hole.Point), false, 0.65);
+            foreach (var item in _holePreview) DrawEntity(context, item, PlacementPen, false);
+        }
         else if (Engine.PreviewText(CommandText) is { } lettering)
             DrawTextEntity(context, SelectionColor, lettering);
         else if (_target?.DimensionSource is { } source)

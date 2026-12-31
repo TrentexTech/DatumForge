@@ -8,7 +8,6 @@ namespace DatumForge.App.Controls;
 
 public sealed partial class DrawingViewport
 {
-    private static readonly ImmutablePen GearPen = new(0xFF67D6AD, 1.5);
     private (IReadOnlyList<CadPoint> Profile, double Zoom, StreamGeometry Outline)? _gearPath;
 
     internal GearPreview? PendingGear => _constructionError is null && _measurementError is null
@@ -41,8 +40,8 @@ public sealed partial class DrawingViewport
         }
         var pose = Matrix.CreateRotation(-double.DegreesToRadians(gear.Degrees % 360)) *
             Matrix.CreateTranslation(center.X, center.Y);
-        using (context.PushTransform(pose)) context.DrawGeometry(null, GearPen, path.Outline);
-        if (gear.BoreRadius > 0) DrawCurve(context, GearPen, center, gear.BoreRadius * zoom);
+        using (context.PushTransform(pose)) context.DrawGeometry(null, PlacementPen, path.Outline);
+        if (gear.BoreRadius > 0) DrawCurve(context, PlacementPen, center, gear.BoreRadius * zoom);
         DrawSegment(context, TransformPen, center, tip);
         if (MarkerVisible(tip, 4)) context.DrawEllipse(SnapColor, null, tip, 3, 3);
     }
