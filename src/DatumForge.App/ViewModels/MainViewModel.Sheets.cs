@@ -101,8 +101,10 @@ public partial class MainViewModel
                 {
                     Viewports = Page.Viewports.Select(v => v.Locked ? v : v with
                     {
-                        X = after.X + (v.X - before.X) * sx, Y = after.Y + (v.Y - before.Y) * sy,
-                        Width = v.Width * sx, Height = v.Height * sy
+                        X = after.X + (v.X - before.X) * sx,
+                        Y = after.Y + (v.Y - before.Y) * sy,
+                        Width = v.Width * sx,
+                        Height = v.Height * sy
                     }).ToList()
                 };
             }

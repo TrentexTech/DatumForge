@@ -41,7 +41,9 @@ internal sealed partial class SheetScene
     {
         using var paint = new SKPaint
         {
-            IsAntialias = true, Color = Ink(group, color), StrokeJoin = SKStrokeJoin.Round,
+            IsAntialias = true,
+            Color = Ink(group, color),
+            StrokeJoin = SKStrokeJoin.Round,
             StrokeWidth = Number(group, "stroke-width") * weightFactor
         };
         foreach (var shape in group.Descendants().Where(e => e.Name.LocalName is not ("g" or "tspan")))
@@ -102,7 +104,9 @@ internal sealed partial class SheetScene
     {
         var align = text.Attribute("text-anchor")?.Value switch
         {
-            "middle" => SKTextAlign.Center, "end" => SKTextAlign.Right, _ => SKTextAlign.Left
+            "middle" => SKTextAlign.Center,
+            "end" => SKTextAlign.Right,
+            _ => SKTextAlign.Left
         };
         using var font = new SKFont(face, Number(text, "font-size")) { LinearMetrics = true, Subpixel = true };
         foreach (var run in text.HasElements ? text.Elements() : [text])

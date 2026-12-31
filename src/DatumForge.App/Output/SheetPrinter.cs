@@ -62,8 +62,11 @@ internal sealed class SheetPrinter : ISheetPrinter
     {
         var start = new ProcessStartInfo(executable)
         {
-            RedirectStandardInput = input != null, RedirectStandardOutput = true, RedirectStandardError = true,
-            UseShellExecute = false, CreateNoWindow = true
+            RedirectStandardInput = input != null,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
         };
         foreach (var arg in arguments) start.ArgumentList.Add(arg);
         using var process = Process.Start(start) ?? throw new IOException("Cannot start CUPS.");
@@ -85,7 +88,8 @@ internal sealed class SheetPrinter : ISheetPrinter
     {
         using var document = new PrintDocument
         {
-            DocumentName = title, PrintController = new StandardPrintController(),
+            DocumentName = title,
+            PrintController = new StandardPrintController(),
             PrinterSettings = new PrinterSettings { PrinterName = printer, Copies = (short)copies }
         };
         var settings = document.PrinterSettings;

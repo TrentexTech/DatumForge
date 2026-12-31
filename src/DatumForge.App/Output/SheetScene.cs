@@ -33,7 +33,9 @@ internal sealed partial class SheetScene : IDisposable
                     throw new InvalidDataException("A named view is missing. Choose another view.");
                 var source = new DrawingDocument
                 {
-                    Units = drawing.Units, LetteringFont = drawing.LetteringFont, DimensionStyle = drawing.DimensionStyle,
+                    Units = drawing.Units,
+                    LetteringFont = drawing.LetteringFont,
+                    DimensionStyle = drawing.DimensionStyle,
                     Layers = drawing.Layers.Select(layer =>
                     {
                         var copy = layer.Clone();
@@ -74,8 +76,12 @@ internal sealed partial class SheetScene : IDisposable
         foreach (var item in border.Entities) item.LayerId = layer.Id;
         Record(border, new PaperViewport
         {
-            Width = paper.Width, Height = paper.Height, Scale = 1, AutoCenter = false,
-            CenterX = paper.Width / 2, CenterY = -paper.Height / 2
+            Width = paper.Width,
+            Height = paper.Height,
+            Scale = 1,
+            AutoCenter = false,
+            CenterX = paper.Width / 2,
+            CenterY = -paper.Height / 2
         }, PaperColor.Monochrome, zoom);
     }
 
@@ -118,8 +124,11 @@ internal sealed partial class SheetScene : IDisposable
         using var dash = SKPathEffect.CreateDash([2, 1], 0);
         using var line = new SKPaint
         {
-            Color = SKColors.SteelBlue, StrokeWidth = (float)Math.Max(Sheet.Width, Sheet.Height) / 900,
-            IsStroke = true, IsAntialias = true, PathEffect = dash
+            Color = SKColors.SteelBlue,
+            StrokeWidth = (float)Math.Max(Sheet.Width, Sheet.Height) / 900,
+            IsStroke = true,
+            IsAntialias = true,
+            PathEffect = dash
         };
         canvas.DrawRect((float)Sheet.Left, (float)Sheet.Top, (float)Sheet.UsableWidth, (float)Sheet.UsableHeight, line);
         foreach (var v in Sheet.Viewports) canvas.DrawRect((float)v.X, (float)v.Y, (float)v.Width, (float)v.Height, line);

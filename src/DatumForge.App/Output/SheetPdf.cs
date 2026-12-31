@@ -30,7 +30,11 @@ internal static class SheetPdf
         var metadata = new SKDocumentPdfMetadata
         {
             // Skia rounds the media box to this grid. Use 100 steps per mm for metric paper.
-            Title = details.Title, Author = details.Author, Subject = details.Subject, Creator = "DatumForge", RasterDpi = 2540
+            Title = details.Title,
+            Author = details.Author,
+            Subject = details.Subject,
+            Creator = "DatumForge",
+            RasterDpi = 2540
         };
         using (var pdf = SKDocument.CreatePdf(details.Layers ? buffer : destination, metadata)
             ?? throw new IOException("Cannot create PDF output."))

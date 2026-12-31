@@ -96,7 +96,10 @@ public partial class SheetOutputDialog
         if (PickPdfAsync != null) return await PickPdfAsync(name);
         using var file = await Owner!.StorageProvider.SaveFilePickerAsync(new()
         {
-            Title = "Export sheets as PDF", SuggestedFileName = name, DefaultExtension = "pdf", ShowOverwritePrompt = true,
+            Title = "Export sheets as PDF",
+            SuggestedFileName = name,
+            DefaultExtension = "pdf",
+            ShowOverwritePrompt = true,
             FileTypeChoices = [new FilePickerFileType("PDF document") { Patterns = ["*.pdf"] }]
         });
         if (file == null) return null;

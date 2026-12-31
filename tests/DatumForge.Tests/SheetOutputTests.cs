@@ -35,10 +35,20 @@ public sealed partial class SheetOutputTests : IDisposable
         layer.LineWeightMm = .5;
         var labels = new DrawingLayer { Name = "Lettering", Color = "#123456" };
         drawing.Layers.Add(labels);
-        drawing.Entities.Add(new DrawingEntity { Kind = EntityKind.Rectangle, LayerId = layer.Id,
-            Points = [new(-70, -34), new(70, -34), new(70, 34), new(-70, 34)] });
-        drawing.Entities.Add(new DrawingEntity { Kind = EntityKind.Text, TextHeight = 7, LayerId = labels.Id,
-            Text = "Mounting plate", Points = [new(-25, -4)] });
+        drawing.Entities.Add(new DrawingEntity
+        {
+            Kind = EntityKind.Rectangle,
+            LayerId = layer.Id,
+            Points = [new(-70, -34), new(70, -34), new(70, 34), new(-70, 34)]
+        });
+        drawing.Entities.Add(new DrawingEntity
+        {
+            Kind = EntityKind.Text,
+            TextHeight = 7,
+            LayerId = labels.Id,
+            Text = "Mounting plate",
+            Points = [new(-25, -4)]
+        });
         foreach (var x in new[] { -55, 55 })
             foreach (var y in new[] { -20, 20 })
                 drawing.Entities.Add(new DrawingEntity { LayerId = layer.Id, Kind = EntityKind.Circle, Points = [new(x, y)], Radius = 5 });

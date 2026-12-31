@@ -72,7 +72,10 @@ public partial class SheetOutputDialog : ModalDialog
             if (_loading || SourceDrawing.SelectedIndex < 0) return;
             Edit(() => _editor.UpdateViewport(_editor.View with
             {
-                DrawingId = _drawings[SourceDrawing.SelectedIndex].Id, ViewId = null, HiddenLayers = [], AutoCenter = true
+                DrawingId = _drawings[SourceDrawing.SelectedIndex].Id,
+                ViewId = null,
+                HiddenLayers = [],
+                AutoCenter = true
             }));
         };
         SourceView.SelectionChanged += (_, _) => ChangeViewport();
@@ -189,7 +192,9 @@ public partial class SheetOutputDialog : ModalDialog
             var available = layer.IsVisible && layer.IsPrintable && layer.Opacity > 0;
             var check = new CheckBox
             {
-                Content = layer.Name, Tag = layer.Id, IsChecked = available && !view.HiddenLayers.Contains(layer.Id),
+                Content = layer.Name,
+                Tag = layer.Id,
+                IsChecked = available && !view.HiddenLayers.Contains(layer.Id),
                 IsEnabled = available
             };
             AutomationProperties.SetName(check, $"Show layer {layer.Name}");
@@ -237,10 +242,18 @@ public partial class SheetOutputDialog : ModalDialog
             if (custom && old.Landscape == landscape && w != h) landscape = w > h;
             var page = old with
             {
-                Name = SheetName.Text?.Trim() ?? "", Paper = (string)Paper.SelectedItem!, Landscape = landscape,
-                CustomWidth = Math.Min(w, h), CustomHeight = Math.Max(w, h),
-                Left = Number(LeftMargin), Right = Number(RightMargin), Top = Number(TopMargin), Bottom = Number(BottomMargin),
-                TitleBlock = Frame.IsChecked == true, Material = Material.Text ?? "", Number = DrawingNumber.Text ?? "",
+                Name = SheetName.Text?.Trim() ?? "",
+                Paper = (string)Paper.SelectedItem!,
+                Landscape = landscape,
+                CustomWidth = Math.Min(w, h),
+                CustomHeight = Math.Max(w, h),
+                Left = Number(LeftMargin),
+                Right = Number(RightMargin),
+                Top = Number(TopMargin),
+                Bottom = Number(BottomMargin),
+                TitleBlock = Frame.IsChecked == true,
+                Material = Material.Text ?? "",
+                Number = DrawingNumber.Text ?? "",
                 Revision = Revision.Text ?? ""
             };
             _editor.UpdatePaper(page);
@@ -266,9 +279,15 @@ public partial class SheetOutputDialog : ModalDialog
         {
             _editor.UpdateViewport(_editor.View with
             {
-                X = Number(ViewX), Y = Number(ViewY), Width = Number(ViewWidth), Height = Number(ViewHeight),
-                AutoCenter = AutoCenter.IsChecked == true, CenterX = Number(CenterX), CenterY = Number(CenterY),
-                Rotation = Number(Rotation), Scale = ScaleValue(),
+                X = Number(ViewX),
+                Y = Number(ViewY),
+                Width = Number(ViewWidth),
+                Height = Number(ViewHeight),
+                AutoCenter = AutoCenter.IsChecked == true,
+                CenterX = Number(CenterX),
+                CenterY = Number(CenterY),
+                Rotation = Number(Rotation),
+                Scale = ScaleValue(),
                 ViewId = SourceView.SelectedIndex > 0 ? _views[SourceView.SelectedIndex - 1].Id : null,
                 HiddenLayers = LayerList.Children.OfType<CheckBox>().Where(c => c.IsEnabled && c.IsChecked != true)
                     .Select(c => (Guid)c.Tag!).ToHashSet()

@@ -8,9 +8,15 @@ public sealed record PaperSheet
     public static IReadOnlyDictionary<string, (double Width, double Height)> Sizes { get; } =
         new Dictionary<string, (double, double)>
         {
-            ["A0"] = (841, 1189), ["A1"] = (594, 841), ["A2"] = (420, 594),
-            ["A3"] = (297, 420), ["A4"] = (210, 297), ["A5"] = (148, 210),
-            ["Letter"] = (215.9, 279.4), ["Legal"] = (215.9, 355.6), ["Tabloid"] = (279.4, 431.8)
+            ["A0"] = (841, 1189),
+            ["A1"] = (594, 841),
+            ["A2"] = (420, 594),
+            ["A3"] = (297, 420),
+            ["A4"] = (210, 297),
+            ["A5"] = (148, 210),
+            ["Letter"] = (215.9, 279.4),
+            ["Legal"] = (215.9, 355.6),
+            ["Tabloid"] = (279.4, 431.8)
         };
 
     public Guid Id { get; init; } = Guid.NewGuid();
@@ -38,7 +44,10 @@ public sealed record PaperSheet
 
     public PaperViewport FullViewport(Guid drawingId) => new()
     {
-        DrawingId = drawingId, X = Left, Y = Top, Width = UsableWidth,
+        DrawingId = drawingId,
+        X = Left,
+        Y = Top,
+        Width = UsableWidth,
         Height = UsableHeight - (TitleBlock ? 34 : 0)
     };
 
@@ -99,6 +108,7 @@ public enum PaperColor { Monochrome, Grayscale, Color }
 
 public sealed record PrintPreset(string Name, string Printer, PaperColor Color, double Percent, int Copies, bool PdfLayers)
 {
-    [JsonIgnore] public bool IsValid => !string.IsNullOrWhiteSpace(Name) && Printer != null &&
+    [JsonIgnore]
+    public bool IsValid => !string.IsNullOrWhiteSpace(Name) && Printer != null &&
         Enum.IsDefined(Color) && Percent is >= 1 and <= 1000 && Copies is >= 1 and <= 999;
 }
