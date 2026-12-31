@@ -134,7 +134,9 @@ Open **Insert → Holes**. On a blank drawing you can leave **Through hole** sel
 | Countersink | The smaller opening, then the widest diameter at the surface and the full angle between the two slopes. |
 | Tapped hole | Choose a **Metric size** and **Pitch (mm)**. The drill diameter updates automatically. Pitch is the distance between adjacent threads. |
 
-**Add size note** is on by default. Choose **Left** or **Right** for the leader. Clear the checkbox to keep just the hole geometry and center marks, including when adding details to existing circles. The top view alone does not show recess depth, countersink angle or thread pitch.
+**Add center marks** and **Add size note** are both on by default. Clear either checkbox independently, or clear both for just the hole geometry. Choose **Left** or **Right** to position the note. The top view alone does not show recess depth, countersink angle or thread pitch.
+
+For an existing **Through hole**, select at least one of the two options because the opening is already drawn. Counterbores, countersinks and tapped holes can add just the recess or thread geometry. Existing marks and notes stay in place.
 
 For a **clearance hole**, choose **Through hole** and select **M6** under **Screw size**. The **Normal** fit gives a 6.6 mm opening. Choose **Close** for 6.4 mm or **Loose** for 7 mm. The preview and size note show the actual opening in drawing units. Changing the screw size keeps the chosen fit. Typing an opening diameter switches back to **Custom**.
 
@@ -152,7 +154,9 @@ Use `DRAFT HOLE 8 30 40 Right` to create a through hole of diameter 8 at (30, 40
 
 Use `None` in place of `Left` or `Right` to omit the note and leader. For example, `DRAFT HOLE 8 30 40 None` creates an opening and center mark. On existing circles, `DRAFT THROUGH None` adds only center marks.
 
-For selected circles of equal diameter, the following commands add the feature, center marks and an optional shared note with the hole count.
+Append `NOMARK` to omit center marks. For example, `DRAFT HOLE 8 30 40 None NOMARK` draws just the circle. On existing circles, `DRAFT THROUGH Right NOMARK` adds only the shared note.
+
+For selected circles of equal diameter, the following commands add the feature with optional center marks and a shared note with the hole count.
 
 - `DRAFT COUNTERBORE 14 6 Right` specifies outer diameter and recess depth.
 - `DRAFT COUNTERSINK 16 90 Left` specifies outer diameter and included angle in degrees.

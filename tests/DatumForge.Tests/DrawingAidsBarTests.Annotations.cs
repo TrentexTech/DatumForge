@@ -744,6 +744,57 @@ public sealed partial class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task HoleFeaturesCanOmitCenterMarksIndependentlyOfSizeNotes() => InWorkspace((window, owner, _) =>
+    {
+        var dialog = OpenHoles(window);
+        var marks = dialog.FindControl<CheckBox>("AddCenterMarks")!;
+        var note = dialog.FindControl<CheckBox>("AddSizeNote")!;
+        var preview = dialog.FindControl<DrawingViewport>("PreviewCanvas")!;
+        Assert.True(marks.IsChecked);
+        Click(window, marks);
+        Assert.True(note.IsChecked);
+        Assert.Equal([EntityKind.Circle, EntityKind.Leader], preview.Drawing!.Entities.Select(e => e.Kind));
+        Assert.Equal("Ø8 THRU", dialog.FindControl<TextBlock>("Note")!.Text);
+        Click(window, note);
+        Assert.Equal(EntityKind.Circle, Assert.Single(preview.Drawing!.Entities).Kind);
+        Click(window, dialog.FindControl<RadioButton>("TappedHole")!);
+        Assert.Equal([EntityKind.Circle, EntityKind.Arc], preview.Drawing!.Entities.Select(e => e.Kind));
+        Click(window, dialog.FindControl<RadioButton>("Through")!);
+        Click(window, dialog.FindControl<Button>("ApplyDraft")!);
+        Dispatcher.UIThread.RunJobs();
+        window.KeyTextInput("12,8");
+        Press(window, PhysicalKey.Enter);
+        var opening = Assert.Single(owner.ActiveDrawing!.Entities);
+        Assert.Equal(EntityKind.Circle, opening.Kind);
+        Assert.Equal(new CadPoint(12, 8), opening.Points[0]);
+        owner.UndoCommand.Execute(null);
+        Assert.Empty(owner.ActiveDrawing.Entities);
+    });
+
+    [Fact]
+    public Task HoleFeaturesOnlyAllowApplyingChangesToExistingOpenings() => InWorkspace((window, owner, _) =>
+    {
+        owner.RunScript("C 0,0 4\nC 30,0 4\nSELECT ALL");
+        var dialog = OpenHoles(window);
+        Click(window, dialog.FindControl<RadioButton>("Through")!);
+        Click(window, dialog.FindControl<CheckBox>("AddCenterMarks")!);
+        Click(window, dialog.FindControl<CheckBox>("AddSizeNote")!);
+        var apply = dialog.FindControl<Button>("ApplyDraft")!;
+        Assert.False(apply.IsEnabled);
+        Assert.Contains("center marks", dialog.FindControl<TextBlock>("Feedback")!.Text);
+        Click(window, dialog.FindControl<RadioButton>("Counterbore")!);
+        Assert.True(apply.IsEnabled);
+        Click(window, apply);
+        Dispatcher.UIThread.RunJobs();
+        var entities = owner.ActiveDrawing!.Entities;
+        Assert.Equal(4, entities.Count);
+        Assert.All(entities, e => Assert.Equal(EntityKind.Circle, e.Kind));
+        Assert.All(entities.Skip(2), e => Assert.Equal(7, e.Radius));
+        owner.UndoCommand.Execute(null);
+        Assert.Equal(2, entities.Count);
+    });
+
+    [Fact]
     public Task HoleFeaturesCanSkipTheSharedNoteOnExistingCircles() => InWorkspace((window, owner, _) =>
     {
         owner.RunScript("C 0,0 4\nC 30,0 4\nSELECT ALL");

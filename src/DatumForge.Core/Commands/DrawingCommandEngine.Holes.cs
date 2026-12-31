@@ -22,12 +22,26 @@ public sealed partial class DrawingCommandEngine
         catch (ExpressionError) { throw new ExpressionError($"Enter a number greater than zero for {label}."); }
     }
 
-    private readonly record struct HoleFeature(string Type, int Side, double Diameter, double Detail);
+    private readonly record struct HoleFeature(string Type, int Side, double Diameter, double Detail, bool CenterMarks);
 
-    private static HoleFeature ReadHoleFeature(string type, string side, string[] dimensions)
+    private static (string[] Args, bool CenterMarks) ReadHoleOptions(string[] args) =>
+        Is(args[^1], "NOMARK") ? (args[..^1], false) : (args, true);
+
+    private DrawingEntity[] ExistingHoles(DrawingEntity[] sources, string operation, string[] arguments)
+    {
+        var (args, centerMarks) = ReadHoleOptions(arguments);
+        if (args.Length != (operation == "THROUGH" ? 2 : 4)) throw new ExpressionError(DraftUsage);
+        var feature = ReadHoleFeature(operation, args[^1], args[1..^1], centerMarks);
+        var details = Holes(sources, feature);
+        if (details.Length == 0)
+            throw new ExpressionError("The openings already exist. Choose center marks or a size note to add.");
+        return details;
+    }
+
+    private static HoleFeature ReadHoleFeature(string type, string side, string[] dimensions, bool centerMarks)
     {
         var noteSide = DraftSide(side, allowNone: true);
-        if (type == "THROUGH" && dimensions.Length == 0) return new(type, noteSide, 0, 0);
+        if (type == "THROUGH" && dimensions.Length == 0) return new(type, noteSide, 0, 0, centerMarks);
         if (type is not ("COUNTERBORE" or "COUNTERSINK" or "TAP") || dimensions.Length != 2)
             throw new ExpressionError("Use COUNTERBORE diameter depth, COUNTERSINK diameter angle or TAP diameter pitch.");
         var diameter = HoleSize(dimensions[0], type switch
@@ -44,7 +58,7 @@ public sealed partial class DrawingCommandEngine
         });
         if (type == "COUNTERSINK" && detail >= 180) throw new ExpressionError("Enter an included angle between 0° and 180°.");
         if (type == "TAP" && detail >= diameter) throw new ExpressionError("Pitch must be less than the thread diameter.");
-        return new(type, noteSide, diameter, detail);
+        return new(type, noteSide, diameter, detail, centerMarks);
     }
 
     private DrawingEntity[] Holes(DrawingEntity[] sources, HoleFeature feature)
@@ -55,7 +69,7 @@ public sealed partial class DrawingCommandEngine
             throw new ExpressionError("These circles have different diameters. Choose one size at a time.");
         if (sources.Select(e => e.Points[0]).Distinct().Count() != sources.Length)
             throw new ExpressionError("Choose only one circle at each center.");
-        var (operation, side, diameter, detail) = feature;
+        var (operation, side, diameter, detail, centerMarks) = feature;
         var tapped = operation == "TAP";
         var through = operation == "THROUGH";
         var unit = Drawing!.Units.MillimetersPerUnit();
@@ -79,7 +93,8 @@ public sealed partial class DrawingCommandEngine
                 output.Add(tapped
                     ? new() { Kind = EntityKind.Arc, Points = [rim, new(c.X - r, c.Y), new(c.X, c.Y - r)], Radius = r }
                     : new() { Kind = EntityKind.Circle, Points = [c, rim], Radius = r });
-            output.Add(new() { Kind = EntityKind.CenterMark, Points = [c, new(c.X + r * 1.2, c.Y)] });
+            if (centerMarks)
+                output.Add(new() { Kind = EntityKind.CenterMark, Points = [c, new(c.X + r * 1.2, c.Y)] });
         }
         if (side == 0) return [.. output];
 

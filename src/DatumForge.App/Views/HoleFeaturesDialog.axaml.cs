@@ -91,6 +91,7 @@ public partial class HoleFeaturesDialog : ModalDialog
                     ScrewSize.SelectedIndex = 0;
                 else Refresh();
             };
+        AddCenterMarks.IsCheckedChanged += (_, _) => Refresh();
         AddSizeNote.IsCheckedChanged += (_, _) => Refresh();
         Side.SelectionChanged += (_, _) => Refresh();
         Circles.SelectionChanged += (_, _) => Refresh();
@@ -227,8 +228,10 @@ public partial class HoleFeaturesDialog : ModalDialog
     {
         var feature = type.Code == "THROUGH" ? "" : $"{type.Code} {Value(Diameter)} {Value(Detail)}";
         var side = IncludeNote ? Side.SelectedItem : "None";
-        if (UseExisting) return $"DRAFT {(feature.Length == 0 ? "THROUGH" : feature)} {side}";
-        return $"DRAFT HOLE {Value(Opening)} {Value(CenterX)} {Value(CenterY)} {side} {feature}".TrimEnd();
+        var command = UseExisting
+            ? $"DRAFT {(feature.Length == 0 ? "THROUGH" : feature)} {side}"
+            : $"DRAFT HOLE {Value(Opening)} {Value(CenterX)} {Value(CenterY)} {side} {feature}".TrimEnd();
+        return AddCenterMarks.IsChecked == true ? command : command + " NOMARK";
     }
 
     private Result? Refresh()

@@ -12,6 +12,7 @@ internal static class DraftCatalog
 {
     private static readonly DraftField Direction = new("Direction", "Down", "Up", "Down", "Left", "Right");
     private static readonly DraftField Side = new("Side", "Right", "Left", "Right");
+    private static readonly DraftField NoMark = new("[NOMARK]", "");
     private static readonly DraftField HoleNote = new("Size note (Left, Right or None)", "Right", "Left", "Right", "None");
 
     internal static readonly DraftTool[] Views =
@@ -67,13 +68,13 @@ internal static class DraftCatalog
 
     internal static readonly DraftTool[] Holes =
     [
-        new("Through hole", "THROUGH", "Choose a screw size and fit for an ISO 273 clearance hole, or use Custom to enter the opening diameter.", HoleNote),
+        new("Through hole", "THROUGH", "Choose a screw size and fit for an ISO 273 clearance hole, or use Custom to enter the opening diameter.", HoleNote, NoMark),
         new("Counterbore", "COUNTERBORE", "The smaller opening goes all the way through. The wider recess has a flat bottom. Measure depth from the top surface.",
-            new("Recess diameter", "14"), new("Recess depth", "6"), HoleNote),
+            new("Recess diameter", "14"), new("Recess depth", "6"), HoleNote, NoMark),
         new("Countersink", "COUNTERSINK", "The smaller opening widens into a cone at the top. The mouth is its widest part. Enter the full angle between the sloping sides.",
-            new("Mouth diameter", "16"), new("Included angle (°)", "90"), HoleNote),
+            new("Mouth diameter", "16"), new("Included angle (°)", "90"), HoleNote, NoMark),
         new("Tapped hole", "TAP", "Choose a metric size, then a coarse or fine pitch. The drill size updates for a cutting tap. Choose Custom to type your own pitch.",
-            new("Thread diameter (mm)", "10"), new("Pitch (mm)", "1.5"), HoleNote),
+            new("Thread diameter (mm)", "10"), new("Pitch (mm)", "1.5"), HoleNote, NoMark),
     ];
 
     internal static readonly DraftTool[] Symbols =
@@ -126,7 +127,7 @@ internal static class DraftCatalog
     private static readonly DraftTool[] All =
         [.. Views, .. Projection, .. Sections, .. Details, .. Holes, .. Symbols, .. Gear, .. Sheet, .. Annotations, .. Hatch,
             new("New hole", "HOLE", "", new("Opening diameter", "8"), new("Center X", "0"), new("Center Y", "0"),
-                HoleNote, new("[COUNTERBORE diameter depth | COUNTERSINK diameter angle | TAP diameter pitch]", ""))];
+                HoleNote, new("[COUNTERBORE diameter depth | COUNTERSINK diameter angle | TAP diameter pitch]", ""), NoMark)];
     internal static IEnumerable<string> Codes => All.Select(t => t.Code);
 
     internal static string? Usage(string code)

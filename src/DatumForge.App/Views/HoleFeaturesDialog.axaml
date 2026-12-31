@@ -119,9 +119,11 @@
                             <TextBox x:Name="CenterY" Classes="form" AutomationProperties.Name="Center Y" />
                         </StackPanel>
                     </Grid>
+                    <CheckBox x:Name="AddCenterMarks" Content="Add center marks" IsChecked="True"
+                              ToolTip.Tip="Draw a cross at the center of each hole." />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                         <CheckBox x:Name="AddSizeNote" Content="Add size note" IsChecked="True" VerticalAlignment="Center"
-                                  ToolTip.Tip="Clear to omit the leader and size text. Center marks stay visible." />
+                                  ToolTip.Tip="Clear to omit the leader and size text." />
                         <ComboBox Grid.Column="1" x:Name="Side" Classes="form" AutomationProperties.Name="Note side" />
                     </Grid>
                 </StackPanel>

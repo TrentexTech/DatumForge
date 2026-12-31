@@ -47,9 +47,7 @@ public sealed partial class DrawingCommandEngine
             "AXIAL" when args.Length == 8 => AxialSection(selected, args),
             "SECTION" when args.Length == 6 => Section(selected, args),
             "HOLE" => BuildHole(ReadHole(args)),
-            "THROUGH" when args.Length == 2 => Holes(selected, ReadHoleFeature(operation, args[1], [])),
-            "COUNTERBORE" or "COUNTERSINK" or "TAP" when args.Length == 4 =>
-                Holes(selected, ReadHoleFeature(operation, args[3], args[1..3])),
+            "THROUGH" or "COUNTERBORE" or "COUNTERSINK" or "TAP" => ExistingHoles(selected, operation, args),
             "DATUM" or "FINISH" when args.Length == 3 => EdgeSymbol(selected, operation, args),
             "ISO" when args.Length == 5 => ProjectFace(selected, args),
             "ROW" when args.Length == 4 => TitleRow(selected, args),

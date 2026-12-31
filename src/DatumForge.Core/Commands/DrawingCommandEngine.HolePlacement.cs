@@ -11,22 +11,25 @@ public sealed partial class DrawingCommandEngine
         {
             var side = Feature.Side switch { 1 => "Right", -1 => "Left", _ => "None" };
             static string Number(double n) => n.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
-            string[] basic = ["HOLE", Number(Opening), Number(Center.X), Number(Center.Y), side];
-            return Feature.Type == "THROUGH" ? basic :
-                [.. basic, Feature.Type, Number(Feature.Diameter), Number(Feature.Detail)];
+            List<string> args = ["HOLE", Number(Opening), Number(Center.X), Number(Center.Y), side];
+            if (Feature.Type != "THROUGH")
+                args.AddRange([Feature.Type, Number(Feature.Diameter), Number(Feature.Detail)]);
+            if (!Feature.CenterMarks) args.Add("NOMARK");
+            return [.. args];
         }
     }
 
-    private static HoleSpec ReadHole(string[] args)
+    private static HoleSpec ReadHole(string[] arguments)
     {
+        var (args, centerMarks) = ReadHoleOptions(arguments);
         if (args.Length is not (5 or 8))
-            throw new ExpressionError("Use DRAFT HOLE diameter centerX centerY (Left|Right|None), optionally followed by a feature and its two sizes.");
+            throw new ExpressionError("Use DRAFT HOLE diameter centerX centerY (Left|Right|None), optionally followed by a feature and its two sizes. Append NOMARK to omit center marks.");
         var opening = HoleSize(args[1], "opening diameter");
         CadPoint center;
         try { center = new(DraftNumber(args[2]), DraftNumber(args[3])); }
         catch (ExpressionError) { throw new ExpressionError("Enter numbers for both center coordinates, X and Y."); }
         return new(opening, center, ReadHoleFeature(args.Length == 5 ? "THROUGH" : args[5].ToUpperInvariant(),
-            args[4], args.Length == 5 ? [] : args[6..]));
+            args[4], args.Length == 5 ? [] : args[6..], centerMarks));
     }
 
     private DrawingEntity[] BuildHole(HoleSpec spec)

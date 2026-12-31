@@ -157,6 +157,49 @@ public sealed class MechanicalDrawingTests
     }
 
     [Fact]
+    public void ExistingThroughHolesNeedAtLeastOneAnnotation()
+    {
+        Run("C 0,0 4", "C 30,0 4", "SELECT ALL");
+        var empty = _engine.Execute("DRAFT THROUGH None NOMARK");
+        Assert.False(empty.Success);
+        Assert.Contains("center marks", empty.Message);
+        Assert.Equal(2, Drawing.Entities.Count);
+        Run("DRAFT THROUGH Right NOMARK");
+        Assert.Equal(3, Drawing.Entities.Count);
+        Assert.Equal("2 × Ø8 THRU", Drawing.Entities[^1].Text);
+        Assert.NotNull(Drawing.Entities[^1].Attachment);
+        Run("UNDO");
+        Assert.Equal(2, Drawing.Entities.Count);
+    }
+
+    [Theory]
+    [InlineData("", 1)]
+    [InlineData(" COUNTERBORE 14 6", 2)]
+    [InlineData(" COUNTERSINK 16 90", 2)]
+    [InlineData(" TAP 10 1.5", 2)]
+    public void HolePlacementWithoutCenterMarksKeepsOptionalLeaderAndReplay(string feature, int geometryCount)
+    {
+        foreach (var side in new[] { "None", "Left" })
+        {
+            Assert.True(_engine.BeginHolePlacement($"DRAFT HOLE 8 0 0 {side}{feature} nomark").Success);
+            var preview = _engine.PreviewHole(new(30, 40), out var error);
+            Assert.Null(error);
+            Assert.DoesNotContain(preview, e => e.Kind == EntityKind.CenterMark);
+            Assert.Equal(geometryCount + (side == "None" ? 0 : 1), preview.Length);
+            if (side == "Left")
+                Assert.NotNull(Assert.Single(preview, e => e.Kind == EntityKind.Leader).Attachment);
+            var result = _engine.SubmitPoint(new(30, 40));
+            Assert.True(result.Success, result.Message);
+            Assert.Equal($"DRAFT HOLE 8 30 40 {side}{feature} NOMARK", result.ReplayCommand);
+            Assert.Equal(preview.Select(e => e.Kind), Drawing.Entities.Select(e => e.Kind));
+            Run("UNDO", result.ReplayCommand!);
+            Assert.Equal(preview.Select(e => e.Kind), Drawing.Entities.Select(e => e.Kind));
+            Run("UNDO");
+            Assert.Empty(Drawing.Entities);
+        }
+    }
+
+    [Fact]
     public void HoleSelectionAndSizeErrorsIdentifyHowToRecover()
     {
         Run("C 0,0 4", "C 30,0 5", "SELECT ALL");
