@@ -73,8 +73,8 @@ public sealed partial class ProjectStore
         var workspace = new ProjectWorkspace(projectPath, project, []);
         var drawing = workspace.AddDrawing(firstDrawingName, lettering);
         var root = staging ?? directory;
-        await SaveDrawingCoreAsync(root, workspace, drawing, false, cancellationToken);
-        await SaveProjectCoreAsync(Path.Combine(root, Path.GetFileName(projectPath)), project, false, cancellationToken, overwrite: false);
+        await SaveDrawingCoreAsync(root, workspace, drawing, cancellationToken);
+        await SaveProjectCoreAsync(Path.Combine(root, Path.GetFileName(projectPath)), project, cancellationToken, overwrite: false);
         return workspace;
     }
 
@@ -130,10 +130,11 @@ public sealed partial class ProjectStore
             foreach (var reference in workspace.Project.Drawings)
                 if (workspace.NewDrawingIds.Contains(reference.DrawingId) && Path.Exists(ResolveInsideRoot(root, reference.RelativePath)))
                     throw new IOException($"A file already exists at {reference.RelativePath}. Move it before saving again.");
+            if (workspace.Project.Settings.CreateHistoryOnSave && File.Exists(workspace.ProjectFilePath))
+                await ArchiveProjectAsync(workspace, cancellationToken);
             foreach (var drawing in workspace.Drawings.Values)
-                await SaveDrawingCoreAsync(root, workspace, drawing, workspace.Project.Settings.CreateHistoryOnSave, cancellationToken);
-            await SaveProjectCoreAsync(workspace.ProjectFilePath, workspace.Project, workspace.Project.Settings.CreateHistoryOnSave, cancellationToken);
-            TrimHistory(root, workspace.Project.Settings.HistoryLimit);
+                await SaveDrawingCoreAsync(root, workspace, drawing, cancellationToken);
+            await SaveProjectCoreAsync(workspace.ProjectFilePath, workspace.Project, cancellationToken);
         }
         finally { workspace.IsSaving = false; }
     }
@@ -211,6 +212,8 @@ public sealed partial class ProjectStore
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(drawingFilePath);
         ArgumentNullException.ThrowIfNull(drawing);
+        if (File.Exists(drawingFilePath))
+            await ArchiveDrawingAsync(drawingFilePath, drawing, cancellationToken);
         NormalizeDrawingGeometry(drawing);
         drawing.FormatVersion = DrawingDocument.CurrentFormatVersion;
         drawing.Revision++;
@@ -225,22 +228,19 @@ public sealed partial class ProjectStore
         return File.Exists(indexPath) ? await ReadAsync<List<HistoryEntry>>(indexPath, cancellationToken) : [];
     }
 
-    private static async Task SaveProjectCoreAsync(string path, ProjectDocument project, bool createHistory, CancellationToken cancellationToken, bool overwrite = true)
+    private static async Task SaveProjectCoreAsync(string path, ProjectDocument project, CancellationToken cancellationToken, bool overwrite = true)
     {
-        var root = Path.GetDirectoryName(Path.GetFullPath(path))!;
-        if (createHistory && File.Exists(path)) await SnapshotAsync(root, "project", project.Id, project.Revision, path, cancellationToken);
         project.Revision++;
         project.UpdatedAtUtc = DateTimeOffset.UtcNow;
         await WriteAtomicAsync(path, project, cancellationToken, overwrite);
     }
 
-    private static async Task SaveDrawingCoreAsync(string root, ProjectWorkspace workspace, DrawingDocument drawing, bool createHistory, CancellationToken cancellationToken)
+    private static async Task SaveDrawingCoreAsync(string root, ProjectWorkspace workspace, DrawingDocument drawing, CancellationToken cancellationToken)
     {
         var reference = workspace.Project.Drawings.Single(x => x.DrawingId == drawing.Id);
         var path = ResolveInsideRoot(root, reference.RelativePath);
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         var isNew = workspace.NewDrawingIds.Contains(drawing.Id);
-        if (!isNew && createHistory && File.Exists(path)) await SnapshotAsync(root, "drawing", drawing.Id, drawing.Revision, path, cancellationToken);
         NormalizeDrawingGeometry(drawing);
         drawing.FormatVersion = DrawingDocument.CurrentFormatVersion;
         drawing.Revision++;
@@ -255,32 +255,6 @@ public sealed partial class ProjectStore
         {
             RectangleGeometry.Normalize(entity);
             TextGeometry.Normalize(entity);
-        }
-    }
-
-    private static async Task SnapshotAsync(string root, string scope, Guid id, int revision, string sourcePath, CancellationToken cancellationToken)
-    {
-        var historyRoot = Path.Combine(root, ".datumforge", "history");
-        var scopeDirectory = Path.Combine(historyRoot, scope);
-        Directory.CreateDirectory(scopeDirectory);
-        var fileName = $"{id:N}.r{revision:D6}.{DateTimeOffset.UtcNow:yyyyMMddHHmmssfff}.json";
-        var destination = Path.Combine(scopeDirectory, fileName);
-        File.Copy(sourcePath, destination, false);
-        var indexPath = Path.Combine(historyRoot, "index.json");
-        var entries = File.Exists(indexPath) ? await ReadAsync<List<HistoryEntry>>(indexPath, cancellationToken) : [];
-        entries.Add(new HistoryEntry(scope, id, revision, DateTimeOffset.UtcNow, Path.GetRelativePath(root, destination).Replace('\\', '/')));
-        await WriteAtomicAsync(indexPath, entries, cancellationToken);
-    }
-
-    private static void TrimHistory(string root, int limit)
-    {
-        if (limit <= 0) return;
-        var historyRoot = Path.Combine(root, ".datumforge", "history");
-        foreach (var directory in new[] { Path.Combine(historyRoot, "project"), Path.Combine(historyRoot, "drawing") })
-        {
-            if (!Directory.Exists(directory)) continue;
-            foreach (var group in Directory.EnumerateFiles(directory, "*.json").GroupBy(path => Path.GetFileName(path).Split('.')[0], StringComparer.OrdinalIgnoreCase))
-                foreach (var oldFile in group.OrderByDescending(File.GetCreationTimeUtc).Skip(limit)) File.Delete(oldFile);
         }
     }
 

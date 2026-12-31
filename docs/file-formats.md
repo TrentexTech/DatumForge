@@ -72,9 +72,11 @@ The optional dimension flag `isReference` (SVG `data-reference`) adds REF to the
 
 When `settings.createHistoryOnSave` is enabled (the default), a project save copies the previous version of each existing file before replacing it. The manifest goes into `.datumforge/history/project/` and the drawings go into `.datumforge/history/drawing/`. A newly created file has no previous revision to copy.
 
-Each snapshot adds an entry to `.datumforge/history/index.json`. After a project save, `settings.historyLimit` controls how many snapshot files to keep per document (100 by default). A value of zero or less disables trimming. Trimming leaves the index entries in place, so check that a snapshot file still exists before using it.
+Standalone saves also archive the previous drawing in `.datumforge/history/drawing/` next to the file. The first save has no previous version. Keep this folder private when sharing a directory.
 
-**Standalone saves do not create history snapshots.** [Temporary recovery copies](user-data.md#temporary-drawings) cover modified untitled drawings until their first save or explicit discard. Keep separate backups of important files.
+Each snapshot adds an entry to `.datumforge/history/index.json`. Optional `ownerId` and `batchId` fields group a manifest with the drawings captured during the same save. Earlier drawing snapshots remain readable. Earlier manifests have no reliable drawing association, so they stay out of whole-project previews. Missing files are skipped. Named checkpoints store the current in-memory state, a `checkpoint` name and an optional `description`. They are exempt from automatic cleanup.
+
+Automatic history defaults to 100 prior revisions and 512 MiB per standalone drawing or project. Cleanup removes the oldest automatic batches and their index entries on the next save. A project’s positive `settings.historyLimit` also caps its revision count. Zero or less disables the project count cap. [Recovery copies](user-data.md#temporary-drawings) are separate. Keep independent backups of important files.
 
 ### Compatibility for integrations
 

@@ -15,7 +15,7 @@ DatumForge.Tests → App + Core + Infrastructure
 
 `Core` contains drawing entities, layers, layouts, project settings, geometry hit testing, transform math, the per-drawing edit journal, and the policy used when a drawing is opened outside its project. It has no UI or storage dependencies.
 
-`Infrastructure` serializes versioned JSON documents, resolves drawing references inside the project root and replaces files through temporary writes. [ProjectStore](../src/DatumForge.Infrastructure/Persistence/ProjectStore.cs) takes [optional snapshots](file-formats.md#project-history) during project saves. Standalone saves bypass project history. [DrawingRecoveryStore](../src/DatumForge.Infrastructure/Persistence/DrawingRecoveryStore.cs) handles unsaved temporary drawings separately from user preferences and recent files.
+`Infrastructure` serializes versioned JSON documents, resolves drawing references inside the project root and replaces files through temporary writes. [ProjectStore](../src/DatumForge.Infrastructure/Persistence/ProjectStore.History.cs) manages [saved versions and checkpoints](file-formats.md#project-history) for projects and standalone drawings. [DrawingRecoveryStore](../src/DatumForge.Infrastructure/Persistence/DrawingRecoveryStore.cs) keeps unsaved changes in leased files under the user data directory.
 
 User typography preferences seed new drawings. Each drawing carries its own `letteringFont` family name and dimension style. Missing family names default to osifont. Earlier readers can open these drawings but may discard the family name on save.
 
