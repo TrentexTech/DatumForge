@@ -12,11 +12,13 @@
         </Style>
     </UserControl.Styles>
     <Grid Classes="dialog-layout" RowDefinitions="Auto,Auto,*,Auto">
-        <Grid ColumnDefinitions="*,Auto">
-            <TextBlock Classes="dialog-title" Text="Holes" />
-            <TextBlock Grid.Column="1" x:Name="LayerInfo" Classes="dialog-detail" VerticalAlignment="Center" />
-        </Grid>
-        <Grid Grid.Row="1" ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
+        <views:DialogHeader Icon="{StaticResource DfIconHoles}">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock Classes="dialog-title" Text="Holes" />
+                <TextBlock Grid.Column="1" x:Name="LayerInfo" Classes="dialog-detail" VerticalAlignment="Center" />
+            </Grid>
+        </views:DialogHeader>
+        <Grid Margin="16,10" Grid.Row="1" ColumnDefinitions="*,*,*,*" ColumnSpacing="8">
             <RadioButton x:Name="Through" Grid.Column="0" Classes="choice" GroupName="HoleType" AutomationProperties.Name="Through hole">
                 <StackPanel Spacing="6">
                     <Canvas Width="60" Height="34" HorizontalAlignment="Left">
@@ -58,7 +60,7 @@
                 </StackPanel>
             </RadioButton>
         </Grid>
-        <Grid Grid.Row="2" ColumnDefinitions="332,*">
+        <Grid Margin="16,10" Grid.Row="2" ColumnDefinitions="332,*">
             <ScrollViewer Classes="dialog-body">
                 <StackPanel Margin="0,0,16,0" Spacing="10">
                     <StackPanel Orientation="Horizontal" Spacing="14">
@@ -139,13 +141,15 @@
                 </Grid>
             </Grid>
         </Grid>
-        <Grid Grid.Row="3" ColumnDefinitions="*,Auto" ColumnSpacing="14">
-            <TextBlock x:Name="Feedback" Classes="dialog-detail" VerticalAlignment="Center" />
-            <StackPanel Grid.Column="1" Classes="actions">
-                <Button Content="Cancel" Classes="action" Click="Cancel_OnClick" IsCancel="True" />
-                <Button x:Name="CreateAt" Classes="action" Content="Create at X,Y" Click="CreateAt_OnClick" />
-                <Button x:Name="ApplyDraft" Classes="action primary" Click="Apply_OnClick" IsDefault="True" />
-            </StackPanel>
-        </Grid>
+        <Border Grid.Row="3" Classes="dialog-footer">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
+                <TextBlock x:Name="Feedback" Classes="dialog-detail" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Classes="actions">
+                    <Button Content="Cancel" Classes="action quiet" Click="Cancel_OnClick" IsCancel="True" />
+                    <Button x:Name="CreateAt" Classes="action" Content="Create at X,Y" Click="CreateAt_OnClick" />
+                    <Button x:Name="ApplyDraft" Classes="action primary" Click="Apply_OnClick" IsDefault="True" />
+                </StackPanel>
+            </Grid>
+        </Border>
     </Grid>
 </views:ModalDialog>

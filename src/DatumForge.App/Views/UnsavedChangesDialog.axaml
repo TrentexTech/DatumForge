@@ -3,11 +3,13 @@
         x:Class="DatumForge.App.Views.UnsavedChangesDialog"
         AutomationProperties.Name="Unsaved changes" Width="500" Classes="dialog prompt" RequiresDecision="True">
     <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
-        <Grid ColumnDefinitions="*,132" ColumnSpacing="8">
-            <TextBlock Classes="dialog-title" Text="Save changes before closing?" />
-            <TextBlock Grid.Column="1" Classes="caution decision-hint" />
-        </Grid>
-        <Border Grid.Row="1" Classes="dialog-group warning">
+        <views:DialogHeader Icon="{StaticResource DfIconSave}">
+            <Grid ColumnDefinitions="*,132" ColumnSpacing="8">
+                <TextBlock Classes="dialog-title" Text="Save changes before closing?" />
+                <TextBlock Grid.Column="1" Classes="caution decision-hint" />
+            </Grid>
+        </views:DialogHeader>
+        <Border Grid.Row="1" Classes="dialog-group warning" Margin="20,16">
             <Grid ColumnDefinitions="Auto,*" RowDefinitions="*,Auto" ColumnSpacing="8" RowSpacing="8">
                 <Path Classes="project-warning" Width="16" Height="16" VerticalAlignment="Top" />
                 <ScrollViewer Grid.Column="1" Classes="dialog-body" AutomationProperties.Name="Unsaved changes" Margin="0,0,-12,0">
@@ -16,12 +18,14 @@
                 <TextBlock Grid.Row="1" Grid.Column="1" Text="If you discard, you’ll lose these changes." Classes="warning-text" />
             </Grid>
         </Border>
-        <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
-            <Button Content="Discard" Classes="action" MinWidth="92" HorizontalAlignment="Left" Click="Discard_OnClick" />
-            <StackPanel Grid.Column="1" Classes="actions">
-                <Button Content="Cancel" Classes="action" MinWidth="92" IsCancel="True" Click="Cancel_OnClick" />
-                <Button Content="Save" Classes="action primary" MinWidth="92" IsDefault="True" Click="Save_OnClick" />
-            </StackPanel>
-        </Grid>
+        <Border Grid.Row="2" Classes="dialog-footer">
+            <Grid ColumnDefinitions="*,Auto">
+                <Button Content="Discard" Classes="action" MinWidth="92" HorizontalAlignment="Left" Click="Discard_OnClick" />
+                <StackPanel Grid.Column="1" Classes="actions">
+                    <Button Content="Cancel" Classes="action quiet" MinWidth="92" IsCancel="True" Click="Cancel_OnClick" />
+                    <Button Content="Save" Classes="action primary" MinWidth="92" IsDefault="True" Click="Save_OnClick" />
+                </StackPanel>
+            </Grid>
+        </Border>
     </Grid>
 </views:ModalDialog>

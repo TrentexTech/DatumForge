@@ -5,8 +5,10 @@
         Width="1000" Height="650" MinWidth="760" MinHeight="460"
         Classes="dialog">
     <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
-        <TextBlock Classes="dialog-title" x:Name="Heading" />
-        <Grid x:Name="Body" Grid.Row="1" ColumnDefinitions="Auto,240,*" ColumnSpacing="14">
+        <views:DialogHeader x:Name="Header" Icon="{StaticResource DfIconViews}">
+            <TextBlock Classes="dialog-title" x:Name="Heading" />
+        </views:DialogHeader>
+        <Grid Margin="16,10" x:Name="Body" Grid.Row="1" ColumnDefinitions="Auto,240,*" ColumnSpacing="14">
             <Grid x:Name="Browser" Width="216" RowDefinitions="Auto,*" RowSpacing="8">
                 <TextBox x:Name="ToolSearch" Classes="form" PlaceholderText="Find a tool" AutomationProperties.Name="Find a drafting tool" />
                 <ListBox Grid.Row="1" x:Name="Operation" Classes="field" AutomationProperties.Name="Operation"
@@ -35,9 +37,11 @@
                 <TextBlock Grid.Row="3" x:Name="Feedback" TextWrapping="Wrap" Classes="panel-detail" />
             </Grid>
         </Grid>
-        <StackPanel x:Name="Actions" Grid.Row="2" Classes="actions">
-            <Button Content="Cancel" Classes="action" Click="Cancel_OnClick" IsCancel="True" />
-            <Button x:Name="ApplyDraft" Content="Apply" Classes="action primary" Click="Apply_OnClick" IsDefault="True" />
-        </StackPanel>
+        <Border Grid.Row="2" Classes="dialog-footer">
+            <StackPanel x:Name="Actions" Classes="actions">
+                <Button Content="Cancel" Classes="action quiet" Click="Cancel_OnClick" IsCancel="True" />
+                <Button x:Name="ApplyDraft" Content="Apply" Classes="action primary" Click="Apply_OnClick" IsDefault="True" />
+            </StackPanel>
+        </Border>
     </Grid>
 </views:ModalDialog>

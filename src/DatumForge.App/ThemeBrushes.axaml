@@ -9,6 +9,9 @@
         <ResourceDictionary x:Key="Dark">
             <SolidColorBrush x:Key="DfWindow" Color="#0C1014" />
             <SolidColorBrush x:Key="DfModalScrim" Color="#AD02060A" />
+            <SolidColorBrush x:Key="DfDialogSurface" Color="#1C252C" />
+            <SolidColorBrush x:Key="DfDialogBar" Color="#161E24" />
+            <SolidColorBrush x:Key="DfDialogEdge" Color="#465865" />
             <SolidColorBrush x:Key="DfChrome" Color="#11171C" />
             <SolidColorBrush x:Key="DfPanel" Color="#141A20" />
             <SolidColorBrush x:Key="DfHeader" Color="#151D23" />
@@ -53,6 +56,9 @@
         <ResourceDictionary x:Key="Light">
             <SolidColorBrush x:Key="DfWindow" Color="#F7F1E2" />
             <SolidColorBrush x:Key="DfModalScrim" Color="#80080D15" />
+            <SolidColorBrush x:Key="DfDialogSurface" Color="#FFFCF4" />
+            <SolidColorBrush x:Key="DfDialogBar" Color="#F6F1E4" />
+            <SolidColorBrush x:Key="DfDialogEdge" Color="#B6AF9D" />
             <SolidColorBrush x:Key="DfChrome" Color="#FFF9EB" />
             <SolidColorBrush x:Key="DfPanel" Color="#FFFBF0" />
             <SolidColorBrush x:Key="DfHeader" Color="#EFE7D4" />

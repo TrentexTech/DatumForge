@@ -4,7 +4,9 @@
         x:Class="DatumForge.App.Views.NewProjectDialog"
         AutomationProperties.Name="New project" Width="540" Classes="dialog prompt">
     <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
-        <TextBlock Classes="dialog-title" Text="New project" />
+        <views:DialogHeader Icon="{StaticResource DfIconNewProject}">
+            <TextBlock Classes="dialog-title" Text="New project" />
+        </views:DialogHeader>
         <ScrollViewer Grid.Row="1" Classes="dialog-body">
             <StackPanel Classes="dialog-sections">
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
@@ -60,9 +62,11 @@
                 </Border>
             </StackPanel>
         </ScrollViewer>
-        <StackPanel Grid.Row="2" Classes="actions">
-            <Button Classes="action" Content="Cancel" IsCancel="True" Click="Cancel_OnClick" />
-            <Button x:Name="CreateProject" Content="Create project" Classes="action primary" IsDefault="True" Click="Create_OnClick" />
-        </StackPanel>
+        <Border Grid.Row="2" Classes="dialog-footer">
+            <StackPanel Classes="actions">
+                <Button Classes="action quiet" Content="Cancel" IsCancel="True" Click="Cancel_OnClick" />
+                <Button x:Name="CreateProject" Content="Create project" Classes="action primary" IsDefault="True" Click="Create_OnClick" />
+            </StackPanel>
+        </Border>
     </Grid>
 </views:ModalDialog>

@@ -21,6 +21,8 @@ public class ModalDialog : UserControl
 
     public Task ShowDialog(Window owner) => ShowDialog<object?>(owner);
 
+    public void Dismiss() => Close();
+
     public Task<T> ShowDialog<T>(Window owner)
     {
         if (owner is not MainWindow main || main.ActiveDialog != null || Owner != null)

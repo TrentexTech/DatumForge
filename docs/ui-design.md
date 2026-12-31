@@ -33,10 +33,10 @@ Use Avalonia device-independent units. These are starting sizes for single-line 
 | Horizontal button padding | 12 | 14 |
 | Related rows | 6 | 8 |
 | Between sections | 12 | 16 |
-| Content inset | 12 inside a module or flyout | 24 around a page or dialog, 16 inside a group |
+| Content inset | 12 inside a module or flyout | 24 around a page, 20 × 16 around prompt content, 16 inside a group |
 
 - Keep 4 between an icon and its label, 6 between a form label and its field, and 8 between footer buttons.
-- Use a 1-unit border, radius 5 on standalone controls, 7 on flyouts and form groups, and 12 on modal frames. Docked edges are square. Joined controls share one seam and round only the outside corners.
+- Use a 1-unit border with radius 5 on standalone controls and 7 on flyouts and form groups. Modal frames use a 2-unit border and radius 8, with a matching inner clip of 6. Docked edges are square. Joined controls share one seam and round only the outside corners.
 - Preserve the specialized sizes in the shared styles. Ribbon commands are 62 high with a 24-unit icon, ribbon tabs are 31 high and module headers are 32 high. Avoid shrinking click targets to fit more commands.
 
 ### Typography
@@ -47,8 +47,8 @@ Use dynamic resources for `DfUiFont`, `DfCommandFont` and their sizes so open co
 
 | Role | Resource | Size and weight |
 | --- | --- | --- |
-| Page or dialog title | `DfTitleSize` | 20 semibold |
-| Object or flyout title | `DfHeadingSize` | 16 semibold |
+| Page title | `DfTitleSize` | 20 semibold |
+| Dialog, object or flyout title | `DfHeadingSize` | 16 semibold |
 | Body, input and button | `DfBodySize` | 13 regular, semibold for form labels |
 | Properties label, metadata and feedback | `DfDetailSize` | 12 regular |
 | Ribbon command label | `DfCompactSize` | 11 regular |
@@ -162,7 +162,8 @@ Use [DialogStyles.axaml](../src/DatumForge.App/DialogStyles.axaml) for app-owned
 
 - Let the workspace host dim the editor with `DfModalScrim` and draw the frame, background and shadow. Clip edge-to-edge content inside the frame so the shadow remains visible and the corners stay rounded.
 - Clicking the dimmed workspace cancels a dialog without activating the control underneath. For Unsaved changes and Delete layer, set `RequiresDecision="True"` and place a `TextBlock` with `Classes="caution decision-hint"` beside the title. An outside click highlights the frame and reveals the reminder. Cancel and Esc remain available.
-- Use [ModalDialog](../src/DatumForge.App/Views/ModalDialog.cs) with `Classes="dialog prompt"` for a centered prompt inside the workspace. The host blocks the editor and drawing shortcuts until the prompt closes, then restores focus. Use a `Grid.dialog-layout` with `Auto,*,Auto` rows for a `TextBlock.dialog-title`, a `ScrollViewer.dialog-body` and the footer. Prompts grow up to 640 units high. Keep the title and actions visible while the body scrolls.
+- Use [ModalDialog](../src/DatumForge.App/Views/ModalDialog.cs) with `Classes="dialog prompt"` for a centered prompt inside the workspace. The host blocks the editor and drawing shortcuts until the prompt closes, then restores focus. Use a `Grid.dialog-layout` with `Auto,*,Auto` rows for a [DialogHeader](../src/DatumForge.App/Views/DialogHeader.cs), a `ScrollViewer.dialog-body` and a `Border.dialog-footer`. Prompts grow up to 640 units high. Keep both bars full width and visible while the body scrolls.
+- Reuse the command icon in the header and put the `TextBlock.dialog-title` and any context inside it. The header close button cancels through the dialog's dismissal guard. Style Cancel with `action quiet` and reserve the solid accent for the primary action.
 - Group fields in `StackPanel.dialog-sections`. Use `StackPanel.form-field` for a label, input and any correction. Use `Border.dialog-group` for a summary or preview. Keep the name of the affected object and the consequence of a destructive action readable.
 - Focus the first useful input or available choice. Put Cancel before the primary verb in `StackPanel.actions`. Esc cancels and Enter activates a safe default. [Delete layer](../src/DatumForge.App/Views/DeleteLayerDialog.axaml) has no destructive default. [Unsaved changes](../src/DatumForge.App/Views/UnsavedChangesDialog.axaml) keeps Discard separate and Save as the default.
 - For a modal with multiple sections, use `Classes="dialog"` and a `dialog-page` per section, as in [Settings](../src/DatumForge.App/Views/SettingsWindow.axaml). Keep the shared footer outside the scrolling pages.

@@ -77,6 +77,20 @@ public sealed partial class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task HeaderCloseCancelsAnExplicitDecision() => InWorkspace((window, owner, _) =>
+    {
+        var dialog = new UnsavedChangesDialog("Drawing 1");
+        var result = dialog.ShowDialog<UnsavedChangesChoice>(window);
+        Click(window, window.FindControl<Button>("SettingsButton")!);
+        Assert.False(result.IsCompleted);
+        Click(window, dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Classes.Contains("dialog-close")));
+        Assert.True(result.IsCompletedSuccessfully);
+        Assert.Equal(UnsavedChangesChoice.Cancel, result.GetAwaiter().GetResult());
+        Assert.Null(((MainWindow)window).ActiveDialog);
+        Assert.NotEmpty(window.KeyBindings);
+    });
+
+    [Fact]
     public Task ModalShadowExtendsPastRoundedSettingsCorners() => InWorkspace((window, owner, _) =>
     {
         var dialog = new SettingsWindow(owner);
@@ -103,8 +117,8 @@ public sealed partial class DrawingAidsBarTests
                 byte Red(double x, double y) => pixels.GetPixel((int)((origin.X + x) * scale), (int)((origin.Y + y) * scale)).Red;
                 Assert.True(Red(-4, size.Height / 2) < Red(-48, size.Height / 2));
                 // Just inside each corner we should still see the backdrop, even under the sidebar.
-                foreach (var (inside, outside) in new[] { (2d, -1d), (size.Width - 2, size.Width + 1) })
-                    foreach (var y in new[] { 2, size.Height - 2 })
+                foreach (var (inside, outside) in new[] { (1d, -1d), (size.Width - 1, size.Width + 1) })
+                    foreach (var y in new[] { 1, size.Height - 1 })
                         Assert.InRange(Math.Abs(Red(inside, y) - Red(outside, y)), 0, 20);
             }
         }

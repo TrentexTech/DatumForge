@@ -1,11 +1,12 @@
 <Styles xmlns="https://github.com/avaloniaui"
+        xmlns:views="using:DatumForge.App.Views"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- Keep the shadow outside the clip, including when a page paints up to the edge. -->
     <Style Selector="Border.modal-frame">
-        <Setter Property="Background" Value="{DynamicResource DfChrome}" />
-        <Setter Property="BorderBrush" Value="{DynamicResource DfStrongBorder}" />
-        <Setter Property="BorderThickness" Value="1" />
-        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Background" Value="{DynamicResource DfDialogSurface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfDialogEdge}" />
+        <Setter Property="BorderThickness" Value="2" />
+        <Setter Property="CornerRadius" Value="8" />
         <Setter Property="BoxShadow" Value="0 3 10 0 #55000000, 0 16 44 0 #77000000" />
     </Style>
     <Style Selector="Border.modal-frame.attention">
@@ -31,7 +32,32 @@
     <Style Selector=":is(UserControl).dialog.prompt">
         <Setter Property="MaxHeight" Value="640" />
     </Style>
-    <Style Selector="Grid.dialog-layout, Grid.dialog-page">
+    <Style Selector="views|DialogHeader">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border BorderBrush="{DynamicResource DfBorder}" BorderThickness="0,0,0,1" Padding="16,10" MinHeight="52">
+                    <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                        <Path Data="{TemplateBinding Icon}" Width="20" Height="20" Stretch="Uniform"
+                              Stroke="{DynamicResource DfAccentText}" StrokeThickness="1.6"
+                              StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center" />
+                        <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}"
+                                          HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center" />
+                        <Button Grid.Column="2" Classes="title-action dialog-close" AutomationProperties.Name="Close dialog"
+                                ToolTip.Tip="Close dialog" Command="{Binding $parent[views:ModalDialog].Dismiss}">
+                            <Path Classes="compact-icon" Data="{StaticResource DfClose}" />
+                        </Button>
+                    </Grid>
+                </Border>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="Border.dialog-footer">
+        <Setter Property="Padding" Value="16,12" />
+        <Setter Property="Background" Value="{DynamicResource DfDialogBar}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+    </Style>
+    <Style Selector="Grid.dialog-page">
         <Setter Property="Margin" Value="24" />
         <Setter Property="RowSpacing" Value="16" />
     </Style>
@@ -46,8 +72,8 @@
         <Setter Property="Focusable" Value="{Binding !!ScrollBarMaximum.Y, RelativeSource={RelativeSource Self}}" />
     </Style>
     <!-- Leave room for the overlay scrollbar in the right inset, away from the inputs. -->
-    <Style Selector="Grid.dialog-layout > ScrollViewer.dialog-body">
-        <Setter Property="Margin" Value="0,0,-16,0" />
+    <Style Selector=":is(UserControl).prompt Grid.dialog-layout > ScrollViewer.dialog-body">
+        <Setter Property="Margin" Value="20,16,4,16" />
     </Style>
     <Style Selector="StackPanel.dialog-sections">
         <Setter Property="Margin" Value="0,0,16,0" />
@@ -61,6 +87,9 @@
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="views|DialogHeader TextBlock.dialog-title">
+        <Setter Property="FontSize" Value="{DynamicResource DfHeadingSize}" />
     </Style>
     <Style Selector="TextBlock.dialog-caption">
         <Setter Property="FontSize" Value="{DynamicResource DfCaptionSize}" />

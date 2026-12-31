@@ -4,7 +4,9 @@
         x:Class="DatumForge.App.Views.NewDrawingDialog"
         AutomationProperties.Name="New drawing" Width="460" Classes="dialog prompt">
     <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
-        <TextBlock Classes="dialog-title" Text="New drawing" />
+        <views:DialogHeader Icon="{StaticResource DfIconNewDrawing}">
+            <TextBlock Classes="dialog-title" Text="New drawing" />
+        </views:DialogHeader>
         <ScrollViewer Grid.Row="1" Classes="dialog-body">
             <StackPanel Classes="dialog-sections">
                 <StackPanel Spacing="8">
@@ -29,9 +31,11 @@
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>
-        <StackPanel Grid.Row="2" Classes="actions">
-            <Button Classes="action" Content="Cancel" IsCancel="True" Click="Cancel_OnClick" />
-            <Button x:Name="CreateDrawing" Content="Create drawing" Classes="action primary" IsDefault="True" Click="Create_OnClick" />
-        </StackPanel>
+        <Border Grid.Row="2" Classes="dialog-footer">
+            <StackPanel Classes="actions">
+                <Button Classes="action quiet" Content="Cancel" IsCancel="True" Click="Cancel_OnClick" />
+                <Button x:Name="CreateDrawing" Content="Create drawing" Classes="action primary" IsDefault="True" Click="Create_OnClick" />
+            </StackPanel>
+        </Border>
     </Grid>
 </views:ModalDialog>

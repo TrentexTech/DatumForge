@@ -4,8 +4,10 @@
         x:Class="DatumForge.App.Views.ObjectBrowserDialog" Width="1000" Height="650"
         AutomationProperties.Name="Object browser" Classes="dialog">
     <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto,Auto">
-        <TextBlock Classes="dialog-title" Text="Object browser" />
-        <Grid Grid.Row="1" ColumnDefinitions="360,*" ColumnSpacing="16">
+        <views:DialogHeader Icon="{StaticResource DfIconObjects}">
+            <TextBlock Classes="dialog-title" Text="Object browser" />
+        </views:DialogHeader>
+        <Grid Margin="16,10" Grid.Row="1" ColumnDefinitions="360,*" ColumnSpacing="16">
             <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
                 <TextBox x:Name="Search" Classes="form" PlaceholderText="ID, type, layer, view, text or link status" AutomationProperties.Name="Filter visible objects" />
                 <ListBox Grid.Row="1" x:Name="Objects" Classes="field" SelectionMode="Multiple" AutomationProperties.Name="Visible objects" />
@@ -24,13 +26,15 @@
                 </WrapPanel>
             </Grid>
         </Grid>
-        <TextBlock Grid.Row="2" x:Name="Feedback" Classes="panel-detail" TextWrapping="Wrap" />
-        <StackPanel Grid.Row="3" Classes="actions">
-            <Button Content="Cancel" Classes="action" Click="Cancel_OnClick" IsCancel="True" />
-            <Button x:Name="Unlink" Content="Detach" Classes="action" Click="Action_OnClick" />
-            <Button x:Name="Link" Content="Link" Classes="action" Click="Action_OnClick" />
-            <Button x:Name="Locate" Content="Locate" Classes="action" Click="Action_OnClick" />
-            <Button x:Name="SelectObjects" Content="Select" Classes="action primary" Click="Action_OnClick" IsDefault="True" />
-        </StackPanel>
+        <TextBlock Margin="16,10" Grid.Row="2" x:Name="Feedback" Classes="panel-detail" TextWrapping="Wrap" />
+        <Border Grid.Row="3" Classes="dialog-footer">
+            <StackPanel Classes="actions">
+                <Button Content="Cancel" Classes="action quiet" Click="Cancel_OnClick" IsCancel="True" />
+                <Button x:Name="Unlink" Content="Detach" Classes="action" Click="Action_OnClick" />
+                <Button x:Name="Link" Content="Link" Classes="action" Click="Action_OnClick" />
+                <Button x:Name="Locate" Content="Locate" Classes="action" Click="Action_OnClick" />
+                <Button x:Name="SelectObjects" Content="Select" Classes="action primary" Click="Action_OnClick" IsDefault="True" />
+            </StackPanel>
+        </Border>
     </Grid>
 </views:ModalDialog>

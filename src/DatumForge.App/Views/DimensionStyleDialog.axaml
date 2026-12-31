@@ -3,7 +3,9 @@
         x:Class="DatumForge.App.Views.DimensionStyleDialog"
         AutomationProperties.Name="Dimension style" Width="410" Classes="dialog prompt">
     <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
-        <TextBlock Classes="dialog-title" Text="Dimension style" />
+        <views:DialogHeader Icon="{StaticResource DfIconDimensionStyle}">
+            <TextBlock Classes="dialog-title" Text="Dimension style" />
+        </views:DialogHeader>
         <ScrollViewer Grid.Row="1" Classes="dialog-body">
             <StackPanel Classes="dialog-sections">
                 <TextBlock Classes="panel-detail" Text="Applies to dimensions and leaders in this drawing." />
@@ -24,9 +26,11 @@
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>
-        <StackPanel Grid.Row="2" Classes="actions">
-            <Button Classes="action" Content="Cancel" IsCancel="True" Click="Cancel_OnClick" />
-            <Button x:Name="ApplyStyle" Content="Apply" Classes="action primary" IsDefault="True" Click="Apply_OnClick" />
-        </StackPanel>
+        <Border Grid.Row="2" Classes="dialog-footer">
+            <StackPanel Classes="actions">
+                <Button Classes="action quiet" Content="Cancel" IsCancel="True" Click="Cancel_OnClick" />
+                <Button x:Name="ApplyStyle" Content="Apply" Classes="action primary" IsDefault="True" Click="Apply_OnClick" />
+            </StackPanel>
+        </Border>
     </Grid>
 </views:ModalDialog>

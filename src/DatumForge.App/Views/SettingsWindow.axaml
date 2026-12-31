@@ -43,58 +43,53 @@
         </Style>
     </views:ModalDialog.Styles>
 
-    <Grid ColumnDefinitions="184,*" RowDefinitions="*,Auto" IsEnabled="{Binding !IsSaving}">
-        <Border Grid.RowSpan="2" Background="{DynamicResource DfPanel}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,0,1,0" Padding="12,24">
-            <StackPanel Spacing="22">
-                <StackPanel Orientation="Horizontal" Spacing="11" Margin="10,0">
-                    <Border Background="{DynamicResource DfBrand}" Width="28" Height="28" CornerRadius="7">
-                        <Path Classes="app-mark" Width="11" Height="12" />
-                    </Border>
-                    <TextBlock Text="Settings" Classes="dialog-title" />
-                </StackPanel>
-                <ListBox Classes="navigation" Background="Transparent" BorderThickness="0" Padding="0"
-                         SelectedIndex="0" SelectionMode="AlwaysSelected" AutomationProperties.Name="Settings sections">
-                    <ListBoxItem x:Name="ShortcutsPage" AutomationProperties.Name="Shortcuts">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <Path Data="M1,4 H19 V16 H1 Z M4,8 H4.2 M8,8 H8.2 M12,8 H12.2 M16,8 H16.2 M6,12 H14" />
-                            <TextBlock Text="Shortcuts" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </ListBoxItem>
-                    <ListBoxItem x:Name="WorkspacePage" AutomationProperties.Name="Workspace">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <Path Data="M2,3 H18 V17 H2 Z M2,7 H18 M8,7 V17" />
-                            <TextBlock Text="Workspace" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </ListBoxItem>
-                    <ListBoxItem x:Name="TypographyPage" AutomationProperties.Name="Typography">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <Path Data="M2,6 V3 H14 V6 M8,3 V17 M5,17 H11 M12,11 V9 H19 V11 M15.5,9 V17 M13.5,17 H17.5" />
-                            <TextBlock Text="Typography" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </ListBoxItem>
-                    <ListBoxItem x:Name="McpPage" AutomationProperties.Name="MCP">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <Path Data="M6,2 V7 M14,2 V7 M3,7 H17 M5,7 V10 A5,5 0 0 0 15,10 V7 M10,15 V19" />
-                            <TextBlock Text="MCP" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </ListBoxItem>
-                    <ListBoxItem x:Name="LicensesPage" AutomationProperties.Name="Licenses">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <Path Data="M4,2 H12 L16,6 V18 H4 Z M12,2 V6 H16 M7,10 H13 M7,14 H11" />
-                            <TextBlock Text="Licenses" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </ListBoxItem>
-                    <ListBoxItem x:Name="AboutPage" AutomationProperties.Name="About">
-                        <StackPanel Orientation="Horizontal" Spacing="4">
-                            <Path Data="M2,10 A8,8 0 1 1 18,10 A8,8 0 1 1 2,10 Z M10,6 V6.2 M9,9 H10 V14 M8.5,14 H11.5" />
-                            <TextBlock Text="About" VerticalAlignment="Center" />
-                        </StackPanel>
-                    </ListBoxItem>
-                </ListBox>
-            </StackPanel>
+    <Grid Classes="dialog-layout" ColumnDefinitions="184,*" RowDefinitions="Auto,*,Auto" IsEnabled="{Binding !IsSaving}">
+        <views:DialogHeader Grid.ColumnSpan="2" Icon="{StaticResource DfIconSettings}">
+            <TextBlock Text="Settings" Classes="dialog-title" />
+        </views:DialogHeader>
+        <Border Grid.Row="1" Background="{DynamicResource DfDialogBar}" BorderBrush="{DynamicResource DfBorder}" BorderThickness="0,0,1,0" Padding="12,16">
+            <ListBox Classes="navigation" Background="Transparent" BorderThickness="0" Padding="0"
+                     SelectedIndex="0" SelectionMode="AlwaysSelected" AutomationProperties.Name="Settings sections">
+                <ListBoxItem x:Name="ShortcutsPage" AutomationProperties.Name="Shortcuts">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Path Data="M1,4 H19 V16 H1 Z M4,8 H4.2 M8,8 H8.2 M12,8 H12.2 M16,8 H16.2 M6,12 H14" />
+                        <TextBlock Text="Shortcuts" VerticalAlignment="Center" />
+                    </StackPanel>
+                </ListBoxItem>
+                <ListBoxItem x:Name="WorkspacePage" AutomationProperties.Name="Workspace">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Path Data="M2,3 H18 V17 H2 Z M2,7 H18 M8,7 V17" />
+                        <TextBlock Text="Workspace" VerticalAlignment="Center" />
+                    </StackPanel>
+                </ListBoxItem>
+                <ListBoxItem x:Name="TypographyPage" AutomationProperties.Name="Typography">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Path Data="M2,6 V3 H14 V6 M8,3 V17 M5,17 H11 M12,11 V9 H19 V11 M15.5,9 V17 M13.5,17 H17.5" />
+                        <TextBlock Text="Typography" VerticalAlignment="Center" />
+                    </StackPanel>
+                </ListBoxItem>
+                <ListBoxItem x:Name="McpPage" AutomationProperties.Name="MCP">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Path Data="M6,2 V7 M14,2 V7 M3,7 H17 M5,7 V10 A5,5 0 0 0 15,10 V7 M10,15 V19" />
+                        <TextBlock Text="MCP" VerticalAlignment="Center" />
+                    </StackPanel>
+                </ListBoxItem>
+                <ListBoxItem x:Name="LicensesPage" AutomationProperties.Name="Licenses">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Path Data="M4,2 H12 L16,6 V18 H4 Z M12,2 V6 H16 M7,10 H13 M7,14 H11" />
+                        <TextBlock Text="Licenses" VerticalAlignment="Center" />
+                    </StackPanel>
+                </ListBoxItem>
+                <ListBoxItem x:Name="AboutPage" AutomationProperties.Name="About">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Path Data="M2,10 A8,8 0 1 1 18,10 A8,8 0 1 1 2,10 Z M10,6 V6.2 M9,9 H10 V14 M8.5,14 H11.5" />
+                        <TextBlock Text="About" VerticalAlignment="Center" />
+                    </StackPanel>
+                </ListBoxItem>
+            </ListBox>
         </Border>
 
-        <Grid Grid.Column="1" Classes="dialog-page" RowDefinitions="Auto,Auto,*,Auto"
+        <Grid Grid.Row="1" Grid.Column="1" Classes="dialog-page" RowDefinitions="Auto,Auto,*,Auto"
               IsVisible="{Binding IsSelected, ElementName=ShortcutsPage}">
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock Classes="dialog-title" Text="Keyboard shortcuts" />
@@ -167,7 +162,7 @@
             <TextBlock Grid.Row="3" Classes="dialog-detail" Text="Click a shortcut and press new keys. Delete or Backspace clears it. Esc cancels." />
         </Grid>
 
-        <ScrollViewer Grid.Column="1" Classes="dialog-body" IsVisible="{Binding IsSelected, ElementName=WorkspacePage}">
+        <ScrollViewer Grid.Row="1" Grid.Column="1" Classes="dialog-body" IsVisible="{Binding IsSelected, ElementName=WorkspacePage}">
             <StackPanel Classes="dialog-page">
                 <TextBlock Classes="dialog-title" Text="Workspace" />
                 <TextBlock Classes="dialog-caption" Text="COLOR THEME" />
@@ -229,7 +224,7 @@
             </StackPanel>
         </ScrollViewer>
 
-        <ScrollViewer Grid.Column="1" Classes="dialog-body" IsVisible="{Binding IsSelected, ElementName=TypographyPage}">
+        <ScrollViewer Grid.Row="1" Grid.Column="1" Classes="dialog-body" IsVisible="{Binding IsSelected, ElementName=TypographyPage}">
             <StackPanel Classes="dialog-page">
                 <TextBlock Classes="dialog-title" Text="Typography" />
                 <ItemsControl x:Name="FontSettings">
@@ -270,7 +265,7 @@
             </StackPanel>
         </ScrollViewer>
 
-        <ScrollViewer Grid.Column="1" Classes="dialog-body" IsVisible="{Binding IsSelected, ElementName=McpPage}">
+        <ScrollViewer Grid.Row="1" Grid.Column="1" Classes="dialog-body" IsVisible="{Binding IsSelected, ElementName=McpPage}">
             <StackPanel Classes="dialog-page">
                 <TextBlock Classes="dialog-title" Text="Local MCP access" />
                 <TextBlock Classes="dialog-detail" Text="A local client running under your account can read open drawings, selections and viewport images while access is on." />
@@ -306,9 +301,9 @@
             </StackPanel>
         </ScrollViewer>
 
-        <views:LicenseBrowser Grid.Column="1" x:Name="Licenses" IsVisible="{Binding IsSelected, ElementName=LicensesPage}" />
+        <views:LicenseBrowser Grid.Row="1" Grid.Column="1" x:Name="Licenses" IsVisible="{Binding IsSelected, ElementName=LicensesPage}" />
 
-        <ScrollViewer Grid.Column="1" Classes="dialog-body" IsVisible="{Binding IsSelected, ElementName=AboutPage}">
+        <ScrollViewer Grid.Row="1" Grid.Column="1" Classes="dialog-body" IsVisible="{Binding IsSelected, ElementName=AboutPage}">
             <StackPanel Classes="dialog-page">
                 <TextBlock Classes="dialog-title" Text="About" />
                 <StackPanel Orientation="Horizontal" Spacing="16">
@@ -338,7 +333,7 @@
             </StackPanel>
         </ScrollViewer>
 
-        <Border Grid.Row="1" Grid.Column="1" Background="{DynamicResource DfChrome}" BorderBrush="{DynamicResource DfDivider}" BorderThickness="0,1,0,0" Padding="24,16">
+        <Border Grid.Row="2" Grid.ColumnSpan="2" Classes="dialog-footer">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                 <ScrollViewer Classes="dialog-body" MaxHeight="96" VerticalAlignment="Center" Margin="0,0,-12,0">
                     <StackPanel Spacing="4" Margin="0,0,12,0">
@@ -360,7 +355,7 @@
                             </MultiBinding>
                         </Button.IsVisible>
                     </Button>
-                    <Button Classes="action" Content="Cancel" MinWidth="84" Click="Cancel_OnClick" IsCancel="True"
+                    <Button Classes="action quiet" Content="Cancel" MinWidth="84" Click="Cancel_OnClick" IsCancel="True"
                             IsVisible="{Binding !#CloseMcpSettings.IsVisible}" />
                     <Button Classes="action primary" Content="Save" MinWidth="94" x:Name="SaveSettings"
                             Click="Save_OnClick" IsDefault="True" IsEnabled="{Binding !HasValidationMessage}"

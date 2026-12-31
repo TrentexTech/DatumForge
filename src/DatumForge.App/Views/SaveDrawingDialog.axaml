@@ -4,8 +4,10 @@
         x:Class="DatumForge.App.Views.SaveDrawingDialog"
         AutomationProperties.Name="Save as" Width="460" Classes="dialog prompt">
     <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
-        <TextBlock x:Name="Heading" Classes="dialog-title" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
-                   ToolTip.Tip="{Binding #Heading.Text}" />
+        <views:DialogHeader Icon="{StaticResource DfIconSave}">
+            <TextBlock x:Name="Heading" Classes="dialog-title" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis"
+                       ToolTip.Tip="{Binding #Heading.Text}" />
+        </views:DialogHeader>
         <ScrollViewer Grid.Row="1" Classes="dialog-body">
             <StackPanel Classes="dialog-sections">
                 <StackPanel Classes="form-field">
@@ -24,9 +26,11 @@
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>
-        <StackPanel Grid.Row="2" Classes="actions">
-            <Button Classes="action" Content="Cancel" IsCancel="True" Click="Cancel_OnClick" />
-            <Button x:Name="SaveFile" Content="Save" Classes="action primary" IsDefault="True" Click="Save_OnClick" />
-        </StackPanel>
+        <Border Grid.Row="2" Classes="dialog-footer">
+            <StackPanel Classes="actions">
+                <Button Classes="action quiet" Content="Cancel" IsCancel="True" Click="Cancel_OnClick" />
+                <Button x:Name="SaveFile" Content="Save" Classes="action primary" IsDefault="True" Click="Save_OnClick" />
+            </StackPanel>
+        </Border>
     </Grid>
 </views:ModalDialog>

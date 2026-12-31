@@ -5,9 +5,11 @@
         AutomationProperties.Name="Hatch" Width="840" Height="600" MinWidth="720" MinHeight="480"
         Classes="dialog">
     <Grid Classes="dialog-layout" RowDefinitions="Auto,Auto,*,Auto">
-        <TextBlock Classes="dialog-title" Text="Hatch" />
-        <UniformGrid Grid.Row="1" x:Name="Patterns" Columns="5" Rows="1" />
-        <Grid Grid.Row="2" ColumnDefinitions="226,*" ColumnSpacing="16">
+        <views:DialogHeader Icon="{StaticResource DfIconHatch}">
+            <TextBlock Classes="dialog-title" Text="Hatch" />
+        </views:DialogHeader>
+        <UniformGrid Margin="16,10" Grid.Row="1" x:Name="Patterns" Columns="5" Rows="1" />
+        <Grid Margin="16,10" Grid.Row="2" ColumnDefinitions="226,*" ColumnSpacing="16">
             <ScrollViewer Classes="dialog-body">
                 <StackPanel Classes="dialog-sections">
                     <TextBlock x:Name="LayerInfo" Classes="panel-detail" TextWrapping="Wrap" />
@@ -45,9 +47,11 @@
                 <TextBlock Grid.Row="2" x:Name="Feedback" TextWrapping="Wrap" Classes="panel-detail" />
             </Grid>
         </Grid>
-        <StackPanel Grid.Row="3" Classes="actions">
-            <Button Content="Cancel" Classes="action" Click="Cancel_OnClick" IsCancel="True" />
-            <Button x:Name="ApplyHatch" Content="Create hatch" Classes="action primary" Click="Apply_OnClick" IsDefault="True" />
-        </StackPanel>
+        <Border Grid.Row="3" Classes="dialog-footer">
+            <StackPanel Classes="actions">
+                <Button Content="Cancel" Classes="action quiet" Click="Cancel_OnClick" IsCancel="True" />
+                <Button x:Name="ApplyHatch" Content="Create hatch" Classes="action primary" Click="Apply_OnClick" IsDefault="True" />
+            </StackPanel>
+        </Border>
     </Grid>
 </views:ModalDialog>

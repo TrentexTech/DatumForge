@@ -5,10 +5,12 @@
         x:DataType="vm:LayerDeletionViewModel"
         AutomationProperties.Name="Delete layer" Width="438" Classes="dialog prompt" RequiresDecision="True">
     <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
-        <Grid ColumnDefinitions="*,132" ColumnSpacing="8">
-            <TextBlock Classes="dialog-title" Text="Delete this layer?" />
-            <TextBlock Grid.Column="1" Classes="caution decision-hint" />
-        </Grid>
+        <views:DialogHeader Icon="{StaticResource DfIconDelete}">
+            <Grid ColumnDefinitions="*,132" ColumnSpacing="8">
+                <TextBlock Classes="dialog-title" Text="Delete this layer?" />
+                <TextBlock Grid.Column="1" Classes="caution decision-hint" />
+            </Grid>
+        </views:DialogHeader>
         <ScrollViewer Grid.Row="1" Classes="dialog-body">
             <StackPanel Classes="dialog-sections">
                 <Border Classes="dialog-group">
@@ -47,10 +49,12 @@
                            Text="The drawing changed. Close this dialog and check the layer again." />
             </StackPanel>
         </ScrollViewer>
-        <StackPanel Grid.Row="2" Classes="actions">
-            <Button Classes="action" Content="Cancel" IsCancel="True" Click="Cancel_OnClick" />
-            <Button x:Name="ConfirmDelete" Content="{Binding ConfirmLabel}" IsEnabled="{Binding CanConfirm}"
-                    Classes="action danger" Click="Confirm_OnClick" />
-        </StackPanel>
+        <Border Grid.Row="2" Classes="dialog-footer">
+            <StackPanel Classes="actions">
+                <Button Classes="action quiet" Content="Cancel" IsCancel="True" Click="Cancel_OnClick" />
+                <Button x:Name="ConfirmDelete" Content="{Binding ConfirmLabel}" IsEnabled="{Binding CanConfirm}"
+                        Classes="action danger" Click="Confirm_OnClick" />
+            </StackPanel>
+        </Border>
     </Grid>
 </views:ModalDialog>

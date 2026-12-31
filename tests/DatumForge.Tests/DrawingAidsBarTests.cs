@@ -487,6 +487,7 @@ public sealed partial class DrawingAidsBarTests
         [
             new DatumForge.App.Views.NewProjectDialog(owner),
             new DatumForge.App.Views.NewDrawingDialog(owner),
+            new DatumForge.App.Views.DimensionStyleDialog(),
             new DatumForge.App.Views.SaveDrawingDialog(owner, owner.SelectedDrawingTab!),
             new DatumForge.App.Views.LayerPropertiesDialog { DataContext = new LayerEditorViewModel(owner, owner.Layers[0]) },
             new DatumForge.App.Views.DeleteLayerDialog { DataContext = new LayerDeletionViewModel(owner, owner.Layers[0]) }
@@ -496,17 +497,20 @@ public sealed partial class DrawingAidsBarTests
             dialog.ShowDialog(window);
             Dispatcher.UIThread.RunJobs();
             var layout = Assert.IsType<Grid>(dialog.Content);
-            Assert.Equal(new Thickness(24), layout.Margin);
-            Assert.Equal(16, layout.RowSpacing);
+            var header = Assert.Single(layout.Children.OfType<DatumForge.App.Views.DialogHeader>());
+            Assert.NotNull(header.Icon);
+            Assert.Equal(dialog.Bounds.Width, header.Bounds.Width);
             Assert.Empty(window.OwnedWindows);
             Assert.Same(window, TopLevel.GetTopLevel(dialog));
             var heading = layout.GetVisualDescendants().OfType<TextBlock>().Single(t => t.Classes.Contains("dialog-title"));
-            Assert.Equal(20, heading.FontSize);
+            Assert.Equal(16, heading.FontSize);
             Assert.Equal(FontWeight.SemiBold, heading.FontWeight);
             var body = Assert.Single(layout.Children.OfType<ScrollViewer>());
-            var footer = Assert.Single(layout.Children.OfType<StackPanel>());
+            var bar = Assert.Single(layout.Children.OfType<Border>(), b => b.Classes.Contains("dialog-footer"));
+            var footer = Assert.IsType<StackPanel>(bar.Child);
             Assert.Equal(HorizontalAlignment.Right, footer.HorizontalAlignment);
             Assert.True(Assert.IsType<Button>(footer.Children[0]).IsCancel);
+            Assert.Contains("quiet", footer.Children[0].Classes);
             var confirm = Assert.IsType<Button>(footer.Children[1]);
             Assert.Equal(dialog is not DatumForge.App.Views.DeleteLayerDialog, confirm.IsDefault);
             foreach (var theme in new[] { ThemeVariant.Dark, ThemeVariant.Light })
@@ -514,14 +518,24 @@ public sealed partial class DrawingAidsBarTests
                 Application.Current!.RequestedThemeVariant = theme;
                 dialog.UpdateLayout();
                 var frame = window.FindControl<Border>("ModalFrame")!;
-                Assert.Same(dialog.FindResource(theme, "DfChrome"), frame.Background);
+                Assert.Equal(new Thickness(2), frame.BorderThickness);
+                Assert.Equal(new CornerRadius(8), frame.CornerRadius);
+                Assert.Equal(new CornerRadius(6), window.FindControl<Border>("ModalCard")!.CornerRadius);
+                Assert.Same(dialog.FindResource(theme, "DfDialogSurface"), frame.Background);
+                Assert.Same(dialog.FindResource(theme, "DfDialogBar"), bar.Background);
+                Assert.Same(dialog.FindResource(theme, "DfDialogEdge"), frame.BorderBrush);
                 Assert.Same(dialog.FindResource(theme, "DfText"), heading.Foreground);
                 Assert.True(body.Extent.Height <= body.Viewport.Height + 1);
-                Assert.Equal(dialog.Bounds.Size.Height - 24, footer.TranslatePoint(new Point(0, footer.Bounds.Height), dialog)!.Value.Y);
+                Assert.Equal(dialog.Bounds.Width, bar.Bounds.Width);
+                Assert.Equal(dialog.Bounds.Height, bar.Bounds.Bottom);
+                Assert.True(body.Bounds.Top >= header.Bounds.Bottom && body.Bounds.Bottom <= bar.Bounds.Top);
             }
             if (dialog is DatumForge.App.Views.NewDrawingDialog)
                 Assert.True(dialog.FindControl<RadioButton>("StandaloneOption")!.IsFocused);
-            dialog.Close();
+            var close = header.GetVisualDescendants().OfType<Button>().Single();
+            Assert.Equal("Close dialog", AutomationProperties.GetName(close));
+            Click(window, close);
+            Assert.Null(((DatumForge.App.Views.MainWindow)window).ActiveDialog);
         }
     });
 
@@ -544,7 +558,7 @@ public sealed partial class DrawingAidsBarTests
         dialog.UpdateLayout();
         Assert.True(scroll.Offset.Y > 0);
         Assert.Equal(position, save.TranslatePoint(default, dialog)!.Value);
-        Assert.True(position.Y + save.Bounds.Height <= dialog.Bounds.Size.Height - 24);
+        Assert.True(position.Y + save.Bounds.Height <= dialog.Bounds.Size.Height - 12);
         window.KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         window.KeyReleaseQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         Dispatcher.UIThread.RunJobs();

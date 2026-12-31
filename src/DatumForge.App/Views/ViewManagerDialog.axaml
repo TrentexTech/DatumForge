@@ -4,8 +4,10 @@
         x:Class="DatumForge.App.Views.ViewManagerDialog"
         AutomationProperties.Name="View manager" Width="920" Height="600" Classes="dialog">
     <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto,Auto">
-        <TextBlock Classes="dialog-title" Text="View manager" />
-        <Grid Grid.Row="1" ColumnDefinitions="320,*" ColumnSpacing="16">
+        <views:DialogHeader Icon="{StaticResource DfIconViewManager}">
+            <TextBlock Classes="dialog-title" Text="View manager" />
+        </views:DialogHeader>
+        <Grid Margin="16,10" Grid.Row="1" ColumnDefinitions="320,*" ColumnSpacing="16">
             <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
                 <TextBox x:Name="Search" Classes="form" PlaceholderText="Find a view" AutomationProperties.Name="Find a view" />
                 <ListBox Grid.Row="1" x:Name="ViewList" Classes="field" AutomationProperties.Name="Drawing views" />
@@ -21,14 +23,16 @@
                 </Grid>
             </Grid>
         </Grid>
-        <TextBlock Grid.Row="2" x:Name="Feedback" Classes="panel-detail" TextWrapping="Wrap" />
-        <WrapPanel Grid.Row="3" HorizontalAlignment="Right">
-            <Button Content="Close" Classes="action" Click="Close_OnClick" IsCancel="True" />
-            <Button x:Name="Create" Content="Create" Classes="action" Click="Action_OnClick" />
-            <Button x:Name="Toggle" Content="Hide" Classes="action" Click="Toggle_OnClick" />
-            <Button x:Name="Edit" Content="Edit" Classes="action" Click="Action_OnClick" />
-            <Button x:Name="SelectMembers" Content="Select" Classes="action" Click="Action_OnClick" />
-            <Button x:Name="Locate" Content="Locate" Classes="action primary" Click="Action_OnClick" IsDefault="True" />
-        </WrapPanel>
+        <TextBlock Margin="16,10" Grid.Row="2" x:Name="Feedback" Classes="panel-detail" TextWrapping="Wrap" />
+        <Border Grid.Row="3" Classes="dialog-footer">
+            <WrapPanel HorizontalAlignment="Right">
+                <Button Content="Close" Classes="action quiet" Click="Close_OnClick" IsCancel="True" />
+                <Button x:Name="Create" Content="Create" Classes="action" Click="Action_OnClick" />
+                <Button x:Name="Toggle" Content="Hide" Classes="action" Click="Toggle_OnClick" />
+                <Button x:Name="Edit" Content="Edit" Classes="action" Click="Action_OnClick" />
+                <Button x:Name="SelectMembers" Content="Select" Classes="action" Click="Action_OnClick" />
+                <Button x:Name="Locate" Content="Locate" Classes="action primary" Click="Action_OnClick" IsDefault="True" />
+            </WrapPanel>
+        </Border>
     </Grid>
 </views:ModalDialog>

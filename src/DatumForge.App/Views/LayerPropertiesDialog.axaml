@@ -16,7 +16,9 @@
         </Style>
     </views:ModalDialog.Styles>
     <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
-        <TextBlock Classes="dialog-title" Text="Layer properties" />
+        <views:DialogHeader Icon="{StaticResource DfIconLayers}">
+            <TextBlock Classes="dialog-title" Text="Layer properties" />
+        </views:DialogHeader>
         <ScrollViewer Grid.Row="1" Classes="dialog-body">
             <StackPanel Classes="dialog-sections">
                 <StackPanel Classes="form-field">
@@ -75,10 +77,12 @@
                 <TextBlock Classes="field-error" Text="{Binding LayerError}" />
             </StackPanel>
         </ScrollViewer>
-        <StackPanel Grid.Row="2" Classes="actions">
-            <Button Classes="action" Content="Cancel" IsCancel="True" Click="Cancel_OnClick" />
-            <Button x:Name="ApplyButton" Classes="action primary" Content="Apply" IsDefault="True" Click="Apply_OnClick"
-                    IsEnabled="{Binding Error, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
-        </StackPanel>
+        <Border Grid.Row="2" Classes="dialog-footer">
+            <StackPanel Classes="actions">
+                <Button Classes="action quiet" Content="Cancel" IsCancel="True" Click="Cancel_OnClick" />
+                <Button x:Name="ApplyButton" Classes="action primary" Content="Apply" IsDefault="True" Click="Apply_OnClick"
+                        IsEnabled="{Binding Error, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+            </StackPanel>
+        </Border>
     </Grid>
 </views:ModalDialog>

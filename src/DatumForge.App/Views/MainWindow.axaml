@@ -45,7 +45,7 @@
                             ToolTip.Tip="Settings"
                             AutomationProperties.Name="Settings"
                             WindowDecorationProperties.ElementRole="User">
-                        <Path Classes="compact-icon" Data="M3,6 H9 M15,6 H21 M12,3 V9 M3,12 H13 M19,12 H21 M16,9 V15 M3,18 H7 M13,18 H21 M10,15 V21" Stretch="Uniform" />
+                        <Path Classes="compact-icon" Data="{StaticResource DfIconSettings}" Stretch="Uniform" />
                     </Button>
                     <Border Classes="bar-divider" />
                     <Button Classes="title-action"
@@ -53,7 +53,7 @@
                             ToolTip.Tip="{Binding SaveToolTip}"
                             AutomationProperties.Name="Save"
                             WindowDecorationProperties.ElementRole="User">
-                        <Path Classes="compact-icon" Data="M4,3 H16 L21,8 V21 H4 Z M8,3 V9 H16 V3 M8,15 H17 V21" Stretch="Uniform" />
+                        <Path Classes="compact-icon" Data="{StaticResource DfIconSave}" Stretch="Uniform" />
                     </Button>
                     <Border Classes="bar-divider" />
                     <Button Classes="title-action"
@@ -138,7 +138,7 @@
                             <StackPanel>
                                 <Button Classes="ribbon-command" MinWidth="82" Click="NewProject_OnClick" ToolTip.Tip="Create a new project" AutomationProperties.Name="New project">
                                     <StackPanel>
-                                        <Path Classes="ribbon-icon" Data="M2,20 V4 H10 L13,7 H22 V12 M2,20 H12 M18,13 V21 M14,17 H22" />
+                                        <Path Classes="ribbon-icon" Data="{StaticResource DfIconNewProject}" />
                                         <TextBlock Classes="ribbon-command-label" Text="New project" />
                                     </StackPanel>
                                 </Button>
@@ -156,7 +156,7 @@
                                 <Button Classes="ribbon-command" MinWidth="86" Click="NewDrawing_OnClick"
                                         ToolTip.Tip="Create a project or standalone drawing" AutomationProperties.Name="New drawing">
                                     <StackPanel>
-                                        <Path Classes="ribbon-icon" Data="M3,2 H14 L20,8 V13 M14,2 V8 H20 M3,2 V22 H12 M18,15 V22 M14.5,18.5 H21.5" />
+                                        <Path Classes="ribbon-icon" Data="{StaticResource DfIconNewDrawing}" />
                                         <TextBlock Classes="ribbon-command-label" Text="New drawing" />
                                     </StackPanel>
                                 </Button>
@@ -317,7 +317,7 @@
                                         Tag="GEAR" IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Spur gear"
                                         ToolTip.Tip="Draw an external involute spur gear with an optional bore">
                                     <StackPanel>
-                                        <Path Classes="ribbon-icon" Data="M10.5,2 H13.5 L14,5 L15.6,5.7 L18.1,4 L20,5.9 L18.3,8.4 L19,10 L22,10.5 V13.5 L19,14 L18.3,15.6 L20,18.1 L18.1,20 L15.6,18.3 L14,19 L13.5,22 H10.5 L10,19 L8.4,18.3 L5.9,20 L4,18.1 L5.7,15.6 L5,14 L2,13.5 V10.5 L5,10 L5.7,8.4 L4,5.9 L5.9,4 L8.4,5.7 L10,5 Z M8.7,12 A3.3,3.3 0 1 1 15.3,12 A3.3,3.3 0 1 1 8.7,12" />
+                                        <Path Classes="ribbon-icon" Data="{StaticResource DfIconGear}" />
                                         <TextBlock Classes="ribbon-command-label" Text="Spur gear" />
                                     </StackPanel>
                                 </Button>
@@ -326,7 +326,7 @@
                                         IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Holes"
                                         ToolTip.Tip="Create a new hole or add details to existing circles">
                                     <StackPanel>
-                                        <Path Classes="ribbon-icon" Data="M2,12 A10,10 0 1 1 22,12 A10,10 0 1 1 2,12 M7,12 A5,5 0 1 1 17,12 A5,5 0 1 1 7,12 M1,12 H5 M19,12 H23 M12,1 V5 M12,19 V23" />
+                                        <Path Classes="ribbon-icon" Data="{StaticResource DfIconHoles}" />
                                         <TextBlock Classes="ribbon-command-label" Text="Holes" />
                                     </StackPanel>
                                 </Button>
@@ -655,7 +655,7 @@
                                         IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Dimension style"
                                         ToolTip.Tip="Set arrowheads, label placement and precision for this drawing">
                                     <StackPanel>
-                                        <Path Classes="ribbon-icon" Data="M2,5 V19 M22,5 V19 M2,12 H8 M16,12 H22 M6,9 L2,12 L6,15 M18,9 L22,12 L18,15 M9,8 H15 M12,8 V16" />
+                                        <Path Classes="ribbon-icon" Data="{StaticResource DfIconDimensionStyle}" />
                                         <TextBlock Classes="ribbon-command-label" Text="Style" />
                                     </StackPanel>
                                 </Button>
@@ -663,7 +663,7 @@
                                         IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Edit annotations"
                                         ToolTip.Tip="Edit tolerances, reference dimensions, spacing and annotation links">
                                     <StackPanel>
-                                        <Path Classes="ribbon-icon" Data="M2,5 H15 M2,11 H10 M2,17 H6 M8,21 L9,16 L19,6 L22,9 L12,19 Z M17,8 L20,11" />
+                                        <Path Classes="ribbon-icon" Data="{StaticResource DfIconAnnotations}" />
                                         <TextBlock Classes="ribbon-command-label" Text="Edit" />
                                     </StackPanel>
                                 </Button>
@@ -718,7 +718,7 @@
                                         IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Hatch"
                                         ToolTip.Tip="Hatch selected outlines or pick inside a closed boundary">
                                     <StackPanel>
-                                        <Path Classes="ribbon-icon" Data="M2,2 H22 V22 H2 Z M2,8 L8,2 M2,15 L15,2 M2,22 L22,2 M9,22 L22,9 M16,22 L22,16" />
+                                        <Path Classes="ribbon-icon" Data="{StaticResource DfIconHatch}" />
                                         <TextBlock Classes="ribbon-command-label" Text="Hatch" />
                                     </StackPanel>
                                 </Button>
@@ -726,7 +726,7 @@
                                         IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Symbols"
                                         ToolTip.Tip="Add a datum tag or surface finish to a straight edge">
                                     <StackPanel>
-                                        <Path Classes="ribbon-icon" Data="M5,2 H19 V13 H5 Z M9,11 L12,4 L15,11 M10,9 H14 M12,13 V17 L9,22 H15 L12,17 M2,22 H22" />
+                                        <Path Classes="ribbon-icon" Data="{StaticResource DfIconSymbols}" />
                                         <TextBlock Classes="ribbon-command-label" Text="Symbols" />
                                     </StackPanel>
                                 </Button>
@@ -743,7 +743,7 @@
                                         IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Views"
                                         ToolTip.Tip="Create, edit, position or show drawing views">
                                     <StackPanel>
-                                        <Path Classes="ribbon-icon" Data="M2,2 H13 V10 H2 Z M2,14 H13 V22 H2 Z M17,14 H22 V22 H17 Z M7.5,10 V14 M13,18 H17" />
+                                        <Path Classes="ribbon-icon" Data="{StaticResource DfIconViews}" />
                                         <TextBlock Classes="ribbon-command-label" Text="Views" />
                                     </StackPanel>
                                 </Button>
@@ -751,7 +751,7 @@
                                         IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Manage"
                                         ToolTip.Tip="Locate, show or edit a drawing view">
                                     <StackPanel>
-                                        <Path Classes="ribbon-icon" Data="M2,3 H22 V21 H2 Z M2,10 H22 M10,10 V21" />
+                                        <Path Classes="ribbon-icon" Data="{StaticResource DfIconViewManager}" />
                                         <TextBlock Classes="ribbon-command-label" Text="Manage" />
                                     </StackPanel>
                                 </Button>
@@ -764,7 +764,7 @@
                                         IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Project"
                                         ToolTip.Tip="Create linked edges or an isometric or oblique view">
                                     <StackPanel>
-                                        <Path Classes="ribbon-icon" Data="M2,2 H13 V12 H2 Z M15,2 H22 V12 H15 Z M2,15 H13 V22 H2 Z M3,13 V14 M12,13 V14" />
+                                        <Path Classes="ribbon-icon" Data="{StaticResource DfIconProjection}" />
                                         <TextBlock Classes="ribbon-command-label" Text="Project" />
                                     </StackPanel>
                                 </Button>
@@ -793,7 +793,7 @@
                                         IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Plate"
                                         ToolTip.Tip="Cut a plate with through holes">
                                     <StackPanel>
-                                        <Path Classes="ribbon-icon" Data="M2,5 H9 V19 H2 Z M15,5 H22 V19 H15 Z M2,12 L9,5 M2,19 L9,12 M15,12 L22,5 M15,19 L22,12" />
+                                        <Path Classes="ribbon-icon" Data="{StaticResource DfIconSections}" />
                                         <TextBlock Classes="ribbon-command-label" Text="Plate" />
                                     </StackPanel>
                                 </Button>
@@ -822,7 +822,7 @@
                                         IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Detail"
                                         ToolTip.Tip="Create an enlarged detail">
                                     <StackPanel>
-                                        <Path Classes="ribbon-icon" Data="M2,3 H15 V16 H2 Z M5,9 A4,4 0 1 1 13,9 A4,4 0 1 1 5,9 M12,12 L21,21" />
+                                        <Path Classes="ribbon-icon" Data="{StaticResource DfIconDetails}" />
                                         <TextBlock Classes="ribbon-command-label" Text="Detail" />
                                     </StackPanel>
                                 </Button>
@@ -851,7 +851,7 @@
                                         IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Designer"
                                         ToolTip.Tip="Design a landscape sheet and title block">
                                     <StackPanel>
-                                        <Path Classes="ribbon-icon" Data="M2,4 H22 V20 H2 Z M5,7 H19 V17 H5 Z M10,17 V13 H19 M15,13 V17" />
+                                        <Path Classes="ribbon-icon" Data="{StaticResource DfIconSheet}" />
                                         <TextBlock Classes="ribbon-command-label" Text="Designer" />
                                     </StackPanel>
                                 </Button>
@@ -921,13 +921,13 @@
                             <StackPanel>
                                 <Button x:Name="ViewManagerButton" Classes="ribbon-command" Click="ViewManager_OnClick" ToolTip.Tip="View manager — locate, show or edit a drawing view" AutomationProperties.Name="View manager">
                                     <StackPanel>
-                                        <Path Classes="ribbon-icon" Data="M2,3 H22 V21 H2 Z M2,10 H22 M10,10 V21" />
+                                        <Path Classes="ribbon-icon" Data="{StaticResource DfIconViewManager}" />
                                         <TextBlock Classes="ribbon-command-label" Text="Views" />
                                     </StackPanel>
                                 </Button>
                                 <Button x:Name="ObjectBrowserButton" Classes="ribbon-command" Click="ObjectBrowser_OnClick" ToolTip.Tip="Find objects and check annotation links" AutomationProperties.Name="Object browser">
                                     <StackPanel>
-                                        <Path Classes="ribbon-icon" Data="M3,4 H16 M3,10 H10 M3,16 H9 M18,17 L22,21 M19,13 A4,4 0 1 1 11,13 A4,4 0 1 1 19,13" />
+                                        <Path Classes="ribbon-icon" Data="{StaticResource DfIconObjects}" />
                                         <TextBlock Classes="ribbon-command-label" Text="Objects" />
                                     </StackPanel>
                                 </Button>
@@ -1310,7 +1310,7 @@
         <Border x:Name="ModalOverlay" Background="{DynamicResource DfModalScrim}" Padding="10" IsVisible="False"
                 Tapped="ModalOverlay_OnTapped" DoubleTapped="ModalOverlay_OnTapped">
             <Border x:Name="ModalFrame" Classes="modal-frame" HorizontalAlignment="Center" VerticalAlignment="Center">
-                <Border x:Name="ModalCard" CornerRadius="11" ClipToBounds="True" />
+                <Border x:Name="ModalCard" CornerRadius="6" ClipToBounds="True" />
             </Border>
         </Border>
     </Grid>
