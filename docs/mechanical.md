@@ -132,15 +132,17 @@ Open **Insert → Holes**. On a blank drawing you can leave **Through hole** sel
 | Through hole | The diameter of the straight opening. |
 | Counterbore | The smaller opening, then the wider recess diameter and depth to its flat bottom. |
 | Countersink | The smaller opening, then the widest diameter at the surface and the full angle between the two slopes. |
-| Tapped hole | Choose a **Metric coarse** size or enter a custom drill diameter, thread diameter and pitch. Pitch is the distance between adjacent threads. |
+| Tapped hole | Choose a **Metric size** and **Pitch (mm)**. The drill diameter updates automatically. Pitch is the distance between adjacent threads. |
 
 The small cross-sections explain the shapes. The drawing shows a top view and a size note. Depth and angle appear in the note.
 
-For a new **Tapped hole**, choose **M6** to fill in a 6 mm thread diameter, 1 mm pitch and 5 mm tap drill. The preview and the placed hole show the drilled opening, the thread arc and the note `M6 × 1 THRU`. The drill diameter follows the drawing units. Thread diameter and pitch always use millimeters. Editing any of the three sizes switches to **Custom**, so you can also enter a fine pitch and its drill size.
+For a new **Tapped hole**, choose **M6** under **Metric size**. The first pitch is coarse (1 mm with a 5 mm drill). Select **0.75 · Fine** under **Pitch (mm)** to change the drill to 5.2 mm and the note to `M6 × 0.75 THRU`. The preview and the placed hole show the drilled opening, thread arc and note.
+
+Each size lists its available pitches. Changing the size starts at its coarse pitch. The drill diameter follows the drawing units, while thread diameter and pitch always use millimeters. Choose **Custom** to type an unlisted pitch and drill size. Editing the thread or drill diameter also switches to **Custom** and keeps the current pitch.
 
 **Use existing circles** keeps the actual openings. When a preset differs from the selected opening, the dialog shows the suggested drill and the existing diameter. The thread diameter must still exceed the opening.
 
-The M1–M68 presets use [Thürmer Tools’ metric coarse cutting-tap chart](https://www.thurmer.com/special-sizes-faq/), with a 10.2 mm M12 drill from [Rapid Manufacturing’s tap drill chart](https://rapidmanufacturing.com.au/tools/metric-tap-drill-chart). These are drafting defaults for cutting taps. Check the tap manufacturer's recommendation for your material and process, especially for forming taps.
+The 114 fine pitches across 32 nominal sizes from M2.5 to M68 use [Gühring’s DIN 336 cutting-tap drill chart](https://www.guhring.com.mx/pdf/download?path=%2Fsite%2Fgenerals%2Fcat_technical.pdf) and [VÖLKEL’s drill size tables](https://voelkel.com/media/b1/12/e1/1788161996/13_Technische%20Information_Kernlochma%C3%9Fe.pdf?ts=1788161996). The M1–M68 coarse presets use [Thürmer Tools’ metric coarse cutting-tap chart](https://www.thurmer.com/special-sizes-faq/), with a 10.2 mm M12 drill from [Rapid Manufacturing’s tap drill chart](https://rapidmanufacturing.com.au/tools/metric-tap-drill-chart). These are drafting defaults for cutting taps. Check the tap manufacturer's recommendation for your material and process, especially for forming taps.
 
 Use `DRAFT HOLE 8 30 40 Right` to create a through hole of diameter 8 at (30, 40), a center mark and a note on the right. Append a feature, for example `DRAFT HOLE 8 30 40 Right COUNTERBORE 14 6`. The opening and all annotations share one undo step. Use `DRAFT THROUGH Right` on existing circles to add just the marks and note.
 

@@ -799,6 +799,7 @@ public sealed partial class DrawingAidsBarTests
         Click(window, dialog.FindControl<RadioButton>("TappedHole")!);
         var sizes = dialog.FindControl<ComboBox>("ThreadSize")!;
         var preview = dialog.FindControl<DrawingViewport>("PreviewCanvas")!;
+        var pitches = dialog.FindControl<ComboBox>("ThreadPitch")!;
         Assert.Equal(MetricThread.Coarse.Count + 1, sizes.ItemCount);
         double previous = 0;
         foreach (var thread in MetricThread.Coarse)
@@ -806,13 +807,96 @@ public sealed partial class DrawingAidsBarTests
             Assert.True(thread.Diameter > previous);
             previous = thread.Diameter;
             sizes.SelectedItem = thread.Name;
-            Assert.True(dialog.FindControl<Button>("ApplyDraft")!.IsEnabled, thread.Name);
-            var items = preview.Drawing!.Entities;
-            Assert.Equal(thread.Drill / 2, items[0].Radius);
-            Assert.Equal(thread.Diameter / 2, items[1].Radius, 8);
-            Assert.Equal(FormattableString.Invariant($"{thread.Name} × {thread.Pitch} THRU"), items[^1].Text);
+            Assert.Equal(0, pitches.SelectedIndex);
+            var options = MetricThread.Fine.Where(t => t.Diameter == thread.Diameter).Prepend(thread).ToArray();
+            Assert.Equal(options.Length, pitches.ItemCount);
+            double previousPitch = double.PositiveInfinity;
+            for (var i = 0; i < options.Length; i++)
+            {
+                var choice = options[i];
+                Assert.True(choice.Pitch < previousPitch);
+                previousPitch = choice.Pitch;
+                pitches.SelectedIndex = i;
+                Assert.Contains(i == 0 ? "Coarse" : "Fine", pitches.SelectedItem!.ToString());
+                Assert.True(dialog.FindControl<Button>("ApplyDraft")!.IsEnabled, thread.Name);
+                var items = preview.Drawing!.Entities;
+                Assert.Equal(choice.Drill / 2, items[0].Radius);
+                Assert.Equal(choice.Diameter / 2, items[1].Radius, 8);
+                Assert.Equal(FormattableString.Invariant($"{thread.Name} × {choice.Pitch} THRU"), items[^1].Text);
+            }
         }
         Assert.Empty(owner.ActiveDrawing!.Entities);
+    });
+
+    [Fact]
+    public Task HoleFeaturesFinePitchUpdatesDrillPreviewAndPlacement() => InWorkspace((window, owner, _) =>
+    {
+        var dialog = OpenHoles(window);
+        var pitches = dialog.FindControl<ComboBox>("ThreadPitch")!;
+        Assert.False(pitches.IsEffectivelyVisible);
+        Click(window, dialog.FindControl<RadioButton>("TappedHole")!);
+        Assert.True(pitches.IsEffectivelyVisible);
+        Assert.False(dialog.FindControl<TextBox>("Detail")!.IsEffectivelyVisible);
+        var drill = dialog.FindControl<TextBox>("Opening")!;
+        var note = dialog.FindControl<TextBlock>("Note")!;
+        Assert.Equal("M10 × 1.5 THRU", note.Text);
+        pitches.SelectedIndex = 1;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(8.8, double.Parse(drill.Text!));
+        Assert.Equal("M10 × 1.25 THRU", note.Text);
+        pitches.SelectedIndex = 2;
+        Assert.Equal(9, double.Parse(drill.Text!));
+        Assert.Equal("M10 × 1 THRU", note.Text);
+        Click(window, dialog.FindControl<RadioButton>("Counterbore")!);
+        Assert.False(pitches.IsEffectivelyVisible);
+        Click(window, dialog.FindControl<RadioButton>("TappedHole")!);
+        Assert.Equal("M10 × 1 THRU", note.Text);
+        var sizes = dialog.FindControl<ComboBox>("ThreadSize")!;
+        sizes.SelectedItem = "M6";
+        Assert.Equal("M6 × 1 THRU", note.Text);
+        Assert.Equal(5, double.Parse(drill.Text!));
+        pitches.SelectedIndex = 1;
+        Assert.Equal(5.2, double.Parse(drill.Text!));
+        Assert.Equal("M6 × 0.75 THRU", note.Text);
+        Click(window, dialog.FindControl<Button>("ApplyDraft")!);
+        Dispatcher.UIThread.RunJobs();
+        window.KeyTextInput("11,-7");
+        Press(window, PhysicalKey.Enter);
+        var entities = owner.ActiveDrawing!.Entities;
+        Assert.Equal(new CadPoint(11, -7), entities[0].Points[0]);
+        Assert.Equal(2.6, entities[0].Radius);
+        Assert.Equal("M6 × 0.75 THRU", entities[^1].Text);
+        owner.UndoCommand.Execute(null);
+        Assert.Empty(owner.ActiveDrawing.Entities);
+    });
+
+    [Fact]
+    public Task HoleFeaturesFinePitchConvertsDrillAndAllowsCustomOverrides() => InWorkspace((window, owner, _) =>
+    {
+        owner.ActiveDrawing!.Units = DrawingUnits.Inches;
+        var dialog = OpenHoles(window);
+        Click(window, dialog.FindControl<RadioButton>("TappedHole")!);
+        var sizes = dialog.FindControl<ComboBox>("ThreadSize")!;
+        var pitches = dialog.FindControl<ComboBox>("ThreadPitch")!;
+        var drill = dialog.FindControl<TextBox>("Opening")!;
+        sizes.SelectedItem = "M8";
+        pitches.SelectedIndex = 1;
+        Assert.Equal(7 / 25.4, double.Parse(drill.Text!), tolerance: 1e-12);
+        Assert.Equal("M8 × 1 THRU", dialog.FindControl<TextBlock>("Note")!.Text);
+        sizes.SelectedItem = "Custom";
+        Assert.False(pitches.IsEffectivelyVisible);
+        var pitch = dialog.FindControl<TextBox>("Detail")!;
+        Assert.True(pitch.IsEffectivelyVisible);
+        Assert.Equal("1", pitch.Text);
+        pitch.Text = "0.9";
+        Assert.Equal("M8 × 0.9 THRU", dialog.FindControl<TextBlock>("Note")!.Text);
+        sizes.SelectedItem = "M8";
+        Assert.Equal(6.8 / 25.4, double.Parse(drill.Text!), tolerance: 1e-12);
+        pitches.SelectedIndex = 2;
+        Assert.Equal(7.2 / 25.4, double.Parse(drill.Text!), tolerance: 1e-12);
+        drill.Text = "0.285";
+        Assert.Equal("Custom", sizes.SelectedItem);
+        Assert.Equal("M8 × 0.75 THRU", dialog.FindControl<TextBlock>("Note")!.Text);
     });
 
     [Fact]
@@ -909,6 +993,12 @@ public sealed partial class DrawingAidsBarTests
         Assert.True(dialog.FindControl<TextBox>("Opening")!.IsReadOnly);
         sizes.SelectedItem = "M6";
         Dispatcher.UIThread.RunJobs();
+        Assert.DoesNotContain("suggested drill", feedback.Text);
+        var pitches = dialog.FindControl<ComboBox>("ThreadPitch")!;
+        pitches.SelectedIndex = 1;
+        Assert.Contains("suggested drill", feedback.Text);
+        Assert.Equal(2.5, Assert.Single(owner.ActiveDrawing!.Entities).Radius);
+        pitches.SelectedIndex = 0;
         Assert.DoesNotContain("suggested drill", feedback.Text);
         Click(window, dialog.FindControl<Button>("ApplyDraft")!);
         Dispatcher.UIThread.RunJobs();

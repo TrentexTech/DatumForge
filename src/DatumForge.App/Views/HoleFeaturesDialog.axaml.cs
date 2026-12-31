@@ -12,6 +12,11 @@ namespace DatumForge.App.Views;
 public partial class HoleFeaturesDialog : ModalDialog
 {
     internal sealed record Result(Guid[] Circles, string Command, bool Place);
+    private sealed record PitchChoice(MetricThread Thread, bool Coarse)
+    {
+        public override string ToString() => $"{Thread.Pitch:G} · {(Coarse ? "Coarse" : "Fine")}";
+    }
+
     private sealed record CircleRow(DrawingEntity Circle, int Number, string Unit)
     {
         internal double Size => Circle.Radius * 2 / (Circle.View?.Scale ?? 1);
@@ -28,8 +33,7 @@ public partial class HoleFeaturesDialog : ModalDialog
     private string? _otherOpening;
     private string? _tapOpening;
     private bool IsTap => _type?.Code == "TAP";
-    private MetricThread? Preset => IsTap && ThreadSize.SelectedIndex > 0
-        ? MetricThread.Coarse[ThreadSize.SelectedIndex - 1] : null;
+    private MetricThread? Preset => IsTap ? (ThreadPitch.SelectedItem as PitchChoice)?.Thread : null;
     private bool _changing;
     private bool _manualView;
     private Guid[] _focus = [];
@@ -60,14 +64,8 @@ public partial class HoleFeaturesDialog : ModalDialog
         CenterX.Text = CenterY.Text = "0";
         ThreadSize.ItemsSource = MetricThread.Coarse.Select(t => t.Name).Prepend("Custom").ToArray();
         ThreadSize.SelectedIndex = 0;
-        ThreadSize.SelectionChanged += (_, _) =>
-        {
-            if (_changing) return;
-            _changing = true;
-            ApplyPreset();
-            _changing = false;
-            Refresh();
-        };
+        ThreadSize.SelectionChanged += (_, _) => UpdateThread(changeSize: true);
+        ThreadPitch.SelectionChanged += (_, _) => UpdateThread(changeSize: false);
         CenterXLabel.Text = $"Center X ({_unit})";
         CenterYLabel.Text = $"Center Y ({_unit})";
         PreviewCanvas.Layout = new() { ShowGrid = false };
@@ -102,6 +100,30 @@ public partial class HoleFeaturesDialog : ModalDialog
 
     private string Length(double millimeters) => (millimeters / _drawing.Units.MillimetersPerUnit()).ToString("G12");
 
+    private void UpdateThread(bool changeSize)
+    {
+        if (_changing) return;
+        _changing = true;
+        if (changeSize) SetPitchChoices();
+        ApplyPreset();
+        _changing = false;
+        Refresh();
+    }
+
+    private void SetPitchChoices()
+    {
+        if (ThreadSize.SelectedIndex <= 0)
+        {
+            ThreadPitch.ItemsSource = null;
+            return;
+        }
+
+        var coarse = MetricThread.Coarse[ThreadSize.SelectedIndex - 1];
+        ThreadPitch.ItemsSource = MetricThread.Fine.Where(t => t.Diameter == coarse.Diameter)
+            .Select(t => new PitchChoice(t, false)).Prepend(new(coarse, true)).ToArray();
+        ThreadPitch.SelectedIndex = 0;
+    }
+
     private void ApplyPreset()
     {
         if (Preset is not { } thread) return;
@@ -125,7 +147,11 @@ public partial class HoleFeaturesDialog : ModalDialog
         {
             _otherOpening = Opening.Text;
             if (_tapOpening != null) Opening.Text = _tapOpening;
-            else if (!UseExisting) ThreadSize.SelectedItem = "M10";
+            else if (!UseExisting)
+            {
+                ThreadSize.SelectedItem = "M10";
+                SetPitchChoices();
+            }
         }
         ThreadField.IsVisible = IsTap;
         Grid.SetColumn(OpeningField, IsTap ? 1 : 0);
@@ -193,6 +219,8 @@ public partial class HoleFeaturesDialog : ModalDialog
         if (_changing || _type == null) return null;
         var selected = UseExisting ? Circles.SelectedItems!.Cast<CircleRow>().ToArray() : [];
         var ids = selected.Select(r => r.Circle.Id).ToHashSet();
+        ThreadPitch.IsVisible = Preset != null;
+        Detail.IsVisible = Preset == null;
         SizeFields.IsVisible = IsTap || !UseExisting;
         OpeningField.IsVisible = !UseExisting || Preset != null;
         Opening.IsReadOnly = UseExisting;
@@ -248,7 +276,7 @@ public partial class HoleFeaturesDialog : ModalDialog
         Feedback.Classes.Set("problem", !result.Success && !needsPick);
         Feedback.Text = needsPick ? "Choose the circles that represent the openings. You can apply one note to several equal holes." :
             !result.Success ? result.Message :
-            mismatch ? $"The suggested drill for {ThreadSize.SelectedItem} is Ø{Opening.Text} {_unit}. Applying keeps the existing Ø{selected[0].Size:G6} {_unit} opening." :
+            mismatch ? $"The suggested drill for {ThreadSize.SelectedItem} × {Detail.Text} is Ø{Opening.Text} {_unit}. Applying keeps the existing Ø{selected[0].Size:G6} {_unit} opening." :
             UseExisting ? $"Keep {ids.Count} existing {(ids.Count == 1 ? "circle" : "circles")} and add the details shown in blue." :
             PlaceOnCanvas ? "Choose Place in drawing to snap the center, or Create at X,Y to use the coordinates shown." : "Create the hole at the entered center.";
         return result.Success ? new(ids.ToArray(), command, PlaceOnCanvas) : null;

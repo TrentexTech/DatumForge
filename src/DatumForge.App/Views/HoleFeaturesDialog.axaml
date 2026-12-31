@@ -68,9 +68,9 @@
                     <TextBlock x:Name="Hint" Classes="dialog-detail" />
                     <Grid x:Name="SizeFields" ColumnDefinitions="*,*" ColumnSpacing="10">
                         <StackPanel x:Name="ThreadField" Classes="form-field">
-                            <TextBlock Classes="field-label" Text="Metric coarse" />
+                            <TextBlock Classes="field-label" Text="Metric size" />
                             <ComboBox x:Name="ThreadSize" Classes="form" MaxDropDownHeight="300"
-                                      AutomationProperties.Name="Metric coarse thread size" />
+                                      AutomationProperties.Name="Metric thread size" />
                         </StackPanel>
                         <StackPanel x:Name="OpeningField" Classes="form-field">
                             <TextBlock x:Name="OpeningLabel" Classes="field-label" Text="Opening diameter" />
@@ -92,6 +92,8 @@
                         </StackPanel>
                         <StackPanel Grid.Column="1" Classes="form-field">
                             <TextBlock x:Name="DetailLabel" Classes="field-label" Text="Depth" />
+                            <ComboBox x:Name="ThreadPitch" Classes="form" IsVisible="False"
+                                      AutomationProperties.Name="Thread pitch in millimeters" />
                             <TextBox x:Name="Detail" Classes="form" AutomationProperties.Name="Depth" />
                         </StackPanel>
                     </Grid>
