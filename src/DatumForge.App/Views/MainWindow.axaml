@@ -193,6 +193,19 @@
                             </StackPanel>
                         </HeaderedContentControl>
                         <Border Classes="ribbon-divider" />
+                        <HeaderedContentControl Classes="ribbon-group" Header="OUTPUT">
+                            <StackPanel>
+                                <Button x:Name="SheetOutputButton" Classes="ribbon-command" MinWidth="100" Click="SheetOutput_OnClick"
+                                        ToolTip.Tip="Set up paper layouts, preview, export PDF or print an open drawing or project"
+                                        AutomationProperties.Name="Sheet output">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="{StaticResource DfIconSheet}" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Sheet output" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </HeaderedContentControl>
+                        <Border Classes="ribbon-divider" />
                         <HeaderedContentControl Classes="ribbon-group" Header="HISTORY">
                             <StackPanel>
                                 <Button x:Name="VersionHistoryButton" Classes="ribbon-command" MinWidth="104" Click="History_OnClick"

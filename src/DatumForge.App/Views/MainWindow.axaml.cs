@@ -579,6 +579,12 @@ public partial class MainWindow : Window
         catch (Exception ex) { ViewModel.StatusText = ex.Message; }
     }
 
+    private async void SheetOutput_OnClick(object? sender, RoutedEventArgs e)
+    {
+        try { await new SheetOutputDialog(ViewModel).ShowDialog(this); }
+        catch (Exception ex) { ViewModel.StatusText = ex.Message; }
+    }
+
     private async void OpenProject_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions

@@ -9,7 +9,7 @@ DatumForge is an open-source, cross-platform desktop CAD application for 2D draw
 
 ![DatumForge showing the sample mounting plate with a six-hole pattern, centerlines and dimensions. The Layers panel is on the left and drawing properties are on the right.](docs/mounting-plate.png)
 
-**DatumForge is pre-release software.** Keep independent backups of important drawings. You can import and export SVG. DXF/DWG interchange, printing and PDF export are currently unsupported. See the [roadmap](docs/roadmap.md).
+**DatumForge is pre-release software.** Keep independent backups of important drawings. You can import and export SVG, [print sheets and export PDF](docs/output.md). DXF/DWG interchange is currently unsupported. See the [roadmap](docs/roadmap.md).
 
 ## Windows builds
 

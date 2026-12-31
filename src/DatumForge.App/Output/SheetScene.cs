@@ -116,7 +116,11 @@ internal sealed partial class SheetScene : IDisposable
         foreach (var run in _runs) canvas.DrawPicture(run.Picture);
         if (!guides) return;
         using var dash = SKPathEffect.CreateDash([2, 1], 0);
-        using var line = new SKPaint { Color = SKColors.SteelBlue, StrokeWidth = 0, IsStroke = true, PathEffect = dash };
+        using var line = new SKPaint
+        {
+            Color = SKColors.SteelBlue, StrokeWidth = (float)Math.Max(Sheet.Width, Sheet.Height) / 900,
+            IsStroke = true, IsAntialias = true, PathEffect = dash
+        };
         canvas.DrawRect((float)Sheet.Left, (float)Sheet.Top, (float)Sheet.UsableWidth, (float)Sheet.UsableHeight, line);
         foreach (var v in Sheet.Viewports) canvas.DrawRect((float)v.X, (float)v.Y, (float)v.Width, (float)v.Height, line);
     }

@@ -12,6 +12,7 @@ DatumForge is a pre-release 2D CAD application. For a first drawing, try the [mo
 - Arrange viewport panels, switch layouts and [navigate the drawing](editing.md#view-navigation) with zoom, pan and view history. [User settings](user-data.md) retain shortcuts, typography, recent files and per-layout project views.
 - Save versioned [project and drawing files](file-formats.md). [Import SVG](editing.md#importing-svg) as editable geometry or [export SVG](editing.md#exporting-svg) at 1:1 scale. Keep the native files to preserve links between dimensions and their sources.
 - [Recover unsaved work](user-data.md#temporary-drawings) after an unexpected exit. Browse, compare and restore [saved revisions](file-formats.md#project-history) or keep a named checkpoint.
+- Arrange [paper sheets and viewports](output.md), preview them with physical line weights and print or export a multi-page vector PDF.
 
 <a name="editing-core"></a>
 
@@ -38,7 +39,6 @@ DatumForge is a pre-release 2D CAD application. For a first drawing, try the [mo
 
 | Area | Available today | Remaining work |
 | --- | --- | --- |
-| Sheet output | [Sheet Designer](mechanical.md#sheet-templates) draws frames and title blocks at model size. SVG export includes visible, printable layers. | Print layouts with viewports, direct printing and PDF export. |
 | Accessibility | Remappable shortcuts, keyboard navigation and [accessible control labels](ui-design.md#accessibility-and-responsive-layout) support common workflows. | Extend accessibility coverage across the interface. |
 | Distribution | [CI](../.github/workflows/ci.yml) builds and tests on Windows and Ubuntu and packages an unsigned, self-contained [Windows x64 build](../README.md#windows-builds). | Code signing and installers. |
 

@@ -6,6 +6,8 @@ Start with the [sample drawing](#welcome) or [create a drawing](#creating-a-draw
 
 ## Editing guides
 
+For paper layouts, print preview and PDF export, see [Sheet output](output.md).
+
 <!-- The named anchors keep links to sections of the original guide working. -->
 
 | Task | Topics |

@@ -1,0 +1,240 @@
+<views:ModalDialog xmlns:views="using:DatumForge.App.Views" xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="DatumForge.App.Views.SheetOutputDialog"
+        AutomationProperties.Name="Sheet output" Width="1130" Height="730" MinWidth="780" MinHeight="480" Classes="dialog">
+    <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
+        <views:DialogHeader Icon="{StaticResource DfIconSheet}">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                <TextBlock Classes="dialog-title" Text="Sheet output" />
+                <TextBlock Grid.Column="1" x:Name="ContextName" Classes="dialog-detail" TextTrimming="CharacterEllipsis"
+                           TextWrapping="NoWrap" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+        </views:DialogHeader>
+        <Grid Grid.Row="1" ColumnDefinitions="362,*">
+            <Grid Classes="inspector" RowDefinitions="Auto,*" RowSpacing="12">
+                <Grid ColumnDefinitions="*,1.25*,*" ColumnSpacing="6">
+                    <RadioButton x:Name="PaperTab" Classes="choice" Content="Paper" IsChecked="True" GroupName="OutputTabs" />
+                    <RadioButton Grid.Column="1" x:Name="ViewTab" Classes="choice" Content="Viewports" GroupName="OutputTabs" />
+                    <RadioButton Grid.Column="2" x:Name="OutputTab" Classes="choice" Content="Output" GroupName="OutputTabs" />
+                </Grid>
+                <ScrollViewer Grid.Row="1" x:Name="Inspector" Classes="dialog-body">
+                    <StackPanel Margin="0,0,12,0">
+                    <StackPanel x:Name="PaperFields" Spacing="10" IsVisible="{Binding #PaperTab.IsChecked}">
+                        <Grid ColumnDefinitions="128,*" Classes="inspector-row">
+                            <TextBlock Text="Sheet name" />
+                            <TextBox Grid.Column="1" x:Name="SheetName" Classes="form" AutomationProperties.Name="Sheet name" />
+                        </Grid>
+                        <Grid ColumnDefinitions="128,*" Classes="inspector-row">
+                            <TextBlock Text="Paper size" />
+                            <ComboBox Grid.Column="1" x:Name="Paper" Classes="form" AutomationProperties.Name="Paper size" />
+                        </Grid>
+                        <Grid ColumnDefinitions="128,*" Classes="inspector-row">
+                            <TextBlock Text="Orientation" />
+                            <ComboBox Grid.Column="1" x:Name="Orientation" Classes="form" AutomationProperties.Name="Orientation" />
+                        </Grid>
+                        <StackPanel x:Name="CustomSize">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <StackPanel Grid.Column="0" Classes="form-field">
+                                <TextBlock Classes="field-label" Text="Width (mm)" />
+                                <TextBox Classes="form" x:Name="PaperWidth" AutomationProperties.Name="Width (mm)" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Classes="form-field">
+                                <TextBlock Classes="field-label" Text="Height (mm)" />
+                                <TextBox Classes="form" x:Name="PaperHeight" AutomationProperties.Name="Height (mm)" />
+                            </StackPanel>
+                        </Grid>
+                        </StackPanel>
+                        <TextBlock Classes="dialog-caption" Text="MARGINS (mm)" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <StackPanel Grid.Column="0" Classes="form-field">
+                                <TextBlock Classes="field-label" Text="Left" />
+                                <TextBox Classes="form" x:Name="LeftMargin" AutomationProperties.Name="Left" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Classes="form-field">
+                                <TextBlock Classes="field-label" Text="Right" />
+                                <TextBox Classes="form" x:Name="RightMargin" AutomationProperties.Name="Right" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <StackPanel Grid.Column="0" Classes="form-field">
+                                <TextBlock Classes="field-label" Text="Top" />
+                                <TextBox Classes="form" x:Name="TopMargin" AutomationProperties.Name="Top" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Classes="form-field">
+                                <TextBlock Classes="field-label" Text="Bottom" />
+                                <TextBox Classes="form" x:Name="BottomMargin" AutomationProperties.Name="Bottom" />
+                            </StackPanel>
+                        </Grid>
+                        <CheckBox x:Name="Frame" Content="Add frame and title block" />
+                        <StackPanel Spacing="10" IsVisible="{Binding #Frame.IsChecked}">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <StackPanel Grid.Column="0" Classes="form-field">
+                                <TextBlock Classes="field-label" Text="Drawing number" />
+                                <TextBox Classes="form" x:Name="DrawingNumber" AutomationProperties.Name="Drawing number" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Classes="form-field">
+                                <TextBlock Classes="field-label" Text="Revision" />
+                                <TextBox Classes="form" x:Name="Revision" AutomationProperties.Name="Revision" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid ColumnDefinitions="128,*" Classes="inspector-row">
+                            <TextBlock Text="Material" />
+                            <TextBox Grid.Column="1" x:Name="Material" Classes="form" AutomationProperties.Name="Material" />
+                        </Grid>
+                        </StackPanel>
+                        <TextBlock Classes="dialog-detail" TextWrapping="Wrap" Text="Apply layouts to keep these sheets with the document. Export and print also work without applying." />
+                    </StackPanel>
+                    <StackPanel x:Name="ViewFields" Spacing="10" IsVisible="{Binding #ViewTab.IsChecked}">
+                        <Grid ColumnDefinitions="128,*" Classes="inspector-row">
+                            <TextBlock Text="Viewport" />
+                            <ComboBox Grid.Column="1" x:Name="ViewPicker" Classes="form" AutomationProperties.Name="Viewport" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <Button x:Name="Split" Content="Split viewport" Classes="action" Click="Split_OnClick" HorizontalAlignment="Stretch" />
+                            <Button Grid.Column="1" x:Name="RemoveView" Content="Remove" Classes="action" Click="RemoveView_OnClick" HorizontalAlignment="Stretch" />
+                        </Grid>
+                        <CheckBox x:Name="Locked" Content="Lock viewport" />
+                        <StackPanel x:Name="ViewEditor" Spacing="10" IsEnabled="{Binding !#Locked.IsChecked}">
+                        <Grid ColumnDefinitions="128,*" Classes="inspector-row">
+                            <TextBlock Text="Drawing" />
+                            <ComboBox Grid.Column="1" x:Name="SourceDrawing" Classes="form" AutomationProperties.Name="Drawing" />
+                        </Grid>
+                        <Grid ColumnDefinitions="128,*" Classes="inspector-row">
+                            <TextBlock Text="Drawing view" />
+                            <ComboBox Grid.Column="1" x:Name="SourceView" Classes="form" AutomationProperties.Name="Drawing view" />
+                        </Grid>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <StackPanel Grid.Column="0" Classes="form-field">
+                                <TextBlock Classes="field-label" Text="Scale (Fit or 1:2)" />
+                                <TextBox Classes="form" x:Name="ViewScale" AutomationProperties.Name="Scale (Fit or 1:2)" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Classes="form-field">
+                                <TextBlock Classes="field-label" Text="Rotation (°)" />
+                                <TextBox Classes="form" x:Name="Rotation" AutomationProperties.Name="Rotation (°)" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Classes="dialog-caption" Text="ON PAPER (mm)" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <StackPanel Grid.Column="0" Classes="form-field">
+                                <TextBlock Classes="field-label" Text="Left edge" />
+                                <TextBox Classes="form" x:Name="ViewX" AutomationProperties.Name="Left edge" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Classes="form-field">
+                                <TextBlock Classes="field-label" Text="Top edge" />
+                                <TextBox Classes="form" x:Name="ViewY" AutomationProperties.Name="Top edge" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <StackPanel Grid.Column="0" Classes="form-field">
+                                <TextBlock Classes="field-label" Text="Viewport width" />
+                                <TextBox Classes="form" x:Name="ViewWidth" AutomationProperties.Name="Viewport width" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Classes="form-field">
+                                <TextBlock Classes="field-label" Text="Viewport height" />
+                                <TextBox Classes="form" x:Name="ViewHeight" AutomationProperties.Name="Viewport height" />
+                            </StackPanel>
+                        </Grid>
+                        <Button Content="Fill printable area" Classes="action" Click="Fill_OnClick" />
+                        <CheckBox x:Name="AutoCenter" Content="Center on visible geometry" />
+                        <StackPanel IsVisible="{Binding !#AutoCenter.IsChecked}">
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                            <StackPanel Grid.Column="0" Classes="form-field">
+                                <TextBlock Classes="field-label" Text="Model center X" />
+                                <TextBox Classes="form" x:Name="CenterX" AutomationProperties.Name="Model center X" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Classes="form-field">
+                                <TextBlock Classes="field-label" Text="Model center Y" />
+                                <TextBox Classes="form" x:Name="CenterY" AutomationProperties.Name="Model center Y" />
+                            </StackPanel>
+                        </Grid>
+                        </StackPanel>
+                        <TextBlock Classes="dialog-caption" Text="VISIBLE LAYERS" />
+                        <StackPanel x:Name="LayerList" Spacing="4" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel x:Name="OutputFields" Spacing="10" IsVisible="{Binding #OutputTab.IsChecked}">
+                        <Grid ColumnDefinitions="128,*" Classes="inspector-row">
+                            <TextBlock Text="Include" />
+                            <ComboBox Grid.Column="1" x:Name="Range" Classes="form" AutomationProperties.Name="Include" />
+                        </Grid>
+                        <StackPanel x:Name="PageChecks" Spacing="4" />
+                        <Grid ColumnDefinitions="128,*" Classes="inspector-row">
+                            <TextBlock Text="Color mode" />
+                            <ComboBox Grid.Column="1" x:Name="ColorMode" Classes="form" AutomationProperties.Name="Color mode" />
+                        </Grid>
+                        <Grid ColumnDefinitions="128,*" Classes="inspector-row">
+                            <TextBlock Text="Print scale (%)" />
+                            <TextBox Grid.Column="1" x:Name="Percent" Classes="form" AutomationProperties.Name="Print scale (%)" Text="100" />
+                        </Grid>
+                        <TextBlock Classes="dialog-caption" Text="PDF DOCUMENT" />
+                        <Grid ColumnDefinitions="128,*" Classes="inspector-row">
+                            <TextBlock Text="Title" />
+                            <TextBox Grid.Column="1" x:Name="PdfTitle" Classes="form" AutomationProperties.Name="Title" />
+                        </Grid>
+                        <Grid ColumnDefinitions="128,*" Classes="inspector-row">
+                            <TextBlock Text="Author" />
+                            <TextBox Grid.Column="1" x:Name="Author" Classes="form" AutomationProperties.Name="Author" />
+                        </Grid>
+                        <Grid ColumnDefinitions="128,*" Classes="inspector-row">
+                            <TextBlock Text="Subject" />
+                            <TextBox Grid.Column="1" x:Name="Subject" Classes="form" AutomationProperties.Name="Subject" />
+                        </Grid>
+                        <CheckBox x:Name="Layers" Content="Include toggleable PDF layers" />
+                        <TextBlock Classes="dialog-caption" Text="DIRECT PRINTING" />
+                        <Grid ColumnDefinitions="128,*" Classes="inspector-row">
+                            <TextBlock Text="Printer" />
+                            <ComboBox Grid.Column="1" x:Name="Printer" Classes="form" AutomationProperties.Name="Printer" />
+                        </Grid>
+                        <TextBlock x:Name="PrinterHint" TextWrapping="Wrap" Classes="dialog-detail" />
+                        <Grid ColumnDefinitions="128,*" Classes="inspector-row">
+                            <TextBlock Text="Copies" />
+                            <TextBox Grid.Column="1" x:Name="Copies" Classes="form" AutomationProperties.Name="Copies" Text="1" />
+                        </Grid>
+                        <TextBlock Classes="dialog-caption" Text="PRINT PRESETS" />
+                        <Grid ColumnDefinitions="128,*" Classes="inspector-row">
+                            <TextBlock Text="Load preset" />
+                            <ComboBox Grid.Column="1" x:Name="Preset" Classes="form" AutomationProperties.Name="Load preset" />
+                        </Grid>
+                        <Grid ColumnDefinitions="128,*" Classes="inspector-row">
+                            <TextBlock Text="Preset name" />
+                            <TextBox Grid.Column="1" x:Name="PresetName" Classes="form" AutomationProperties.Name="Preset name" />
+                        </Grid>
+                        <Button x:Name="SavePreset" Content="Save preset" Classes="action" Click="SavePreset_OnClick" />
+                    </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+            <Border Grid.Column="1" Classes="preview-pane">
+                <Grid RowDefinitions="Auto,*,Auto,Auto">
+                    <Grid Classes="preview-tools" ColumnDefinitions="*,Auto,Auto,Auto">
+                        <ComboBox x:Name="PagePicker" Classes="form" AutomationProperties.Name="Preview sheet" />
+                        <Button Grid.Column="1" Content="Add sheet" Click="Add_OnClick" />
+                        <Button Grid.Column="2" x:Name="RemovePage" Content="Remove" Click="Remove_OnClick" AutomationProperties.Name="Remove sheet" />
+                        <ToggleButton Grid.Column="3" x:Name="Guides" Content="Guides" IsChecked="True" ToolTip.Tip="Show margins and viewport boundaries in the preview" />
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" x:Name="PreviewArea" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                        <Image x:Name="Preview" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Margin="16" AutomationProperties.Name="Print preview" />
+                    </ScrollViewer>
+                    <Grid Grid.Row="2" Classes="preview-tools" ColumnDefinitions="*,Auto,Auto,Auto">
+                        <TextBlock Classes="dialog-detail" x:Name="Summary" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        <Button Grid.Column="1" Content="−" Click="ZoomOut_OnClick" AutomationProperties.Name="Zoom out" />
+                        <Button Grid.Column="2" Content="Fit" Click="Fit_OnClick" AutomationProperties.Name="Fit sheet" />
+                        <Button Grid.Column="3" Content="+" Click="ZoomIn_OnClick" AutomationProperties.Name="Zoom in" />
+                    </Grid>
+                    <TextBlock Grid.Row="3" Classes="field-error" x:Name="Problem" Margin="12,0,12,8" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                </Grid>
+            </Border>
+        </Grid>
+        <Border Grid.Row="2" Classes="dialog-footer">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock x:Name="Status" Classes="dialog-detail" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,10,0" AutomationProperties.LiveSetting="Polite" />
+                <StackPanel Grid.Column="1" Classes="actions">
+                    <Button Content="Close" Classes="action quiet" Click="Close_OnClick" IsCancel="True" />
+                    <Button Content="Apply layouts" x:Name="ApplyLayouts" Classes="action" Click="Apply_OnClick" />
+                    <Button Content="Print…" x:Name="Print" Classes="action" Click="Print_OnClick" />
+                    <Button Content="Export PDF" x:Name="Export" Classes="action primary" Click="Export_OnClick" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</views:ModalDialog>

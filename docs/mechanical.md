@@ -199,6 +199,8 @@ Depth works on a single circular or elliptical face, or one rectangle with detai
 
 ## Sheet templates
 
+Use [File → Sheet output](output.md) for paper-space layouts, printing and PDF export. Its optional title block shares the Sheet Designer template. If you already drew the frame and title block in model space, leave the additional paper frame off.
+
 Open **Drafting → Designer**. Enter the paper size, scale and title block information. Choose **Fit title block** to inspect lettering and **Fit all** to return to the whole sheet. **Create sheet** adds the frame and title block together.
 
 `DRAFT SHEET A3 Auto BH-160 "Bearing housing" "6061-T6" A` creates an editable landscape sheet and title block around visible printable geometry. Choose A4, A3 or Letter. Auto chooses a whole-number scale denominator of at least one. Supply a denominator instead of Auto to set the scale. The drawing stays at model size. Check label clearance in the preview and use the indicated scale when printing.
