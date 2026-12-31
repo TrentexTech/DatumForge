@@ -1,0 +1,37 @@
+<views:ModalDialog xmlns:views="using:DatumForge.App.Views" xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="DatumForge.App.Views.RecoveryDialog"
+        AutomationProperties.Name="Document Recovery" Width="940" Height="600" Classes="dialog">
+    <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
+        <views:DialogHeader Icon="{StaticResource DfIconSave}">
+            <TextBlock Classes="dialog-title" Text="Document Recovery" />
+        </views:DialogHeader>
+        <Grid Grid.Row="1" ColumnDefinitions="350,*">
+            <ScrollViewer Classes="dialog-body inspector">
+                <StackPanel Classes="dialog-sections">
+                    <TextBlock Classes="panel-title" Text="Unsaved work" />
+                    <ListBox x:Name="Copies" Classes="field" AutomationProperties.Name="Recovery copies" MaxHeight="210"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" TextWrapping="Wrap" /></DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock x:Name="Source" Classes="panel-detail" TextWrapping="Wrap" />
+                    <TextBlock Classes="panel-detail" TextWrapping="Wrap"
+                               Text="Restore opens unsaved work. Save as copy keeps the original file intact. Unresolved copies appear again at the next launch." />
+                    <TextBlock x:Name="Feedback" Classes="field-error" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
+                </StackPanel>
+            </ScrollViewer>
+            <views:SnapshotPreview x:Name="Preview" Grid.Column="1" />
+        </Grid>
+        <Border Grid.Row="2" Classes="dialog-footer">
+            <Grid ColumnDefinitions="*,Auto">
+                <Button x:Name="Discard" Content="Discard" Classes="action" HorizontalAlignment="Left" Click="Discard_OnClick" />
+                <StackPanel Grid.Column="1" Classes="actions">
+                    <Button Content="Later" Classes="action quiet" Click="Later_OnClick" IsCancel="True" />
+                    <Button Content="Save as copy" Classes="action" Click="Copy_OnClick" />
+                    <Button Content="Restore" Classes="action primary" Click="Restore_OnClick" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</views:ModalDialog>

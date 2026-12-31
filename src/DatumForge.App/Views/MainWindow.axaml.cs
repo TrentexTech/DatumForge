@@ -65,7 +65,13 @@ public partial class MainWindow : Window
             ViewModel.RequestSvgPathAsync = PickSvgPathAsync;
             ViewModel.UseDesktopLettering();
             _recoveryTimer.Start();
-            await ViewModel.RecoverTemporaryDrawingsAsync();
+            try
+            {
+                var copies = await ViewModel.DiscoverRecoveryAsync();
+                if (copies.Count > 0 && IsVisible && ActiveDialog is null)
+                    await new RecoveryDialog(copies).ShowDialog(this);
+            }
+            catch (Exception ex) { ViewModel.StatusText = $"Could not show recovery copies: {ex.Message}"; }
         };
         Closed += (_, _) =>
         {

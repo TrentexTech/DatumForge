@@ -11,11 +11,49 @@ using Avalonia.VisualTree;
 using DatumForge.App.Controls;
 using DatumForge.App.ViewModels;
 using DatumForge.App.Views;
+using DatumForge.Infrastructure.Persistence;
 
 namespace DatumForge.Tests;
 
 public sealed partial class DrawingAidsBarTests
 {
+    [Fact]
+    public Task RecoveryPreviewRequiresConfirmationAndRestoresOnlyTheChosenDrawing() => InWorkspace((window, owner, _) =>
+    {
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        RecoveryCopy Copy(string name)
+        {
+            var drawing = ProjectStore.NewStandaloneDrawing();
+            drawing.Name = name;
+            return new(Guid.NewGuid(), "", DateTimeOffset.UtcNow, new(null, [drawing]));
+        }
+        var first = Copy(new string('L', 90));
+        var second = Copy("Second");
+        var dialog = new RecoveryDialog([first, second]);
+        var result = dialog.ShowDialog(window);
+        Dispatcher.UIThread.RunJobs();
+        var preview = dialog.GetVisualDescendants().OfType<DrawingViewport>().Single();
+        Assert.True(preview.NavigationOnly);
+        Assert.Same(first.Snapshot.Drawings[0], preview.Drawing);
+        foreach (var theme in new[] { ThemeVariant.Dark, ThemeVariant.Light })
+        {
+            Application.Current!.RequestedThemeVariant = theme;
+            window.UpdateLayout();
+            Assert.True(preview.Bounds.Width > 400 && preview.Bounds.Height > 250);
+        }
+        var discard = dialog.FindControl<Button>("Discard")!;
+        Click(window, discard);
+        Assert.Equal("Confirm discard", discard.Content);
+        Assert.False(result.IsCompleted);
+        Click(window, discard);
+        Assert.Same(second.Snapshot.Drawings[0], preview.Drawing);
+        Click(window, dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Content as string == "Restore"));
+        Assert.True(result.IsCompletedSuccessfully);
+        Assert.Same(second.Snapshot.Drawings[0], owner.ActiveDrawing);
+        Assert.True(owner.HasUnsavedWork);
+    });
+
     [Fact]
     public Task SplitInspectorsKeepTheCanvasAndActionsVisibleAtMinimumSize() => InWorkspace((window, owner, _) =>
     {

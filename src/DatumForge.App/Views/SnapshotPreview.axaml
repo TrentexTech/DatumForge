@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:DatumForge.App.Controls" x:Class="DatumForge.App.Views.SnapshotPreview">
+    <Border Classes="preview-pane">
+        <Grid RowDefinitions="Auto,*,Auto">
+            <Grid Classes="preview-tools" ColumnDefinitions="*,Auto">
+                <ComboBox x:Name="Drawings" Classes="form" AutomationProperties.Name="Preview drawing" />
+                <Button Grid.Column="1" Content="Fit all" Click="Fit_OnClick" />
+            </Grid>
+            <controls:DrawingViewport x:Name="Canvas" Grid.Row="1" NavigationOnly="True" AutomationProperties.Name="Read-only drawing preview" />
+            <StackPanel Grid.Row="2" Classes="preview-readout">
+                <TextBlock x:Name="Summary" Classes="dialog-detail" TextWrapping="Wrap" TextAlignment="Center" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>
