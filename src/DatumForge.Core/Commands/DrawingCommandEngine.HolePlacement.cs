@@ -9,7 +9,7 @@ public sealed partial class DrawingCommandEngine
     {
         internal string[] Arguments()
         {
-            var side = Feature.Side == 1 ? "Right" : "Left";
+            var side = Feature.Side switch { 1 => "Right", -1 => "Left", _ => "None" };
             static string Number(double n) => n.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
             string[] basic = ["HOLE", Number(Opening), Number(Center.X), Number(Center.Y), side];
             return Feature.Type == "THROUGH" ? basic :
@@ -20,7 +20,7 @@ public sealed partial class DrawingCommandEngine
     private static HoleSpec ReadHole(string[] args)
     {
         if (args.Length is not (5 or 8))
-            throw new ExpressionError("Use DRAFT HOLE diameter centerX centerY side, optionally followed by a feature and its two sizes.");
+            throw new ExpressionError("Use DRAFT HOLE diameter centerX centerY (Left|Right|None), optionally followed by a feature and its two sizes.");
         var opening = HoleSize(args[1], "opening diameter");
         CadPoint center;
         try { center = new(DraftNumber(args[2]), DraftNumber(args[3])); }

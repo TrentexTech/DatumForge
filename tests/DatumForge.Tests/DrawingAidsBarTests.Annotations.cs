@@ -712,6 +712,56 @@ public sealed partial class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task HoleFeaturesCanToggleSizeNotesAndKeepTheSelectedSide() => InWorkspace((window, owner, _) =>
+    {
+        var dialog = OpenHoles(window);
+        var toggle = dialog.FindControl<CheckBox>("AddSizeNote")!;
+        var side = dialog.FindControl<ComboBox>("Side")!;
+        var note = dialog.FindControl<TextBlock>("Note")!;
+        var preview = dialog.FindControl<DrawingViewport>("PreviewCanvas")!;
+        Assert.True(toggle.IsChecked);
+        side.SelectedItem = "Left";
+        Click(window, toggle);
+        Assert.False(side.IsEnabled);
+        Assert.Empty(note.Text!);
+        Assert.Equal(2, preview.Drawing!.Entities.Count);
+        Click(window, dialog.FindControl<RadioButton>("TappedHole")!);
+        Assert.False(toggle.IsChecked);
+        Assert.DoesNotContain(preview.Drawing!.Entities, e => e.Kind == EntityKind.Leader);
+        Click(window, toggle);
+        Assert.True(side.IsEnabled);
+        Assert.Equal("Left", side.SelectedItem);
+        Assert.Equal("M10 × 1.5 THRU", note.Text);
+        Assert.True(preview.Drawing!.Entities[^1].Points[1].X < 0);
+        Click(window, toggle);
+        Assert.Empty(note.Text!);
+        Click(window, dialog.FindControl<Button>("CreateAt")!);
+        Dispatcher.UIThread.RunJobs();
+        var entities = owner.ActiveDrawing!.Entities;
+        Assert.Equal([EntityKind.Circle, EntityKind.Arc, EntityKind.CenterMark], entities.Select(e => e.Kind));
+        owner.UndoCommand.Execute(null);
+        Assert.Empty(entities);
+    });
+
+    [Fact]
+    public Task HoleFeaturesCanSkipTheSharedNoteOnExistingCircles() => InWorkspace((window, owner, _) =>
+    {
+        owner.RunScript("C 0,0 4\nC 30,0 4\nSELECT ALL");
+        var dialog = OpenHoles(window);
+        Click(window, dialog.FindControl<RadioButton>("Through")!);
+        Assert.Equal("2 × Ø8 THRU", dialog.FindControl<TextBlock>("Note")!.Text);
+        Click(window, dialog.FindControl<CheckBox>("AddSizeNote")!);
+        Assert.Empty(dialog.FindControl<TextBlock>("Note")!.Text!);
+        Click(window, dialog.FindControl<Button>("ApplyDraft")!);
+        Dispatcher.UIThread.RunJobs();
+        var entities = owner.ActiveDrawing!.Entities;
+        Assert.Equal(4, entities.Count);
+        Assert.All(entities.Skip(2), e => Assert.Equal(EntityKind.CenterMark, e.Kind));
+        owner.UndoCommand.Execute(null);
+        Assert.Equal(2, entities.Count);
+    });
+
+    [Fact]
     public Task HoleFeaturesShowSpecificFeedbackAndCreateAtEnteredCenter() => InWorkspace((window, owner, _) =>
     {
         var dialog = OpenHoles(window);

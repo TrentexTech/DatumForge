@@ -6,8 +6,13 @@ namespace DatumForge.Core.Commands;
 
 public sealed partial class DrawingCommandEngine
 {
-    private static int DraftSide(string side) =>
-        Is(side, "Right") ? 1 : Is(side, "Left") ? -1 : throw new ExpressionError("Choose Left or Right.");
+    private static int DraftSide(string side, bool allowNone = false)
+    {
+        if (Is(side, "Right")) return 1;
+        if (Is(side, "Left")) return -1;
+        if (allowNone && Is(side, "None")) return 0;
+        throw new ExpressionError(allowNone ? "Choose Left, Right or None for the size note." : "Choose Left or Right.");
+    }
 
     private static string Size(double n) => n.ToString("G12", CultureInfo.InvariantCulture);
 
@@ -21,7 +26,8 @@ public sealed partial class DrawingCommandEngine
 
     private static HoleFeature ReadHoleFeature(string type, string side, string[] dimensions)
     {
-        if (type == "THROUGH" && dimensions.Length == 0) return new(type, DraftSide(side), 0, 0);
+        var noteSide = DraftSide(side, allowNone: true);
+        if (type == "THROUGH" && dimensions.Length == 0) return new(type, noteSide, 0, 0);
         if (type is not ("COUNTERBORE" or "COUNTERSINK" or "TAP") || dimensions.Length != 2)
             throw new ExpressionError("Use COUNTERBORE diameter depth, COUNTERSINK diameter angle or TAP diameter pitch.");
         var diameter = HoleSize(dimensions[0], type switch
@@ -38,7 +44,7 @@ public sealed partial class DrawingCommandEngine
         });
         if (type == "COUNTERSINK" && detail >= 180) throw new ExpressionError("Enter an included angle between 0° and 180°.");
         if (type == "TAP" && detail >= diameter) throw new ExpressionError("Pitch must be less than the thread diameter.");
-        return new(type, DraftSide(side), diameter, detail);
+        return new(type, noteSide, diameter, detail);
     }
 
     private DrawingEntity[] Holes(DrawingEntity[] sources, HoleFeature feature)
@@ -64,14 +70,6 @@ public sealed partial class DrawingCommandEngine
             var minimum = 2 * sources[0].Radius / scale * (tapped ? unit : 1);
             throw new ExpressionError($"{label} diameter must be larger than the opening ({Size(minimum)} {symbol}).");
         }
-        var pilot = $"Ø{Size(2 * sources[0].Radius / scale)} THRU";
-        var note = operation switch
-        {
-            "THROUGH" => pilot,
-            "COUNTERBORE" => $"{pilot}  ⌴ Ø{Size(diameter)} ↧{Size(detail)}",
-            "COUNTERSINK" => $"{pilot}  ⌵ Ø{Size(diameter)} × {Size(detail)}°",
-            _ => $"M{Size(diameter)} × {Size(detail)} THRU"
-        };
         List<DrawingEntity> output = [];
         foreach (var source in sources)
         {
@@ -83,6 +81,16 @@ public sealed partial class DrawingCommandEngine
                     : new() { Kind = EntityKind.Circle, Points = [c, rim], Radius = r });
             output.Add(new() { Kind = EntityKind.CenterMark, Points = [c, new(c.X + r * 1.2, c.Y)] });
         }
+        if (side == 0) return [.. output];
+
+        var pilot = $"Ø{Size(2 * sources[0].Radius / scale)} THRU";
+        var note = operation switch
+        {
+            "THROUGH" => pilot,
+            "COUNTERBORE" => $"{pilot}  ⌴ Ø{Size(diameter)} ↧{Size(detail)}",
+            "COUNTERSINK" => $"{pilot}  ⌵ Ø{Size(diameter)} × {Size(detail)}°",
+            _ => $"M{Size(diameter)} × {Size(detail)} THRU"
+        };
         var anchor = sources.MaxBy(e => side * e.Points[0].X + e.Points[0].Y)!.Points[0];
         var length = r + 10 / unit;
         var leader = LeaderGeometry.Callout(anchor, tapped ? sources[0].Radius : r, 1,

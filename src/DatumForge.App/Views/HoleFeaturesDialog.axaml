@@ -120,7 +120,8 @@
                         </StackPanel>
                     </Grid>
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                        <TextBlock Classes="field-label" Text="Size note position" VerticalAlignment="Center" />
+                        <CheckBox x:Name="AddSizeNote" Content="Add size note" IsChecked="True" VerticalAlignment="Center"
+                                  ToolTip.Tip="Clear to omit the leader and size text. Center marks stay visible." />
                         <ComboBox Grid.Column="1" x:Name="Side" Classes="form" AutomationProperties.Name="Note side" />
                     </Grid>
                 </StackPanel>

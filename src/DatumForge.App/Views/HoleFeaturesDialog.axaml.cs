@@ -39,6 +39,7 @@ public partial class HoleFeaturesDialog : ModalDialog
     private bool _changing;
     private bool _manualView;
     private Guid[] _focus = [];
+    private bool IncludeNote => AddSizeNote.IsChecked == true;
     private bool UseExisting => Existing.IsChecked == true;
     private bool PlaceOnCanvas => !UseExisting && _canPlace;
 
@@ -90,6 +91,7 @@ public partial class HoleFeaturesDialog : ModalDialog
                     ScrewSize.SelectedIndex = 0;
                 else Refresh();
             };
+        AddSizeNote.IsCheckedChanged += (_, _) => Refresh();
         Side.SelectionChanged += (_, _) => Refresh();
         Circles.SelectionChanged += (_, _) => Refresh();
         Existing.IsCheckedChanged += (_, _) =>
@@ -224,8 +226,9 @@ public partial class HoleFeaturesDialog : ModalDialog
     private string Command(DraftTool type)
     {
         var feature = type.Code == "THROUGH" ? "" : $"{type.Code} {Value(Diameter)} {Value(Detail)}";
-        if (UseExisting) return $"DRAFT {(feature.Length == 0 ? "THROUGH" : feature)} {Side.SelectedItem}";
-        return $"DRAFT HOLE {Value(Opening)} {Value(CenterX)} {Value(CenterY)} {Side.SelectedItem} {feature}".TrimEnd();
+        var side = IncludeNote ? Side.SelectedItem : "None";
+        if (UseExisting) return $"DRAFT {(feature.Length == 0 ? "THROUGH" : feature)} {side}";
+        return $"DRAFT HOLE {Value(Opening)} {Value(CenterX)} {Value(CenterY)} {side} {feature}".TrimEnd();
     }
 
     private Result? Refresh()
@@ -287,7 +290,8 @@ public partial class HoleFeaturesDialog : ModalDialog
         _focus = result.Success ? session.Selection.ToArray() : ids.ToArray();
         FitHole.IsEnabled = _focus.Length > 0;
         Fit();
-        Note.Text = result.Success ? preview.Entities[^1].Text : "";
+        Side.IsEnabled = IncludeNote;
+        Note.Text = IncludeNote && result.Success ? preview.Entities[^1].Text : "";
         ApplyDraft.IsEnabled = CreateAt.IsEnabled = result.Success;
         var needsPick = UseExisting && ids.Count == 0;
         var mismatch = suggested is { } expected && selected.Any(row =>
@@ -296,7 +300,7 @@ public partial class HoleFeaturesDialog : ModalDialog
             $"clearance for {ScrewSize.SelectedItem} ({ClearanceFit.SelectedItem})";
         Feedback.Classes.Set("warning", result.Success && mismatch);
         Feedback.Classes.Set("problem", !result.Success && !needsPick);
-        Feedback.Text = needsPick ? "Choose the circles that represent the openings. You can apply one note to several equal holes." :
+        Feedback.Text = needsPick ? "Choose one or more circles of the same diameter for the openings." :
             !result.Success ? result.Message :
             mismatch ? $"The suggested {suggestion} is Ø{Opening.Text} {_unit}. Applying keeps the existing Ø{selected[0].Size:G6} {_unit} opening." :
             UseExisting ? $"Keep {ids.Count} existing {(ids.Count == 1 ? "circle" : "circles")} and add the details shown in blue." :

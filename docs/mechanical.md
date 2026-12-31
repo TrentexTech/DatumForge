@@ -134,7 +134,7 @@ Open **Insert → Holes**. On a blank drawing you can leave **Through hole** sel
 | Countersink | The smaller opening, then the widest diameter at the surface and the full angle between the two slopes. |
 | Tapped hole | Choose a **Metric size** and **Pitch (mm)**. The drill diameter updates automatically. Pitch is the distance between adjacent threads. |
 
-The small cross-sections explain the shapes. The drawing shows a top view and a size note. Depth and angle appear in the note.
+**Add size note** is on by default. Choose **Left** or **Right** for the leader. Clear the checkbox to keep just the hole geometry and center marks, including when adding details to existing circles. The top view alone does not show recess depth, countersink angle or thread pitch.
 
 For a **clearance hole**, choose **Through hole** and select **M6** under **Screw size**. The **Normal** fit gives a 6.6 mm opening. Choose **Close** for 6.4 mm or **Loose** for 7 mm. The preview and size note show the actual opening in drawing units. Changing the screw size keeps the chosen fit. Typing an opening diameter switches back to **Custom**.
 
@@ -150,7 +150,9 @@ The 114 fine pitches across 32 nominal sizes from M2.5 to M68 use [Gühring’s 
 
 Use `DRAFT HOLE 8 30 40 Right` to create a through hole of diameter 8 at (30, 40), a center mark and a note on the right. Append a feature, for example `DRAFT HOLE 8 30 40 Right COUNTERBORE 14 6`. The opening and all annotations share one undo step. Use `DRAFT THROUGH Right` on existing circles to add just the marks and note.
 
-For selected circles of equal diameter, the following commands add the feature, center marks and a shared note with the hole count. Use Left or Right to position the note.
+Use `None` in place of `Left` or `Right` to omit the note and leader. For example, `DRAFT HOLE 8 30 40 None` creates an opening and center mark. On existing circles, `DRAFT THROUGH None` adds only center marks.
+
+For selected circles of equal diameter, the following commands add the feature, center marks and an optional shared note with the hole count.
 
 - `DRAFT COUNTERBORE 14 6 Right` specifies outer diameter and recess depth.
 - `DRAFT COUNTERSINK 16 90 Left` specifies outer diameter and included angle in degrees.

@@ -124,6 +124,39 @@ public sealed class MechanicalDrawingTests
     }
 
     [Fact]
+    public void OnlyHoleToolsAcceptNoneAsANoteSide()
+    {
+        Run("L 0,0 20,0", "SELECT ALL");
+        Assert.False(_engine.Execute("DRAFT DATUM A None").Success);
+        Assert.False(_engine.Execute("DRAFT HOLE 8 0 0 Other").Success);
+        Assert.False(_engine.Execute("DRAFT HOLE 8 0 0 None COUNTERBORE 6 2").Success);
+        Assert.Single(Drawing.Entities);
+    }
+
+    [Theory]
+    [InlineData("", 2)]
+    [InlineData(" COUNTERBORE 14 6", 3)]
+    [InlineData(" COUNTERSINK 16 90", 3)]
+    [InlineData(" TAP 10 1.5", 3)]
+    public void HoleWithoutSizeNoteKeepsGeometryDuringPlacementAndReplay(string feature, int count)
+    {
+        Assert.True(_engine.BeginHolePlacement("DRAFT HOLE 8 0 0 none" + feature).Success);
+        var preview = _engine.PreviewHole(new(30, 40), out var error);
+        Assert.Null(error);
+        Assert.Equal(count, preview.Length);
+        Assert.Equal(EntityKind.CenterMark, preview[^1].Kind);
+        Assert.DoesNotContain(preview, e => e.Kind == EntityKind.Leader);
+        var result = _engine.SubmitPoint(new(30, 40));
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("DRAFT HOLE 8 30 40 None" + feature, result.ReplayCommand);
+        Assert.Equal(preview.Select(e => e.Kind), Drawing.Entities.Select(e => e.Kind));
+        Run("UNDO");
+        Assert.Empty(Drawing.Entities);
+        Run(result.ReplayCommand!);
+        Assert.Equal(preview.Select(e => e.Kind), Drawing.Entities.Select(e => e.Kind));
+    }
+
+    [Fact]
     public void HoleSelectionAndSizeErrorsIdentifyHowToRecover()
     {
         Run("C 0,0 4", "C 30,0 5", "SELECT ALL");
