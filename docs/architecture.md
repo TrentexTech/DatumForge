@@ -35,6 +35,8 @@ Only the desktop can grant access. `McpWorkspace` registers the permitted tools 
 
 `App/Output/SheetScene` consumes the in-memory primitives produced by `SvgDrawingExporter` for each viewport. It applies the model unit conversion, viewport rotation, clipping and paper scale. Skia pictures preserve consecutive layer runs in paint order. Pen widths use physical millimetres independently of viewport magnification. Sheet frames use the Sheet Designer title block generator on a separate temporary drawing. Only the preview draws the margin and viewport guides.
 
+The PDF writer replays those pictures on Skia PDF canvases. With optional layers enabled, PDFsharp imports the generated runs as vector forms, one optional content group per layer ID, and retains their drawing order. The writer only reads its own in-memory PDF. It replaces the output file after all pages succeed.
+
 ## Drawing commands
 
 `DatumForge.Core.Commands.DrawingCommandEngine` owns the current tool, selection, pending points, arc order and edit journal. Each workspace uses one session for the ribbon, shortcuts, command bar and active viewport. A standalone viewport creates its own session. Call the engine from one thread at a time.

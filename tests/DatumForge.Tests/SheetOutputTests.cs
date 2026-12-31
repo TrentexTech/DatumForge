@@ -22,6 +22,55 @@ public sealed partial class SheetOutputTests : IDisposable
         return drawing;
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void VectorPdfKeepsPhysicalPagesMetadataTextAndLayerOrder(bool layered)
+    {
+        var drawing = Model();
+        drawing.Entities.Clear();
+        var layer = drawing.Layers[0];
+        layer.Name = "Profile";
+        layer.LineWeightMm = .5;
+        var labels = new DrawingLayer { Name = "Lettering", Color = "#123456" };
+        drawing.Layers.Add(labels);
+        drawing.Entities.Add(new DrawingEntity { Kind = EntityKind.Rectangle, LayerId = layer.Id,
+            Points = [new(-70, -34), new(70, -34), new(70, 34), new(-70, 34)] });
+        drawing.Entities.Add(new DrawingEntity { Kind = EntityKind.Text, TextHeight = 7, LayerId = labels.Id,
+            Text = "Mounting plate", Points = [new(-25, -4)] });
+        foreach (var x in new[] { -55, 55 })
+            foreach (var y in new[] { -20, 20 })
+                drawing.Entities.Add(new DrawingEntity { LayerId = layer.Id, Kind = EntityKind.Circle, Points = [new(x, y)], Radius = 5 });
+        var models = new Dictionary<Guid, DrawingDocument> { [drawing.Id] = drawing };
+        var a = new PaperSheet { Name = "Mounting plate", Number = "MP-01", Material = "Steel", TitleBlock = true };
+        var b = new PaperSheet { Name = "Detail", Paper = "Letter", Landscape = false };
+        using var first = SheetScene.Create(a with { Viewports = [a.FullViewport(drawing.Id) with { Scale = 1 }] }, models, PaperColor.Color);
+        using var second = SheetScene.Create(b with { Viewports = [b.FullViewport(drawing.Id) with { Rotation = 90 }] }, models);
+        var folder = Environment.GetEnvironmentVariable("DATUMFORGE_OUTPUT_QA") ?? _root.FullName;
+        var path = Path.Combine(folder, layered ? "layered.pdf" : "flat.pdf");
+        SheetPdf.Save(path, [first, second], new("Sheet QA", "Designer", "Fixture", layered));
+        using var pdf = PdfSharp.Pdf.IO.PdfReader.Open(path, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import);
+        Assert.Equal(2, pdf.PageCount);
+        Assert.Equal("Designer", pdf.Info.Author);
+        Assert.Equal("Sheet QA", pdf.Info.Title);
+        Assert.Equal(297, pdf.Pages[0].Width.Millimeter, 2);
+        Assert.Equal(210, pdf.Pages[0].Height.Millimeter, 2);
+        Assert.Equal(279.4, pdf.Pages[1].Height.Millimeter, 2);
+        var groups = pdf.Internals.Catalog.Elements.GetDictionary("/OCProperties");
+        if (layered)
+        {
+            Assert.Equal(3, groups!.Elements.GetArray("/OCGs")!.Elements.Count);
+            var forms = pdf.Pages[0].Resources.Elements.GetDictionary("/XObject")!;
+            var names = forms.Elements.Keys.Order().Select(key =>
+                forms.Elements.GetDictionary(key)!.Elements.GetDictionary("/OC")!.Elements.GetString("/Name"));
+            Assert.Equal(["Profile", "Lettering", "Profile", "Sheet frame"], names);
+        }
+        else Assert.Null(groups);
+        var bytes = System.Text.Encoding.Latin1.GetString(File.ReadAllBytes(path));
+        Assert.Contains("/ToUnicode", bytes);
+        Assert.Contains("/FontFile", bytes);
+    }
+
     [Fact]
     public void RenderClipsRotatesAndKeepsPhysicalWeightsIndependentOfModelScale()
     {
