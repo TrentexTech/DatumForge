@@ -4,19 +4,19 @@ Use a Model Context Protocol (MCP) client to inspect or edit drawings in a runni
 
 ## Connect
 
-1. Close any drawings you do not want the client to read. Open **Settings** using the gear in the title bar and choose **MCP**.
+1. Close any drawings you do not want the client to read. Open **Settings** in the title bar and choose **MCP**.
 2. Leave both checkboxes clear for read-only access. Enable **Allow edits, view changes and undo** or **Allow saving drawings and whole projects** separately as needed.
 3. Choose **Start local access**. The session status changes to **Waiting for a local client**.
 4. Choose **Copy JSON** and paste the launch settings into your client's MCP configuration. If it already has an `mcpServers` object, merge only the `datumforge` entry. For clients with separate fields, use the displayed command and argument list with the [stdio transport](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports).
 5. Close Settings, start or reconnect the client and try `drawing.list` with no arguments. Reopen **Settings → MCP** to see the connection status. Tool calls require desktop dialogs to be closed.
 
-The configuration uses the running executable, including its full path. Here is an example for a Windows build.
+**Copy JSON** uses the full path of the running executable. A [Windows CI package](../README.md#windows-builds) includes the seven-character commit in the filename. The example below uses `a23fcee`. Use the path and filename from your installation.
 
 ```json
 {
   "mcpServers": {
     "datumforge": {
-      "command": "C:\\Apps\\DatumForge\\DatumForge.App.exe",
+      "command": "C:\\Apps\\DatumForge\\DatumForge-a23fcee-win-x64.exe",
       "args": ["--mcp-stdio"]
     }
   }
@@ -40,11 +40,13 @@ Results include JSON text and structured data, except for the PNG image returned
 | Read tool | Arguments and result |
 | --- | --- |
 | `drawing.list` | List open drawings, the active tab and current edit and save permissions. |
-| `drawing.inspect` | Get active drawing metadata, layers, layout, history and views with IDs, origins, scales, rotations, visibility and member counts. Optionally supply a single read-only `command` such as `INSPECT #001`, `FIND DUPLICATES` or `VALIDATE`. |
+| `drawing.inspect` | With no arguments, get drawing metadata, layers, active layer ID, selection count, zoom, pan, undo/redo availability and a summary of each view. With `command`, get the result of one `INSPECT`, `MEASURE`, `FIND`, `CHECK` or `VALIDATE` query instead. |
 | `entity.query` | Filter by `entityId`, `kind` or `layer` name. Results include object numbers, owning `viewId` when present and stored geometry. |
 | `selection.get` | Read the current selection in drawing order. |
 | `geometry.intersect` | Supply `first` and `second` as curve expressions such as `#001` and `XAXIS`. Supply `side` for two solutions using `LEFT`, `RIGHT`, `TOP` or `BOTTOM`. |
 | `viewport.capture` | Get a PNG of the active drawing viewport, up to 1600 × 1000 pixels. |
+
+The default `drawing.inspect` response includes `canUndo` and `canRedo` flags. It omits individual history entries and full layout settings. Each view summary includes its ID, name, scale, origin, rotation, visibility and member count. For a report on a single object, pass `{"command": "INSPECT #001"}` and read `drawingId`, `message` and `report`.
 
 For entity and selection queries, `offset` starts at zero and `limit` defaults to 50. Request 1–100 objects at a time. Increase the offset when `hasMore` is true.
 

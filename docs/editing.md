@@ -118,7 +118,7 @@ The viewport clips long strokes, curves and previews to the visible area. Measur
 
 ## Layers
 
-Creating a layer, switching the current layer, changing visibility or locking, and applying layer properties each take one **Undo** step. Undo also restores the previous current layer. A new edit clears **Redo**. A script run with **Single undo** keeps its layer and geometry changes together.
+Creating a layer, switching the current layer, changing visibility or locking, and applying layer properties each take one **Undo** step. Undo also restores the previous current layer. A new edit clears **Redo**. A script run with **One undo step** keeps its layer and geometry changes together.
 
 The **Layers** panel shows the current layer at the top and highlights its row in green. Click a layer name to draw on it, or click **+** to add a layer and make it current. If the panel is closed, restore it with **View → Layers**.
 
@@ -454,7 +454,7 @@ The **Polyline** tool keeps accepting vertices and previews both its committed s
 
 **Center marks and centerlines.** Select circles or arcs and choose **Annotate → Mark** to add crosses in one undo step. **Centerline** connects two circular centers or bisects two parallel lines. The annotations use the current layer and stay independent of the source geometry. Without a selection, pick a center and one arm tip for a mark, or two endpoints for a centerline. Try `CENTERMARK 0,0 8,0` and `CENTERLINE -50,0 50,0`. Drag a mark's center to move the cross or its tip to resize and rotate it.
 
-**Leaders and hole callouts.** Choose **Annotate → Leader**, pick the arrow tip and the bend, then type a note and press **Enter**. Or enter `LEADER 0,0 30,15 "Finish edge"`. To label holes, select one or more equal circles first, choose **Leader** and pick the landing outside the nearest circle. The same selection accepts `LEADER 30,15`. The count and diameter are copied at placement. Change them in Properties or use `SET COUNT 6` and `SET DIAMETER 5`. Moving the original holes separately leaves the note in place.
+**Leaders and hole callouts.** Choose **Annotate → Leader**, pick the arrow tip and the bend, then type a note and press **Enter**. Or enter `LEADER 0,0 30,15 "Finish edge"`. To label holes, select one or more equal circles first, choose **Leader** and pick the landing outside the nearest circle. The same selection accepts `LEADER 30,15`. The arrow follows the linked rim while the landing stays in place. Resizing all the holes together updates the diameter. If a hole is erased or the diameters diverge, the callout detaches and keeps its last measurement. Changing the diameter manually with `SET DIAMETER 5` can also detach it. See [linking and repairing leaders](mechanical.md#dimensions-and-leader-placement).
 
 Use **Annotate → Style** to change existing and future dimensions in this drawing. **Classic** keeps open arrows and units. **Technical** uses filled arrows, hides length units and centers linear measurements in the line when they fit. Choose **Auto** or a fixed precision from zero to twelve decimal places. Undo and Redo include style changes. SVG export uses the drawing style, and opening the SVG as a new drawing restores it. Import into an existing drawing follows its style.
 
@@ -861,7 +861,7 @@ Typed rotations and scale factors use the entered value directly. Quarter turns 
 ### Layers and drawing aids
 
 - `LAYER CREATE "Compass arcs" COLOR #FFDA55 WEIGHT 0.35 TYPE Dashed` creates a layer and makes it current. All style options are optional. Line types are Continuous, Dashed, Dotted, DashDot and Center.
-- `LAYER CURRENT "Layer 0"` switches to a visible, unlocked layer. Layer creation and switching follow the Layers panel and sit outside geometry undo history.
+- `LAYER CURRENT "Layer 0"` switches to a visible, unlocked layer. Creating a layer and switching to a different layer each take one undo step. Undo the switch to restore the previous current layer.
 - `LAYER MOVE "Compass arcs"` moves the editable selection to that layer in one undo step.
 - `GRID OFF`, `SNAP ON`, `OSNAP ON`, `ORTHO OFF` and `POLAR ON` set explicit states. Omit `ON` or `OFF` to toggle. Enabling Ortho or Polar disables the other.
 
@@ -1112,4 +1112,4 @@ Hover over a different edge to change the reference. Click to accept the project
 
 Each drawing has its own undo history for geometry, annotation, view and layer edits. A change to a source and its linked dimensions takes one step. Use **Ctrl+Z** to undo and **Ctrl+Y** or **Ctrl+Shift+Z** to redo while the viewport has focus. A new edit clears that drawing's redo stack.
 
-The in-memory edit journal is distinct from saved project history. Saving still creates durable project and drawing snapshots under `.datumforge/history`.
+Undo and Redo use the open drawing’s in-memory history. With [project history](file-formats.md#project-history) enabled, a project save also keeps previous revisions of existing project files. Standalone saves do not create these snapshots.

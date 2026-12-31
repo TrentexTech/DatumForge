@@ -12,22 +12,24 @@ The settings document is versioned JSON and currently stores:
 
 - the selected application theme, arc point order and recent-item limit.
 - interface and command font families and sizes, plus the default lettering family and label height for new drawings.
-- the last normal window size and whether the window was maximized.
+- the last normal window size, maximized state and whether the ribbon is collapsed.
 - remappable keyboard shortcut assignments.
 - recently opened projects and standalone drawings, including their paths, display names, and last-opened timestamps.
 - per-project, per-layout viewport pan and zoom positions.
 
-Open **Settings** from the DatumForge title bar. **Save** applies your changes immediately and keeps them for later sessions. **Cancel** discards your edits.
+Open **Settings** from the title bar. **Save** keeps your shortcut, workspace and typography preferences for later sessions. **Cancel** discards pending preference changes.
 
 - **Shortcuts** opens first. Press **Ctrl+F** to search by command or key combination, or filter by category. Click an assignment and press the new keys. **Delete** or **Backspace** clears it and **Esc** cancels capture. Conflicting assignments are highlighted even when one command is filtered out. Use the reset arrow beside an edited shortcut to restore its default, or **Reset all** to restore every shortcut.
 - **Workspace** lets you preview the **Dark** or **Light** color theme across the application. Dark is the default. **Save** keeps the theme for future sessions. **Cancel**, **Esc** or closing Settings restores the previous theme. The drawing canvas retains its layout background and layer colors.
 - **Workspace** also sets the same three-point arc order as the Insert ribbon. You can keep 1 to 50 entries in each recent list. Saving a lower limit removes older entries from the lists and leaves the files on disk.
 - [**Typography**](editing.md#typography) previews bundled and installed fonts. Each reset arrow restores one row. The drawing default applies when you create a drawing. Opening a saved drawing uses the family recorded in that file.
+- [**MCP**](mcp.md) starts or stops local access immediately. Closing Settings or cancelling preference changes leaves an active session running. Choose **Stop access** or exit DatumForge to revoke access. Edit and save permissions apply only to the session.
+- **Licenses** lets you search the [bundled licenses](../licenses/README.md), read or copy their text offline and open additional notices where available.
 - **About** shows the version, runtime, license and local data folder. Select text to copy a path or version.
 
 Settings are written through a temporary file and then atomically replaced. If the file is malformed or uses an unsupported newer format, DatumForge preserves it as `settings.invalid-<timestamp>.json` and starts with safe defaults.
 
-Project content and project/drawing history are not stored here. They remain in the project folder so the project stays portable and its revision history travels with it.
+Project files and [project history](file-formats.md#project-history) stay together in the project folder. Review previous revisions before sharing the folder.
 
 ## Temporary drawings
 

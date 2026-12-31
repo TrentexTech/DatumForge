@@ -128,7 +128,7 @@ Keep layouts on the left, the current tool and feedback together in the center, 
 
 ## Ribbon
 
-Use the same commands and groups in pinned and floating mode. [RibbonStyles.axaml](../src/DatumForge.App/RibbonStyles.axaml) defines the surfaces, groups and current tool. [MainWindow](../src/DatumForge.App/Views/MainWindow.axaml) assembles the five topics.
+Use the same commands and groups in pinned and floating mode. [RibbonStyles.axaml](../src/DatumForge.App/RibbonStyles.axaml) defines the surfaces, groups and current tool. [MainWindow](../src/DatumForge.App/Views/MainWindow.axaml) groups commands under **File**, **Insert**, **Modify**, **Annotate**, **Drafting** and **View**.
 
 - Use one horizontal `ribbon-page` per topic. Put related actions in a `HeaderedContentControl.ribbon-group` with an uppercase caption and a horizontal row of commands. Place a single `ribbon-divider` between groups. Leave 12 units at the outer edges.
 - Use `ribbon-command` with a centered 24-unit `ribbon-icon` above an 11-unit `ribbon-command-label`. Leave 4 units between them. Use a minimum width so a longer label can expand the command. Keep the 62-unit command height and align the captions below.

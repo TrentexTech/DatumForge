@@ -15,7 +15,7 @@ DatumForge.Tests → App + Core + Infrastructure
 
 `Core` contains drawing entities, layers, layouts, project settings, geometry hit testing, transform math, the per-drawing edit journal, and the policy used when a drawing is opened outside its project. It has no UI or storage dependencies.
 
-`Infrastructure` serializes versioned JSON documents, resolves drawing references only inside the project root, writes through a temporary file before replacement, and snapshots the previous revision before each save. It also owns the separate per-user settings store used for preferences, window state, and recent-file lists.
+`Infrastructure` serializes versioned JSON documents, resolves drawing references inside the project root and replaces files through temporary writes. [ProjectStore](../src/DatumForge.Infrastructure/Persistence/ProjectStore.cs) takes [optional snapshots](file-formats.md#project-history) during project saves. Standalone saves bypass project history. [DrawingRecoveryStore](../src/DatumForge.Infrastructure/Persistence/DrawingRecoveryStore.cs) handles unsaved temporary drawings separately from user preferences and recent files.
 
 User typography preferences seed new drawings. Each drawing carries its own `letteringFont` family name and dimension style. Missing family names default to osifont. Earlier readers can open these drawings but may discard the family name on save.
 
@@ -42,7 +42,7 @@ Only the desktop can grant access. `McpWorkspace` registers the permitted tools 
 | `ExecuteScript(string, int, ScriptExecutionMode)` | Run complete commands with a fresh variable scope and optional starting line and execution mode. |
 | `SubmitPoint(CadPoint)` | Submit an exact world point after any host-side snapping. |
 | `SetSelection`, `ApplyTransform`, `MoveSelectionToLayer`, `DeleteLayer` | Supply entity IDs and execute edits with the same journal as interactive input. |
-| `Cancel()` | Discard pending construction points while keeping the tool active. |
+| `Cancel()` | Discard pending input. Ordinary construction tools stay active. Cancelling gear or hole placement returns to Select. |
 | `SetDrawing(drawing)` | Clear the selection, pending input and layout, return to Select and retain per-drawing history. Assign the new layout separately. |
 
 For example, a caller with a reference to `DatumForge.Core` can construct and undo a circle without starting Avalonia.
@@ -99,17 +99,29 @@ Use `ExecuteScript(source, mode: ScriptExecutionMode.LineByLine)` for the increm
 
 | Area | Files in `src/DatumForge.App` |
 | --- | --- |
-| Pointer and keyboard events, navigation, snapping | `Controls/DrawingViewport.cs` |
+| Pointer and keyboard events, navigation, snapping | `Controls/DrawingViewport.cs`, `Controls/DrawingViewport.Navigation.cs` |
 | Forwarding point input and updating interactive previews | `DrawingViewport.Construction.cs` |
 | Click, window and crossing selection | `DrawingViewport.Selection.cs` |
 | Cursor priorities, native cursor lifetime, crosshairs, snap symbols and mouse indicators | `DrawingViewport.Cursors.cs` |
 | Measurement editing, command anchors and floating readouts | `DrawingViewport.Distance.cs`, `DrawingViewport.Fields.cs`, `DrawingViewport.Feedback.cs` |
 | Preview and entity rendering | `DrawingViewport.Rendering.cs`, `DrawingViewport.Clipping.cs`, `ViewportClip.cs` |
-| Project tabs, recent files and saving | `ViewModels/MainViewModel.cs`, `WorkspaceTabs.cs` |
+| Project tabs, recent files, project saves and standalone recovery | `ViewModels/MainViewModel.cs`, `MainViewModel.Standalone.cs`, `WorkspaceTabs.cs` |
 | Tool commands, selection and edit history | `MainViewModel.Editing.cs` |
 | Drawing aids and viewport layout | `MainViewModel.DrawingAids.cs`, `MainViewModel.ViewportModules.cs`, `LayerItemViewModel.cs` |
 
 The view model observes the engine's results to update command availability, dirty flags, counts and viewport revisions. File dialogs, persistence, keyboard focus and rendering stay in the host. The command bar can also submit exact inputs with the Viewer module closed.
+
+### Mechanical drafting
+
+Start with the [ribbon and dialogs](mechanical.md) to reproduce an operation. [DraftCatalog](../src/DatumForge.App/Views/DraftCatalog.cs) defines the tool choices for the [shared drafting form](../src/DatumForge.App/Views/DraftForm.axaml.cs). [DrawingCommandEngine.Draft](../src/DatumForge.Core/Commands/DrawingCommandEngine.Draft.cs) dispatches `DRAFT` commands from the desktop and scripts.
+
+| Operation | Desktop entry point | Core implementation |
+| --- | --- | --- |
+| Arrange views and generate details | [View Manager](../src/DatumForge.App/Views/ViewManagerDialog.axaml.cs) and [drawing dialogs](../src/DatumForge.App/Views/DraftDialogs.cs) | [View edits](../src/DatumForge.Core/Commands/DrawingCommandEngine.Views.cs), [membership and captions](../src/DatumForge.Core/Models/DrawingView.cs) |
+| Project edges and cut sections | [Projection and section dialogs](../src/DatumForge.App/Views/DraftDialogs.cs) | [Orthographic edges](../src/DatumForge.Core/Commands/DrawingCommandEngine.Draft.cs), [pictorial views](../src/DatumForge.Core/Commands/DrawingCommandEngine.Projection.cs), [sections](../src/DatumForge.Core/Commands/DrawingCommandEngine.Sections.cs), [markers](../src/DatumForge.Core/Commands/DrawingCommandEngine.Markers.cs) |
+| Place holes and gears | [Holes](../src/DatumForge.App/Views/HoleFeaturesDialog.axaml.cs) and [Gear Generator](../src/DatumForge.App/Views/GearGeneratorDialog.cs) | [Hole placement](../src/DatumForge.Core/Commands/DrawingCommandEngine.HolePlacement.cs), [gear placement](../src/DatumForge.Core/Commands/DrawingCommandEngine.GearPlacement.cs) |
+| Follow edits to source geometry | [Edit annotations](../src/DatumForge.App/Views/DraftDialogs.cs) and [Hatch](../src/DatumForge.App/Views/HatchDialog.axaml.cs) | [Dimension, leader and projection links](../src/DatumForge.Core/Editing/DraftLinks.cs), [hatch boundaries](../src/DatumForge.Core/Editing/HatchLinks.cs) |
+| Create a sheet or extend a title block | [Sheet Designer](../src/DatumForge.App/Views/SheetDesignerDialog.cs) | [Sheet and row commands](../src/DatumForge.Core/Commands/DrawingCommandEngine.Sheet.cs) |
 
 Native cursors and on-canvas markers share `ResolveCursorMode`. Zoom Window takes priority, followed by pan, point placement (including grip edits), then object selection. Selection uses the same precision crosshair for Select and for commands waiting for objects.
 

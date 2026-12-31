@@ -12,7 +12,9 @@ The optional project settings `defaultGridSpacing`, `defaultShowGrid` and `defau
 
 ## `.dfdraw`
 
-A drawing contains its stable ID, optional owning project ID, units, layers, and geometry entities. Entities refer to layers by ID. The entity schema supports line, polyline, spline, Bézier, circle, ellipse, elliptical arc, circular arc, rectangle, text, and dimension kinds using points plus optional geometry fields. An arc stores three ordered points: start, a point on the arc, and end. A rectangle stores its four ordered corners so rotation and reflection preserve its shape. Text stores its content, insertion point, model-space height, and rotation in degrees.
+A drawing stores its ID, optional owning project ID, units, layers, geometry, annotations, hatches and named views. Each entity refers to its layer by ID. The drawing also stores its `dimensionStyle` and `letteringFont`. A missing font name defaults to osifont.
+
+An arc stores three ordered points, starting at one endpoint, passing through a point on the arc and finishing at the other endpoint. A rectangle stores four ordered corners so rotation and reflection preserve its shape. Text stores its content, insertion point, model-space height and rotation in degrees.
 
 The optional `activeLayerId` identifies the layer for new geometry. If the ID is missing, unknown, hidden or locked, DatumForge uses the first visible, unlocked layer in drawing order. If no layer qualifies, the drawing has no current layer until one becomes editable.
 
@@ -66,6 +68,14 @@ The optional dimension flag `isReference` (SVG `data-reference`) adds REF to the
 
 [Mechanical drafting](mechanical.md) also supports linked dimensions and projections. The optional `attachment` stores a first and optional second reference by source GUID and zero-based vertex index. Circles use center, west, east, south and north in that order. A radial link uses the picked curve and resolves its center and radius. Two-line angles store the source lines in ray order. Index 0 points toward the line start and 1 toward its end. On projected edges, `vertical` selects which coordinate follows the source. Geometry is saved in full. For drawings still in version 14, earlier builds can display this geometry but lose links on save and show the literal `<>` measurement placeholder. SVG retains the dimension template without dimension links. Project layouts optionally store an isometric `trackingPlane`.
 
-Before overwriting an existing document, DatumForge copies the previous revision into `.datumforge/history/project` or `.datumforge/history/drawing` and appends metadata to `index.json`. The project setting `historyLimit` limits retained snapshot files per document.
+### Project history
 
-The format is pre-1.0 and may change. Do not build long-lived integrations without pinning a DatumForge release and validating `formatVersion`.
+When `settings.createHistoryOnSave` is enabled (the default), a project save copies the previous version of each existing file before replacing it. The manifest goes into `.datumforge/history/project/` and the drawings go into `.datumforge/history/drawing/`. A newly created file has no previous revision to copy.
+
+Each snapshot adds an entry to `.datumforge/history/index.json`. After a project save, `settings.historyLimit` controls how many snapshot files to keep per document (100 by default). A value of zero or less disables trimming. Trimming leaves the index entries in place, so check that a snapshot file still exists before using it.
+
+**Standalone saves do not create history snapshots.** [Temporary recovery copies](user-data.md#temporary-drawings) cover modified untitled drawings until their first save or explicit discard. Keep separate backups of important files.
+
+### Compatibility for integrations
+
+The format is pre-1.0 and may change. Pin a DatumForge release and validate `formatVersion` when building a long-lived integration.
