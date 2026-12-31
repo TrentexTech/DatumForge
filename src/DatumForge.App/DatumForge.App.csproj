@@ -11,6 +11,8 @@
     <InternalsVisibleTo Include="DatumForge.Tests" />
     <Folder Include="Models\" />
     <AvaloniaResource Include="Assets\**" />
+    <EmbeddedResource Include="../../LICENSE" LogicalName="Licenses.DatumForge.txt" />
+    <EmbeddedResource Include="../../licenses/*.txt" LogicalName="Licenses.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,0 +1,72 @@
+namespace DatumForge.App.ViewModels;
+
+internal sealed record LicenseEntry(string Name, string Version, string License, string Description,
+    string Source, string Document, string? Notices = null)
+{
+    public string AccessibleName => $"{Name}, {Version}, {License}";
+    public bool HasNotices => Notices is not null;
+
+    // Keep the text out of the Settings view model and load only the document being read.
+    public string ReadText(bool notices = false)
+    {
+        var file = notices ? Notices ?? throw new InvalidOperationException("No additional notices.") : Document;
+        using var stream = typeof(LicenseEntry).Assembly.GetManifestResourceStream($"Licenses.{file}.txt")
+            ?? throw new InvalidOperationException($"Missing license document for {Name}.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
+    public bool Matches(string query) =>
+        Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+        License.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+        Description.Contains(query, StringComparison.OrdinalIgnoreCase);
+
+    public static IReadOnlyList<LicenseEntry> All { get; } =
+    [
+        new("DatumForge", typeof(LicenseEntry).Assembly.GetName().Version!.ToString(3), "MIT",
+            "Drawing workspace, geometry and file handling.",
+            "https://github.com/TrentexTech/DatumForge", "DatumForge"),
+        new("Inter", "3.019", "SIL OFL 1.1",
+            "Bundled typeface for the interface, drawing text and annotations.",
+            "https://github.com/rsms/inter", "Inter"),
+        new("Avalonia", "12.1.4", "MIT",
+            "Desktop UI, Fluent theme, platform backends and the Avalonia.Fonts.Inter package. See Inter for the font license.",
+            "https://github.com/AvaloniaUI/Avalonia", "Avalonia"),
+        new("CommunityToolkit.Mvvm", "8.4.2", "MIT",
+            "View model bindings, change notifications and commands.",
+            "https://github.com/CommunityToolkit/dotnet", "CommunityToolkit", "CommunityToolkit-notices"),
+        new("ModelContextProtocol.Core", "2.5.0", "Apache-2.0 / MIT",
+            "Local MCP integration. The project explains its license transition below.",
+            "https://github.com/modelcontextprotocol/csharp-sdk", "Mcp"),
+        new("SkiaSharp", "3.119.4", "MIT",
+            "Graphics rendering and native assets, including Skia.",
+            "https://github.com/mono/SkiaSharp", "SkiaSharp", "SkiaSharp-notices"),
+        new("HarfBuzzSharp", "8.3.1.3", "MIT",
+            "Text shaping and native assets, including HarfBuzz.",
+            "https://github.com/mono/SkiaSharp", "SkiaSharp", "SkiaSharp-notices"),
+        new("ANGLE", "2.1.27548.20260419", "BSD-3-Clause",
+            "Windows graphics translation through Avalonia.Angle.Windows.Natives.",
+            "https://github.com/AvaloniaUI/angle", "Angle"),
+        new(".NET runtime", Environment.Version.ToString(), "MIT",
+            "Application runtime. The notices cover the Windows runtime bundled in the self-contained build.",
+            "https://github.com/dotnet/runtime", "DotNet", "DotNet-notices"),
+        new(".NET libraries", "11.0.1", "MIT",
+            "Microsoft.Extensions.DependencyInjection.Abstractions, Microsoft.Extensions.Logging.Abstractions and System.Diagnostics.DiagnosticSource.",
+            "https://github.com/dotnet/runtime", "DotNet", "RuntimeLibraries-notices"),
+        new("Microsoft.Extensions.AI.Abstractions", "11.1.0", "MIT",
+            "Shared interfaces used by the MCP SDK.",
+            "https://github.com/dotnet/extensions", "Extensions"),
+        new("Microsoft.IO.RecyclableMemoryStream", "3.0.1", "MIT",
+            "Reusable memory streams.",
+            "https://github.com/microsoft/Microsoft.IO.RecyclableMemoryStream", "RecyclableMemoryStream"),
+        new("MicroCom.Runtime", "0.11.6", "MIT",
+            "Native component interoperability for Avalonia.",
+            "https://github.com/kekekeks/MicroCom", "MicroCom"),
+        new("Tmds.DBus.Protocol", "0.94.1", "MIT",
+            "D-Bus communication for Linux desktop integration.",
+            "https://github.com/tmds/Tmds.DBus", "Tmds"),
+        new("AvaloniaUI.DiagnosticsSupport", "2.2.3", "Vendor notice",
+            "Integration with Avalonia Developer Tools for debugging.",
+            "https://docs.avaloniaui.net/tools/faq", "DiagnosticsSupport")
+    ];
+}
