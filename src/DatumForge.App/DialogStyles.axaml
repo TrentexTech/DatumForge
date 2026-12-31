@@ -57,6 +57,42 @@
         <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
         <Setter Property="BorderThickness" Value="0,1,0,0" />
     </Style>
+    <Style Selector="Grid.inspector">
+        <Setter Property="Margin" Value="16" />
+    </Style>
+    <Style Selector="ScrollViewer.inspector">
+        <Setter Property="Margin" Value="16,16,0,16" />
+    </Style>
+    <Style Selector="Border.preview-pane">
+        <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
+        <Setter Property="BorderThickness" Value="1,0,0,0" />
+        <Setter Property="Background" Value="{DynamicResource DfDialogBar}" />
+    </Style>
+    <Style Selector="Grid.preview-tools">
+        <Setter Property="Margin" Value="12,8" />
+        <Setter Property="ColumnSpacing" Value="8" />
+    </Style>
+    <Style Selector="Grid.preview-tools Button, Grid.preview-tools ToggleButton">
+        <Setter Property="MinHeight" Value="28" />
+        <Setter Property="Padding" Value="10,4" />
+        <Setter Property="FontSize" Value="{DynamicResource DfDetailSize}" />
+    </Style>
+    <Style Selector="StackPanel.preview-readout">
+        <Setter Property="Margin" Value="12,9" />
+        <Setter Property="Spacing" Value="5" />
+    </Style>
+    <Style Selector="Grid.inspector-row">
+        <Setter Property="ColumnSpacing" Value="10" />
+    </Style>
+    <Style Selector="Grid.inspector-row > TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.inspector-heading">
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Foreground" Value="{DynamicResource DfText}" />
+    </Style>
     <Style Selector="Grid.dialog-page">
         <Setter Property="Margin" Value="24" />
         <Setter Property="RowSpacing" Value="16" />

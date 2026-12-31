@@ -97,7 +97,7 @@ Use the shared roles in [ButtonStyles.axaml](../src/DatumForge.App/ButtonStyles.
 | Destructive confirmation | Open a dialog. | `Classes="action danger"` with an explicit verb and no Enter default. |
 
 - Keep add buttons and **Move to layer** neutral. Use `ToggleButton` for an on/off mode. A short line marks checked modes and current presets. Use `option-row` to position it beside a left-aligned label. A changing glyph serves the same purpose for visibility, lock and collapse. Use `RadioButton.choice` for mutually exclusive cards.
-- Use `CheckBox.option` for an independent two-state setting such as **One undo step**.
+- Use `CheckBox.option` for an independent two-state setting such as **One undo step**. Use `RadioButton.option` for compact, mutually exclusive choices such as hatch patterns.
 - Join a `split` face to an `expand` options button. Give each a separate command, accessible name and tooltip. Bind the arrow's `active` class to the same mode as the toggle.
 - Use `StackPanel.actions` for a right-aligned form footer. Give each child the `action` class. See [Unsaved changes](../src/DatumForge.App/Views/UnsavedChangesDialog.axaml) for the separate Discard action.
 - Let the shared theme handle hover, press, keyboard focus and disabled appearance. Keep local color and padding overrides off ordinary buttons. For a fixed palette or preset grid, size the cells together so the values fit.
@@ -167,6 +167,7 @@ Use [DialogStyles.axaml](../src/DatumForge.App/DialogStyles.axaml) for app-owned
 - Group fields in `StackPanel.dialog-sections`. Use `StackPanel.form-field` for a label, input and any correction. Use `Border.dialog-group` for a summary or preview. Keep the name of the affected object and the consequence of a destructive action readable.
 - Focus the first useful input or available choice. Put Cancel before the primary verb in `StackPanel.actions`. Esc cancels and Enter activates a safe default. [Delete layer](../src/DatumForge.App/Views/DeleteLayerDialog.axaml) has no destructive default. [Unsaved changes](../src/DatumForge.App/Views/UnsavedChangesDialog.axaml) keeps Discard separate and Save as the default.
 - For a modal with multiple sections, use `Classes="dialog"` and a `dialog-page` per section, as in [Settings](../src/DatumForge.App/Views/SettingsWindow.axaml). Keep the shared footer outside the scrolling pages.
+- For tools with a drawing preview, follow the split inspector in [DraftForm](../src/DatumForge.App/Views/DraftForm.axaml). Keep parameters or a selection list on the left. Let the inspector scroll independently and align short parameter labels beside their inputs. Use the full remaining height for the right-hand `Border.preview-pane`. Put `Grid.preview-tools` above the canvas so buttons never intercept drawing gestures. Keep results and validation in `StackPanel.preview-readout` below the canvas. Reserve the footer for actions that apply or dismiss the tool.
 
 ## Menus and context menus
 

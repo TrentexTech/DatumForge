@@ -3,7 +3,6 @@ namespace DatumForge.App.Views;
 internal sealed record DraftField(string Name, string Value, params string[] Choices)
 {
     internal string? Section { get; init; }
-    internal bool BesidePrevious { get; init; }
 }
 
 internal sealed record DraftTool(string Name, string Code, string Hint, params DraftField[] Fields);
@@ -88,19 +87,19 @@ internal static class DraftCatalog
     internal static readonly DraftTool[] Gear =
     [
         new("Spur gear", "GEAR", "External involute profile with simplified roots. Lengths use drawing units. Click the preview to set the center.",
-            new("Teeth", "24") { Section = "GEOMETRY" }, new("Module", "2") { BesidePrevious = true },
+            new("Teeth", "24") { Section = "Geometry" }, new("Module", "2"),
             new("Pressure angle (°)", "20"), new("Bore Ø (0 for none)", "0"),
-            new("Center X", "0") { Section = "PLACEMENT" }, new("Center Y", "0") { BesidePrevious = true },
+            new("Center X", "0") { Section = "Placement" }, new("Center Y", "0"),
             new("Rotation (°)", "0")),
     ];
 
     internal static readonly DraftTool[] Sheet =
     [
         new("Sheet and title block", "SHEET", "Frame visible printable geometry. Auto fits the sheet without resizing the part.",
-            new("Landscape sheet", "A3", "A4", "A3", "Letter") { Section = "PAPER" },
-            new("Scale denominator", "Auto") { BesidePrevious = true },
-            new("Drawing number", "001") { Section = "TITLE BLOCK" }, new("Title", "PART"),
-            new("Material", "—"), new("Revision", "A") { BesidePrevious = true }),
+            new("Landscape sheet", "A3", "A4", "A3", "Letter") { Section = "Paper" },
+            new("Scale denominator", "Auto"),
+            new("Drawing number", "001") { Section = "Title block" }, new("Title", "PART"),
+            new("Material", "—"), new("Revision", "A")),
         new("Extend title block", "ROW", "Select the top horizontal edge, a rectangle or the title block. Repeat to add another row.",
             new("Field name", "SCALES"), new("Value", "Detail B 3:1"), new("Height or Auto", "Auto")),
     ];

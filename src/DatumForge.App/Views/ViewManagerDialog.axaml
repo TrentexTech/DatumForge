@@ -3,29 +3,33 @@
         xmlns:controls="using:DatumForge.App.Controls"
         x:Class="DatumForge.App.Views.ViewManagerDialog"
         AutomationProperties.Name="View manager" Width="920" Height="600" Classes="dialog">
-    <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto,Auto">
+    <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
         <views:DialogHeader Icon="{StaticResource DfIconViewManager}">
             <TextBlock Classes="dialog-title" Text="View manager" />
         </views:DialogHeader>
-        <Grid Margin="16,10" Grid.Row="1" ColumnDefinitions="320,*" ColumnSpacing="16">
-            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+        <Grid Grid.Row="1" ColumnDefinitions="344,*">
+            <Grid Classes="inspector" RowDefinitions="Auto,*,Auto" RowSpacing="8">
                 <TextBox x:Name="Search" Classes="form" PlaceholderText="Find a view" AutomationProperties.Name="Find a view" />
                 <ListBox Grid.Row="1" x:Name="ViewList" Classes="field" AutomationProperties.Name="Drawing views" />
                 <TextBlock Grid.Row="2" x:Name="CountLabel" Classes="panel-detail" />
             </Grid>
-            <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="8">
-                <TextBlock x:Name="Summary" Classes="panel-title" TextWrapping="Wrap" />
-                <controls:DrawingViewport Grid.Row="1" x:Name="PreviewCanvas" NavigationOnly="True" />
-                <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
-                    <TextBlock Classes="panel-detail" VerticalAlignment="Center" TextWrapping="Wrap"
-                               Text="All layers · Scroll to zoom, middle-drag to pan" />
-                    <Button Grid.Column="1" Classes="action" Content="Fit" Click="Fit_OnClick" />
+            <Border Grid.Column="1" Classes="preview-pane">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <Grid Classes="preview-tools" ColumnDefinitions="*,Auto">
+                        <TextBlock x:Name="Summary" Classes="dialog-detail" VerticalAlignment="Center" MaxLines="2"
+                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding #Summary.Text}" />
+                        <Button Grid.Column="1" Content="Fit" Click="Fit_OnClick" />
+                    </Grid>
+                    <controls:DrawingViewport Grid.Row="1" x:Name="PreviewCanvas" NavigationOnly="True" />
+                    <StackPanel Grid.Row="2" Classes="preview-readout">
+                        <TextBlock Classes="dialog-detail" Text="All layers · Scroll to zoom, middle-drag to pan" />
+                        <TextBlock x:Name="Feedback" Classes="dialog-detail" />
+                    </StackPanel>
                 </Grid>
-            </Grid>
+            </Border>
         </Grid>
-        <TextBlock Margin="16,10" Grid.Row="2" x:Name="Feedback" Classes="panel-detail" TextWrapping="Wrap" />
-        <Border Grid.Row="3" Classes="dialog-footer">
-            <WrapPanel HorizontalAlignment="Right">
+        <Border Grid.Row="2" Classes="dialog-footer">
+            <WrapPanel HorizontalAlignment="Right" ItemSpacing="8">
                 <Button Content="Close" Classes="action quiet" Click="Close_OnClick" IsCancel="True" />
                 <Button x:Name="Create" Content="Create" Classes="action" Click="Action_OnClick" />
                 <Button x:Name="Toggle" Content="Hide" Classes="action" Click="Toggle_OnClick" />

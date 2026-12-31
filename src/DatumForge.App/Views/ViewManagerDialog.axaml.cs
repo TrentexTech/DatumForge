@@ -23,7 +23,7 @@ public partial class ViewManagerDialog : ModalDialog
     {
         InitializeComponent();
         _engine = engine;
-        PreviewCanvas.Layout = new() { ShowGrid = false };
+        PreviewCanvas.Layout = new() { GridOpacity = .12 };
         PreviewCanvas.SizeChanged += (_, _) => PreviewCanvas.Navigate("ZoomAll");
         ViewList.SelectionChanged += (_, _) => Preview();
         Search.TextChanged += (_, _) => Filter(Current?.Id);

@@ -4,6 +4,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 using Avalonia.Media;
 using DatumForge.Core.Commands;
 using DatumForge.Core.Editing;
@@ -29,7 +30,7 @@ public partial class HatchDialog : ModalDialog
         _sources = _selection = drawing.Entities.Where(e => engine.Selection.Contains(e.Id)).ToArray();
         RestoreSelection.IsEnabled = _selection.Length > 0;
         LayerInfo.Text = drawing.GetActiveLayer() is { } layer ? $"{layer.Name}  ·  {drawing.Units}" : "No editable layer";
-        PreviewCanvas.Layout = new() { ShowGrid = false, SnappingAidsEnabled = false };
+        PreviewCanvas.Layout = new() { GridOpacity = .12, SnappingAidsEnabled = false };
         PreviewCanvas.Drawing = new()
         {
             Units = drawing.Units,
@@ -46,11 +47,17 @@ public partial class HatchDialog : ModalDialog
             var button = new RadioButton
             {
                 GroupName = "HatchPattern",
+                Classes = { "option" },
                 IsChecked = pattern == _pattern,
                 Content = new StackPanel
                 {
-                    Spacing = 4,
-                    Children = { new Swatch(pattern) { Width = 82, Height = 32 }, new TextBlock { Text = pattern.ToString() } }
+                    Orientation = Orientation.Horizontal,
+                    Spacing = 10,
+                    Children =
+                    {
+                        new Swatch(pattern) { Width = 64, Height = 22 },
+                        new TextBlock { Text = pattern.ToString(), VerticalAlignment = VerticalAlignment.Center }
+                    }
                 }
             };
             AutomationProperties.SetName(button, pattern.ToString());

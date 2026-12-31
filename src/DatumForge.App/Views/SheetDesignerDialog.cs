@@ -5,7 +5,7 @@ namespace DatumForge.App.Views;
 internal sealed class SheetDesignerDialog : DraftForm
 {
     internal SheetDesignerDialog(DrawingCommandEngine engine, string operation)
-        : base(engine, "Sheet Designer", DraftCatalog.Sheet, operation)
+        : base(engine, "Sheet Designer", "DfIconSheet", DraftCatalog.Sheet, operation)
     {
         Mode.SelectionChanged += (_, _) => UpdateActions();
         UpdateActions();

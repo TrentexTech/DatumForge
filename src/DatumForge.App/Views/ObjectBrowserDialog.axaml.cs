@@ -41,7 +41,7 @@ public partial class ObjectBrowserDialog : ModalDialog
         _rows = _drawing.Entities.Select((entity, index) => (entity, index))
             .Where(item => item.entity.IsViewVisible && layers.ContainsKey(item.entity.LayerId))
             .ToDictionary(item => item.entity.Id, item => new Row(item.entity, $"#{item.index + 1:D3}", layers[item.entity.LayerId]));
-        PreviewCanvas.Layout = new() { ShowGrid = false };
+        PreviewCanvas.Layout = new() { GridOpacity = .12 };
         PreviewCanvas.SizeChanged += (_, _) => Fit();
         Objects.SelectionChanged += (_, _) => { if (!_changing) Preview(); };
         Search.TextChanged += (_, _) => Filter(Selected);

@@ -77,7 +77,7 @@ public partial class HoleFeaturesDialog : ModalDialog
         ThreadPitch.SelectionChanged += (_, _) => UpdatePreset();
         CenterXLabel.Text = $"Center X ({_unit})";
         CenterYLabel.Text = $"Center Y ({_unit})";
-        PreviewCanvas.Layout = new() { ShowGrid = false };
+        PreviewCanvas.Layout = new() { GridOpacity = .12 };
         PreviewCanvas.SizeChanged += (_, _) => Fit();
         PreviewCanvas.AddHandler(PointerWheelChangedEvent, (_, _) => _manualView = true, RoutingStrategies.Tunnel);
         PreviewCanvas.AddHandler(PointerPressedEvent, Pick, RoutingStrategies.Tunnel);

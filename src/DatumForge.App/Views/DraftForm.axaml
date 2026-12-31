@@ -5,16 +5,20 @@
         Width="1000" Height="650" MinWidth="760" MinHeight="460"
         Classes="dialog">
     <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
-        <views:DialogHeader x:Name="Header" Icon="{StaticResource DfIconViews}">
-            <TextBlock Classes="dialog-title" x:Name="Heading" />
+        <views:DialogHeader x:Name="Header">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                <TextBlock Classes="dialog-title" x:Name="Heading" />
+                <TextBlock Grid.Column="1" x:Name="ContextLabel" Classes="dialog-detail" VerticalAlignment="Center"
+                           HorizontalAlignment="Right" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+            </Grid>
         </views:DialogHeader>
-        <Grid Margin="16,10" x:Name="Body" Grid.Row="1" ColumnDefinitions="Auto,240,*" ColumnSpacing="14">
-            <Grid x:Name="Browser" Width="216" RowDefinitions="Auto,*" RowSpacing="8">
+        <Grid x:Name="Body" Grid.Row="1" ColumnDefinitions="Auto,272,*">
+            <Grid x:Name="Browser" Width="208" Margin="16,16,0,16" RowDefinitions="Auto,*" RowSpacing="8">
                 <TextBox x:Name="ToolSearch" Classes="form" PlaceholderText="Find a tool" AutomationProperties.Name="Find a drafting tool" />
                 <ListBox Grid.Row="1" x:Name="Operation" Classes="field" AutomationProperties.Name="Operation"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
             </Grid>
-            <ScrollViewer Grid.Column="1" x:Name="Parameters" Classes="dialog-body">
+            <ScrollViewer Grid.Column="1" x:Name="Parameters" Classes="dialog-body inspector">
                 <StackPanel Classes="dialog-sections">
                     <ComboBox x:Name="Mode" IsVisible="False" Classes="form" AutomationProperties.Name="Operation" />
                     <TextBlock x:Name="ToolName" Classes="panel-title" TextWrapping="Wrap" />
@@ -27,15 +31,24 @@
                     <StackPanel x:Name="Fields" Spacing="10" />
                 </StackPanel>
             </ScrollViewer>
-            <Grid Grid.Column="2" RowDefinitions="*,Auto,Auto,Auto" RowSpacing="10">
-                <controls:DrawingViewport x:Name="PreviewCanvas" NavigationOnly="True" />
-                <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8">
-                    <Button x:Name="FocusPreview" Classes="action" Content="Fit selection" Click="Focus_OnClick" />
-                    <Button Classes="action" Content="Fit all" Click="Fit_OnClick" />
-                </StackPanel>
-                <SelectableTextBlock Grid.Row="2" x:Name="CommandPreview" TextWrapping="Wrap" Foreground="{DynamicResource DfAccentText}" />
-                <TextBlock Grid.Row="3" x:Name="Feedback" TextWrapping="Wrap" Classes="panel-detail" />
-            </Grid>
+            <Border Grid.Column="2" Classes="preview-pane">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <Grid Classes="preview-tools" ColumnDefinitions="*,Auto,Auto">
+                        <ToggleButton x:Name="ShowCommand" Content="Command" HorizontalAlignment="Left"
+                                      ToolTip.Tip="Show the drafting command for these parameters" />
+                        <Button Grid.Column="1" x:Name="FocusPreview" Content="Fit selection" Click="Focus_OnClick" />
+                        <Button Grid.Column="2" Content="Fit all" Click="Fit_OnClick" />
+                    </Grid>
+                    <controls:DrawingViewport Grid.Row="1" x:Name="PreviewCanvas" NavigationOnly="True" />
+                    <StackPanel Grid.Row="2" Classes="preview-readout">
+                        <TextBlock x:Name="Feedback" TextWrapping="Wrap" Classes="dialog-detail" TextAlignment="Center" />
+                        <ScrollViewer Classes="dialog-body" MaxHeight="86" IsVisible="{Binding #ShowCommand.IsChecked}">
+                            <SelectableTextBlock x:Name="CommandPreview" TextWrapping="Wrap" Margin="0,0,12,0"
+                                                 FontFamily="{DynamicResource DfCommandFont}" Foreground="{DynamicResource DfAccentText}" />
+                        </ScrollViewer>
+                    </StackPanel>
+                </Grid>
+            </Border>
         </Grid>
         <Border Grid.Row="2" Classes="dialog-footer">
             <StackPanel x:Name="Actions" Classes="actions">

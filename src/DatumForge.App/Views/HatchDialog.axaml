@@ -4,25 +4,31 @@
         x:Class="DatumForge.App.Views.HatchDialog"
         AutomationProperties.Name="Hatch" Width="840" Height="600" MinWidth="720" MinHeight="480"
         Classes="dialog">
-    <Grid Classes="dialog-layout" RowDefinitions="Auto,Auto,*,Auto">
+    <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
         <views:DialogHeader Icon="{StaticResource DfIconHatch}">
-            <TextBlock Classes="dialog-title" Text="Hatch" />
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                <TextBlock Classes="dialog-title" Text="Hatch" />
+                <TextBlock Grid.Column="1" x:Name="LayerInfo" Classes="dialog-detail" VerticalAlignment="Center"
+                           HorizontalAlignment="Right" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
+            </Grid>
         </views:DialogHeader>
-        <UniformGrid Margin="16,10" Grid.Row="1" x:Name="Patterns" Columns="5" Rows="1" />
-        <Grid Margin="16,10" Grid.Row="2" ColumnDefinitions="226,*" ColumnSpacing="16">
-            <ScrollViewer Classes="dialog-body">
+        <Grid Grid.Row="1" ColumnDefinitions="306,*">
+            <ScrollViewer Classes="dialog-body inspector">
                 <StackPanel Classes="dialog-sections">
-                    <TextBlock x:Name="LayerInfo" Classes="panel-detail" TextWrapping="Wrap" />
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="inspector-heading" Text="Pattern" />
+                        <StackPanel x:Name="Patterns" Spacing="2" />
+                    </StackPanel>
                     <StackPanel x:Name="LineSettings" Spacing="12">
-                        <StackPanel Classes="form-field">
-                            <TextBlock Classes="field-label" Text="Spacing" />
-                            <TextBox x:Name="LineSpacing" Classes="form" Text="3" AutomationProperties.Name="Spacing" />
-                        </StackPanel>
-                        <StackPanel Classes="form-field">
-                            <TextBlock Classes="field-label" Text="Angle (°)" />
-                            <TextBox x:Name="Degrees" Classes="form" Text="45" AutomationProperties.Name="Angle" />
-                        </StackPanel>
-                        <CheckBox x:Name="Centered" Content="Center pattern" IsChecked="True" />
+                        <Grid Classes="inspector-row" ColumnDefinitions="*,*">
+                            <TextBlock Text="Spacing" />
+                            <TextBox Grid.Column="1" x:Name="LineSpacing" Classes="form" Text="3" AutomationProperties.Name="Spacing" />
+                        </Grid>
+                        <Grid Classes="inspector-row" ColumnDefinitions="*,*">
+                            <TextBlock Text="Angle (°)" />
+                            <TextBox Grid.Column="1" x:Name="Degrees" Classes="form" Text="45" AutomationProperties.Name="Angle" />
+                        </Grid>
+                        <CheckBox x:Name="Centered" Classes="option" Content="Center pattern" IsChecked="True" />
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="8" IsEnabled="{Binding !#Centered.IsChecked}">
                             <StackPanel Classes="form-field">
                                 <TextBlock Classes="field-label" Text="Origin X" />
@@ -34,20 +40,24 @@
                             </StackPanel>
                         </Grid>
                     </StackPanel>
-                    <CheckBox x:Name="Associative" Content="Follow boundaries" IsChecked="True" />
+                    <CheckBox x:Name="Associative" Classes="option" Content="Follow boundaries" IsChecked="True" />
                 </StackPanel>
             </ScrollViewer>
-            <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="10">
-                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                    <TextBlock Classes="panel-detail" TextWrapping="Wrap" VerticalAlignment="Center"
-                               Text="Click inside an outline to pick a region. Scroll to zoom." />
-                    <Button Grid.Column="1" x:Name="RestoreSelection" Classes="action" Content="Use selection" Click="Selection_OnClick" />
+            <Border Grid.Column="1" Classes="preview-pane">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <Grid Classes="preview-tools" ColumnDefinitions="*,Auto">
+                        <TextBlock Classes="dialog-detail" VerticalAlignment="Center"
+                                   Text="Click inside an outline to pick a region. Scroll to zoom." />
+                        <Button Grid.Column="1" x:Name="RestoreSelection" Content="Use selection" Click="Selection_OnClick" />
+                    </Grid>
+                    <controls:DrawingViewport x:Name="PreviewCanvas" Grid.Row="1" ActiveTool="Hatch" />
+                    <StackPanel Grid.Row="2" Classes="preview-readout">
+                        <TextBlock x:Name="Feedback" Classes="dialog-detail" TextAlignment="Center" />
+                    </StackPanel>
                 </Grid>
-                <controls:DrawingViewport x:Name="PreviewCanvas" Grid.Row="1" ActiveTool="Hatch" />
-                <TextBlock Grid.Row="2" x:Name="Feedback" TextWrapping="Wrap" Classes="panel-detail" />
-            </Grid>
+            </Border>
         </Grid>
-        <Border Grid.Row="3" Classes="dialog-footer">
+        <Border Grid.Row="2" Classes="dialog-footer">
             <StackPanel Classes="actions">
                 <Button Content="Cancel" Classes="action quiet" Click="Cancel_OnClick" IsCancel="True" />
                 <Button x:Name="ApplyHatch" Content="Create hatch" Classes="action primary" Click="Apply_OnClick" IsDefault="True" />

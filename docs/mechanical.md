@@ -15,7 +15,7 @@ In Drawing views, search by tool name or command. The smaller dialogs use a drop
 
 ## External spur gears
 
-Choose **Insert → Spur gear** to open the Gear Generator. Change the tooth count and module to see the pitch, base, tip and root diameters update. Use **Fit gear** to inspect the teeth or **Fit all** to see existing geometry.
+Choose **Insert → Spur gear** to open the Gear Generator. Change the tooth count and module on the left to see the pitch, base, tip and root diameters update below the preview. Use **Fit gear** to inspect the teeth or **Fit all** to see existing geometry. Toggle **Command** to view and copy the generated drafting command.
 
 Choose **Place in drawing** to work in the main viewport.
 

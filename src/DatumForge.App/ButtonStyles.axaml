@@ -45,7 +45,7 @@
     </Styles.Resources>
 
     <!-- Match exact types so internal controls such as scrollbar buttons retain their themes. -->
-    <Style Selector="Button, ToggleButton, RadioButton.choice, CheckBox.option">
+    <Style Selector="Button, ToggleButton, RadioButton.choice, RadioButton.option, CheckBox.option">
         <Setter Property="Theme" Value="{StaticResource DfButton}" />
     </Style>
     <Style Selector="Button.action">
@@ -110,6 +110,7 @@
     </Style>
 
     <Style Selector="RadioButton.choice">
+        <Setter Property="Padding" Value="16" />
         <Setter Property="Background" Value="{DynamicResource DfPanel}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
         <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
@@ -117,7 +118,7 @@
         <Setter Property="Template">
             <ControlTemplate>
                 <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" Padding="16">
+                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" Padding="{TemplateBinding Padding}">
                     <Grid ColumnDefinitions="*,16" ColumnSpacing="8">
                         <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" />
                         <Path Grid.Column="1" Data="{StaticResource DfCheck}" Stroke="{DynamicResource DfAccentText}" StrokeThickness="2" StrokeLineCap="Round"
@@ -129,17 +130,16 @@
     </Style>
 
     <!-- Keep a two-state option's label legible independently of the indicator. -->
-    <Style Selector="CheckBox.option">
+    <Style Selector=":is(ToggleButton).option">
         <Setter Property="Padding" Value="0" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="Template">
             <ControlTemplate>
                 <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6" Background="Transparent" Margin="4,0">
-                    <Border Width="20" Height="20" CornerRadius="5" BorderThickness="1" VerticalAlignment="Center"
+                    <Border Width="20" Height="20" CornerRadius="{TemplateBinding CornerRadius}" BorderThickness="1" VerticalAlignment="Center"
                             Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}">
-                        <Path Data="{StaticResource DfCheck}" IsVisible="{TemplateBinding IsChecked}"
-                              Stroke="{DynamicResource DfAccentText}" StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round"
-                              Width="16" Height="16" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        <Path IsVisible="{TemplateBinding IsChecked}" Width="16" Height="16"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" />
                     </Border>
                     <ContentPresenter Grid.Column="1" Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
                                       ContentTemplate="{TemplateBinding ContentTemplate}" Foreground="{TemplateBinding Foreground}"
@@ -148,7 +148,21 @@
             </ControlTemplate>
         </Setter>
     </Style>
-    <Style Selector="CheckBox.option:checked">
+    <Style Selector="CheckBox.option /template/ Path">
+        <Setter Property="Data" Value="{StaticResource DfCheck}" />
+        <Setter Property="Stroke" Value="{DynamicResource DfAccentText}" />
+        <Setter Property="StrokeThickness" Value="2" />
+        <Setter Property="StrokeLineCap" Value="Round" />
+        <Setter Property="StrokeJoin" Value="Round" />
+    </Style>
+    <Style Selector="RadioButton.option">
+        <Setter Property="CornerRadius" Value="10" />
+    </Style>
+    <Style Selector="RadioButton.option /template/ Path">
+        <Setter Property="Data" Value="M3,8 A5,5 0 1 1 13,8 A5,5 0 1 1 3,8" />
+        <Setter Property="Fill" Value="{DynamicResource DfAccentText}" />
+    </Style>
+    <Style Selector=":is(ToggleButton).option:checked">
         <Setter Property="Background" Value="{DynamicResource DfSelected}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DfSelectedBorder}" />
     </Style>
@@ -222,13 +236,13 @@
         <Setter Property="Background" Value="{DynamicResource DfDanger}" />
     </Style>
     <Style Selector="Button:not(:disabled):pointerover, ToggleButton:not(:disabled):pointerover,
-                     RadioButton.choice:not(:disabled):pointerover, CheckBox.option:not(:disabled):pointerover">
+                     RadioButton.choice:not(:disabled):pointerover, :is(ToggleButton).option:not(:disabled):pointerover">
         <Setter Property="Background" Value="{DynamicResource DfHover}" />
     </Style>
     <Style Selector="ToggleButton:not(.layer-action):checked:not(:disabled):pointerover, Button.expand.active:not(:disabled):pointerover,
                      Button.preset.current:not(:disabled):pointerover, Button.assignment.capturing:not(:disabled):pointerover,
                      Button.layer-action.current:not(:disabled):pointerover, RadioButton.choice:checked:not(:disabled):pointerover,
-                     CheckBox.option:checked:not(:disabled):pointerover">
+                     :is(ToggleButton).option:checked:not(:disabled):pointerover">
         <Setter Property="Background" Value="{DynamicResource DfSelectedHover}" />
     </Style>
     <Style Selector="Button.primary:not(:disabled):pointerover">
@@ -239,7 +253,7 @@
         <Setter Property="Foreground" Value="{DynamicResource DfOnSolid}" />
     </Style>
     <Style Selector="Button:not(:disabled):pressed, ToggleButton:not(:disabled):pressed,
-                     RadioButton.choice:not(:disabled):pressed, CheckBox.option:not(:disabled):pressed">
+                     RadioButton.choice:not(:disabled):pressed, :is(ToggleButton).option:not(:disabled):pressed">
         <Setter Property="Background" Value="{DynamicResource DfPressed}" />
     </Style>
     <Style Selector="Button.primary:not(:disabled):pressed">
@@ -254,7 +268,7 @@
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="{DynamicResource DfDivider}" />
     </Style>
-    <Style Selector="Button:disabled, ToggleButton:disabled, CheckBox.option:disabled">
+    <Style Selector="Button:disabled, ToggleButton:disabled, :is(ToggleButton).option:disabled">
         <Setter Property="Opacity" Value="0.68" />
     </Style>
 </Styles>

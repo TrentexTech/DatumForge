@@ -1,12 +1,14 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using DatumForge.App.Controls;
 using DatumForge.App.ViewModels;
 using DatumForge.App.Views;
 
@@ -14,6 +16,63 @@ namespace DatumForge.Tests;
 
 public sealed partial class DrawingAidsBarTests
 {
+    [Fact]
+    public Task SplitInspectorsKeepTheCanvasAndActionsVisibleAtMinimumSize() => InWorkspace((window, owner, _) =>
+    {
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        var engine = owner.Commands;
+        ModalDialog[] dialogs =
+        [
+            new GearGeneratorDialog(engine, true), new SheetDesignerDialog(engine, "SHEET"),
+            new DrawingViewsDialog(engine), new ProjectionDialog(engine, "PROJECT"),
+            new SectionDialog(engine, "SECTION"), new DetailDialog(engine, "DETAIL"),
+            new MechanicalSymbolsDialog(engine), new AnnotationEditDialog(engine),
+            new HoleFeaturesDialog(engine, true), new HatchDialog(engine),
+            new ObjectBrowserDialog(engine), new ViewManagerDialog(engine)
+        ];
+        foreach (var dialog in dialogs)
+        {
+            dialog.ShowDialog(window);
+            Dispatcher.UIThread.RunJobs();
+            var header = Assert.Single(dialog.GetVisualDescendants().OfType<DialogHeader>());
+            Assert.NotNull(header.Icon);
+            var canvas = dialog.FindControl<DrawingViewport>("PreviewCanvas")!;
+            var pane = canvas.FindAncestorOfType<Border>()!;
+            Assert.Contains("preview-pane", pane.Classes);
+            var inspector = Assert.Single(dialog.GetVisualDescendants().OfType<Control>(), c => c.Classes.Contains("inspector"));
+            var footer = Assert.Single(dialog.GetVisualDescendants().OfType<Border>(), b => b.Classes.Contains("dialog-footer"));
+            var tools = Assert.Single(pane.GetVisualDescendants().OfType<Grid>(), g => g.Classes.Contains("preview-tools"));
+            foreach (var theme in new[] { ThemeVariant.Dark, ThemeVariant.Light })
+            {
+                Application.Current!.RequestedThemeVariant = theme;
+                window.UpdateLayout();
+                Assert.True(inspector.TranslatePoint(new Point(inspector.Bounds.Width, 0), pane)!.Value.X <= 0);
+                Assert.True(tools.Bounds.Bottom <= canvas.Bounds.Top);
+                Assert.True(canvas.Bounds.Width > 400 && canvas.Bounds.Height > 250);
+                Assert.Equal(header.Bounds.Bottom, pane.TranslatePoint(default, dialog)!.Value.Y);
+                Assert.Equal(dialog.Bounds.Height, footer.Bounds.Bottom);
+                Assert.InRange(dialog.TranslatePoint(default, window)!.Value.Y, 12, window.ClientSize.Height - dialog.Bounds.Height - 12);
+                Assert.Equal(footer.Bounds.Top, pane.TranslatePoint(new Point(0, pane.Bounds.Height), dialog)!.Value.Y);
+                Assert.InRange(footer.TranslatePoint(new Point(0, footer.Bounds.Height), window)!.Value.Y, 0, window.ClientSize.Height);
+            }
+            if (dialog is DraftForm)
+            {
+                var command = dialog.FindControl<SelectableTextBlock>("CommandPreview")!;
+                var viewer = Assert.IsType<ScrollViewer>(command.Parent);
+                Assert.False(viewer.IsVisible);
+                Click(window, dialog.FindControl<ToggleButton>("ShowCommand")!);
+                Assert.True(viewer.IsVisible);
+                Assert.True(command.IsEffectivelyVisible);
+                Assert.True(command.Bounds.Height > 0);
+                Assert.StartsWith("DRAFT ", command.Text);
+            }
+            Click(window, header.GetVisualDescendants().OfType<Button>().Single());
+            Assert.Null(((MainWindow)window).ActiveDialog);
+        }
+        Assert.Empty(owner.ActiveDrawing!.Entities);
+    });
+
     [Fact]
     public Task OutsideClickCancelsWithoutActivatingTheEditor() => InWorkspace((window, owner, _) =>
     {

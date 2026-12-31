@@ -9,8 +9,9 @@ internal sealed class GearGeneratorDialog : DraftForm
 {
     internal bool PlaceInViewport { get; private set; }
 
-    internal GearGeneratorDialog(DrawingCommandEngine engine, bool canPlace) : base(engine, "Gear Generator", DraftCatalog.Gear)
+    internal GearGeneratorDialog(DrawingCommandEngine engine, bool canPlace) : base(engine, "Gear Generator", "DfIconGear", DraftCatalog.Gear)
     {
+        ContextLabel.Text = $"Spur gear · {engine.Drawing?.Units}";
         ApplyDraft.Content = "Create at X,Y";
         ToolTip.SetTip(ApplyDraft, "Use the center and rotation entered here.");
         if (canPlace)

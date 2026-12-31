@@ -3,12 +3,12 @@
         xmlns:controls="using:DatumForge.App.Controls"
         x:Class="DatumForge.App.Views.ObjectBrowserDialog" Width="1000" Height="650"
         AutomationProperties.Name="Object browser" Classes="dialog">
-    <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto,Auto">
+    <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
         <views:DialogHeader Icon="{StaticResource DfIconObjects}">
             <TextBlock Classes="dialog-title" Text="Object browser" />
         </views:DialogHeader>
-        <Grid Margin="16,10" Grid.Row="1" ColumnDefinitions="360,*" ColumnSpacing="16">
-            <Grid RowDefinitions="Auto,*,Auto" RowSpacing="8">
+        <Grid Grid.Row="1" ColumnDefinitions="388,*">
+            <Grid Classes="inspector" RowDefinitions="Auto,*,Auto" RowSpacing="8">
                 <TextBox x:Name="Search" Classes="form" PlaceholderText="ID, type, layer, view, text or link status" AutomationProperties.Name="Filter visible objects" />
                 <ListBox Grid.Row="1" x:Name="Objects" Classes="field" SelectionMode="Multiple" AutomationProperties.Name="Visible objects" />
                 <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8">
@@ -16,18 +16,23 @@
                     <Button Classes="action" Content="Clear" Click="Clear_OnClick" />
                 </StackPanel>
             </Grid>
-            <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto,Auto" RowSpacing="8">
-                <TextBlock x:Name="Summary" Classes="panel-title" />
-                <controls:DrawingViewport Grid.Row="1" x:Name="PreviewCanvas" NavigationOnly="True" />
-                <TextBlock Grid.Row="2" x:Name="Sources" Classes="panel-detail" TextWrapping="Wrap" MaxLines="3" TextTrimming="CharacterEllipsis" />
-                <WrapPanel Grid.Row="3">
-                    <Button Classes="action" Content="Fit all" Click="Fit_OnClick" />
-                    <Button x:Name="SelectSources" Classes="action" Content="Select sources" Click="Sources_OnClick" />
-                </WrapPanel>
-            </Grid>
+            <Border Grid.Column="1" Classes="preview-pane">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <Grid Classes="preview-tools" ColumnDefinitions="*,Auto,Auto">
+                        <TextBlock x:Name="Summary" Classes="dialog-detail" VerticalAlignment="Center" MaxLines="2"
+                                   TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding #Summary.Text}" />
+                        <Button Grid.Column="1" Content="Fit all" Click="Fit_OnClick" />
+                        <Button Grid.Column="2" x:Name="SelectSources" Content="Select sources" Click="Sources_OnClick" />
+                    </Grid>
+                    <controls:DrawingViewport Grid.Row="1" x:Name="PreviewCanvas" NavigationOnly="True" />
+                    <StackPanel Grid.Row="2" Classes="preview-readout">
+                        <TextBlock x:Name="Sources" Classes="dialog-detail" MaxLines="3" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="Feedback" Classes="dialog-detail" />
+                    </StackPanel>
+                </Grid>
+            </Border>
         </Grid>
-        <TextBlock Margin="16,10" Grid.Row="2" x:Name="Feedback" Classes="panel-detail" TextWrapping="Wrap" />
-        <Border Grid.Row="3" Classes="dialog-footer">
+        <Border Grid.Row="2" Classes="dialog-footer">
             <StackPanel Classes="actions">
                 <Button Content="Cancel" Classes="action quiet" Click="Cancel_OnClick" IsCancel="True" />
                 <Button x:Name="Unlink" Content="Detach" Classes="action" Click="Action_OnClick" />

@@ -1,6 +1,8 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using DatumForge.Core.Commands;
 using DatumForge.Core.Models;
 
@@ -25,21 +27,23 @@ public partial class DraftForm : ModalDialog
     private bool _fitSelection;
     private bool _manual;
 
-    public DraftForm() : this(new DrawingCommandEngine(), "Drawing views", DraftCatalog.Views) { }
+    public DraftForm() : this(new DrawingCommandEngine(), "Drawing views", "DfIconViews", DraftCatalog.Views) { }
 
-    internal DraftForm(DrawingCommandEngine engine, string title, DraftTool[] tools, string? operation = null, Guid? preferred = null)
+    internal DraftForm(DrawingCommandEngine engine, string title, string iconKey, DraftTool[] tools, string? operation = null, Guid? preferred = null)
     {
         InitializeComponent();
         _engine = engine;
         _tools = tools;
         _preferred = preferred;
         Heading.Text = title;
+        Header.Icon = Application.Current?.Resources[iconKey] as Geometry;
+        ContextLabel.Text = engine.Drawing?.Units.ToString();
         AutomationProperties.SetName(this, title);
         ViewPicker.SelectionChanged += (_, _) =>
         {
             if (!_changingView) ShowInputs(keepView: true);
         };
-        PreviewCanvas.Layout = new() { ShowGrid = false };
+        PreviewCanvas.Layout = new() { GridOpacity = .12 };
         PreviewCanvas.SizeChanged += (_, _) => Fit();
         PreviewCanvas.AddHandler(PointerWheelChangedEvent, (_, _) => _manual = true, RoutingStrategies.Tunnel);
         PreviewCanvas.AddHandler(PointerPressedEvent, (_, _) => _manual = true, RoutingStrategies.Tunnel);
@@ -52,8 +56,7 @@ public partial class DraftForm : ModalDialog
         else
         {
             Browser.IsVisible = ToolName.IsVisible = false;
-            Body.ColumnDefinitions = new("0,296,*");
-            Body.ColumnSpacing = 0;
+            Body.ColumnDefinitions = new("0,324,*");
             Width = 900;
             Mode.IsVisible = tools.Length > 1;
             Mode.ItemsSource = tools.Select(t => t.Name).ToArray();
@@ -168,20 +171,17 @@ public partial class DraftForm : ModalDialog
             Inputs.Add(field.Name, input);
             AutomationProperties.SetName(input, field.Name);
             if (field.Section != null)
-                Fields.Children.Add(new TextBlock { Text = field.Section, Classes = { "dialog-caption" } });
-            var cell = new StackPanel
             {
-                Classes = { "form-field" },
-                Children = { new TextBlock { Text = field.Name, Classes = { "field-label" } }, input }
-            };
-            if (field.BesidePrevious)
-            {
-                var previous = Fields.Children[^1];
-                Fields.Children.RemoveAt(Fields.Children.Count - 1);
-                Grid.SetColumn(cell, 1);
-                Fields.Children.Add(new Grid { ColumnDefinitions = new("*,*"), ColumnSpacing = 10, Children = { previous, cell } });
+                if (Fields.Children.Count > 0) Fields.Children.Add(new Separator());
+                Fields.Children.Add(new TextBlock { Text = field.Section, Classes = { "inspector-heading" } });
             }
-            else Fields.Children.Add(cell);
+            Grid.SetColumn(input, 1);
+            Fields.Children.Add(new Grid
+            {
+                Classes = { "inspector-row" },
+                ColumnDefinitions = new("*,*"),
+                Children = { new TextBlock { Text = field.Name }, input }
+            });
         }
     }
 
