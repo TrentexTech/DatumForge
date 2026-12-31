@@ -5,7 +5,22 @@ namespace DatumForge.Core.Commands;
 
 public sealed partial class DrawingCommandEngine
 {
-    private DrawingEntity[] SpurGear(string[] args, out string summary)
+    private readonly record struct GearSpec(int Teeth, double Module, double Pressure, double Bore, CadPoint Center, double Degrees)
+    {
+        public double TipRadius => (Teeth / 2d + 1) * Module;
+
+        public string? PlacementProblem(CadPoint center, double clearance, double tolerance)
+        {
+            var precision = Math.Max(GeometryTolerance.Resolution(center.X), GeometryTolerance.Resolution(center.Y));
+            if (!IsFinite(center) || !double.IsFinite(2 * TipRadius) || Module <= Math.Max(precision, tolerance) * 1000)
+                return "Gear size out of range. Change the module or move the center closer to the origin.";
+            if (Bore < 0 || Bore > 0 && (Bore / 2 <= precision || Bore >= clearance - 4 * precision))
+                return $"Use 0 for no bore or a positive bore diameter below {clearance:G8} that fits at this center.";
+            return null;
+        }
+    }
+
+    private static GearSpec ReadGear(string[] args)
     {
         if (args.Length is not (3 or 4 or 5 or 7 or 8))
             throw new ExpressionError("Use DRAFT GEAR teeth module [pressureAngle [boreDiameter [centerX centerY [rotation]]]].");
@@ -19,7 +34,15 @@ public sealed partial class DrawingCommandEngine
             throw new ExpressionError("Choose a pressure angle from 10° to 30°.");
         var bore = args.Length >= 5 ? DraftNumber(args[4]) : 0;
         var center = args.Length >= 7 ? new CadPoint(DraftNumber(args[5]), DraftNumber(args[6])) : default;
-        var rotation = args.Length == 8 ? double.DegreesToRadians(DraftNumber(args[7]) % 360) : 0;
+        return new(teeth, module, pressure, bore, center, args.Length == 8 ? DraftNumber(args[7]) : 0);
+    }
+
+    private DrawingEntity[] SpurGear(string[] args, out string summary) => BuildGear(ReadGear(args), out summary, out _);
+
+    private DrawingEntity[] BuildGear(GearSpec gear, out string summary, out double clearance)
+    {
+        var (teeth, module, pressure, bore, center, degrees) = gear;
+        var rotation = double.DegreesToRadians(degrees % 360);
 
         // Work in multiples of the module until placing the profile on the sheet.
         var alpha = double.DegreesToRadians(pressure);
@@ -28,9 +51,6 @@ public sealed partial class DrawingCommandEngine
         var root = pitch - 1.25;
         var tip = pitch + 1;
         var step = Math.Tau / teeth;
-        var precision = Math.Max(GeometryTolerance.Resolution(center.X), GeometryTolerance.Resolution(center.Y));
-        if (!double.IsFinite(2 * tip * module) || module <= Math.Max(precision, DistanceTolerance) * 1000)
-            throw new ExpressionError("Gear size out of range. Change the module or move the center closer to the origin.");
 
         // At the pitch circle the tooth spans half a pitch. Sample each side of
         // that circle separately to retain the exact pitch points on both flanks.
@@ -49,9 +69,8 @@ public sealed partial class DrawingCommandEngine
 
         // Keep the bore inside the chords of the sampled root arc.
         const int arcSteps = 6;
-        var clearance = 2 * root * module * Math.Cos(gap / (2 * arcSteps));
-        if (bore < 0 || bore > 0 && (bore / 2 <= precision || bore >= clearance - 4 * precision))
-            throw new ExpressionError($"Use 0 for no bore or a positive bore diameter below {clearance:G8} that fits at this center.");
+        clearance = 2 * root * module * Math.Cos(gap / (2 * arcSteps));
+        if (gear.PlacementProblem(center, clearance, DistanceTolerance) is { } problem) throw new ExpressionError(problem);
 
         var points = new List<CadPoint>();
         for (var i = 0; i < teeth; i++)

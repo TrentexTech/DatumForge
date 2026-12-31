@@ -11,6 +11,82 @@ public sealed class SpurGearTests
     private readonly DrawingCommandEngine _engine = new(new DrawingDocument { Layers = [new DrawingLayer()] });
     private DrawingDocument Drawing => _engine.Drawing!;
 
+    [Fact]
+    public void PlacementCachesTheGhostAndCommitsOnlyTheFinalPose()
+    {
+        Assert.True(_engine.BeginGearPlacement("DRAFT GEAR 24 2 20 10 5 6 3").Success);
+        Assert.True(_engine.HasPendingInput);
+        var ghost = _engine.PreviewGear(new(30, 40))!.Value;
+        Assert.Equal(new CadPoint(30, 40), ghost.Center);
+        Assert.Equal(3, ghost.Degrees);
+        Assert.Equal(5, ghost.BoreRadius);
+        Assert.False(_engine.SubmitPoint(ghost.Center).Completed);
+        var aim = _engine.PreviewGear(new(40, 50))!.Value;
+        Assert.Same(ghost.Profile, aim.Profile);
+        Assert.Equal(ghost.Center, aim.Center);
+        Assert.Equal(45, aim.Degrees, 10);
+        Assert.Empty(Drawing.Entities);
+        Assert.False(_engine.CanUndo);
+        var result = _engine.SubmitPoint(new(40, 50));
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("DRAFT GEAR 24 2 20 10 30 40 45", result.ReplayCommand);
+        Assert.Equal(DrawingCommand.Select, _engine.Tool);
+        Assert.Null(_engine.PreviewGear(default));
+        Assert.Equal(2, _engine.Selection.Count);
+        Assert.Equal(ghost.Center, Drawing.Entities[1].Points[0]);
+        Assert.Contains(Drawing.Entities[0].Points, p => EntityGeometry.Distance(p, aim.FirstTooth) < 1e-10);
+        var profile = Drawing.Entities[0].Points;
+        Assert.True(_engine.Execute("UNDO").Success);
+        Assert.Empty(Drawing.Entities);
+        Assert.True(_engine.Execute(result.ReplayCommand).Success);
+        Assert.Equal(profile, Drawing.Entities[0].Points);
+    }
+
+    [Theory]
+    [InlineData("10,20", "-12.75°", 10, 20, -12.75)]
+    [InlineData("@2,-3", "@20<90", 7, 3, 90)]
+    [InlineData("", "", 5, 6, 7.5)]
+    [InlineData("2*5,12", "0", 10, 12, 0)]
+    public void PlacementAcceptsCoordinatesAnglesAndDefaults(string point, string angle, double x, double y, double degrees)
+    {
+        Assert.True(_engine.BeginGearPlacement("DRAFT GEAR 25 2 20 0 5 6 \"7,5\"").Success);
+        Assert.True(_engine.Execute(point).Success);
+        Assert.Equal(new CadPoint(x, y), _engine.Anchor);
+        var result = _engine.Execute(angle);
+        Assert.True(result.Success, result.Message);
+        var tip = new CadPoint(x + 27 * double.CosPi(degrees / 180), y + 27 * double.SinPi(degrees / 180));
+        Assert.Contains(Assert.Single(Drawing.Entities).Points, p => EntityGeometry.Distance(p, tip) < 1e-10);
+    }
+
+    [Fact]
+    public void InvalidPlacementLayerChangesAndCancellationNeverLeaveGeometry()
+    {
+        Assert.False(_engine.BeginGearPlacement("DRAFT GEAR 24 0").Success);
+        Assert.False(_engine.BeginGearPlacement("DRAFT SHEET A3 Auto BH Plate Steel A").Success);
+        Assert.True(_engine.BeginGearPlacement("DRAFT GEAR 24 2").Success);
+        Assert.False(_engine.Execute("1e100,1").Success);
+        Assert.Null(_engine.Anchor);
+        Assert.True(_engine.Execute("4,5").Success);
+        Assert.False(_engine.Execute("bad angle").Success);
+        Drawing.Layers[0].IsLocked = true;
+        Assert.Null(_engine.PreviewGear(new(20, 20)));
+        Assert.Null(_engine.ResolveMeasurement("20", default, out _));
+        Assert.False(_engine.SubmitPoint(new(9, 8)).Success);
+        Assert.Equal(new CadPoint(4, 5), _engine.Anchor);
+        _engine.Cancel();
+        Assert.Equal(DrawingCommand.Select, _engine.Tool);
+        Assert.False(_engine.HasPendingInput);
+        Assert.Empty(Drawing.Entities);
+        Assert.False(_engine.CanUndo);
+        Drawing.Layers[0].IsLocked = false;
+        Assert.True(_engine.BeginGearPlacement("DRAFT GEAR 24 2").Success);
+        Assert.True(_engine.Execute("LINE").Success);
+        Assert.False(_engine.IsPlacingGear);
+        Assert.True(_engine.BeginGearPlacement("DRAFT GEAR 24 2").Success);
+        _engine.SetDrawing(new DrawingDocument { Layers = [new DrawingLayer()] });
+        Assert.False(_engine.IsPlacingGear);
+    }
+
     [Theory]
     [InlineData(6, 10)]
     [InlineData(24, 20)]

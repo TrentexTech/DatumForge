@@ -161,6 +161,7 @@ public sealed record CommandResult(bool Success, bool Completed, string Message,
     CommandEffect Effect = CommandEffect.None, DrawingEntity? CreatedEntity = null, TransformOperation? Transform = null)
 {
     public string? Report { get; init; }
+    public string? ReplayCommand { get; init; }
     public static CommandResult Failure(string message) => new(false, false, message);
     internal static CommandResult Pending(string message) => new(true, false, message);
     internal static CommandResult Edited(string message, DrawingEntity? entity = null, TransformOperation? transform = null) =>

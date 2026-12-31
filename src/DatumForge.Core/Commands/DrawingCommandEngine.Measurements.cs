@@ -19,7 +19,7 @@ public sealed partial class DrawingCommandEngine
     public const string DirectionCharacters = "0123456789.+-eE<°";
 
     public bool CanMeasure => PlacingAngle || Anchor is not null && !PickingPivotReference &&
-        (UsesPickedPivot || Tool is DrawingCommand.Circle or DrawingCommand.Ellipse or DrawingCommand.EllipticalArc or DrawingCommand.Polygon or DrawingCommand.Rectangle
+        (IsPlacingGear || UsesPickedPivot || Tool is DrawingCommand.Circle or DrawingCommand.Ellipse or DrawingCommand.EllipticalArc or DrawingCommand.Polygon or DrawingCommand.Rectangle
         or DrawingCommand.Line or DrawingCommand.Centerline or DrawingCommand.CenterMark or DrawingCommand.Polyline or DrawingCommand.Spline or DrawingCommand.Bezier or DrawingCommand.Mirror or DrawingCommand.Dimension
         or DrawingCommand.DimHorizontal or DrawingCommand.DimVertical
         or DrawingCommand.Move or DrawingCommand.Copy or DrawingCommand.Array or DrawingCommand.Stretch or DrawingCommand.Rotate);
@@ -40,6 +40,22 @@ public sealed partial class DrawingCommandEngine
         {
             error = "Choose a reference point before entering a measurement.";
             return null;
+        }
+        if (IsPlacingGear)
+        {
+            if (NeedsEditableLayer)
+            {
+                error = NoLayerMessage;
+                return null;
+            }
+            var angle = input.Trim().TrimEnd('°');
+            if (!TryNumber(angle, out var degrees))
+            {
+                error = "Enter the rotation angle in degrees";
+                return null;
+            }
+            error = null;
+            return new(PreviewGear(null, degrees)!.Value.FirstTooth, AngleText: angle) { TransformValue = degrees };
         }
         if (Tool == DrawingCommand.Rectangle) return ResolveRectangle(input, context, out error, preview);
         if (ArcEllipse is { } oval)

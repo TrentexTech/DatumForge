@@ -11,7 +11,7 @@ public sealed partial class DrawingCommandEngine
     public bool NeedsEditableLayer => !IsSelectingTargets && Tool != DrawingCommand.Select && !DrawingCommands.IsModify(Tool)
         && Drawing is not null && Drawing.GetActiveLayer() is null;
     public CadPoint? Anchor { get; private set; }
-    public bool HasPendingInput => Anchor is not null || OffsetDistance is not null ||
+    public bool HasPendingInput => IsPlacingGear || Anchor is not null || OffsetDistance is not null ||
         FilletRadius is not null || ChamferSize is not null;
     public CadPoint? ArcStart { get; private set; }
     public IReadOnlyList<CadPoint> Vertices => _polyline.Vertices;
@@ -50,6 +50,11 @@ public sealed partial class DrawingCommandEngine
 
     public void Cancel()
     {
+        if (IsPlacingGear)
+        {
+            _gear = null;
+            Tool = DrawingCommand.Select;
+        }
         if (UsesPickedPivot) Pivot = null;
         Anchor = null;
         ArcStart = null;
@@ -135,6 +140,8 @@ public sealed partial class DrawingCommandEngine
         }
         if (Tool == DrawingCommand.Select)
             return CommandResult.Failure("Choose a drawing or modify tool before entering coordinates.");
+        if (_gear is { } gear && string.IsNullOrWhiteSpace(input))
+            return Anchor is { } center ? GearPoint(center, gear.Spec.Degrees) : GearPoint(gear.Spec.Center, null);
         if (Tool == DrawingCommand.Extend && ParseExtendEnd(input) is { } atStart)
             return ExtendAt(null, atStart);
         if (ContinuingDimension && string.IsNullOrWhiteSpace(input))
@@ -194,7 +201,7 @@ public sealed partial class DrawingCommandEngine
                 ProcessPoint(target.Value.Point, target.Value.Distance, target.Value.TransformValue);
         }
 
-        return CoordinateParser.TryResolve(input, Anchor, out var point, out var error)
+        return CoordinateParser.TryResolve(input, Anchor ?? _gear?.Spec.Center, out var point, out var error)
             ? ProcessPoint(point)
             : CommandResult.Failure(error);
     }
@@ -208,6 +215,7 @@ public sealed partial class DrawingCommandEngine
         if (NeedsEditableLayer) return CommandResult.Failure(NoLayerMessage);
         if (!IsFinite(point)) return CommandResult.Failure("Point out of range.");
         if (Tool == DrawingCommand.Select) return CommandResult.Failure("Choose a drawing or modify tool before entering coordinates.");
+        if (IsPlacingGear) return GearPoint(point, transformValue);
         if (Tool == DrawingCommand.Leader) return LeaderPoint(point);
         if (Tool == DrawingCommand.Split) return SplitAt(point);
         if (Tool == DrawingCommand.Trim) return TrimAt(point);
@@ -330,6 +338,8 @@ public sealed partial class DrawingCommandEngine
         if (Drawing is null) return "Open a drawing before entering coordinates.";
         if (NeedsEditableLayer) return NoLayerMessage;
         if (!IsFinite(point)) return "Point out of range.";
+        if (_gear is { } gear)
+            return gear.Spec.PlacementProblem(Anchor ?? point, gear.Clearance, DistanceTolerance);
         if (PickingAngleLine)
             return dimensionSource is null ? AngularPrompt : AngleLineProblem(dimensionSource, out _);
         if (DrawingCommands.IsRadialDimension(Tool) && _dimensionCurve is null)

@@ -17,6 +17,8 @@ Choose **Insert → Spur gear** to open the Gear Generator. Change the tooth cou
 
 Run `DRAFT GEAR 24 2 20 10 40 -8 3` to draw a 24-tooth gear with module 2, a 20° pressure angle and a Ø10 bore at (40, −8). The first tooth points 3° counterclockwise from positive X. The command selects the closed profile and the separate bore circle together. Use **Move** to position them as a pair or **Undo** to remove both.
 
+An interactive placement records the final center and angle as a complete `DRAFT GEAR` command for replay. The center and first-tooth direction are temporary until confirmed. The outline and optional bore share one undo step.
+
 The shortest form is `DRAFT GEAR 24 2`. Supply the following numbers in order, with no source selection required.
 
 | Parameter | Values |
