@@ -13,6 +13,12 @@
     <AvaloniaResource Include="Assets\**" />
     <EmbeddedResource Include="../../LICENSE" LogicalName="Licenses.DatumForge.txt" />
     <EmbeddedResource Include="../../licenses/*.txt" LogicalName="Licenses.%(Filename)%(Extension)" />
+    <Content Include="../../third-party/osifont/osifont-lgpl3fe.ttf;../../licenses/Osifont.txt"
+             Link="Fonts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+    <Content Include="../../third-party/osifont/source/osifont.sfd;../../third-party/osifont/source/generate.sh"
+             Link="Fonts/source/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
   </ItemGroup>
 
   <ItemGroup>

@@ -5,7 +5,8 @@ DATUMFORGE FOR WINDOWS
 2. Double-click {{EXECUTABLE}} to start DatumForge.
 
 This is a self-contained Windows x64 build. It does not require a separate
-.NET installation.
+.NET installation. Keep the Fonts folder next to the executable for drawing
+lettering. See Fonts/Osifont.txt for the license and rebuild instructions.
 
 This early build is not digitally signed. Windows SmartScreen may therefore
 show an "unrecognized app" warning. Confirm that the filename and build commit

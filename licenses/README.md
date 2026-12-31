@@ -17,6 +17,8 @@ Inter 3.019 is the typeface inside Avalonia.Fonts.Inter 12.1.4. The font has its
 
 [JetBrains Mono Regular](../src/DatumForge.App/Assets/Fonts/JetBrainsMono-Regular.ttf) is the unmodified [v2.304 TrueType file](https://github.com/JetBrains/JetBrainsMono/blob/v2.304/fonts/ttf/JetBrainsMono-Regular.ttf) used for commands and drawing scripts. Its SHA-256 is `a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f`.
 
+[osifont](../third-party/osifont/) includes the unmodified [LGPL build and FontForge source](https://github.com/hikikomori82/osifont/tree/2e9aa86a8a09b044e08c00f5a4a2505dc3ca9f6e) and the upstream generation script with a trailing blank line removed. The SHA-256 of `osifont-lgpl3fe.ttf` is `81880ba0a1ba2e15752f5ec536f227a69bec98b73ae8200780804b66750320b6`. [Osifont.txt](Osifont.txt) includes the font's notice and exception followed by [the LGPL and GPL texts](https://github.com/spdx/license-list-data/blob/main/text/LGPL-3.0-only.txt). Distribute the whole `Fonts` directory with the executable so users can rebuild or replace the typeface.
+
 ## NuGet files
 
 Paths below start in the NuGet global packages directory.

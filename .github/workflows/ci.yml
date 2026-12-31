@@ -70,6 +70,7 @@ jobs:
           New-Item -ItemType Directory -Path $packageDirectory -Force | Out-Null
           Move-Item -LiteralPath "artifacts/publish/DatumForge.App.exe" -Destination "$packageDirectory/$executableName"
           Copy-Item -LiteralPath "LICENSE" -Destination "$packageDirectory/LICENSE.txt"
+          Copy-Item -LiteralPath "artifacts/publish/Fonts" -Destination "$packageDirectory/Fonts" -Recurse
           $startHere = Get-Content -LiteralPath "packaging/windows/START-HERE.txt" -Raw
           $startHere = $startHere.Replace("{{COMMIT}}", "${{ steps.package.outputs.short_sha }}")
           $startHere = $startHere.Replace("{{EXECUTABLE}}", $executableName)
@@ -79,7 +80,12 @@ jobs:
         run: |
           $files = @(Get-ChildItem -LiteralPath "artifacts/package" -File)
           if ($files.Count -ne 3) {
-            throw "Expected exactly 3 packaged files, found $($files.Count): $($files.Name -join ', ')"
+            throw "Expected exactly 3 top-level files, found $($files.Count): $($files.Name -join ', ')"
+          }
+          foreach ($file in "osifont-lgpl3fe.ttf", "Osifont.txt", "source/osifont.sfd", "source/generate.sh") {
+            if (-not (Test-Path -LiteralPath "artifacts/package/Fonts/$file" -PathType Leaf)) {
+              throw "Missing drawing font package file: $file"
+            }
           }
           $executable = "artifacts/package/${{ steps.package.outputs.executable_name }}"
           if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {

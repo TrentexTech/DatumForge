@@ -77,7 +77,7 @@ Open **Settings → MCP** and select **Start local access**. The default session
 
 Every successful `main` CI run publishes an unsigned, self-contained Windows x64 artifact. The artifact and executable names include the seven-character source commit, for example `DatumForge-win-x64-acc9c42-unsigned` and `DatumForge-acc9c42-win-x64.exe`.
 
-The downloaded ZIP contains only the executable, `START-HERE.txt`, and `LICENSE.txt`. No separate .NET installation is required.
+Extract the entire ZIP and keep the `Fonts` folder next to the executable. It contains osifont for drawing lettering, its license and its source. No separate font or .NET installation is required.
 
 ## Run locally
 
