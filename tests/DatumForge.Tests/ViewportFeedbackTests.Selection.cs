@@ -85,10 +85,13 @@ public sealed partial class ViewportFeedbackTests
     [InlineData(EntityKind.Dimension, DimensionKind.Diameter, 0)]
     [InlineData(EntityKind.Leader, DimensionKind.Linear, 0)]
     [InlineData(EntityKind.Leader, DimensionKind.Linear, 4)]
+    [InlineData(EntityKind.Leader, DimensionKind.Linear, 128)]
     public Task SelectionWindowsIncludeAnnotationText(EntityKind kind, DimensionKind dimension, int holes) => InViewport((window, viewport) =>
     {
         viewport.ActiveTool = "Select";
-        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 10 };
+        // Leave room to the right of the elbow for callouts with different font metrics.
+        var leader = kind == EntityKind.Leader;
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 10, Pan = leader ? new(-12, 0) : default };
         var drawing = viewport.Drawing!;
         drawing.Units = DrawingUnits.Millimeters;
         AddDistantLines(drawing);
@@ -105,7 +108,8 @@ public sealed partial class ViewportFeedbackTests
         drawing.Entities.Add(entity);
         viewport.RevisionToken++;
         using var frame = CapturePixels(window);
-        var center = Assert.Single(viewport.PaintedLabels).Bounds.Center;
+        var label = Assert.Single(viewport.PaintedLabels).Bounds;
+        var center = label.Center;
         IReadOnlyCollection<Guid>? selection = null;
         viewport.SelectionChanged += (_, args) => selection = args.EntityIds;
         void Drag(Point start, Point end)
@@ -116,9 +120,14 @@ public sealed partial class ViewportFeedbackTests
         }
         Drag(center + new Point(7, 6), center - new Point(7, 6));
         Assert.Equal(entity.Id, Assert.Single(selection!));
-        Drag(new(180, dimension == DimensionKind.Angular ? 110 : 180), new(392, 225));
+        var fullWindow = new Rect(viewport.Bounds.Size).Deflate(20);
+        Assert.True(fullWindow.Contains(label), $"Selection window {fullWindow} must contain label {label}.");
+        if (leader)
+            Drag(fullWindow.TopLeft, new(label.Right - 5, fullWindow.Bottom));
+        else
+            Drag(new(180, dimension == DimensionKind.Angular ? 110 : 180), new(392, 225));
         Assert.Empty(selection!);
-        Drag(new(20, 20), new(598, 380));
+        Drag(fullWindow.TopLeft, fullWindow.BottomRight);
         Assert.Equal(entity.Id, Assert.Single(selection!));
     });
 
