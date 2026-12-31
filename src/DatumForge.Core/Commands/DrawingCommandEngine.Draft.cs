@@ -6,7 +6,7 @@ namespace DatumForge.Core.Commands;
 
 public sealed partial class DrawingCommandEngine
 {
-    private const string DraftUsage = "Choose a tool in Annotate → Mechanical or use DRAFT with PROJECT, GUIDES, DETAIL, AXIAL, HATCH, SECTION, VIEW, CAPTION, ALIGN, UNGROUP, COUNTERBORE, COUNTERSINK, TAP, DATUM, FINISH, LINK, UNLINK, TOLERANCE, SPACE, ISO, SHEET or ROW.";
+    private const string DraftUsage = "Choose a tool in Annotate → Mechanical or use DRAFT with GEAR, PROJECT, GUIDES, DETAIL, AXIAL, HATCH, SECTION, VIEW, CAPTION, ALIGN, UNGROUP, COUNTERBORE, COUNTERSINK, TAP, DATUM, FINISH, LINK, UNLINK, TOLERANCE, SPACE, ISO, SHEET or ROW.";
 
     private static double DraftNumber(string value, bool positive = false)
     {
@@ -33,8 +33,10 @@ public sealed partial class DrawingCommandEngine
             return EditView(selected, operation, args);
         if (operation is "LINK" or "UNLINK" or "TOLERANCE" or "SPACE")
             return EditAnnotations(selected, operation, args);
+        string? summary = null;
         var output = operation switch
         {
+            "GEAR" => SpurGear(args, out summary),
             "PROJECT" or "GUIDES" when args.Length == 4 => ProjectEdges(selected, args),
             "DETAIL" when args.Length == 5 => Detail(selected, args),
             "DETAILMARK" when args.Length == 3 => MarkExistingView(selected, args, MarkerKind.Detail),
@@ -102,7 +104,7 @@ public sealed partial class DrawingCommandEngine
         Journal.Import(Drawing, added, output, operation);
         ReturnToSelect();
         SetSelection(created.Select(e => e.Id));
-        return new(true, true, $"{operation} created {output.Length} objects.", CommandEffect.Script);
+        return new(true, true, summary ?? $"{operation} created {output.Length} objects.", CommandEffect.Script);
     }
 
     private static DrawingEntity Edge(CadPoint a, CadPoint b) => new() { Kind = EntityKind.Line, Points = [a, b] };

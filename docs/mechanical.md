@@ -2,6 +2,25 @@
 
 Select the source objects and open **Annotate → Mechanical**. Search by name or command, choose a tool in the list and check the preview. The command under the preview can be copied. Applying a tool adds the command to the current drawing's history. Distances use drawing units. Each operation is one undo step.
 
+## External spur gears
+
+Run `DRAFT GEAR 24 2 20 10 40 -8 3` to draw a 24-tooth gear with module 2, a 20° pressure angle and a Ø10 bore at (40, −8). The first tooth points 3° counterclockwise from positive X. The command selects the closed profile and the separate bore circle together. Use **Move** to position them as a pair or **Undo** to remove both.
+
+The shortest form is `DRAFT GEAR 24 2`. Supply the following numbers in order, with no source selection required.
+
+| Parameter | Values |
+| --- | --- |
+| Tooth count | Whole number from 6 to 256 |
+| Module | Positive pitch diameter divided by tooth count, in drawing units |
+| Pressure angle | 10° to 30°, default 20° |
+| Bore diameter | Default 0 for no bore. The circle must clear every segment of the root outline. |
+| Center X and Y | Supply both coordinates or omit both for the origin |
+| Rotation | Degrees counterclockwise, default 0 |
+
+For module *m* and tooth count *z*, the pitch diameter is *mz*, the tip diameter is *m(z + 2)* and the root diameter is *m(z − 2.5)*. The base diameter is the pitch diameter times the cosine of the pressure angle. The tool uses an unshifted profile with zero backlash. See the [involute tooth thickness equations](https://www.tec-science.com/mechanical-power-transmission/involute-gear/calculation-of-involute-gears/).
+
+The editable polyline samples the involutes and circular lands with straight segments. Where the root lies below the base circle, radial lines connect the flanks to the root. The tool omits cutter fillets and [undercut](https://khkgears.net/new/gear_knowledge/gear-nomenclature/number-of-teeth.html) and flags tooth counts at risk of undercut. Treat the result as drafting geometry. Check the cutter profile and clearance separately before manufacturing.
+
 ## Views and detail scales
 
 Open **View → Views** for the View Manager. Search named views, compare scales, angles and object counts, or inspect a view in isolation. The preview includes members on hidden layers. Scroll to zoom or drag with the middle button to pan. **Locate** selects visible members and fits them on the sheet. **Edit** opens the view tools with that view selected. Show and Hide apply immediately and each has its own undo step. In the drafting preview, use **Fit selection** to inspect small features and **Fit all** to check placement.
