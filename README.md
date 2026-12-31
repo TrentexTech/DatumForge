@@ -47,6 +47,8 @@ Use [Modify → Stretch](docs/editing.md#stretch) to move several vertices toget
 
 Use [Modify → Array](docs/editing.md#array) to repeat selected objects along a line, in a rectangular grid or around a center. Set the counts beside the command field and preview the copies on the canvas.
 
+Choose [Insert → Spur gear](docs/mechanical.md#external-spur-gears) to preview an external involute gear and an optional bore. Try `DRAFT GEAR 24 2 20 10` for 24 teeth, module 2, a 20° pressure angle and a Ø10 bore.
+
 Use [Modify → Split](docs/editing.md#split) to divide a selected object into two pieces. Pick one point on a line, arc, open Bézier curve or open polyline, or pick two points on a circle, ellipse, rectangle, closed Bézier curve or closed polyline. Ellipse pieces stay editable as elliptical arcs. Both pieces stay on the original layer.
 
 Use [Modify → Trim](docs/editing.md#trim) to remove a portion of one selected object up to its nearest intersections. Hover over the part to remove, check the red preview, then click. The green portions stay on the original layer.

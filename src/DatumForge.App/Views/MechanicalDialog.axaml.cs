@@ -17,6 +17,9 @@ public partial class MechanicalDialog : ModalDialog
     [
         new("Projected edges", "PROJECT", "Select original geometry. Linked edges follow the source across views.",
             Direction, new("Gap", "20"), new("Depth", "50")),
+        new("Spur gear", "GEAR", "External involute profile with simplified roots. Click the preview to place the center or enter coordinates. Lengths use drawing units.",
+            new("Teeth", "24"), new("Module", "2"), new("Pressure angle (°)", "20"),
+            new("Bore Ø (0 for none)", "0"), new("Center X", "0"), new("Center Y", "0"), new("Rotation (°)", "0")),
         new("Enlarged detail", "DETAIL", "Enter the final scale, for example 3:1. A plain number multiplies the source scale. Offsets move the detail center.",
             new("Detail letter", "B"), new("Detail scale", "3:1"), new("X offset", "150"), new("Y offset", "0")),
         new("Detail marker", "DETAILMARK", "Select the source area. Add a boundary and a linked caption to an existing view.",
@@ -103,8 +106,10 @@ public partial class MechanicalDialog : ModalDialog
     private Guid[] _focus = [];
     private bool _fitSelection;
     private bool _manual;
+    private TextBox? _centerX, _centerY;
 
-    public MechanicalDialog(DrawingCommandEngine engine, bool viewsOnly = false, Guid? preferred = null, bool create = false)
+    public MechanicalDialog(DrawingCommandEngine engine, bool viewsOnly = false, Guid? preferred = null, bool create = false,
+        string? operation = null)
     {
         InitializeComponent();
         _engine = engine;
@@ -118,10 +123,21 @@ public partial class MechanicalDialog : ModalDialog
         PreviewCanvas.Layout = new() { ShowGrid = false };
         PreviewCanvas.SizeChanged += (_, _) => Fit();
         PreviewCanvas.AddHandler(PointerWheelChangedEvent, (_, _) => _manual = true, RoutingStrategies.Tunnel);
-        PreviewCanvas.AddHandler(PointerPressedEvent, (_, _) => _manual = true, RoutingStrategies.Tunnel);
+        PreviewCanvas.AddHandler(PointerPressedEvent, (_, e) =>
+        {
+            _manual = true;
+            var pointer = e.GetCurrentPoint(PreviewCanvas);
+            if (!pointer.Properties.IsLeftButtonPressed || _centerX == null || _centerY == null) return;
+            var point = PreviewCanvas.ToWorld(pointer.Position);
+            _centerX.Text = point.X.ToString("G12");
+            _centerY.Text = point.Y.ToString("G12");
+            e.Handled = true;
+        }, RoutingStrategies.Tunnel);
         Operation.SelectionChanged += (_, _) => ShowInputs();
         ToolSearch.TextChanged += (_, _) => FilterTools();
         FilterTools();
+        if (operation != null && Tools.FirstOrDefault(t => t.Code == operation) is { } initial)
+            Operation.SelectedItem = initial.Name;
         if (!create && viewsOnly && (preferred != null || engine.Drawing is { } drawing && drawing.Views.Any(v => v.MemberIds.Any(engine.Selection.Contains))))
             Operation.SelectedItem = "Position view";
     }
@@ -143,6 +159,7 @@ public partial class MechanicalDialog : ModalDialog
     private void ShowInputs(bool keepView = false)
     {
         Fields.Children.Clear();
+        _centerX = _centerY = null;
         _read.Clear();
         Parameters.ScrollToHome();
         if (SelectedTool is not { } tool)
@@ -173,7 +190,7 @@ public partial class MechanicalDialog : ModalDialog
         var source = SourceView;
         if (source != null) _preferred = source.Id;
         _manual = false;
-        _fitSelection = source != null && tool.Code is not ("ALIGN" or "PLACEVIEW") || tool.Code == "DETAIL";
+        _fitSelection = source != null && tool.Code is not ("ALIGN" or "PLACEVIEW") || tool.Code is "DETAIL" or "GEAR";
         ViewSummary.Text = source == null ? "Choose a visible view." :
             $"{source.MemberIds.Length} objects · {source.DisplayScale} · {source.RotationDegrees:G6}°";
         foreach (var parameter in tool.Fields)
@@ -220,6 +237,8 @@ public partial class MechanicalDialog : ModalDialog
             else
             {
                 var box = new TextBox { Text = field.Value, Classes = { "form" } };
+                if (field.Name == "Center X") _centerX = box;
+                if (field.Name == "Center Y") _centerY = box;
                 box.TextChanged += (_, _) => Refresh();
                 _read.Add(() => box.Text?.Trim() ?? "");
                 input = box;
@@ -251,7 +270,7 @@ public partial class MechanicalDialog : ModalDialog
             LetteringFont = drawing.LetteringFont,
             ActiveLayerId = drawing.ActiveLayerId,
             Layers = drawing.Layers.Select(l => l.Clone()).ToList(),
-            Entities = drawing.Entities.Where(e => IsViewTool(tool.Code) || tool.Code is "SHEET" or "SPACE" or "DETAIL" or "AXIAL" or "ROW" or "LINK"
+            Entities = drawing.Entities.Where(e => IsViewTool(tool.Code) || tool.Code is "GEAR" or "SHEET" or "SPACE" or "DETAIL" or "AXIAL" or "ROW" or "LINK"
                 or "CUTMARK" or "DETAILMARK" or "RELABEL" or "SYNC" ||
                 _engine.Selection.Contains(e.Id))
                 .Select(e => e.Clone()).ToList()

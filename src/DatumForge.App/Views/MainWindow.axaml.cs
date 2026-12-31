@@ -605,12 +605,13 @@ public partial class MainWindow : Window
             ViewportModulesHost.Canvas?.Navigate("ZoomSelection");
     }
 
-    private async void Mechanical_OnClick(object? sender, RoutedEventArgs e) => await ShowMechanicalAsync(sender == ViewTools);
+    private async void Mechanical_OnClick(object? sender, RoutedEventArgs e) =>
+        await ShowMechanicalAsync(sender == ViewTools, operation: (sender as Button)?.Tag as string);
 
-    private async Task ShowMechanicalAsync(bool viewsOnly, Guid? preferred = null, bool create = false)
+    private async Task ShowMechanicalAsync(bool viewsOnly, Guid? preferred = null, bool create = false, string? operation = null)
     {
         if (ViewModel.ActiveDrawing is not { } drawing) return;
-        var dialog = new MechanicalDialog(ViewModel.Commands, viewsOnly, preferred, create);
+        var dialog = new MechanicalDialog(ViewModel.Commands, viewsOnly, preferred, create, operation);
         if (await dialog.ShowDialog<string?>(this) is { } command && ViewModel.ActiveDrawing == drawing)
         {
             ViewModel.ActiveTool = "Select";

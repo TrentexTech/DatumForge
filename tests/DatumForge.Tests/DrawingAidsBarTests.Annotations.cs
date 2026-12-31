@@ -457,6 +457,75 @@ public sealed partial class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task SpurGearPreviewPlacesAndValidatesBeforeApplyingBothObjects() => InWorkspace((window, owner, _) =>
+    {
+        owner.SelectedRibbonTab = "Insert";
+        window.UpdateLayout();
+        Click(window, window.FindControl<Button>("SpurGearTool")!);
+        Dispatcher.UIThread.RunJobs();
+        var dialog = Assert.Single(window.GetVisualDescendants().OfType<MechanicalDialog>());
+        Assert.Equal("Spur gear", dialog.FindControl<ListBox>("Operation")!.SelectedItem);
+        var preview = dialog.FindControl<DrawingViewport>("PreviewCanvas")!;
+        var apply = dialog.FindControl<Button>("ApplyDraft")!;
+        var feedback = dialog.FindControl<TextBlock>("Feedback")!;
+        TextBox Input(string name) => dialog.FindControl<StackPanel>("Fields")!.GetVisualDescendants()
+            .OfType<TextBox>().Single(t => Avalonia.Automation.AutomationProperties.GetName(t) == name);
+        Assert.Equal(EntityKind.Polyline, Assert.Single(preview.Drawing!.Entities).Kind);
+        Input("Bore Ø (0 for none)").Text = "44";
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(apply.IsEnabled);
+        Assert.Contains("bore", feedback.Text);
+        Input("Bore Ø (0 for none)").Text = "10";
+        Input("Module").Text = "2,5";
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(apply.IsEnabled);
+        Assert.Contains("Pitch Ø60", feedback.Text);
+        window.UpdateLayout();
+        var at = new Rect(preview.Bounds.Size).Center + new Vector(30, -15);
+        var expected = preview.ToWorld(at);
+        var mouse = preview.TranslatePoint(at, window)!.Value;
+        window.MouseMove(mouse);
+        window.MouseDown(mouse, MouseButton.Left);
+        window.MouseUp(mouse, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        var entities = preview.Drawing.Entities;
+        Assert.Equal(2, entities.Count);
+        Assert.Equal(5, entities[1].Radius);
+        Assert.Equal(expected.X, entities[1].Points[0].X, 8);
+        Assert.Equal(expected.Y, entities[1].Points[0].Y, 8);
+        Assert.Empty(owner.ActiveDrawing!.Entities);
+        Click(window, apply);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(2, owner.Commands.Selection.Count);
+        Assert.Equal(entities[0].Points, owner.ActiveDrawing.Entities[0].Points);
+        Assert.Equal(entities[1].Points, owner.ActiveDrawing.Entities[1].Points);
+        owner.Commands.Execute("UNDO");
+        Assert.Empty(owner.ActiveDrawing.Entities);
+    });
+
+    [Fact]
+    public Task SpurGearSearchAndCancelPreserveTheDrawingAndSelection() => InWorkspace((window, owner, _) =>
+    {
+        owner.RunScript("RECT 0,0 40,20\nSELECT ALL");
+        var original = Assert.Single(owner.ActiveDrawing!.Entities);
+        owner.SelectedRibbonTab = "Annotate";
+        window.UpdateLayout();
+        Click(window, window.FindControl<Button>("MechanicalTools")!);
+        Dispatcher.UIThread.RunJobs();
+        var dialog = Assert.Single(window.GetVisualDescendants().OfType<MechanicalDialog>());
+        dialog.FindControl<TextBox>("ToolSearch")!.Text = "gear";
+        Dispatcher.UIThread.RunJobs();
+        var preview = dialog.FindControl<DrawingViewport>("PreviewCanvas")!;
+        Assert.Equal(2, preview.Drawing!.Entities.Count);
+        Assert.Equal(original.Id, preview.Drawing.Entities[0].Id);
+        Click(window, dialog.GetVisualDescendants().OfType<Button>().Single(b => b.IsCancel));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Empty(window.GetVisualDescendants().OfType<MechanicalDialog>());
+        Assert.Same(original, Assert.Single(owner.ActiveDrawing.Entities));
+        Assert.Equal(original.Id, Assert.Single(owner.Commands.Selection));
+    });
+
+    [Fact]
     public Task MechanicalPreviewAppliesOneUndoableProjection() => InWorkspace((window, owner, _) =>
     {
         owner.RunScript("RECT 0,0 40,20\nSELECT ALL");
