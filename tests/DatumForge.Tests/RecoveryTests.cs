@@ -1,0 +1,87 @@
+using DatumForge.App.ViewModels;
+using DatumForge.Infrastructure.Persistence;
+
+namespace DatumForge.Tests;
+
+public sealed class RecoveryTests : IDisposable
+{
+    private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("DatumForge.Recovery.");
+    private readonly ProjectStore _store = new();
+    private MainViewModel Open() => new(_store, new UserSettingsStore(_root.FullName));
+    public void Dispose() => _root.Delete(true);
+
+    [Fact]
+    public async Task CrashRestoresWholeProjectAndExistingDrawingUntilSaved()
+    {
+        var path = Path.Combine(_root.FullName, "Part.dfdraw");
+        string manifest;
+        using (var app = Open())
+        {
+            await app.CreateStandaloneDrawingAsync(path);
+            app.AddLayerCommand.Execute(null);
+            await app.CreateProjectAsync(Path.Combine(_root.FullName, "Project"), "Workshop");
+            manifest = app.SelectedProjectTab!.Workspace!.ProjectFilePath;
+            app.AddLayerCommand.Execute(null);
+            Assert.True(app.AddDrawing("Pending"));
+            app.AddLayerCommand.Execute(null);
+            await app.SaveRecoveryCopiesAsync();
+            using var concurrent = Open();
+            Assert.Empty(await concurrent.DiscoverRecoveryAsync());
+        }
+
+        using var owner = Open();
+        var pending = await owner.DiscoverRecoveryAsync();
+        Assert.Equal(2, pending.Count);
+        foreach (var copy in pending) await owner.RestoreRecoveryAsync(copy);
+        var project = Assert.Single(owner.ProjectTabs, t => t.Workspace != null).Workspace!;
+        Assert.Equal(2, project.Project.Layouts.Count);
+        Assert.Equal(2, project.Drawings.Count);
+        Assert.All(project.Drawings.Values, d => Assert.Equal(2, d.Layers.Count));
+        Assert.Single((await _store.LoadProjectAsync(manifest)).Drawings);
+        Assert.Single((await _store.LoadDrawingAsync(path)).Layers);
+        Assert.True(owner.HasUnsavedWork);
+        Assert.True(await owner.SaveAllUnsavedWorkAsync(), owner.StatusText);
+        Assert.Equal(2, (await _store.LoadDrawingAsync(path)).Layers.Count);
+        Assert.Equal(2, (await _store.LoadProjectAsync(manifest)).Drawings.Count);
+        Assert.Empty(Directory.GetFiles(Path.Combine(_root.FullName, "Temp")));
+    }
+
+    [Fact]
+    public async Task StaleRecoveryCanBeSavedSeparatelyWithoutOverwritingEitherFile()
+    {
+        var path = Path.Combine(_root.FullName, "Part.dfdraw");
+        using (var app = Open())
+        {
+            await app.CreateStandaloneDrawingAsync(path);
+            app.AddLayerCommand.Execute(null);
+            await app.SaveRecoveryCopiesAsync();
+        }
+        var disk = await _store.LoadDrawingAsync(path);
+        await _store.SaveDrawingAsync(path, disk);
+        using var owner = Open();
+        var copy = Assert.Single(await owner.DiscoverRecoveryAsync());
+        await Assert.ThrowsAsync<InvalidDataException>(() => owner.RestoreRecoveryAsync(copy));
+        await Assert.ThrowsAsync<IOException>(() => owner.SaveRecoveryCopyAsync(copy, path));
+        var target = Path.Combine(_root.FullName, "Rescued.dfdraw");
+        await owner.SaveRecoveryCopyAsync(copy, target);
+        var rescued = await _store.LoadDrawingAsync(target);
+        Assert.NotEqual(disk.Id, rescued.Id);
+        Assert.Equal(2, rescued.Layers.Count);
+        Assert.Single((await _store.LoadDrawingAsync(path)).Layers);
+        Assert.Empty(Directory.GetFiles(Path.Combine(_root.FullName, "Temp")));
+    }
+
+    [Fact]
+    public async Task ProjectCopyRemapsDrawingAndLayoutIdsInANewFolder()
+    {
+        var original = await _store.CreateAsync(_root.FullName, "Source");
+        original.AddDrawing("Second");
+        var copy = await _store.SaveProjectCopyAsync(DocumentSnapshot.Capture(original), Path.Combine(_root.FullName, "Copy.dfproj"));
+        var saved = await _store.LoadProjectAsync(copy.ProjectFilePath);
+        Assert.NotEqual(original.Project.Id, saved.Project.Id);
+        Assert.Equal(2, saved.Drawings.Count);
+        Assert.All(saved.Project.Layouts, l => Assert.Contains(l.ActiveDrawingId!.Value, saved.Drawings.Keys));
+        Assert.Empty(saved.Drawings.Keys.Intersect(original.Drawings.Keys));
+        Assert.Single((await _store.LoadProjectAsync(original.ProjectFilePath)).Drawings);
+    }
+}

@@ -19,7 +19,7 @@ public partial class MainWindow : Window
     private bool _closePromptOpen;
     private WindowState? _beforeFullScreen;
     private Button? _openRibbonTopic;
-    private readonly DispatcherTimer _recoveryTimer = new() { Interval = TimeSpan.FromSeconds(5) };
+    private readonly DispatcherTimer _recoveryTimer = new() { Interval = TimeSpan.FromSeconds(30) };
 
     public MainWindow()
     {

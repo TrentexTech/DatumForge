@@ -64,7 +64,7 @@ For a longer example, open [regular-pentagon.dfscript](samples/regular-pentagon.
 
 ## Project folder
 
-A **standalone drawing** is a single `.dfdraw` file. DatumForge keeps [recovery copies](docs/user-data.md#temporary-drawings) of modified untitled drawings. The first save lets you choose a name and folder.
+A **standalone drawing** is a single `.dfdraw` file. DatumForge keeps [recovery copies](docs/user-data.md#temporary-drawings) of modified drawings and projects. The first save lets you choose a name and folder.
 
 A **project** keeps several drawings together. Choose **New project** on Welcome, name the project and first drawing, then pick a parent folder. Set the units and grid defaults for new drawings. DatumForge creates a new folder for the project.
 

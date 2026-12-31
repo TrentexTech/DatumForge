@@ -33,6 +33,6 @@ Project files and [project history](file-formats.md#project-history) stay togeth
 
 ## Temporary drawings
 
-Every five seconds, DatumForge checks for edits to untitled standalone drawings. It writes changed drawings to the `Temp` folder next to `settings.json` (on Windows, `%LOCALAPPDATA%\DatumForge\Temp`). Unmodified drawings have no recovery file. The copies contain drawing data, including layers and geometry, and stay out of **Recent files**.
+Every 30 seconds, DatumForge checks for edits to untitled drawings, saved drawings and projects. It writes changed work to the `Temp` folder next to `settings.json` (on Windows, `%LOCALAPPDATA%\DatumForge\Temp`). Each project copy includes the manifest, layouts and loaded drawings, including new ones. These private files contain paths and drawing data. They stay out of **Recent files**.
 
 After an unexpected exit, the next launch restores available copies as unsaved tabs. Changes made since the last completed copy can be lost. Drawings in use by another running instance are skipped. Unreadable copies are preserved for inspection. Saving the drawing to a permanent file or explicitly discarding it removes its recovery copy.

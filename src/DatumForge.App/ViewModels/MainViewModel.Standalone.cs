@@ -53,12 +53,15 @@ public partial class MainViewModel : IDisposable
             if (firstSave) await _store.SaveNewDrawingAsync(path, tab.Document);
             else await _store.SaveDrawingAsync(path, tab.Document);
             tab.Saved(path, version);
-            if (!tab.IsDirty) _dirtyStandaloneDrawings.Remove(tab.Document.Id);
+            if (!tab.IsDirty)
+            {
+                _dirtyStandaloneDrawings.Remove(tab.Document.Id);
+                RemoveRecovery(tab.RecoveryKey, tab.Name);
+            }
             NotifyUnsavedWorkChanged();
             StatusText = $"Saved {tab.Name} revision {tab.Document.Revision} at {DateTime.Now:t}";
             if (firstSave)
             {
-                RemoveRecovery(tab);
                 UserSettings.RememberDrawing(path, tab.Name);
                 try { await SaveRecentItemsAsync(); }
                 catch (Exception exception) { StatusText = $"Saved {tab.Name} but could not update recent files: {exception.Message}"; }
@@ -78,7 +81,7 @@ public partial class MainViewModel : IDisposable
         if (!tab.IsStandalone || tab.IsSaving || (tab.IsDirty && !discard) || !DrawingTabs.Contains(tab)) return;
         var index = DrawingTabs.IndexOf(tab);
         var wasActive = SelectedDrawingTab == tab;
-        RemoveRecovery(tab);
+        RemoveRecovery(tab.RecoveryKey, tab.Name);
         _dirtyStandaloneDrawings.Remove(tab.Document.Id);
         Commands.ClearHistory(tab.Document.Id);
         DrawingTabs.RemoveAt(index);
@@ -97,12 +100,8 @@ public partial class MainViewModel : IDisposable
     {
         try
         {
-            var recovered = await _recovery.RecoverAsync();
-            foreach (var drawing in recovered)
-            {
-                AddTemporaryTab(drawing);
-                MarkActiveWorkDirty();
-            }
+            var recovered = await DiscoverRecoveryAsync();
+            foreach (var copy in recovered) await RestoreRecoveryAsync(copy);
             if (recovered.Count > 0) StatusText = recovered.Count == 1
                 ? "Recovered one unsaved drawing. Save to keep it."
                 : $"Recovered {recovered.Count} unsaved drawings. Save to keep them.";
@@ -119,29 +118,42 @@ public partial class MainViewModel : IDisposable
         {
             foreach (var tab in _dirtyStandaloneDrawings.Values.ToArray())
             {
-                if (!tab.IsTemporary || !tab.IsDirty || tab.EditVersion == tab.RecoveryVersion ||
+                if (!tab.IsDirty || tab.EditVersion == tab.RecoveryVersion ||
                     !_dirtyStandaloneDrawings.ContainsKey(tab.Document.Id)) continue;
                 var version = tab.EditVersion;
                 try
                 {
-                    await _recovery.WriteAsync(tab.Document);
+                    await _recovery.WriteAsync(tab.RecoveryKey, tab.SourcePath, new(null, [tab.Document]));
                     tab.RecoveryVersion = version;
                 }
                 catch (Exception exception) { StatusText = $"Could not back up {tab.Name}: {exception.Message}"; }
+            }
+            foreach (var tab in DirtyProjectTabs.ToArray())
+            {
+                var workspace = tab.Workspace!;
+                var version = tab.EditVersion;
+                if (version == tab.RecoveryVersion || workspace.IsSaving || !_dirtyProjectIds.Contains(workspace.Project.Id)) continue;
+                try
+                {
+                    await _recovery.WriteAsync(tab.RecoveryKey, workspace.ProjectFilePath, DocumentSnapshot.Capture(workspace));
+                    tab.RecoveryVersion = version;
+                }
+                catch (Exception exception) { StatusText = $"Could not back up {tab.Title}: {exception.Message}"; }
             }
         }
         finally { _writingRecovery = false; }
     }
 
-    private void RemoveRecovery(DrawingTabViewModel tab)
+    private void RemoveRecovery(Guid key, string name)
     {
-        try { _recovery.Remove(tab.Document.Id); }
-        catch (Exception exception) { StatusText = $"Could not remove recovery copy for {tab.Name}: {exception.Message}"; }
+        try { _recovery.Remove(key); }
+        catch (Exception exception) { WarningMessage = $"Could not remove recovery copy for {name}: {exception.Message}"; }
     }
 
     public void DiscardRecoveryCopies()
     {
-        foreach (var tab in _dirtyStandaloneDrawings.Values) RemoveRecovery(tab);
+        foreach (var tab in _dirtyStandaloneDrawings.Values) RemoveRecovery(tab.RecoveryKey, tab.Name);
+        foreach (var tab in DirtyProjectTabs) RemoveRecovery(tab.RecoveryKey, tab.Title);
     }
 
     public void Dispose() => _recovery.Dispose();

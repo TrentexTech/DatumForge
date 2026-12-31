@@ -388,6 +388,7 @@ public partial class MainViewModel : ViewModelBase
             foreach (var tab in _dirtyStandaloneDrawings.Values.ToArray())
                 if (!await SaveStandaloneDrawingAsync(tab)) return false;
 
+            if (HasUnsavedWork) return false;
             StatusText = $"Saved all work at {DateTime.Now:t}";
             return true;
         }
@@ -404,11 +405,14 @@ public partial class MainViewModel : ViewModelBase
 
     private async Task SaveProjectAsync(ProjectWorkspace workspace)
     {
+        var tab = ProjectTabs.Single(t => t.Workspace == workspace);
+        var version = tab.EditVersion;
         await _store.SaveAsync(workspace);
-        foreach (var project in ProjectTabs.Where(tab => tab.Workspace == workspace))
-            foreach (var drawing in project.Drawings)
-                drawing.NotifyRevisionChanged();
+        foreach (var drawing in tab.Drawings) drawing.NotifyRevisionChanged();
+        if (tab.EditVersion != version)
+            throw new InvalidOperationException("The project changed while saving. Save again to include the latest edits.");
         _dirtyProjectIds.Remove(workspace.Project.Id);
+        RemoveRecovery(tab.RecoveryKey, tab.Title);
     }
 
     [RelayCommand]
@@ -625,7 +629,10 @@ public partial class MainViewModel : ViewModelBase
             _dirtyStandaloneDrawings[standaloneTab.Document.Id] = standaloneTab;
         }
         else if (SelectedProjectTab?.Workspace is { } workspace)
+        {
+            SelectedProjectTab.EditVersion++;
             _dirtyProjectIds.Add(workspace.Project.Id);
+        }
         else
             return;
 

@@ -27,6 +27,9 @@ public sealed class ProjectTabViewModel
     public bool IsWelcome { get; }
     public bool IsLooseDrawings { get; }
     public bool CanClose => Workspace is not null;
+    internal Guid RecoveryKey { get; set; } = Guid.NewGuid();
+    internal int EditVersion { get; set; }
+    internal int RecoveryVersion { get; set; }
 }
 
 public sealed class DrawingTabViewModel : ViewModelBase
@@ -49,6 +52,7 @@ public sealed class DrawingTabViewModel : ViewModelBase
     public int Revision => Document.Revision;
     internal void NotifyRevisionChanged() => OnPropertyChanged(nameof(Revision));
     internal int EditVersion { get; private set; }
+    internal Guid RecoveryKey { get; set; } = Guid.NewGuid();
     internal int RecoveryVersion { get; set; }
     internal bool IsSaving { get; set; }
     internal LayoutDefinition? LastLayout { get; set; }

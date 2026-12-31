@@ -5,7 +5,7 @@ using DatumForge.Core.Models;
 
 namespace DatumForge.Infrastructure.Persistence;
 
-public sealed class ProjectStore
+public sealed partial class ProjectStore
 {
     public const string ProjectExtension = ".dfproj";
     public const string DrawingExtension = ".dfdraw";
@@ -311,7 +311,7 @@ public sealed class ProjectStore
     {
         var fullRoot = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
         var fullPath = Path.GetFullPath(Path.Combine(root, relativePath));
-        if (!fullPath.StartsWith(fullRoot, StringComparison.OrdinalIgnoreCase))
+        if (!fullPath.StartsWith(fullRoot, OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal))
             throw new InvalidDataException($"Path '{relativePath}' escapes the project directory.");
         return fullPath;
     }

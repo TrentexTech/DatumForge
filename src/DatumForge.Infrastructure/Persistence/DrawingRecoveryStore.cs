@@ -3,7 +3,7 @@ using DatumForge.Core.Models;
 
 namespace DatumForge.Infrastructure.Persistence;
 
-// Each untitled drawing owns a separate lease so another running instance skips it.
+// Each tab owns a separate lease, even when two processes edit the same file.
 public sealed class DrawingRecoveryStore(string settingsDirectory) : IDisposable
 {
     private readonly string _directory = Path.Combine(settingsDirectory, "Temp");
@@ -22,9 +22,9 @@ public sealed class DrawingRecoveryStore(string settingsDirectory) : IDisposable
         return lease;
     }
 
-    public async Task<IReadOnlyList<DrawingDocument>> RecoverAsync()
+    public async Task<IReadOnlyList<RecoveryCopy>> DiscoverAsync()
     {
-        var recovered = new List<DrawingDocument>();
+        var recovered = new List<RecoveryCopy>();
         if (!Directory.Exists(_directory)) return recovered;
         foreach (var path in Directory.EnumerateFiles(_directory, "*.draft"))
         {
@@ -36,14 +36,23 @@ public sealed class DrawingRecoveryStore(string settingsDirectory) : IDisposable
             try
             {
                 await using var stream = File.OpenRead(path);
-                var drawing = await JsonSerializer.DeserializeAsync<DrawingDocument>(stream, RecoveryOptions);
-                if (drawing is null || drawing.Id != id || drawing.ProjectId is not null ||
-                    drawing.FormatVersion > DrawingDocument.ExtendedPrecisionFormatVersion ||
-                    drawing.Layers is not { Count: > 0 } || drawing.Layers.Any(layer => layer is null) ||
-                    drawing.Entities is null || drawing.Entities.Any(entity => entity?.Points is null))
-                    throw new InvalidDataException("Invalid temporary drawing.");
-                ProjectStore.ValidateHatches(drawing);
-                recovered.Add(drawing);
+                using var json = await JsonDocument.ParseAsync(stream);
+                if (json.RootElement.ValueKind != JsonValueKind.Object) throw new InvalidDataException();
+                RecoveryCopy? copy;
+                if (json.RootElement.TryGetProperty(nameof(RecoveryCopy.Snapshot), out _))
+                    copy = json.Deserialize<RecoveryCopy>(RecoveryOptions);
+                else
+                {
+                    // Legacy drafts were raw untitled drawings keyed by drawing ID.
+                    var drawing = json.Deserialize<DrawingDocument>(RecoveryOptions);
+                    if (drawing?.Id != id || drawing.ProjectId is not null) throw new InvalidDataException();
+                    copy = new(id, "", File.GetLastWriteTimeUtc(path), new(null, [drawing]));
+                }
+                if (copy?.Key != id || copy.Snapshot is null || copy.SourcePath is null ||
+                    (copy.SourcePath.Length > 0 && !Path.IsPathFullyQualified(copy.SourcePath)))
+                    throw new InvalidDataException();
+                copy.Snapshot.Validate();
+                recovered.Add(copy);
             }
             catch (Exception exception) when (exception is JsonException or IOException or InvalidDataException or UnauthorizedAccessException)
             {
@@ -51,18 +60,23 @@ public sealed class DrawingRecoveryStore(string settingsDirectory) : IDisposable
                 RecoveryNotice = $"Could not recover {Path.GetFileName(path)}. The file was preserved.";
             }
         }
-        return recovered;
+        return recovered.OrderByDescending(c => c.SavedAtUtc).ToArray();
     }
 
     private static readonly JsonSerializerOptions RecoveryOptions = new() { PropertyNameCaseInsensitive = true };
 
-    public async Task WriteAsync(DrawingDocument drawing)
+    public async Task<IReadOnlyList<DrawingDocument>> RecoverAsync() =>
+        (await DiscoverAsync()).Where(c => c.Snapshot.Project is null).Select(c => c.Snapshot.Drawings.Single()).ToArray();
+
+    public Task WriteAsync(DrawingDocument drawing) =>
+        WriteAsync(drawing.Id, "", new(null, [drawing]));
+
+    public async Task WriteAsync(Guid id, string sourcePath, DocumentSnapshot document)
     {
         if (_disposed) return;
-        var id = drawing.Id;
         if (!_leases.TryGetValue(id, out var lease)) lease = Acquire(id);
         // Capture the live model before yielding. Slow disk writes must not race edits.
-        var snapshot = JsonSerializer.SerializeToUtf8Bytes(drawing);
+        var snapshot = JsonSerializer.SerializeToUtf8Bytes(new RecoveryCopy(id, sourcePath, DateTimeOffset.UtcNow, document));
         var path = DraftPath(id);
         var pending = Path.Combine(_directory, $"{Guid.NewGuid():N}.tmp");
         try
@@ -77,8 +91,8 @@ public sealed class DrawingRecoveryStore(string settingsDirectory) : IDisposable
     public void Remove(Guid id)
     {
         if (!_leases.ContainsKey(id)) return;
-        try { File.Delete(DraftPath(id)); }
-        finally { Release(id); }
+        File.Delete(DraftPath(id));
+        Release(id);
     }
 
     private void Release(Guid id)
