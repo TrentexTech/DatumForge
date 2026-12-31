@@ -132,9 +132,15 @@ Open **Insert → Holes**. On a blank drawing you can leave **Through hole** sel
 | Through hole | The diameter of the straight opening. |
 | Counterbore | The smaller opening, then the wider recess diameter and depth to its flat bottom. |
 | Countersink | The smaller opening, then the widest diameter at the surface and the full angle between the two slopes. |
-| Tapped hole | The drilled opening in drawing units, then the thread diameter and pitch in millimeters. Pitch is the distance between adjacent threads. |
+| Tapped hole | Choose a **Metric coarse** size or enter a custom drill diameter, thread diameter and pitch. Pitch is the distance between adjacent threads. |
 
-The small cross-sections explain the shapes. The drawing shows a top view and a size note. Depth and angle appear in the note. The example sizes are editable drafting values. They do not determine the correct drill for a particular fastener.
+The small cross-sections explain the shapes. The drawing shows a top view and a size note. Depth and angle appear in the note.
+
+For a new **Tapped hole**, choose **M6** to fill in a 6 mm thread diameter, 1 mm pitch and 5 mm tap drill. The preview and the placed hole show the drilled opening, the thread arc and the note `M6 × 1 THRU`. The drill diameter follows the drawing units. Thread diameter and pitch always use millimeters. Editing any of the three sizes switches to **Custom**, so you can also enter a fine pitch and its drill size.
+
+**Use existing circles** keeps the actual openings. When a preset differs from the selected opening, the dialog shows the suggested drill and the existing diameter. The thread diameter must still exceed the opening.
+
+The M1–M68 presets use [Thürmer Tools’ metric coarse cutting-tap chart](https://www.thurmer.com/special-sizes-faq/), with a 10.2 mm M12 drill from [Rapid Manufacturing’s tap drill chart](https://rapidmanufacturing.com.au/tools/metric-tap-drill-chart). These are drafting defaults for cutting taps. Check the tap manufacturer's recommendation for your material and process, especially for forming taps.
 
 Use `DRAFT HOLE 8 30 40 Right` to create a through hole of diameter 8 at (30, 40), a center mark and a note on the right. Append a feature, for example `DRAFT HOLE 8 30 40 Right COUNTERBORE 14 6`. The opening and all annotations share one undo step. Use `DRAFT THROUGH Right` on existing circles to add just the marks and note.
 

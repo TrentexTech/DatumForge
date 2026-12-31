@@ -793,6 +793,131 @@ public sealed partial class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task HoleFeaturesAllMetricPresetsProduceValidPreviews() => InWorkspace((window, owner, _) =>
+    {
+        var dialog = OpenHoles(window);
+        Click(window, dialog.FindControl<RadioButton>("TappedHole")!);
+        var sizes = dialog.FindControl<ComboBox>("ThreadSize")!;
+        var preview = dialog.FindControl<DrawingViewport>("PreviewCanvas")!;
+        Assert.Equal(MetricThread.Coarse.Count + 1, sizes.ItemCount);
+        double previous = 0;
+        foreach (var thread in MetricThread.Coarse)
+        {
+            Assert.True(thread.Diameter > previous);
+            previous = thread.Diameter;
+            sizes.SelectedItem = thread.Name;
+            Assert.True(dialog.FindControl<Button>("ApplyDraft")!.IsEnabled, thread.Name);
+            var items = preview.Drawing!.Entities;
+            Assert.Equal(thread.Drill / 2, items[0].Radius);
+            Assert.Equal(thread.Diameter / 2, items[1].Radius, 8);
+            Assert.Equal(FormattableString.Invariant($"{thread.Name} × {thread.Pitch} THRU"), items[^1].Text);
+        }
+        Assert.Empty(owner.ActiveDrawing!.Entities);
+    });
+
+    [Fact]
+    public Task HoleFeaturesMetricPresetDrivesPreviewPlacementAndUndo() => InWorkspace((window, owner, _) =>
+    {
+        var dialog = OpenHoles(window);
+        var sizes = dialog.FindControl<ComboBox>("ThreadSize")!;
+        Assert.False(sizes.IsEffectivelyVisible);
+        Click(window, dialog.FindControl<RadioButton>("TappedHole")!);
+        sizes.SelectedItem = "M6";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("M6", sizes.SelectedItem);
+        Assert.Equal("6", dialog.FindControl<TextBox>("Diameter")!.Text);
+        Assert.Equal("1", dialog.FindControl<TextBox>("Detail")!.Text);
+        Assert.Equal("5", dialog.FindControl<TextBox>("Opening")!.Text);
+        Assert.Equal("M6 × 1 THRU", dialog.FindControl<TextBlock>("Note")!.Text);
+        var preview = dialog.FindControl<DrawingViewport>("PreviewCanvas")!.Drawing!;
+        Assert.Equal(2.5, preview.Entities[0].Radius);
+        Assert.Equal(3, preview.Entities[1].Radius, 8);
+        Assert.Empty(owner.ActiveDrawing!.Entities);
+        Click(window, dialog.FindControl<Button>("ApplyDraft")!);
+        Dispatcher.UIThread.RunJobs();
+        window.KeyTextInput("30,10");
+        Press(window, PhysicalKey.Enter);
+        var created = owner.ActiveDrawing.Entities;
+        Assert.Equal(new CadPoint(30, 10), created[0].Points[0]);
+        Assert.Equal(2.5, created[0].Radius);
+        Assert.Equal("M6 × 1 THRU", created[^1].Text);
+        owner.UndoCommand.Execute(null);
+        Assert.Empty(owner.ActiveDrawing.Entities);
+    });
+
+    [Fact]
+    public Task HoleFeaturesSwitchBetweenCoarsePresetsAndCustomDimensions() => InWorkspace((window, owner, _) =>
+    {
+        var dialog = OpenHoles(window);
+        var opening = dialog.FindControl<TextBox>("Opening")!;
+        opening.Text = "11";
+        Click(window, dialog.FindControl<RadioButton>("TappedHole")!);
+        var sizes = dialog.FindControl<ComboBox>("ThreadSize")!;
+        var pitch = dialog.FindControl<TextBox>("Detail")!;
+        Assert.Equal("M10", sizes.SelectedItem);
+        Assert.Equal(8.5, double.Parse(opening.Text!));
+        sizes.SelectedItem = "M8";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(6.8, double.Parse(opening.Text!));
+        Assert.Equal(1.25, double.Parse(pitch.Text!));
+        pitch.Text = "1";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Custom", sizes.SelectedItem);
+        opening.Text = "7";
+        Click(window, dialog.FindControl<RadioButton>("Through")!);
+        Assert.Equal("11", opening.Text);
+        Click(window, dialog.FindControl<RadioButton>("TappedHole")!);
+        Assert.Equal("7", opening.Text);
+        Assert.Equal("1", pitch.Text);
+        sizes.SelectedItem = "M2.5";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(2.05, double.Parse(opening.Text!));
+        Assert.Equal("M2.5 × 0.45 THRU", dialog.FindControl<TextBlock>("Note")!.Text);
+        opening.Text = "2";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Custom", sizes.SelectedItem);
+    });
+
+    [Fact]
+    public Task HoleFeaturesConvertOnlyTheDrillForInchDrawings() => InWorkspace((window, owner, _) =>
+    {
+        owner.ActiveDrawing!.Units = DrawingUnits.Inches;
+        var dialog = OpenHoles(window);
+        Click(window, dialog.FindControl<RadioButton>("TappedHole")!);
+        dialog.FindControl<ComboBox>("ThreadSize")!.SelectedItem = "M12";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(10.2 / 25.4, double.Parse(dialog.FindControl<TextBox>("Opening")!.Text!), tolerance: 1e-12);
+        Click(window, dialog.FindControl<Button>("CreateAt")!);
+        Dispatcher.UIThread.RunJobs();
+        var entities = owner.ActiveDrawing.Entities;
+        Assert.Equal(5.1 / 25.4, entities[0].Radius, tolerance: 1e-12);
+        Assert.Equal(6 / 25.4, entities[1].Radius, 10);
+        Assert.Equal("M12 × 1.75 THRU", entities[^1].Text);
+    });
+
+    [Fact]
+    public Task HoleFeaturesPresetsKeepExistingCirclesAndExplainDrillDifferences() => InWorkspace((window, owner, _) =>
+    {
+        owner.RunScript("C 0,0 2.5\nSELECT ALL");
+        var dialog = OpenHoles(window);
+        Click(window, dialog.FindControl<RadioButton>("TappedHole")!);
+        var sizes = dialog.FindControl<ComboBox>("ThreadSize")!;
+        var feedback = dialog.FindControl<TextBlock>("Feedback")!;
+        sizes.SelectedItem = "M8";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("suggested drill", feedback.Text);
+        Assert.True(dialog.FindControl<TextBox>("Opening")!.IsReadOnly);
+        sizes.SelectedItem = "M6";
+        Dispatcher.UIThread.RunJobs();
+        Assert.DoesNotContain("suggested drill", feedback.Text);
+        Click(window, dialog.FindControl<Button>("ApplyDraft")!);
+        Dispatcher.UIThread.RunJobs();
+        var entities = owner.ActiveDrawing!.Entities;
+        Assert.Equal(2.5, Assert.Single(entities, e => e.Kind == EntityKind.Circle).Radius);
+        Assert.Equal("M6 × 1 THRU", entities[^1].Text);
+    });
+
+    [Fact]
     public Task HoleFeaturesSwitchToTappedPilot() => InWorkspace((window, owner, _) =>
     {
         owner.RunScript("C 0,0 3\nSELECT ALL");

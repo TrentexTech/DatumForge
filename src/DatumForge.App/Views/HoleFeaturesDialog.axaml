@@ -4,6 +4,9 @@
         x:Class="DatumForge.App.Views.HoleFeaturesDialog" Classes="dialog"
         AutomationProperties.Name="Holes" Width="948" Height="680" MinWidth="760" MinHeight="480">
     <UserControl.Styles>
+        <Style Selector="TextBlock.warning">
+            <Setter Property="Foreground" Value="{DynamicResource DfWarning}" />
+        </Style>
         <Style Selector="TextBlock.problem">
             <Setter Property="Foreground" Value="{DynamicResource DfError}" />
         </Style>
@@ -57,28 +60,23 @@
         </Grid>
         <Grid Grid.Row="2" ColumnDefinitions="332,*">
             <ScrollViewer Classes="dialog-body">
-                <StackPanel Margin="0,0,16,0" Spacing="12">
+                <StackPanel Margin="0,0,16,0" Spacing="10">
                     <StackPanel Orientation="Horizontal" Spacing="14">
                         <RadioButton x:Name="NewHole" Content="New hole" GroupName="HoleSource" />
                         <RadioButton x:Name="Existing" Content="Use existing circles" GroupName="HoleSource" />
                     </StackPanel>
                     <TextBlock x:Name="Hint" Classes="dialog-detail" />
-                    <StackPanel x:Name="OpeningFields" Spacing="12">
-                        <StackPanel Classes="form-field">
+                    <Grid x:Name="SizeFields" ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <StackPanel x:Name="ThreadField" Classes="form-field">
+                            <TextBlock Classes="field-label" Text="Metric coarse" />
+                            <ComboBox x:Name="ThreadSize" Classes="form" MaxDropDownHeight="300"
+                                      AutomationProperties.Name="Metric coarse thread size" />
+                        </StackPanel>
+                        <StackPanel x:Name="OpeningField" Classes="form-field">
                             <TextBlock x:Name="OpeningLabel" Classes="field-label" Text="Opening diameter" />
                             <TextBox x:Name="Opening" Classes="form" AutomationProperties.Name="Opening diameter" />
                         </StackPanel>
-                        <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                            <StackPanel Classes="form-field">
-                                <TextBlock x:Name="CenterXLabel" Classes="field-label" Text="Center X" />
-                                <TextBox x:Name="CenterX" Classes="form" AutomationProperties.Name="Center X" />
-                            </StackPanel>
-                            <StackPanel Grid.Column="1" Classes="form-field">
-                                <TextBlock x:Name="CenterYLabel" Classes="field-label" Text="Center Y" />
-                                <TextBox x:Name="CenterY" Classes="form" AutomationProperties.Name="Center Y" />
-                            </StackPanel>
-                        </Grid>
-                    </StackPanel>
+                    </Grid>
                     <StackPanel x:Name="CircleFields" Spacing="6">
                         <Grid ColumnDefinitions="*,Auto">
                             <TextBlock x:Name="SelectedSize" Classes="field-label" TextWrapping="Wrap" VerticalAlignment="Center" />
@@ -97,10 +95,20 @@
                             <TextBox x:Name="Detail" Classes="form" AutomationProperties.Name="Depth" />
                         </StackPanel>
                     </Grid>
-                    <StackPanel Classes="form-field">
-                        <TextBlock Classes="field-label" Text="Size note position" />
-                        <ComboBox x:Name="Side" Classes="form" AutomationProperties.Name="Note side" />
-                    </StackPanel>
+                    <Grid x:Name="CenterFields" ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <StackPanel Classes="form-field">
+                            <TextBlock x:Name="CenterXLabel" Classes="field-label" Text="Center X" />
+                            <TextBox x:Name="CenterX" Classes="form" AutomationProperties.Name="Center X" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Classes="form-field">
+                            <TextBlock x:Name="CenterYLabel" Classes="field-label" Text="Center Y" />
+                            <TextBox x:Name="CenterY" Classes="form" AutomationProperties.Name="Center Y" />
+                        </StackPanel>
+                    </Grid>
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <TextBlock Classes="field-label" Text="Size note position" VerticalAlignment="Center" />
+                        <ComboBox Grid.Column="1" x:Name="Side" Classes="form" AutomationProperties.Name="Note side" />
+                    </Grid>
                 </StackPanel>
             </ScrollViewer>
             <Grid Grid.Column="1" RowDefinitions="Auto,*,Auto" RowSpacing="10">

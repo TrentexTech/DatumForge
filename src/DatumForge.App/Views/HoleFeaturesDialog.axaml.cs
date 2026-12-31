@@ -25,6 +25,11 @@ public partial class HoleFeaturesDialog : ModalDialog
     private readonly bool _canPlace;
     private readonly Dictionary<string, (string? Diameter, string? Detail)> _sizes = [];
     private DraftTool? _type;
+    private string? _otherOpening;
+    private string? _tapOpening;
+    private bool IsTap => _type?.Code == "TAP";
+    private MetricThread? Preset => IsTap && ThreadSize.SelectedIndex > 0
+        ? MetricThread.Coarse[ThreadSize.SelectedIndex - 1] : null;
     private bool _changing;
     private bool _manualView;
     private Guid[] _focus = [];
@@ -53,7 +58,16 @@ public partial class HoleFeaturesDialog : ModalDialog
         Side.SelectedIndex = 0;
         Opening.Text = Length("8");
         CenterX.Text = CenterY.Text = "0";
-        OpeningLabel.Text = $"Opening diameter ({_unit})";
+        ThreadSize.ItemsSource = MetricThread.Coarse.Select(t => t.Name).Prepend("Custom").ToArray();
+        ThreadSize.SelectedIndex = 0;
+        ThreadSize.SelectionChanged += (_, _) =>
+        {
+            if (_changing) return;
+            _changing = true;
+            ApplyPreset();
+            _changing = false;
+            Refresh();
+        };
         CenterXLabel.Text = $"Center X ({_unit})";
         CenterYLabel.Text = $"Center Y ({_unit})";
         PreviewCanvas.Layout = new() { ShowGrid = false };
@@ -61,7 +75,13 @@ public partial class HoleFeaturesDialog : ModalDialog
         PreviewCanvas.AddHandler(PointerWheelChangedEvent, (_, _) => _manualView = true, RoutingStrategies.Tunnel);
         PreviewCanvas.AddHandler(PointerPressedEvent, Pick, RoutingStrategies.Tunnel);
         foreach (var box in new[] { Opening, CenterX, CenterY, Diameter, Detail })
-            box.TextChanged += (_, _) => Refresh();
+            box.TextChanging += (_, _) =>
+            {
+                if (_changing) return;
+                if (Preset != null && (box == Opening || box == Diameter || box == Detail))
+                    ThreadSize.SelectedIndex = 0;
+                else Refresh();
+            };
         Side.SelectionChanged += (_, _) => Refresh();
         Circles.SelectionChanged += (_, _) => Refresh();
         Existing.IsCheckedChanged += (_, _) =>
@@ -78,14 +98,38 @@ public partial class HoleFeaturesDialog : ModalDialog
         (UseExisting ? Counterbore : Through).IsChecked = true;
     }
 
-    private string Length(string millimeters) =>
-        (double.Parse(millimeters, CultureInfo.InvariantCulture) / _drawing.Units.MillimetersPerUnit()).ToString("G8");
+    private string Length(string millimeters) => Length(double.Parse(millimeters, CultureInfo.InvariantCulture));
+
+    private string Length(double millimeters) => (millimeters / _drawing.Units.MillimetersPerUnit()).ToString("G12");
+
+    private void ApplyPreset()
+    {
+        if (Preset is not { } thread) return;
+        Diameter.Text = thread.Diameter.ToString();
+        Detail.Text = thread.Pitch.ToString();
+        Opening.Text = Length(thread.Drill);
+    }
 
     private void ChangeType(DraftTool tool)
     {
         _changing = true;
         if (_type is { Code: not "THROUGH" }) _sizes[_type.Code] = (Diameter.Text, Detail.Text);
+        // Keep the tap drill independent of the opening shared by the other hole types.
+        if (IsTap)
+        {
+            _tapOpening = Opening.Text;
+            Opening.Text = _otherOpening;
+        }
         _type = tool;
+        if (IsTap)
+        {
+            _otherOpening = Opening.Text;
+            if (_tapOpening != null) Opening.Text = _tapOpening;
+            else if (!UseExisting) ThreadSize.SelectedItem = "M10";
+        }
+        ThreadField.IsVisible = IsTap;
+        Grid.SetColumn(OpeningField, IsTap ? 1 : 0);
+        Grid.SetColumnSpan(OpeningField, IsTap ? 1 : 2);
         Hint.Text = tool.Hint;
         FeatureFields.IsVisible = tool.Code != "THROUGH";
         if (FeatureFields.IsVisible)
@@ -99,6 +143,7 @@ public partial class HoleFeaturesDialog : ModalDialog
             if (!_sizes.TryGetValue(tool.Code, out var saved))
                 saved = (tool.Code == "TAP" ? a.Value : Length(a.Value), tool.Code == "COUNTERBORE" ? Length(b.Value) : b.Value);
             (Diameter.Text, Detail.Text) = saved;
+            ApplyPreset();
         }
         _changing = false;
         Refresh();
@@ -148,7 +193,13 @@ public partial class HoleFeaturesDialog : ModalDialog
         if (_changing || _type == null) return null;
         var selected = UseExisting ? Circles.SelectedItems!.Cast<CircleRow>().ToArray() : [];
         var ids = selected.Select(r => r.Circle.Id).ToHashSet();
-        OpeningFields.IsVisible = !UseExisting;
+        SizeFields.IsVisible = IsTap || !UseExisting;
+        OpeningField.IsVisible = !UseExisting || Preset != null;
+        Opening.IsReadOnly = UseExisting;
+        OpeningLabel.Text = !IsTap ? $"Opening diameter ({_unit})" :
+            UseExisting ? $"Suggested drill ({_unit})" : $"Tap drill Ø ({_unit})";
+        AutomationProperties.SetName(Opening, OpeningLabel.Text);
+        CenterFields.IsVisible = !UseExisting;
         CircleFields.IsVisible = UseExisting;
         ClearPicks.IsEnabled = ids.Count > 0;
         SelectedSize.Text = selected.Length switch
@@ -191,9 +242,13 @@ public partial class HoleFeaturesDialog : ModalDialog
         Note.Text = result.Success ? preview.Entities[^1].Text : "";
         ApplyDraft.IsEnabled = CreateAt.IsEnabled = result.Success;
         var needsPick = UseExisting && ids.Count == 0;
+        var mismatch = Preset is { } thread && selected.Any(row =>
+            Math.Abs(row.Size * _drawing.Units.MillimetersPerUnit() - thread.Drill) > 1e-6);
+        Feedback.Classes.Set("warning", result.Success && mismatch);
         Feedback.Classes.Set("problem", !result.Success && !needsPick);
         Feedback.Text = needsPick ? "Choose the circles that represent the openings. You can apply one note to several equal holes." :
             !result.Success ? result.Message :
+            mismatch ? $"The suggested drill for {ThreadSize.SelectedItem} is Ø{Opening.Text} {_unit}. Applying keeps the existing Ø{selected[0].Size:G6} {_unit} opening." :
             UseExisting ? $"Keep {ids.Count} existing {(ids.Count == 1 ? "circle" : "circles")} and add the details shown in blue." :
             PlaceOnCanvas ? "Choose Place in drawing to snap the center, or Create at X,Y to use the coordinates shown." : "Create the hole at the entered center.";
         return result.Success ? new(ids.ToArray(), command, PlaceOnCanvas) : null;

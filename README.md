@@ -48,7 +48,7 @@ Use [Modify → Stretch](docs/editing.md#stretch) to move several vertices toget
 
 Use [Modify → Array](docs/editing.md#array) to repeat selected objects along a line, in a rectangular grid or around a center. Set the counts beside the command field and preview the copies on the canvas.
 
-Choose [Insert → Holes](docs/mechanical.md#holes) to place a through hole, counterbore, countersink or tapped hole. Start with a diameter, or pick existing circles in the preview to add details and a shared note.
+Choose [Insert → Holes](docs/mechanical.md#holes) to place a through hole, counterbore, countersink or tapped hole. Start with a diameter, or pick existing circles in the preview to add details and a shared note. For a tapped hole, choose a metric coarse size to fill in the pitch and drill diameter.
 
 Choose [Insert → Spur gear](docs/mechanical.md#external-spur-gears) to preview an external involute gear and an optional bore. Choose **Place in drawing** to snap or type the center and aim the first tooth, or **Create at X,Y** to use the dialog values. Try `DRAFT GEAR 24 2 20 10` for 24 teeth, module 2, a 20° pressure angle and a Ø10 bore.
 

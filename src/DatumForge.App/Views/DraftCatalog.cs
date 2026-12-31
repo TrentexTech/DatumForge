@@ -71,7 +71,7 @@ internal static class DraftCatalog
             new("Recess diameter", "14"), new("Recess depth", "6"), Side),
         new("Countersink", "COUNTERSINK", "The smaller opening widens into a cone at the top. The mouth is its widest part. Enter the full angle between the sloping sides.",
             new("Mouth diameter", "16"), new("Included angle (°)", "90"), Side),
-        new("Tapped hole", "TAP", "An internal thread. The opening is the smaller drilled hole. Pitch is the distance between threads. Use mm for both thread values.",
+        new("Tapped hole", "TAP", "Choose a size for a cutting tap. Pitch is the distance between threads. Edit a value for a custom thread.",
             new("Thread diameter (mm)", "10"), new("Pitch (mm)", "1.5"), Side),
     ];
 
