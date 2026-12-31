@@ -43,6 +43,8 @@ Use Avalonia device-independent units. These are starting sizes for single-line 
 
 Use the [shared type resources](../src/DatumForge.App/App.axaml). Use `DfUiFont` (Inter) for interface text and `DfCodeFont` for source text and aligned coordinate readouts. Inherit the body defaults where possible.
 
+`DfUiFont` and the [application default](../src/DatumForge.App/AppFonts.cs) both use `fonts:Inter#Inter` to select the bundled collection. Viewport lettering and annotations use that default for both measurement and rendering. Keep the desktop and headless builders on `WithDatumForgeFonts()` so they resolve the same faces.
+
 | Role | Resource | Size and weight |
 | --- | --- | --- |
 | Page or dialog title | `DfTitleSize` | 20 semibold |

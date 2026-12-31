@@ -558,7 +558,8 @@ public sealed partial class DrawingViewport
         string.IsNullOrWhiteSpace(entity.Text) ? "Text" : entity.Text;
 
     internal static FormattedText FormatLettering(string content, double size, IBrush brush) =>
-        new(content, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, new Typeface("Inter"), size, brush);
+        new(content, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
+            new Typeface(FontManager.Current.DefaultFontFamily), size, brush);
 
     // Imported and legacy text may lack the line box saved by the Text tool.
     private readonly Dictionary<string, TextPlacement> _letteringMetrics = new(StringComparer.Ordinal);
@@ -729,7 +730,7 @@ public sealed partial class DrawingViewport
 
     private static FormattedText FormatAnnotation(string line, double size, IBrush brush) =>
         new(line, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
-            new Typeface("Inter", FontStyle.Normal, FontWeight.SemiBold, FontStretch.Normal), size, brush);
+            new Typeface(FontManager.Current.DefaultFontFamily, FontStyle.Normal, FontWeight.SemiBold), size, brush);
 
     // Measure at a fixed size so font rounding cannot move the label as the viewport zooms.
     internal static double MeasureAnnotationInEms(string line) =>

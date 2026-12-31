@@ -10,6 +10,7 @@ using Avalonia.Media;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using DatumForge.App;
 using DatumForge.App.Controls;
 using DatumForge.App.ViewModels;
 using DatumForge.Core.Editing;
@@ -23,7 +24,7 @@ namespace DatumForge.Tests;
 public sealed partial class DrawingAidsBarTests
 {
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<DatumForge.App.App>()
-        .UseSkia().WithInterFont()
+        .UseSkia().WithDatumForgeFonts()
         .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false, OverlayPopups = true });
 
     private static void Click(Window window, Control control)
@@ -81,11 +82,39 @@ public sealed partial class DrawingAidsBarTests
             }
             finally
             {
+                // Finish any test-only prompts and pending renders while the session's fonts are still registered.
+                window.ActiveDialog?.Close();
                 window.Close();
+                while (window.ActiveDialog is DatumForge.App.Views.UnsavedChangesDialog prompt)
+                    prompt.Close(DatumForge.App.Views.UnsavedChangesChoice.Discard);
+                Dispatcher.UIThread.RunJobs();
                 directory.Delete(true);
             }
         }, CancellationToken.None);
     }
+
+    [Fact]
+    public Task WorkspaceAndDrawingUseBundledInter() => InWorkspace((window, _, _) =>
+    {
+        var bundled = new FontFamily("fonts:Inter#Inter");
+        Assert.Equal(bundled.Key!.Source, FontManager.Current.DefaultFontFamily.Key?.Source);
+        Assert.Equal(bundled.Key.Source, window.FontFamily.Key?.Source);
+        Assert.Equal(bundled.Name, window.FontFamily.Name);
+
+        const string sample = "4 × Ø10 mm Wi";
+        foreach (var weight in new[] { FontWeight.Normal, FontWeight.SemiBold })
+        {
+            var face = new Typeface(bundled, FontStyle.Normal, weight);
+            Assert.StartsWith("Inter", face.GlyphTypeface.FamilyName);
+            Assert.Equal(weight, face.GlyphTypeface.Weight);
+            var reference = new FormattedText(sample, System.Globalization.CultureInfo.InvariantCulture,
+                FlowDirection.LeftToRight, face, 100, Brushes.Black);
+            var actual = weight == FontWeight.Normal
+                ? DrawingViewport.FormatLettering(sample, 100, Brushes.Black).WidthIncludingTrailingWhitespace / 100
+                : DrawingViewport.MeasureAnnotationInEms(sample);
+            Assert.Equal(reference.WidthIncludingTrailingWhitespace / 100, actual);
+        }
+    });
 
     [Fact]
     public Task CommandFieldKeepsInvalidInputAndFocusVisibleInBothThemes() => InWorkspace((window, _, _) =>

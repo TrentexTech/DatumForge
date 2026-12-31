@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
+using DatumForge.App;
 using DatumForge.App.Controls;
 using DatumForge.App.ViewModels;
 using DatumForge.Core.Editing;
@@ -17,7 +18,7 @@ public sealed class ViewportInputCollection;
 public sealed partial class ViewportFeedbackTests
 {
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<Application>()
-        .UseSkia().WithInterFont().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
+        .UseSkia().WithDatumForgeFonts().UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false });
 
     private static async Task InViewport(Action<Window, DrawingViewport> test)
     {
