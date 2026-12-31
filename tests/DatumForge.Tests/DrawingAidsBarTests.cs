@@ -3889,6 +3889,19 @@ public sealed partial class DrawingAidsBarTests
         Click(window, ribbon);
         Dispatcher.UIThread.RunJobs();
         var panel = window.GetVisualDescendants().OfType<SnappingAidsPanel>().Single();
+        static void AssertSnapMarks(SnappingAidsPanel menu)
+        {
+            foreach (var name in new[] { "GridSnapToggle", "ObjectSnapToggle" })
+            {
+                var button = menu.FindControl<ToggleButton>(name)!;
+                var mark = button.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "StateMark");
+                Assert.True(mark.IsVisible);
+                Assert.Equal(new Size(3, 16), mark.Bounds.Size);
+                Assert.Equal(4, mark.Bounds.Left);
+                Assert.Equal(button.Bounds.Height / 2, mark.Bounds.Center.Y);
+            }
+        }
+        AssertSnapMarks(panel);
         Click(window, panel.FindControl<ToggleButton>("GridSnapToggle")!);
         Assert.False(owner.GridSnapEnabled);
         var indicators = bar.GetVisualDescendants().OfType<Avalonia.Controls.Shapes.Path>()
@@ -3926,6 +3939,7 @@ public sealed partial class DrawingAidsBarTests
         foreach (var name in optional) Assert.True(Mode(statusPanel, name).IsChecked);
         Click(window, statusPanel.FindControl<ToggleButton>("GridSnapToggle")!);
         Assert.True(owner.GridSnapEnabled);
+        AssertSnapMarks(statusPanel);
         Assert.False(owner.GridVisible);
         Assert.Equal(indicators[0].Stroke, indicators[1].Stroke);
         Press(window, PhysicalKey.Escape);

@@ -31,14 +31,14 @@
                            IsVisible="{Binding !SnappingAidsEnabled}" ToolTip.Tip="Click Snapping aids to resume snapping and tracking." />
             </Grid>
             <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
-                <ToggleButton x:Name="GridSnapToggle" Classes="aid-row" IsChecked="{Binding GridSnapEnabled, Mode=OneWay}"
+                <ToggleButton x:Name="GridSnapToggle" Classes="aid-row option-row" IsChecked="{Binding GridSnapEnabled, Mode=OneWay}"
                               Command="{Binding ToggleSnapCommand}" ToolTip.Tip="{Binding GridSnapToolTip}" AutomationProperties.Name="Grid snap">
                     <StackPanel Orientation="Horizontal" Spacing="4">
                         <Path Data="M4,1 V15 M12,1 V15 M1,4 H15 M1,12 H15" />
                         <TextBlock Text="Grid snap" />
                     </StackPanel>
                 </ToggleButton>
-                <ToggleButton Grid.Column="1" x:Name="ObjectSnapToggle" Classes="aid-row" IsChecked="{Binding ObjectSnapEnabled, Mode=OneWay}"
+                <ToggleButton Grid.Column="1" x:Name="ObjectSnapToggle" Classes="aid-row option-row" IsChecked="{Binding ObjectSnapEnabled, Mode=OneWay}"
                               Command="{Binding ToggleObjectSnapCommand}" ToolTip.Tip="{Binding ObjectSnapToolTip}" AutomationProperties.Name="Object snap">
                     <StackPanel Orientation="Horizontal" Spacing="4">
                         <Path Data="M1,15 L5,11 M11,5 L15,1 M5,5 H11 V11 H5 Z" />
