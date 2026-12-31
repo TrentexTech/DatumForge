@@ -127,6 +127,7 @@ public sealed partial class ProjectStore
         try
         {
             var root = workspace.RootDirectory;
+            if (workspace.RequiresExplicitSave) await CheckRestoredProjectAsync(workspace, cancellationToken);
             foreach (var reference in workspace.Project.Drawings)
                 if (workspace.NewDrawingIds.Contains(reference.DrawingId) && Path.Exists(ResolveInsideRoot(root, reference.RelativePath)))
                     throw new IOException($"A file already exists at {reference.RelativePath}. Move it before saving again.");

@@ -50,8 +50,10 @@ public partial class MainViewModel : IDisposable
             }
 
             var version = tab.EditVersion;
+            if (!firstSave && tab.IsRestored) await _store.CheckRestoredDrawingAsync(path, tab.Document);
             if (firstSave) await _store.SaveNewDrawingAsync(path, tab.Document);
             else await _store.SaveDrawingAsync(path, tab.Document);
+            tab.IsRestored = false;
             tab.Saved(path, version);
             if (!tab.IsDirty)
             {
@@ -118,8 +120,8 @@ public partial class MainViewModel : IDisposable
         {
             foreach (var tab in _dirtyStandaloneDrawings.Values.ToArray())
             {
-                if (!tab.IsDirty || tab.EditVersion == tab.RecoveryVersion ||
-                    !_dirtyStandaloneDrawings.ContainsKey(tab.Document.Id)) continue;
+                if (!tab.IsDirty || tab.IsSaving || tab.EditVersion == tab.RecoveryVersion ||
+                    _dirtyStandaloneDrawings.GetValueOrDefault(tab.Document.Id) != tab) continue;
                 var version = tab.EditVersion;
                 try
                 {
@@ -132,7 +134,8 @@ public partial class MainViewModel : IDisposable
             {
                 var workspace = tab.Workspace!;
                 var version = tab.EditVersion;
-                if (version == tab.RecoveryVersion || workspace.IsSaving || !_dirtyProjectIds.Contains(workspace.Project.Id)) continue;
+                if (version == tab.RecoveryVersion || workspace.IsSaving || !ProjectTabs.Contains(tab) ||
+                    !_dirtyProjectIds.Contains(workspace.Project.Id)) continue;
                 try
                 {
                     await _recovery.WriteAsync(tab.RecoveryKey, workspace.ProjectFilePath, DocumentSnapshot.Capture(workspace));

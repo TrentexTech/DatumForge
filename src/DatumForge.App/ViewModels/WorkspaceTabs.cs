@@ -55,6 +55,7 @@ public sealed class DrawingTabViewModel : ViewModelBase
     internal Guid RecoveryKey { get; set; } = Guid.NewGuid();
     internal int RecoveryVersion { get; set; }
     internal bool IsSaving { get; set; }
+    internal bool IsRestored { get; set; }
     internal LayoutDefinition? LastLayout { get; set; }
     public string Title => IsDirty ? $"{Name} (unsaved changes)" : Name;
     public bool HasProjectWarning => IsStandalone && Document.ProjectId is not null;

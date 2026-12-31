@@ -84,6 +84,8 @@ Automatic history defaults to 100 prior revisions and 512 MiB per standalone dra
 
 Restoring a version stages unsaved changes and clears undo history for replaced drawings. A protected checkpoint preserves any unsaved edits before replacement. Saving the restored document continues its current revision sequence. Whole-project restore uses current drawing paths, assigns fresh paths to reintroduced drawings and leaves files removed from the manifest on disk.
 
+Before saving a restored document, DatumForge checks the saved identity, revision and update time again. If another instance has saved changes, create a named checkpoint of your work, then open that checkpoint as a copy. The check does not lock the files against concurrent writers.
+
 ### Compatibility for integrations
 
 The format is pre-1.0 and may change. Pin a DatumForge release and validate `formatVersion` when building a long-lived integration.

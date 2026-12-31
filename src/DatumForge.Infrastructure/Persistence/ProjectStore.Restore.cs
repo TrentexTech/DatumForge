@@ -51,6 +51,29 @@ public sealed partial class ProjectStore
     public static bool SameRevision(DrawingDocument disk, DrawingDocument snapshot) =>
         disk.Id == snapshot.Id && disk.Revision == snapshot.Revision && disk.UpdatedAtUtc == snapshot.UpdatedAtUtc;
 
+    public async Task CheckRestoredDrawingAsync(string path, DrawingDocument drawing, CancellationToken token = default)
+    {
+        if (!File.Exists(path) || !SameRevision(await LoadDrawingAsync(path, token), drawing))
+            throw new InvalidDataException("The saved drawing changed. Keep your work with a checkpoint in Version History.");
+    }
+
+    private async Task CheckRestoredProjectAsync(ProjectWorkspace workspace, CancellationToken token)
+    {
+        var saved = await ReadAsync<ProjectDocument>(workspace.ProjectFilePath, token);
+        var restored = workspace.Project;
+        if (saved.Id != restored.Id || saved.Revision != restored.Revision || saved.UpdatedAtUtc != restored.UpdatedAtUtc)
+            throw new InvalidDataException("The saved project changed. Keep your work with a checkpoint in Version History.");
+        // Check every existing member before writing the first one.
+        foreach (var reference in restored.Drawings)
+        {
+            if (workspace.NewDrawingIds.Contains(reference.DrawingId) ||
+                !workspace.Drawings.TryGetValue(reference.DrawingId, out var drawing)) continue;
+            if (!saved.Drawings.Any(r => r.DrawingId == drawing.Id && r.RelativePath == reference.RelativePath))
+                throw new InvalidDataException("The saved drawing path changed. Create a checkpoint in Version History.");
+            await CheckRestoredDrawingAsync(ResolveInsideRoot(workspace.RootDirectory, reference.RelativePath), drawing, token);
+        }
+    }
+
     public async Task<ProjectWorkspace> SaveProjectCopyAsync(DocumentSnapshot source, string destination)
     {
         var snapshot = Clone(source);

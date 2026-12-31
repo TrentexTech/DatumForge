@@ -39,7 +39,7 @@ public partial class MainViewModel
             else
             {
                 SelectStandaloneWorkspace();
-                var tab = new DrawingTabViewModel(drawing, copy.SourcePath, true);
+                var tab = new DrawingTabViewModel(drawing, copy.SourcePath, true) { IsRestored = true };
                 DrawingTabs.Add(tab);
                 SelectedDrawingTab = tab;
             }

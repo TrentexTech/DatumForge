@@ -131,6 +131,7 @@ public partial class MainViewModel
                 var replacement = new DrawingTabViewModel(document, _drawing.SourcePath, _drawing.IsStandalone)
                 {
                     RecoveryKey = _drawing.RecoveryKey,
+                    IsRestored = true,
                     LastLayout = _drawing.LastLayout
                 };
                 _owner.Commands.ClearHistory(DrawingId);

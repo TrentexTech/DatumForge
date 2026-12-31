@@ -36,6 +36,57 @@ public sealed class RecoveryTests : IDisposable
     }
 
     [Fact]
+    public async Task DrawingChangedAfterRestoreBlocksSaveAndKeepsRecoveryAvailable()
+    {
+        var path = Path.Combine(_root.FullName, "Part.dfdraw");
+        using (var app = Open())
+        {
+            await app.CreateStandaloneDrawingAsync(path);
+            app.AddLayerCommand.Execute(null);
+            await app.SaveRecoveryCopiesAsync();
+        }
+        using var owner = Open();
+        await owner.RestoreRecoveryAsync(Assert.Single(await owner.DiscoverRecoveryAsync()));
+        var other = await _store.LoadDrawingAsync(path);
+        other.Layers.Single().Name = "Other session";
+        await _store.SaveDrawingAsync(path, other);
+        Assert.False(await owner.SaveActiveAsync());
+        Assert.True(owner.HasUnsavedWork);
+        Assert.Equal("Other session", (await _store.LoadDrawingAsync(path)).Layers.Single().Name);
+        Assert.Single(Directory.GetFiles(Path.Combine(_root.FullName, "Temp"), "*.draft"));
+        var history = new MainViewModel.VersionHistory(owner, false);
+        await history.CheckpointAsync("Rescued", null);
+        var version = Assert.Single(await history.ListAsync(), item => item.Entry.Checkpoint == "Rescued");
+        Assert.Equal(2, (await history.LoadAsync(version)).Drawings.Single().Layers.Count);
+    }
+
+    [Fact]
+    public async Task ChangedProjectMemberStopsRestoreSaveBeforeWritingAnyOtherMember()
+    {
+        var workspace = await _store.CreateAsync(_root.FullName, "Workshop");
+        workspace.AddDrawing("Second");
+        await _store.SaveAsync(workspace);
+        var firstPath = Path.Combine(_root.FullName, workspace.Project.Drawings[0].RelativePath);
+        var secondPath = Path.Combine(_root.FullName, workspace.Project.Drawings[1].RelativePath);
+        using (var app = Open())
+        {
+            await app.OpenProjectAsync(workspace.ProjectFilePath);
+            app.AddLayerCommand.Execute(null);
+            await app.SaveRecoveryCopiesAsync();
+        }
+        using var owner = Open();
+        await owner.RestoreRecoveryAsync(Assert.Single(await owner.DiscoverRecoveryAsync()));
+        var firstBytes = await File.ReadAllBytesAsync(firstPath);
+        var second = await _store.LoadDrawingAsync(secondPath);
+        await _store.SaveDrawingAsync(secondPath, second);
+        Assert.False(await owner.SaveActiveAsync());
+        Assert.True(owner.HasUnsavedWork);
+        Assert.Equal(firstBytes, await File.ReadAllBytesAsync(firstPath));
+        Assert.Equal(second.Revision, (await _store.LoadDrawingAsync(secondPath)).Revision);
+        Assert.Equal(workspace.Project.Revision, (await _store.LoadProjectAsync(workspace.ProjectFilePath)).Project.Revision);
+    }
+
+    [Fact]
     public async Task CrashRestoresWholeProjectAndExistingDrawingUntilSaved()
     {
         var path = Path.Combine(_root.FullName, "Part.dfdraw");
