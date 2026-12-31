@@ -16,13 +16,16 @@ namespace DatumForge.Tests;
 [Collection("Viewport input")]
 public sealed class SettingsWindowTests
 {
-    private static async Task InSettings(Action<SettingsWindow, MainViewModel, SettingsViewModel> test)
+    private static async Task InSettings(Action<SettingsWindow, MainViewModel, SettingsViewModel> test,
+        TypographyPreferences? typography = null)
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(DrawingAidsBarTests));
         await session.Dispatch(() =>
         {
             var directory = Directory.CreateTempSubdirectory("DatumForge.Settings.");
-            using var owner = new MainViewModel(new ProjectStore(), new UserSettingsStore(directory.FullName));
+            var store = new UserSettingsStore(directory.FullName);
+            if (typography is not null) store.Save(new UserSettings { Preferences = new() { Typography = typography } });
+            using var owner = new MainViewModel(new ProjectStore(), store);
             var main = new MainWindow { DataContext = owner };
             main.Show();
             var window = new SettingsWindow(owner);
@@ -56,6 +59,150 @@ public sealed class SettingsWindowTests
         window.KeyPressQwerty(key, modifiers);
         window.KeyReleaseQwerty(key, modifiers);
         window.UpdateLayout();
+    }
+
+    [Fact]
+    public Task TypographyPreviewsResetIndependentlyAndCancelLeavesWorkspaceAlone() => InSettings((dialog, owner, settings) =>
+    {
+        var host = Host(dialog);
+        dialog.Width = dialog.MinWidth;
+        dialog.Height = dialog.MinHeight;
+        Click(dialog, dialog.FindControl<ListBoxItem>("TypographyPage")!);
+        var rows = dialog.FindControl<ItemsControl>("FontSettings")!;
+        var pickers = rows.GetVisualDescendants().OfType<ComboBox>().ToArray();
+        Assert.Equal(6, pickers.Length);
+        Assert.False(settings.HasChanges);
+        Assert.All(pickers, picker =>
+        {
+            Assert.NotNull(picker.SelectedItem);
+            Assert.False(string.IsNullOrWhiteSpace(AutomationProperties.GetName(picker)));
+        });
+        Assert.Equal("Inter", pickers[0].SelectedItem);
+        Assert.Equal("JetBrains Mono", pickers[2].SelectedItem);
+        Assert.Equal("osifont", pickers[4].SelectedItem);
+        Assert.Equal(3.5, pickers[5].SelectedItem);
+        Click(dialog, pickers[0]);
+        Assert.True(pickers[0].IsDropDownOpen);
+        host.KeyTextInput("JetBrains Mono");
+        Press(dialog, PhysicalKey.Enter);
+        Assert.False(pickers[0].IsDropDownOpen);
+        Assert.Equal("JetBrains Mono", pickers[0].SelectedItem);
+        pickers[1].SelectedItem = 16d;
+        pickers[2].SelectedItem = "Inter";
+        pickers[3].SelectedItem = 24d;
+        pickers[4].SelectedItem = "Inter";
+        pickers[5].SelectedItem = 7d;
+        host.UpdateLayout();
+        var samples = rows.GetVisualDescendants().OfType<TextBlock>().Where(t => t.Classes.Contains("font-preview")).ToArray();
+        Assert.Equal(3, samples.Length);
+        Assert.Equal("JetBrains Mono", samples[0].FontFamily.Name);
+        Assert.Equal(16, samples[0].FontSize);
+        Assert.Equal(24, samples[1].FontSize);
+        Assert.Equal("Inter", samples[2].FontFamily.Name);
+        Assert.Equal(new DrawingLettering("Inter", 7), settings.Typography.Drawing);
+        Assert.True(settings.HasChanges);
+        var resets = rows.GetVisualDescendants().OfType<Button>().Where(b =>
+            AutomationProperties.GetName(b)?.StartsWith("Reset ") == true).ToArray();
+        Assert.Equal(3, resets.Length);
+        Click(dialog, resets[0]);
+        Assert.Equal("Inter", pickers[0].SelectedItem);
+        Assert.Equal(13d, pickers[1].SelectedItem);
+        Assert.Equal(24d, pickers[3].SelectedItem);
+        Assert.False(resets[0].IsEnabled);
+        Click(dialog, dialog.FindControl<ListBoxItem>("WorkspacePage")!);
+        Click(dialog, dialog.FindControl<ListBoxItem>("TypographyPage")!);
+        Assert.Equal(24d, pickers[3].SelectedItem);
+        Assert.Equal(new TypographyPreferences(), owner.UserSettings.Preferences.Typography);
+        resets[2].BringIntoView();
+        host.UpdateLayout();
+        Click(dialog, resets[2]);
+        Assert.Equal("osifont", pickers[4].SelectedItem);
+        Assert.Equal(3.5, pickers[5].SelectedItem);
+        Assert.True(settings.HasChanges);
+        Click(dialog, resets[1]);
+        Assert.False(settings.HasChanges);
+        pickers[2].SelectedItem = "Inter";
+        Assert.True(settings.HasChanges);
+        Press(dialog, PhysicalKey.Escape);
+        Assert.Null(host.ActiveDialog);
+        Assert.Equal("JetBrains Mono", host.FindControl<TextBox>("CoordinateInput")!.FontFamily.Name);
+        Assert.Equal(new TypographyPreferences(), owner.UserSettings.Preferences.Typography);
+    });
+
+    [Fact]
+    public Task MissingTypographyFamilyStaysSelectableUntilReset() => InSettings((dialog, _, settings) =>
+    {
+        Click(dialog, dialog.FindControl<ListBoxItem>("TypographyPage")!);
+        var rows = dialog.FindControl<ItemsControl>("FontSettings")!;
+        Assert.Equal("Unavailable Typeface", rows.GetVisualDescendants().OfType<ComboBox>().First().SelectedItem);
+        Assert.False(settings.HasChanges);
+        Assert.Single(rows.GetVisualDescendants().OfType<TextBlock>(),
+            t => t.IsEffectivelyVisible && t.Text?.Contains("Font unavailable") == true);
+        var reset = rows.GetVisualDescendants().OfType<Button>().First(b =>
+            AutomationProperties.GetName(b)?.StartsWith("Reset interface") == true);
+        Click(dialog, reset);
+        Assert.Equal("Inter", settings.Typography.InterfaceFont);
+        Assert.True(settings.HasChanges);
+    }, new() { InterfaceFont = "Unavailable Typeface" });
+
+    [Fact]
+    public async Task TypographyAppliesOnlyAfterSuccessfulSave()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(DrawingAidsBarTests));
+        await session.Dispatch<bool>(async () =>
+        {
+            var directory = Directory.CreateTempSubdirectory("DatumForge.Typography.");
+            var store = new UserSettingsStore(directory.FullName);
+            using var owner = new MainViewModel(new ProjectStore(), store);
+            var main = new MainWindow { DataContext = owner };
+            main.Show();
+            try
+            {
+                owner.NewTemporaryDrawing();
+                main.UpdateLayout();
+                var existing = owner.ActiveDrawing!;
+                var dialog = new SettingsWindow(owner);
+                var result = dialog.ShowDialog<bool>(main);
+                Click(dialog, dialog.FindControl<ListBoxItem>("TypographyPage")!);
+                var rows = dialog.FindControl<ItemsControl>("FontSettings")!;
+                var pickers = rows.GetVisualDescendants().OfType<ComboBox>().ToArray();
+                pickers[0].SelectedItem = "JetBrains Mono";
+                pickers[1].SelectedItem = 14d;
+                pickers[2].SelectedItem = "Inter";
+                pickers[3].SelectedItem = 17d;
+                pickers[4].SelectedItem = "Inter";
+                pickers[5].SelectedItem = 5d;
+                var draft = (SettingsViewModel)dialog.DataContext!;
+                var pending = draft.Typography;
+                var blocked = Directory.CreateDirectory(store.SettingsFilePath + ".tmp");
+                Assert.False(await draft.SaveAsync());
+                Assert.NotEmpty(draft.SaveError);
+                Assert.Equal(new TypographyPreferences(), owner.UserSettings.Preferences.Typography);
+                Assert.Equal("Inter", main.FontFamily.Name);
+                blocked.Delete();
+                Click(dialog, dialog.FindControl<Button>("SaveSettings")!);
+                Assert.True(await result.WaitAsync(TimeSpan.FromSeconds(5)));
+                main.UpdateLayout();
+                Assert.Equal("JetBrains Mono", main.FontFamily.Name);
+                Assert.Equal(14, main.FontSize);
+                var command = main.FindControl<TextBox>("CoordinateInput")!;
+                Assert.Equal("Inter", command.FontFamily.Name);
+                Assert.Equal(17, command.FontSize);
+                Assert.Equal(pending, store.Load().Preferences.Typography);
+                Assert.Equal("osifont", existing.LetteringFont);
+                Assert.Equal(3.5, existing.DimensionStyle.LabelHeightMm);
+                owner.NewTemporaryDrawing();
+                Assert.Equal("Inter", owner.ActiveDrawing!.LetteringFont);
+                Assert.Equal(5, owner.ActiveDrawing.DimensionStyle.LabelHeightMm);
+                return true;
+            }
+            finally
+            {
+                main.ActiveDialog?.Close();
+                main.Close();
+                directory.Delete(true);
+            }
+        }, CancellationToken.None);
     }
 
     [Fact]

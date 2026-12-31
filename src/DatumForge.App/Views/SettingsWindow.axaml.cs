@@ -14,6 +14,12 @@ public partial class SettingsWindow : ModalDialog
     public SettingsWindow()
     {
         InitializeComponent();
+        // Enumerate installed families only if the typography page is opened.
+        TypographyPage.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == ListBoxItem.IsSelectedProperty && TypographyPage.IsSelected)
+                FontSettings.ItemsSource ??= ViewModel.CreateFontSettings();
+        };
         McpConfiguration.Text = LocalMcpHost.ClientConfiguration();
         Opened += (_, _) =>
         {

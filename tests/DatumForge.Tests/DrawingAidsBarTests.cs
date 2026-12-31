@@ -184,7 +184,10 @@ public sealed partial class DrawingAidsBarTests
         Check("Inter", 13, installed.Name, 17);
     }, settings => settings.Preferences.Typography = new()
     {
-        InterfaceFont = "JetBrains Mono", InterfaceSize = 14, CommandFont = "Inter", CommandSize = 18
+        InterfaceFont = "JetBrains Mono",
+        InterfaceSize = 14,
+        CommandFont = "Inter",
+        CommandSize = 18
     });
 
     [Fact]

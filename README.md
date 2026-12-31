@@ -69,6 +69,10 @@ Use [inspection and validation](docs/editing.md#inspection-and-validation) to ch
 
 Paste several commands into the command bar and press **Enter** to run them as one undo step. If a command fails, the drawing stays unchanged. To try a [drawing script](docs/editing.md#drawing-scripts), create a blank drawing, click **Script** beside the command bar, open [regular-pentagon.dfscript](samples/regular-pentagon.dfscript) and choose **Run all**. Use **Undo** and **Redo** to remove and restore all 15 panels together.
 
+## Fonts
+
+Open [Settings → Typography](docs/editing.md#typography) to preview and choose fonts for the interface, commands and scripts, and new drawings. The defaults are Inter, JetBrains Mono and osifont. Saving changes updates open controls and leaves existing drawings alone.
+
 ## Connect an MCP client
 
 Open **Settings → MCP** and select **Start local access**. The default session allows reading. Enable editing or saving before starting if your task needs either. Copy the client configuration from the same page, then close Settings to use the client. See [local MCP access](docs/mcp.md) for the tool list, permissions and a worked example.

@@ -18,7 +18,10 @@ public sealed class MainViewModelTests : IDisposable
         var before = owner.ActiveDrawing!;
         var preferences = new TypographyPreferences
         {
-            InterfaceFont = "Local Sans", InterfaceSize = 14, CommandFont = "Inter", CommandSize = 16,
+            InterfaceFont = "Local Sans",
+            InterfaceSize = 14,
+            CommandFont = "Inter",
+            CommandSize = 16,
             Drawing = new("JetBrains Mono", 5)
         };
         var dialog = new SettingsViewModel(owner) { Typography = preferences };

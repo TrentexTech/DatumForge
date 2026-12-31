@@ -66,6 +66,12 @@
                             <TextBlock Text="Workspace" VerticalAlignment="Center" />
                         </StackPanel>
                     </ListBoxItem>
+                    <ListBoxItem x:Name="TypographyPage" AutomationProperties.Name="Typography">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <Path Data="M2,6 V3 H14 V6 M8,3 V17 M5,17 H11 M12,11 V9 H19 V11 M15.5,9 V17 M13.5,17 H17.5" />
+                            <TextBlock Text="Typography" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ListBoxItem>
                     <ListBoxItem x:Name="McpPage" AutomationProperties.Name="MCP">
                         <StackPanel Orientation="Horizontal" Spacing="4">
                             <Path Data="M6,2 V7 M14,2 V7 M3,7 H17 M5,7 V10 A5,5 0 0 0 15,10 V7 M10,15 V19" />
@@ -220,6 +226,47 @@
                                    Text="Keep 1 to 50 entries each for projects and drawings. Lowering the limit removes older entries when you save. Your files stay on disk." />
                     </Grid>
                 </Border>
+            </StackPanel>
+        </ScrollViewer>
+
+        <ScrollViewer Grid.Column="1" Classes="dialog-body" IsVisible="{Binding IsSelected, ElementName=TypographyPage}">
+            <StackPanel Classes="dialog-page">
+                <TextBlock Classes="dialog-title" Text="Typography" />
+                <ItemsControl x:Name="FontSettings">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><StackPanel Spacing="12" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:FontSettingViewModel">
+                            <Border Classes="dialog-group" Padding="16,10">
+                                <Grid ColumnDefinitions="*,Auto,32" RowDefinitions="Auto,Auto,Auto"
+                                      ColumnSpacing="12" RowSpacing="5">
+                                    <TextBlock Classes="field-label" Text="{Binding Title}" />
+                                    <TextBlock Grid.Column="1" Classes="dialog-detail" Text="{Binding SizeLabel}" />
+                                    <ComboBox Grid.Row="1" Classes="form" HorizontalAlignment="Stretch"
+                                              ItemsSource="{Binding Families}" SelectedItem="{Binding Family, Mode=TwoWay}"
+                                              MaxDropDownHeight="260" IsTextSearchEnabled="True"
+                                              AutomationProperties.Name="{Binding FamilyLabel}" />
+                                    <ComboBox Grid.Row="1" Grid.Column="1" Classes="form" MinWidth="114"
+                                              HorizontalAlignment="Stretch" ItemsSource="{Binding Sizes}"
+                                              SelectedItem="{Binding Size, Mode=TwoWay}" MaxDropDownHeight="220"
+                                              AutomationProperties.Name="{Binding SizeName}" />
+                                    <Button Grid.Row="1" Grid.Column="2" Classes="compact-action quiet" VerticalAlignment="Center"
+                                            Command="{Binding ResetCommand}" IsEnabled="{Binding IsCustom}"
+                                            ToolTip.Tip="{Binding ResetLabel}" AutomationProperties.Name="{Binding ResetLabel}">
+                                        <Path Classes="compact-icon" Data="{StaticResource DfReset}" />
+                                    </Button>
+                                    <StackPanel Grid.Row="2" Grid.ColumnSpan="3" Spacing="4" Margin="0,2,0,0">
+                                        <TextBlock Classes="font-preview" Text="{Binding Sample}" FontFamily="{Binding PreviewFont}"
+                                                   FontSize="{Binding PreviewSize}" TextWrapping="Wrap" />
+                                        <TextBlock Classes="dialog-detail" IsVisible="{Binding Missing}" Text="{Binding FallbackMessage}" />
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="dialog-detail" Text="New drawings use this font for text, dimensions and leaders. Label height applies to dimensions and leaders only." />
             </StackPanel>
         </ScrollViewer>
 

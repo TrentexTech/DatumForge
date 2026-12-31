@@ -26,6 +26,18 @@ Open the arrow beside **View → Grid** or the grid spacing control on the statu
 
 **View → Weights** controls each layout. **Fixed on screen** keeps the layer preview thickness and dash spacing as you zoom. **Scale with zoom** magnifies the strokes with the model. **Hairlines** uses a single screen pixel for every line. All three keep the layer's physical thickness for SVG export.
 
+## Typography
+
+Open **Settings → Typography** to choose a bundled or installed font for each row. Open a font list and type the start of a name to find it. The sample updates as you edit. The reset arrow restores both values in that row. **Save** applies the changes without a restart. **Cancel** or **Esc** discards them.
+
+| Setting | Default | Scope |
+|---|---|---|
+| Interface | Inter, 13 | Body size from 11 to 16 device-independent pixels. Headings and captions scale with it. |
+| Commands and scripts | JetBrains Mono, 13 | Command entry, history and script editor, from 10 to 24 device-independent pixels. |
+| New drawings | osifont, 3.5 mm | The family applies to text, dimensions and leaders. Label height sets the initial size of dimensions and leaders. The Text tool has its own height. |
+
+The drawing sample is enlarged for readability. Each new drawing keeps its own lettering family and label height. To change the label height in an existing drawing, use **Annotate → Style**. Installed fonts are referenced by name. When a family is missing, DatumForge displays the bundled default and keeps the saved name.
+
 ## Creating a drawing
 
 Choose **New drawing** on the Welcome screen or File ribbon, or click **+** beside **Drawings**. Without an active project, **Untitled 1** opens immediately. Additional standalone drawings are numbered in sequence.
