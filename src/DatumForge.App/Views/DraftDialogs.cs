@@ -21,5 +21,11 @@ internal sealed class SectionDialog(DrawingCommandEngine engine, string operatio
 internal sealed class DetailDialog(DrawingCommandEngine engine, string operation)
     : DraftForm(engine, "Details", DraftCatalog.Details, operation);
 
+internal sealed class HoleFeaturesDialog(DrawingCommandEngine engine)
+    : DraftForm(engine, "Hole features", DraftCatalog.Holes);
+
+internal sealed class MechanicalSymbolsDialog(DrawingCommandEngine engine)
+    : DraftForm(engine, "Mechanical symbols", DraftCatalog.Symbols);
+
 internal sealed class MechanicalDialog(DrawingCommandEngine engine, string? operation)
     : DraftForm(engine, "Mechanical drafting", DraftCatalog.Remaining, operation);

@@ -527,6 +527,48 @@ public sealed partial class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task HoleFeaturesSwitchToTappedPilot() => InWorkspace((window, owner, _) =>
+    {
+        owner.RunScript("C 0,0 3\nSELECT ALL");
+        owner.SelectedRibbonTab = "Insert";
+        Click(window, window.FindControl<Button>("HoleFeatures")!);
+        Dispatcher.UIThread.RunJobs();
+        var dialog = Assert.Single(window.GetVisualDescendants().OfType<HoleFeaturesDialog>());
+        var mode = dialog.FindControl<ComboBox>("Mode")!;
+        Assert.Equal(3, mode.ItemCount);
+        mode.SelectedItem = "Tapped hole";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Single(owner.ActiveDrawing!.Entities);
+        Assert.True(dialog.FindControl<Button>("ApplyDraft")!.IsEnabled);
+        Click(window, dialog.FindControl<Button>("ApplyDraft")!);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains(owner.ActiveDrawing.Entities, e => e.Kind == EntityKind.Leader && e.Text == "M10 × 1.5 THRU");
+        owner.Commands.Execute("UNDO");
+        Assert.Single(owner.ActiveDrawing.Entities);
+    });
+
+    [Fact]
+    public Task MechanicalSymbolsSwitchToSurfaceFinish() => InWorkspace((window, owner, _) =>
+    {
+        owner.RunScript("L 0,0 50,0\nSELECT ALL");
+        owner.SelectedRibbonTab = "Annotate";
+        Click(window, window.FindControl<Button>("MechanicalSymbols")!);
+        Dispatcher.UIThread.RunJobs();
+        var dialog = Assert.Single(window.GetVisualDescendants().OfType<MechanicalSymbolsDialog>());
+        var mode = dialog.FindControl<ComboBox>("Mode")!;
+        Assert.Equal(2, mode.ItemCount);
+        mode.SelectedItem = "Machined surface";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Single(owner.ActiveDrawing!.Entities);
+        Assert.True(dialog.FindControl<Button>("ApplyDraft")!.IsEnabled);
+        Click(window, dialog.FindControl<Button>("ApplyDraft")!);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains(owner.ActiveDrawing.Entities, e => e.Text == "Ra 3.2");
+        owner.Commands.Execute("UNDO");
+        Assert.Single(owner.ActiveDrawing.Entities);
+    });
+
+    [Fact]
     public Task SectionDialogKeepsCutTypesTogether() => InWorkspace((window, owner, _) =>
     {
         owner.RunScript("RECT 0,0 40,20\nSELECT ALL");

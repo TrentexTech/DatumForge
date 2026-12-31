@@ -58,7 +58,7 @@ Dimensions and counted hole labels report the original size. A new linear dimens
 
 ## Orthographic views
 
-Use **Drafting → Project** for projected edges, isometric or oblique views and construction guides. **Refresh** opens the linked-edge refresh preview.
+**Insert → Guides** opens construction guides directly. Use **Drafting → Project** for projected edges, isometric or oblique views and construction guides. **Refresh** opens the linked-edge refresh preview.
 
 - `DRAFT PROJECT Down 20 50` starts projected edges 20 below the selection, extending 50 farther. Directions are Up, Down, Left and Right.
 - Projected views start at the source scale. After unlocking a projection that missed an edit, select a member of its view or the source view and choose **Refresh projection** (`DRAFT SYNC`). Existing linked edges return to their source coordinates while retaining depth. Dimensions on those edges update in the same undo step.
@@ -100,13 +100,13 @@ The vertical cut through the bore center must cross one continuous outer profile
 
 ## Machining details
 
-Select equal pilot circles. The following commands add rims, center marks and one counted leader. Use Left or Right for the leader side.
+Select equal pilot circles and open **Insert → Holes**. Choose Counterbore, Countersink or Tapped hole. The following commands add rims, center marks and one counted leader. Use Left or Right for the leader side.
 
 - `DRAFT COUNTERBORE 14 6 Right` specifies outer diameter and recess depth.
 - `DRAFT COUNTERSINK 16 90 Left` specifies outer diameter and included angle in degrees.
 - `DRAFT TAP 10 1.5 Right` draws a three-quarter thread arc for a through thread. Both nominal diameter and pitch are in millimeters, even in an inch drawing.
 
-Select a single line for `DRAFT DATUM A Left` or `DRAFT FINISH 3.2 Left`. Side follows the line from start to end. Surface roughness is Ra in µm. Symbols and notes are static drafting aids. Check dimensions, thread sizes and machining requirements against your part specification.
+Select a single line and open **Annotate → Symbols** for `DRAFT DATUM A Left` or `DRAFT FINISH 3.2 Left`. Side follows the line from start to end. Surface roughness is Ra in µm. Symbols and notes are static drafting aids. Check dimensions, thread sizes and machining requirements against your part specification.
 
 ## Dimensions and leader placement
 

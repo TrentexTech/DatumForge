@@ -59,6 +59,24 @@ internal static class DraftCatalog
         new("Relabel marker", "RELABEL", "Select a marker or its caption to change the letter on both views.", new DraftField("New letter", "C")),
     ];
 
+    internal static readonly DraftTool[] Holes =
+    [
+        new("Counterbore", "COUNTERBORE", "Select one or more equal through circles.",
+            new("Recess diameter", "14"), new("Depth", "6"), Side),
+        new("Countersink", "COUNTERSINK", "Select one or more equal through circles.",
+            new("Mouth diameter", "16"), new("Included angle (°)", "90"), Side),
+        new("Tapped hole", "TAP", "Select equal pilot circles for metric through threads. Enter nominal size and pitch in mm.",
+            new("Nominal diameter (mm)", "10"), new("Pitch (mm)", "1.5"), Side),
+    ];
+
+    internal static readonly DraftTool[] Symbols =
+    [
+        new("Datum tag", "DATUM", "Select a line. Left and right are relative to its drawing direction.",
+            new("Letter", "A"), Side),
+        new("Machined surface", "FINISH", "Select a line. The symbol attaches at its midpoint.",
+            new("Ra (µm)", "3.2"), Side),
+    ];
+
     internal static readonly DraftTool[] Remaining =
     [
         new("Spur gear", "GEAR", "External involute profile with simplified roots. Click the preview to place the center or enter coordinates. Lengths use drawing units.",
@@ -68,16 +86,6 @@ internal static class DraftCatalog
             new("Field name", "SCALES"), new("Value", "Detail B 3:1"), new("Height or Auto", "Auto")),
         new("Hatch", "HATCH", "Select closed boundaries together. Nested loops leave openings.",
             new("Spacing", "3"), new("Angle (°)", "45")),
-        new("Counterbore", "COUNTERBORE", "Select one or more equal through circles.",
-            new("Recess diameter", "14"), new("Depth", "6"), Side),
-        new("Countersink", "COUNTERSINK", "Select one or more equal through circles.",
-            new("Mouth diameter", "16"), new("Included angle (°)", "90"), Side),
-        new("Tapped hole", "TAP", "Select equal pilot circles for metric through threads. Enter nominal size and pitch in mm.",
-            new("Nominal diameter (mm)", "10"), new("Pitch (mm)", "1.5"), Side),
-        new("Datum tag", "DATUM", "Select a line. Left and right are relative to its drawing direction.",
-            new("Letter", "A"), Side),
-        new("Machined surface", "FINISH", "Select a line. The symbol attaches at its midpoint.",
-            new("Ra (µm)", "3.2"), Side),
         new("Link dimensions and leaders", "LINK", "Select annotations to find visible sources in their view. Include specific geometry to resolve ambiguity."),
         new("Detach references", "UNLINK", "Select linked dimensions, leaders or projected edges to freeze their current geometry."),
         new("Reference dimension", "REFERENCE", "Mark dimensions as informational with REF. Their live measurements and tolerances are preserved.",
@@ -91,7 +99,7 @@ internal static class DraftCatalog
             new("Drawing number", "001"), new("Title", "PART"), new("Material", "—"), new("Revision", "A")),
     ];
 
-    private static readonly DraftTool[] All = [.. Views, .. Projection, .. Sections, .. Details, .. Remaining];
+    private static readonly DraftTool[] All = [.. Views, .. Projection, .. Sections, .. Details, .. Holes, .. Symbols, .. Remaining];
     internal static IEnumerable<string> Codes => All.Select(t => t.Code);
 
     internal static string? Usage(string code)

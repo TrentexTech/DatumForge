@@ -616,6 +616,8 @@ public partial class MainWindow : Window
             "PROJECT" or "SYNC" or "GUIDES" => new ProjectionDialog(engine, code),
             "SECTION" or "AXIAL" or "CUTMARK" => new SectionDialog(engine, code),
             "DETAIL" or "DETAILMARK" or "RELABEL" => new DetailDialog(engine, code),
+            "COUNTERBORE" => new HoleFeaturesDialog(engine),
+            "DATUM" => new MechanicalSymbolsDialog(engine),
             _ => new MechanicalDialog(engine, code)
         };
         await ShowDraftAsync(dialog);
