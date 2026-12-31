@@ -1,6 +1,10 @@
 namespace DatumForge.App.Views;
 
-internal sealed record DraftField(string Name, string Value, params string[] Choices);
+internal sealed record DraftField(string Name, string Value, params string[] Choices)
+{
+    internal string? Section { get; init; }
+    internal bool BesidePrevious { get; init; }
+}
 internal sealed record DraftTool(string Name, string Code, string Hint, params DraftField[] Fields);
 
 internal static class DraftCatalog
@@ -77,11 +81,17 @@ internal static class DraftCatalog
             new("Ra (µm)", "3.2"), Side),
     ];
 
+    internal static readonly DraftTool[] Gear =
+    [
+        new("Spur gear", "GEAR", "External involute profile with simplified roots. Lengths use drawing units. Click the preview to set the center.",
+            new("Teeth", "24") { Section = "GEOMETRY" }, new("Module", "2") { BesidePrevious = true },
+            new("Pressure angle (°)", "20"), new("Bore Ø (0 for none)", "0"),
+            new("Center X", "0") { Section = "PLACEMENT" }, new("Center Y", "0") { BesidePrevious = true },
+            new("Rotation (°)", "0")),
+    ];
+
     internal static readonly DraftTool[] Remaining =
     [
-        new("Spur gear", "GEAR", "External involute profile with simplified roots. Click the preview to place the center or enter coordinates. Lengths use drawing units.",
-            new("Teeth", "24"), new("Module", "2"), new("Pressure angle (°)", "20"),
-            new("Bore Ø (0 for none)", "0"), new("Center X", "0"), new("Center Y", "0"), new("Rotation (°)", "0")),
         new("Extend title block", "ROW", "Select the top horizontal edge, a rectangle or the title block. Repeat to add another row.",
             new("Field name", "SCALES"), new("Value", "Detail B 3:1"), new("Height or Auto", "Auto")),
         new("Hatch", "HATCH", "Select closed boundaries together. Nested loops leave openings.",
@@ -99,7 +109,7 @@ internal static class DraftCatalog
             new("Drawing number", "001"), new("Title", "PART"), new("Material", "—"), new("Revision", "A")),
     ];
 
-    private static readonly DraftTool[] All = [.. Views, .. Projection, .. Sections, .. Details, .. Holes, .. Symbols, .. Remaining];
+    private static readonly DraftTool[] All = [.. Views, .. Projection, .. Sections, .. Details, .. Holes, .. Symbols, .. Gear, .. Remaining];
     internal static IEnumerable<string> Codes => All.Select(t => t.Code);
 
     internal static string? Usage(string code)

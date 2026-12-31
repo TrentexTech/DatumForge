@@ -464,8 +464,10 @@ public sealed partial class DrawingAidsBarTests
         window.UpdateLayout();
         Click(window, window.FindControl<Button>("SpurGearTool")!);
         Dispatcher.UIThread.RunJobs();
-        var dialog = Assert.Single(window.GetVisualDescendants().OfType<MechanicalDialog>());
-        Assert.Equal("Spur gear", dialog.FindControl<ListBox>("Operation")!.SelectedItem);
+        var dialog = Assert.Single(window.GetVisualDescendants().OfType<GearGeneratorDialog>());
+        Assert.False(dialog.FindControl<ComboBox>("Mode")!.IsVisible);
+        Assert.False(dialog.FindControl<TextBox>("ToolSearch")!.IsEffectivelyVisible);
+        Assert.Equal("Gear Generator", dialog.FindControl<TextBlock>("Heading")!.Text);
         var preview = dialog.FindControl<DrawingViewport>("PreviewCanvas")!;
         var apply = dialog.FindControl<Button>("ApplyDraft")!;
         var feedback = dialog.FindControl<TextBlock>("Feedback")!;
@@ -505,23 +507,21 @@ public sealed partial class DrawingAidsBarTests
     });
 
     [Fact]
-    public Task SpurGearSearchAndCancelPreserveTheDrawingAndSelection() => InWorkspace((window, owner, _) =>
+    public Task SpurGearOpenAndCancelPreserveTheDrawingAndSelection() => InWorkspace((window, owner, _) =>
     {
         owner.RunScript("RECT 0,0 40,20\nSELECT ALL");
         var original = Assert.Single(owner.ActiveDrawing!.Entities);
-        owner.SelectedRibbonTab = "Annotate";
+        owner.SelectedRibbonTab = "Insert";
         window.UpdateLayout();
-        Click(window, window.FindControl<Button>("MechanicalTools")!);
+        Click(window, window.FindControl<Button>("SpurGearTool")!);
         Dispatcher.UIThread.RunJobs();
-        var dialog = Assert.Single(window.GetVisualDescendants().OfType<MechanicalDialog>());
-        dialog.FindControl<TextBox>("ToolSearch")!.Text = "gear";
-        Dispatcher.UIThread.RunJobs();
+        var dialog = Assert.Single(window.GetVisualDescendants().OfType<GearGeneratorDialog>());
         var preview = dialog.FindControl<DrawingViewport>("PreviewCanvas")!;
         Assert.Equal(2, preview.Drawing!.Entities.Count);
         Assert.Equal(original.Id, preview.Drawing.Entities[0].Id);
         Click(window, dialog.GetVisualDescendants().OfType<Button>().Single(b => b.IsCancel));
         Dispatcher.UIThread.RunJobs();
-        Assert.Empty(window.GetVisualDescendants().OfType<MechanicalDialog>());
+        Assert.Empty(window.GetVisualDescendants().OfType<GearGeneratorDialog>());
         Assert.Same(original, Assert.Single(owner.ActiveDrawing.Entities));
         Assert.Equal(original.Id, Assert.Single(owner.Commands.Selection));
     });

@@ -618,6 +618,7 @@ public partial class MainWindow : Window
             "DETAIL" or "DETAILMARK" or "RELABEL" => new DetailDialog(engine, code),
             "COUNTERBORE" => new HoleFeaturesDialog(engine),
             "DATUM" => new MechanicalSymbolsDialog(engine),
+            "GEAR" => new GearGeneratorDialog(engine),
             _ => new MechanicalDialog(engine, code)
         };
         await ShowDraftAsync(dialog);

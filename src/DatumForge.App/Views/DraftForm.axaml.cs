@@ -10,7 +10,7 @@ public partial class DraftForm : ModalDialog
 {
     private readonly DraftTool[] _tools;
     private readonly DrawingCommandEngine _engine;
-    private readonly List<Func<string>> _read = [];
+    private protected readonly Dictionary<string, Control> Inputs = [];
     private string? _command;
 
     private bool _changingView;
@@ -24,7 +24,6 @@ public partial class DraftForm : ModalDialog
     private Guid[] _focus = [];
     private bool _fitSelection;
     private bool _manual;
-    private TextBox? _centerX, _centerY;
 
     public DraftForm() : this(new DrawingCommandEngine(), "Drawing views", DraftCatalog.Views) { }
 
@@ -43,16 +42,7 @@ public partial class DraftForm : ModalDialog
         PreviewCanvas.Layout = new() { ShowGrid = false };
         PreviewCanvas.SizeChanged += (_, _) => Fit();
         PreviewCanvas.AddHandler(PointerWheelChangedEvent, (_, _) => _manual = true, RoutingStrategies.Tunnel);
-        PreviewCanvas.AddHandler(PointerPressedEvent, (_, e) =>
-        {
-            _manual = true;
-            var pointer = e.GetCurrentPoint(PreviewCanvas);
-            if (!pointer.Properties.IsLeftButtonPressed || _centerX == null || _centerY == null) return;
-            var point = PreviewCanvas.ToWorld(pointer.Position);
-            _centerX.Text = point.X.ToString("G12");
-            _centerY.Text = point.Y.ToString("G12");
-            e.Handled = true;
-        }, RoutingStrategies.Tunnel);
+        PreviewCanvas.AddHandler(PointerPressedEvent, (_, _) => _manual = true, RoutingStrategies.Tunnel);
         if (tools == DraftCatalog.Views || tools == DraftCatalog.Remaining)
         {
             Operation.SelectionChanged += (_, _) => ShowInputs();
@@ -62,7 +52,8 @@ public partial class DraftForm : ModalDialog
         else
         {
             Browser.IsVisible = ToolName.IsVisible = false;
-            Body.ColumnDefinitions = new("0,282,*");
+            Body.ColumnDefinitions = new("0,296,*");
+            Body.ColumnSpacing = 0;
             Width = 900;
             Mode.IsVisible = tools.Length > 1;
             Mode.ItemsSource = tools.Select(t => t.Name).ToArray();
@@ -89,8 +80,7 @@ public partial class DraftForm : ModalDialog
     private void ShowInputs(bool keepView = false)
     {
         Fields.Children.Clear();
-        _centerX = _centerY = null;
-        _read.Clear();
+        Inputs.Clear();
         Parameters.ScrollToHome();
         if (SelectedTool is not { } tool)
         {
@@ -138,8 +128,7 @@ public partial class DraftForm : ModalDialog
                     Classes = { "form" }
                 };
                 combo.SelectionChanged += (_, _) => Refresh();
-                _read.Add(() => combo.SelectedItem?.ToString() ?? "");
-                AddField(field.Name, combo);
+                AddField(field, combo);
                 continue;
             }
             if (source != null)
@@ -161,37 +150,50 @@ public partial class DraftForm : ModalDialog
             {
                 var combo = new ComboBox { ItemsSource = field.Choices, SelectedItem = field.Value, Classes = { "form" } };
                 combo.SelectionChanged += (_, _) => Refresh();
-                _read.Add(() => combo.SelectedItem?.ToString() ?? "");
                 input = combo;
             }
             else
             {
                 var box = new TextBox { Text = field.Value, Classes = { "form" } };
-                if (field.Name == "Center X") _centerX = box;
-                if (field.Name == "Center Y") _centerY = box;
                 box.TextChanged += (_, _) => Refresh();
-                _read.Add(() => box.Text?.Trim() ?? "");
                 input = box;
             }
-            AddField(field.Name, input);
+            AddField(field, input);
         }
         Refresh();
 
-        void AddField(string label, Control input)
+        void AddField(DraftField field, Control input)
         {
-            AutomationProperties.SetName(input, label);
-            Fields.Children.Add(new StackPanel
+            Inputs.Add(field.Name, input);
+            AutomationProperties.SetName(input, field.Name);
+            if (field.Section != null)
+                Fields.Children.Add(new TextBlock { Text = field.Section, Classes = { "dialog-caption" } });
+            var cell = new StackPanel
             {
                 Classes = { "form-field" },
-                Children = { new TextBlock { Text = label, Classes = { "field-label" } }, input }
-            });
+                Children = { new TextBlock { Text = field.Name, Classes = { "field-label" } }, input }
+            };
+            if (field.BesidePrevious)
+            {
+                var previous = Fields.Children[^1];
+                Fields.Children.RemoveAt(Fields.Children.Count - 1);
+                Grid.SetColumn(cell, 1);
+                Fields.Children.Add(new Grid { ColumnDefinitions = new("*,*"), ColumnSpacing = 10, Children = { previous, cell } });
+            }
+            else Fields.Children.Add(cell);
         }
     }
 
     private void Refresh()
     {
         if (_engine.Drawing is not { } drawing || SelectedTool is not { } tool) return;
-        var args = _read.Select(read => "\"" + read().Replace("\"", "\"\"") + "\"");
+        string Value(DraftField field) => Inputs[field.Name] switch
+        {
+            TextBox box => box.Text?.Trim() ?? "",
+            ComboBox combo => combo.SelectedItem?.ToString() ?? "",
+            _ => throw new InvalidOperationException()
+        };
+        var args = tool.Fields.Select(field => "\"" + Value(field).Replace("\"", "\"\"") + "\"");
         var command = $"DRAFT {tool.Code} {string.Join(' ', args)}";
         var preview = new DrawingDocument
         {

@@ -4,7 +4,7 @@ Select the source objects and open **Annotate → Mechanical**. Search by name o
 
 ## External spur gears
 
-Choose **Insert → Spur gear** or **Annotate → Mechanical → Spur gear**. Change the tooth count and module to see the pitch, base, tip and root diameters update. Use **Fit all** to see existing geometry, then click the preview to place the center or type exact X and Y coordinates. Use **Fit selection** to inspect the gear. **Apply** adds it to the drawing.
+Choose **Insert → Spur gear** to open the Gear Generator. Change the tooth count and module to see the pitch, base, tip and root diameters update. Use **Fit all** to see existing geometry, then click the preview to place the center or type exact X and Y coordinates. Use **Fit gear** to inspect the gear. **Create gear** adds it to the drawing.
 
 Run `DRAFT GEAR 24 2 20 10 40 -8 3` to draw a 24-tooth gear with module 2, a 20° pressure angle and a Ø10 bore at (40, −8). The first tooth points 3° counterclockwise from positive X. The command selects the closed profile and the separate bore circle together. Use **Move** to position them as a pair or **Undo** to remove both.
 
