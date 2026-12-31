@@ -46,7 +46,10 @@ public sealed partial class DrawingCommandEngine
             "HATCH" => [HatchArguments(selected, args)],
             "AXIAL" when args.Length == 8 => AxialSection(selected, args),
             "SECTION" when args.Length == 6 => Section(selected, args),
-            "COUNTERBORE" or "COUNTERSINK" or "TAP" when args.Length == 4 => Holes(selected, operation, args),
+            "HOLE" => BuildHole(ReadHole(args)),
+            "THROUGH" when args.Length == 2 => Holes(selected, ReadHoleFeature(operation, args[1], [])),
+            "COUNTERBORE" or "COUNTERSINK" or "TAP" when args.Length == 4 =>
+                Holes(selected, ReadHoleFeature(operation, args[3], args[1..3])),
             "DATUM" or "FINISH" when args.Length == 3 => EdgeSymbol(selected, operation, args),
             "ISO" when args.Length == 5 => ProjectFace(selected, args),
             "ROW" when args.Length == 4 => TitleRow(selected, args),
@@ -75,7 +78,7 @@ public sealed partial class DrawingCommandEngine
             entity.LayerId = layer.Id;
             if (EntityProperties.ValidateEdit(entity) is { } error) return CommandResult.Failure(error);
         }
-        if (operation is "HATCH" or "DATUM" or "FINISH" or "COUNTERBORE" or "COUNTERSINK" or "TAP"
+        if (operation is "HATCH" or "DATUM" or "FINISH" or "THROUGH" or "COUNTERBORE" or "COUNTERSINK" or "TAP"
             && CommonView(selected) is { } owner)
             foreach (var item in output) item.View = owner;
         if (operation == "SHEET") GroupView(output.Skip(2), "Title block");

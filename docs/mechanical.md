@@ -120,6 +120,8 @@ The vertical cut through the bore center must cross one continuous outer profile
 
 ## Machining details
 
+Use `DRAFT HOLE 8 30 40 Right` to create a through hole of diameter 8 at (30, 40), a center mark and a note on the right. Append a feature, for example `DRAFT HOLE 8 30 40 Right COUNTERBORE 14 6`. The opening and all annotations share one undo step. Use `DRAFT THROUGH Right` on existing circles to add just the marks and note.
+
 Select equal pilot circles and open **Insert → Holes**. Choose Counterbore, Countersink or Tapped hole. The following commands add rims, center marks and one counted leader. Use Left or Right for the leader side.
 
 - `DRAFT COUNTERBORE 14 6 Right` specifies outer diameter and recess depth.

@@ -11,26 +11,63 @@ public sealed partial class DrawingCommandEngine
 
     private static string Size(double n) => n.ToString("G12", CultureInfo.InvariantCulture);
 
-    private DrawingEntity[] Holes(DrawingEntity[] sources, string operation, string[] args)
+    private static double HoleSize(string value, string label)
     {
-        if (sources.Length == 0 || sources.Any(e => e.Kind != EntityKind.Circle || Math.Abs(e.Radius - sources[0].Radius) > DistanceTolerance)
-            || sources.Select(e => e.Points[0]).Distinct().Count() != sources.Length)
-            throw new ExpressionError("Select equal pilot circles at distinct centers.");
-        var diameter = DraftNumber(args[1], true);
-        var detail = DraftNumber(args[2], true);
-        var side = DraftSide(args[3]);
+        try { return DraftNumber(value, true); }
+        catch (ExpressionError) { throw new ExpressionError($"Enter a number greater than zero for {label}."); }
+    }
+
+    private readonly record struct HoleFeature(string Type, int Side, double Diameter, double Detail);
+
+    private static HoleFeature ReadHoleFeature(string type, string side, string[] dimensions)
+    {
+        if (type == "THROUGH" && dimensions.Length == 0) return new(type, DraftSide(side), 0, 0);
+        if (type is not ("COUNTERBORE" or "COUNTERSINK" or "TAP") || dimensions.Length != 2)
+            throw new ExpressionError("Use COUNTERBORE diameter depth, COUNTERSINK diameter angle or TAP diameter pitch.");
+        var diameter = HoleSize(dimensions[0], type switch
+        {
+            "TAP" => "thread diameter",
+            "COUNTERSINK" => "mouth diameter",
+            _ => "recess diameter"
+        });
+        var detail = HoleSize(dimensions[1], type switch
+        {
+            "TAP" => "thread pitch",
+            "COUNTERSINK" => "included angle",
+            _ => "recess depth"
+        });
+        if (type == "COUNTERSINK" && detail >= 180) throw new ExpressionError("Enter an included angle between 0° and 180°.");
+        if (type == "TAP" && detail >= diameter) throw new ExpressionError("Pitch must be less than the thread diameter.");
+        return new(type, DraftSide(side), diameter, detail);
+    }
+
+    private DrawingEntity[] Holes(DrawingEntity[] sources, HoleFeature feature)
+    {
+        if (sources.Length == 0 || sources.Any(e => e.Kind != EntityKind.Circle))
+            throw new ExpressionError("Choose one or more circles for the openings, or create a new hole.");
+        if (sources.Any(e => Math.Abs(e.Radius - sources[0].Radius) > DistanceTolerance))
+            throw new ExpressionError("These circles have different diameters. Choose one size at a time.");
+        if (sources.Select(e => e.Points[0]).Distinct().Count() != sources.Length)
+            throw new ExpressionError("Choose only one circle at each center.");
+        var (operation, side, diameter, detail) = feature;
         var tapped = operation == "TAP";
+        var through = operation == "THROUGH";
         var unit = Drawing!.Units.MillimetersPerUnit();
         var scale = sources[0].View?.Scale ?? 1;
         if (sources.Any(s => (s.View?.Scale ?? 1) != scale))
             throw new ExpressionError("Choose holes at one view scale.");
-        var r = diameter * scale / (tapped ? unit : 1) / 2;
-        if (r <= sources[0].Radius) throw new ExpressionError("Outer diameter must exceed the pilot diameter.");
-        if (operation == "COUNTERSINK" && detail >= 180) throw new ExpressionError("Enter an included angle below 180°.");
-        if (tapped && detail >= diameter) throw new ExpressionError("Pitch must be less than the nominal diameter.");
+        var r = through ? sources[0].Radius : diameter * scale / (tapped ? unit : 1) / 2;
+        if (!through && r <= sources[0].Radius)
+        {
+            var label = tapped ? "Thread" : operation == "COUNTERBORE" ? "Recess" : "Mouth";
+            var symbol = tapped ? "mm" : DimensionGeometry.UnitSymbol(Drawing.Units);
+            var minimum = 2 * sources[0].Radius / scale * (tapped ? unit : 1);
+            throw new ExpressionError($"{label} diameter must be larger than the opening ({Size(minimum)} {symbol}).");
+        }
         var pilot = $"Ø{Size(2 * sources[0].Radius / scale)} THRU";
         var note = operation switch
         {
+            "THROUGH" => pilot,
             "COUNTERBORE" => $"{pilot}  ⌴ Ø{Size(diameter)} ↧{Size(detail)}",
             "COUNTERSINK" => $"{pilot}  ⌵ Ø{Size(diameter)} × {Size(detail)}°",
             _ => $"M{Size(diameter)} × {Size(detail)} THRU"
@@ -40,9 +77,10 @@ public sealed partial class DrawingCommandEngine
         {
             var c = source.Points[0];
             var rim = new CadPoint(c.X + r, c.Y);
-            output.Add(tapped
-                ? new() { Kind = EntityKind.Arc, Points = [rim, new(c.X - r, c.Y), new(c.X, c.Y - r)], Radius = r }
-                : new() { Kind = EntityKind.Circle, Points = [c, rim], Radius = r });
+            if (!through)
+                output.Add(tapped
+                    ? new() { Kind = EntityKind.Arc, Points = [rim, new(c.X - r, c.Y), new(c.X, c.Y - r)], Radius = r }
+                    : new() { Kind = EntityKind.Circle, Points = [c, rim], Radius = r });
             output.Add(new() { Kind = EntityKind.CenterMark, Points = [c, new(c.X + r * 1.2, c.Y)] });
         }
         var anchor = sources.MaxBy(e => side * e.Points[0].X + e.Points[0].Y)!.Points[0];
@@ -50,7 +88,7 @@ public sealed partial class DrawingCommandEngine
         var leader = LeaderGeometry.Callout(anchor, tapped ? sources[0].Radius : r, 1,
             new(anchor.X + side * length, anchor.Y + length)) ?? throw new ExpressionError("Invalid leader length.");
         leader.HoleCount = 0;
-        var rimSource = (tapped ? sources.AsEnumerable() : output).First(e => e.Kind == EntityKind.Circle && e.Points[0] == anchor);
+        var rimSource = (tapped || through ? sources.AsEnumerable() : output).First(e => e.Kind == EntityKind.Circle && e.Points[0] == anchor);
         leader.Attachment = LeaderGeometry.HoleLink(rimSource, [rimSource]);
         leader.Radius = 0;
         leader.Text = sources.Length == 1 ? note : $"{sources.Length} × {note}";

@@ -94,6 +94,67 @@ public sealed class MechanicalDrawingTests
     }
 
     [Theory]
+    [InlineData("", "Ø8 THRU", 3)]
+    [InlineData(" COUNTERBORE 14 6", "Ø8 THRU  ⌴ Ø14 ↧6", 4)]
+    [InlineData(" COUNTERSINK 16 90", "Ø8 THRU  ⌵ Ø16 × 90°", 4)]
+    [InlineData(" TAP 10 1.5", "M10 × 1.5 THRU", 4)]
+    public void NewHolePlacesOpeningAndAttachedNoteTogether(string feature, string note, int count)
+    {
+        Assert.True(_engine.BeginHolePlacement("DRAFT HOLE 8 1 2 Left" + feature).Success);
+        var preview = _engine.PreviewHole(new(30, 40), out var error);
+        Assert.Null(error);
+        Assert.Equal(count, preview.Length);
+        Assert.Equal(new CadPoint(30, 40), preview[0].Points[0]);
+        Assert.Empty(Drawing.Entities);
+        Assert.False(_engine.SubmitPoint(new(1e100, 1)).Success);
+        var result = _engine.Execute("@29,38");
+        Assert.True(result.Success, result.Message);
+        Assert.Equal("DRAFT HOLE 8 30 40 Left" + feature, result.ReplayCommand);
+        Assert.False(_engine.IsPlacingDraft);
+        Assert.Equal(count, _engine.Selection.Count);
+        Assert.Equal(preview[0].Points, Drawing.Entities[0].Points);
+        var leader = Drawing.Entities[^1];
+        Assert.Equal(note, leader.Text);
+        Assert.True(leader.Points[1].X < 30);
+        Assert.NotNull(leader.Attachment);
+        Run("UNDO");
+        Assert.Empty(Drawing.Entities);
+        Run(result.ReplayCommand!);
+        Assert.Equal(count, Drawing.Entities.Count);
+    }
+
+    [Fact]
+    public void HoleSelectionAndSizeErrorsIdentifyHowToRecover()
+    {
+        Run("C 0,0 4", "C 30,0 5", "SELECT ALL");
+        Assert.Contains("different diameters", _engine.Execute("DRAFT THROUGH Left").Message);
+        Run("SELECT #001");
+        Assert.Contains("8 mm", _engine.Execute("DRAFT COUNTERBORE 8 2 Left").Message);
+        Assert.Contains("depth", _engine.Execute("DRAFT COUNTERBORE 12 0 Left").Message);
+        Assert.Contains("180", _engine.Execute("DRAFT COUNTERSINK 12 195 Right").Message);
+        Assert.False(_engine.BeginHolePlacement("DRAFT HOLE -4 0 0 Right").Success);
+        Assert.True(_engine.BeginHolePlacement("DRAFT HOLE 10 0 0 Right").Success);
+        Drawing.Layers[0].IsLocked = true;
+        Assert.False(_engine.Execute("").Success);
+        _engine.Cancel();
+        Assert.False(_engine.IsPlacingDraft);
+        Drawing.Layers[0].IsLocked = false;
+        Run("DRAFT THROUGH Right");
+        Assert.Equal(2, Drawing.Entities.Count(e => e.Kind == EntityKind.Circle));
+        Assert.Equal("Ø8 THRU", Drawing.Entities[^1].Text);
+    }
+
+    [Fact]
+    public void MetricThreadUsesMillimetersForAnInchOpening()
+    {
+        Drawing.Units = DrawingUnits.Inches;
+        Assert.Contains("12.7 mm", _engine.Execute("DRAFT HOLE 0.5 0 0 Right TAP 10 1.5").Message);
+        Run("DRAFT HOLE 0.5 0 0 Right TAP 14 2");
+        Assert.Equal(7 / 25.4, Drawing.Entities[1].Radius, 9);
+        Assert.Equal("M14 × 2 THRU", Drawing.Entities[^1].Text);
+    }
+
+    [Theory]
     [InlineData("COUNTERBORE 14 6", EntityKind.Circle, "⌴ Ø14 ↧6")]
     [InlineData("COUNTERSINK 16 90", EntityKind.Circle, "⌵ Ø16 × 90°")]
     [InlineData("TAP 10 1.5", EntityKind.Arc, "M10 × 1.5 THRU")]
