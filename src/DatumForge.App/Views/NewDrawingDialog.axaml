@@ -10,14 +10,14 @@
         <ScrollViewer Grid.Row="1" Classes="dialog-body">
             <StackPanel Classes="dialog-sections">
                 <StackPanel Spacing="8">
-                    <RadioButton Classes="choice" x:Name="ProjectOption" GroupName="Kind"
+                    <RadioButton Classes="choice stacked" x:Name="ProjectOption" GroupName="Kind"
                                  AutomationProperties.Name="Project drawing">
                         <StackPanel Spacing="4">
                             <TextBlock Text="Project drawing" FontWeight="SemiBold" />
                             <TextBlock x:Name="ProjectInfo" ToolTip.Tip="{Binding #ProjectInfo.Text}" Classes="dialog-detail" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </RadioButton>
-                    <RadioButton Classes="choice" x:Name="StandaloneOption" GroupName="Kind" AutomationProperties.Name="Standalone drawing">
+                    <RadioButton Classes="choice stacked" x:Name="StandaloneOption" GroupName="Kind" AutomationProperties.Name="Standalone drawing">
                         <StackPanel Spacing="4">
                             <TextBlock Text="Standalone drawing" FontWeight="SemiBold" />
                             <TextBlock Text="Start untitled and choose a file when you save." Classes="dialog-detail" />

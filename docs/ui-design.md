@@ -111,13 +111,25 @@ Use the shared roles in [ButtonStyles.axaml](../src/DatumForge.App/ButtonStyles.
 | `ToggleButton` | While a mode such as **Grid** is checked. On a split button, mark only the main face. |
 | `Button.preset.current` | While the preset or filter is current, such as **Projects** in Recent files. |
 | `Button.ribbon-command.current` | While the tool is active. Bind `current` to the tool as described in [Ribbon](#ribbon) and use [RibbonStyles.axaml](../src/DatumForge.App/RibbonStyles.axaml). |
+| `RadioButton.choice` | On the selected card in each group. Choose the [mark orientation](#selection-cards) from the arrangement of the cards. |
 | `RadioButton.choice.tab` | On the checked section of a dialog. Use `Classes="choice tab"` and a shared `GroupName` as in [Sheet output](../src/DatumForge.App/Views/SheetOutputDialog.axaml). Keep labels centered with standard button padding. |
 
-- **Underline** — Center a 14 × 2 line horizontally, 3 units above the bottom edge. Use `DfAccent` and a corner radius of 1.
+- **Compact buttons and dialog tabs** — Center a fixed 14 × 2 line horizontally, 3 units above the bottom edge. All marks use `DfAccent` and a corner radius of 1.
 - **Left-aligned rows** — Use `ToggleButton.option-row` for choices such as **Endpoint** in Snapping aids. The same mark becomes a 3 × 16 vertical line, centered vertically and inset 4 units from the left.
 - **Interaction** — Keep the mark visible during hover and press while the selection holds. Hover, press and keyboard focus alone never show it. Keep the focus outline distinct.
 
-Use the existing glyph for layer visibility, lock and collapse. Keep the checkmark on mutually exclusive `RadioButton.choice` cards and the built-in indicators on `CheckBox.option` and `RadioButton.option`. Workspace tabs and ribbon topics follow their own [tab styles](#tabs).
+Use the existing glyph for layer visibility, lock and collapse. Keep the built-in indicators on `CheckBox.option` and `RadioButton.option` and the checkmarks in menus and on the active layer. Workspace tabs and ribbon topics follow their own [tab styles](#tabs).
+
+#### Selection cards
+
+Use cards for mutually exclusive choices with a preview or description. Let the content use the full space inside the padding. The selected card gets a single adaptive StateMark with no checkmark column. Choose the orientation for the whole group, independent of text alignment.
+
+| Arrangement | Classes | Placement and length | Examples |
+| --- | --- | --- | --- |
+| Side by side or in a grid | `choice` | Center a 2-unit underline 3 units above the bottom. Use 25% of the card width, limited to 14–64 units. | [Color theme and arc point order](../src/DatumForge.App/Views/SettingsWindow.axaml), [hole types](../src/DatumForge.App/Views/HoleFeaturesDialog.axaml) |
+| Stacked in one column | `choice stacked` | Center a 3-unit vertical line along the left edge, inset 4 units. Use 35% of the card height, limited to 16–40 units. | [Project and standalone drawings](../src/DatumForge.App/Views/NewDrawingDialog.axaml) |
+
+The shared style binds the length to the card's current bounds through [CardStateMark](../src/DatumForge.App/Controls/CardStateMark.cs). Leave compact controls at their fixed sizes.
 
 ## Input fields
 
@@ -274,4 +286,5 @@ Give every focusable control an accessible name. Include the current value or co
 - Check the minimum window size (currently 1024 × 680 for the workspace and 760 × 540 for Settings), a narrow module, long names and increased display scaling. Verify that focus, labels, errors and actions stay visible or reachable by scrolling.
 - Exercise keyboard and pointer input, including selected hover, disabled states, invalid input and dismissal during a drawing command.
 - For [StateMark](#statemark), toggle a mode on and off and check that the label stays in place. In a group of dialog tabs, verify that only the selected tab is marked and all labels stay centered. See the [Sheet output tests](../tests/DatumForge.Tests/DrawingAidsBarTests.SheetOutput.cs).
+- Switch between [selection cards](#selection-cards) and resize the group. Verify that only the selected card shows a mark and that its length follows the card within the limits for its orientation. See the [selection card tests](../tests/DatumForge.Tests/DrawingAidsBarTests.SelectionCards.cs).
 - For behavior changes, add headless coverage. [SettingsWindowTests](../tests/DatumForge.Tests/SettingsWindowTests.cs) covers live themes and [DrawingAidsBarTests](../tests/DatumForge.Tests/DrawingAidsBarTests.cs) covers shared state, ribbon alignment and dismissal. Record visual checks separately.

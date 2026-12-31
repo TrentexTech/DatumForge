@@ -20,6 +20,8 @@ public sealed partial class DrawingAidsBarTests
             var tab = dialog.FindControl<RadioButton>(name)!;
             var mark = tab.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "StateMark");
             Assert.Equal(name == selected, mark.IsVisible);
+            Assert.Equal(14, mark.Width);
+            Assert.Equal(2, mark.Height);
             Assert.True(tab.Bounds.Height <= 36);
             var label = tab.GetVisualDescendants().OfType<TextBlock>().Single();
             var center = label.TranslatePoint(new Rect(label.Bounds.Size).Center, tab)!.Value;

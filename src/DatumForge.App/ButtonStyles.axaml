@@ -1,4 +1,5 @@
 <Styles xmlns="https://github.com/avaloniaui"
+        xmlns:controls="using:DatumForge.App.Controls"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Styles.Resources>
         <!-- Own the presenter so Fluent state setters cannot mask our theme or dim icons twice. -->
@@ -117,18 +118,8 @@
     </Style>
     <Style Selector="RadioButton.choice:not(.tab)">
         <Setter Property="Padding" Value="16" />
-        <Setter Property="Template">
-            <ControlTemplate>
-                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="7" Padding="{TemplateBinding Padding}">
-                    <Grid ColumnDefinitions="*,16" ColumnSpacing="8">
-                        <ContentPresenter Content="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" />
-                        <Path Grid.Column="1" Data="{StaticResource DfCheck}" Stroke="{DynamicResource DfAccentText}" StrokeThickness="2" StrokeLineCap="Round"
-                              StrokeJoin="Round" HorizontalAlignment="Right" VerticalAlignment="Top" IsVisible="{TemplateBinding IsChecked}" />
-                    </Grid>
-                </Border>
-            </ControlTemplate>
-        </Setter>
+        <Setter Property="CornerRadius" Value="7" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     </Style>
 
     <!-- Keep a two-state option's label legible independently of the indicator. -->
@@ -219,16 +210,25 @@
         <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
     </Style>
     <Style Selector="ToggleButton:not(.layer-action):not(.collapse):checked /template/ Border#StateMark,
-                     RadioButton.choice.tab:checked /template/ Border#StateMark,
+                     RadioButton.choice:checked /template/ Border#StateMark,
                      Button.preset.current /template/ Border#StateMark">
         <Setter Property="IsVisible" Value="True" />
     </Style>
-    <Style Selector="ToggleButton.option-row:checked /template/ Border#StateMark">
+    <Style Selector="RadioButton.choice:not(.tab):not(.stacked):checked /template/ Border#StateMark">
+        <Setter Property="Width" Value="{Binding $parent[RadioButton].Bounds.Width, Converter={x:Static controls:CardStateMark.HorizontalLength}}" />
+    </Style>
+    <Style Selector="ToggleButton.option-row:checked /template/ Border#StateMark,
+                     RadioButton.choice.stacked:checked /template/ Border#StateMark">
         <Setter Property="Width" Value="3" />
-        <Setter Property="Height" Value="16" />
         <Setter Property="Margin" Value="4,0,0,0" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="ToggleButton.option-row:checked /template/ Border#StateMark">
+        <Setter Property="Height" Value="16" />
+    </Style>
+    <Style Selector="RadioButton.choice.stacked:checked /template/ Border#StateMark">
+        <Setter Property="Height" Value="{Binding $parent[RadioButton].Bounds.Height, Converter={x:Static controls:CardStateMark.VerticalLength}}" />
     </Style>
     <Style Selector="Button.primary, Button.danger">
         <Setter Property="Foreground" Value="{DynamicResource DfOnSolid}" />
