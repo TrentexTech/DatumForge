@@ -62,6 +62,14 @@ public partial class MainWindow : Window
             RestoreWindowSettings();
             ApplyKeyBindings();
             ViewModel.RequestSavePathAsync = tab => new SaveDrawingDialog(ViewModel, tab).ShowDialog<string?>(this);
+            ViewModel.ConfirmRestoredProjectCloseAsync = async name =>
+                await new UnsavedChangesDialog($"{name} contains restored changes. Saving replaces the current project files.")
+                    .ShowDialog<UnsavedChangesChoice>(this) switch
+                {
+                    UnsavedChangesChoice.Save => true,
+                    UnsavedChangesChoice.Discard => false,
+                    _ => null
+                };
             ViewModel.RequestSvgPathAsync = PickSvgPathAsync;
             ViewModel.UseDesktopLettering();
             _recoveryTimer.Interval = TimeSpan.FromSeconds(ViewModel.UserSettings.Preferences.RecoverySeconds);

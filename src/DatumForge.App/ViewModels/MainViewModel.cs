@@ -420,6 +420,7 @@ public partial class MainViewModel : ViewModelBase
         if (tab.EditVersion != version)
             throw new InvalidOperationException("The project changed while saving. Save again to include the latest edits.");
         _dirtyProjectIds.Remove(workspace.Project.Id);
+        workspace.RequiresExplicitSave = false;
         RemoveRecovery(tab.RecoveryKey, tab.Title);
     }
 
@@ -471,6 +472,8 @@ public partial class MainViewModel : ViewModelBase
         return true;
     }
 
+    internal Func<string, Task<bool?>>? ConfirmRestoredProjectCloseAsync { get; set; }
+
     [RelayCommand]
     private async Task CloseProjectTabAsync(ProjectTabViewModel? tab)
     {
@@ -478,7 +481,19 @@ public partial class MainViewModel : ViewModelBase
 
         try
         {
-            await SaveProjectAsync(workspace);
+            var save = true;
+            if (workspace.RequiresExplicitSave)
+            {
+                if (ConfirmRestoredProjectCloseAsync == null ||
+                    await ConfirmRestoredProjectCloseAsync(tab.Title) is not { } confirmed) return;
+                save = confirmed;
+            }
+            if (save) await SaveProjectAsync(workspace);
+            else
+            {
+                _dirtyProjectIds.Remove(workspace.Project.Id);
+                RemoveRecovery(tab.RecoveryKey, tab.Title);
+            }
             NotifyUnsavedWorkChanged();
             foreach (var drawing in workspace.Drawings.Values)
                 Commands.ClearHistory(drawing.Id);
@@ -488,7 +503,7 @@ public partial class MainViewModel : ViewModelBase
             ProjectTabs.Remove(tab);
             if (wasSelected)
                 SelectedProjectTab = ProjectTabs[Math.Max(0, tabIndex - 1)];
-            StatusText = $"Saved and closed {tab.Title}";
+            StatusText = save ? $"Saved and closed {tab.Title}" : $"Closed {tab.Title} without saving";
         }
         catch (Exception exception)
         {

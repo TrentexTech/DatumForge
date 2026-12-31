@@ -9,7 +9,46 @@ public sealed class ProjectWorkspace(string projectFilePath, ProjectDocument pro
     public ProjectDocument Project { get; } = project;
     public IReadOnlyDictionary<Guid, DrawingDocument> Drawings => drawings;
     internal HashSet<Guid> NewDrawingIds { get; } = [];
+    public bool RequiresExplicitSave { get; set; }
     public bool IsSaving { get; internal set; }
+
+    public void ReplaceDrawing(DrawingDocument drawing)
+    {
+        if (!drawings.ContainsKey(drawing.Id) || drawing.ProjectId != Project.Id)
+            throw new InvalidDataException("This revision belongs to another drawing.");
+        drawings[drawing.Id] = drawing;
+    }
+
+    public ProjectWorkspace StageVersion(DocumentSnapshot version)
+    {
+        var project = version.Project!;
+        if (project.Id != Project.Id) throw new InvalidDataException("This revision belongs to another project.");
+        project.Revision = Project.Revision;
+        project.UpdatedAtUtc = Project.UpdatedAtUtc;
+        var staged = new ProjectWorkspace(ProjectFilePath, project, version.Drawings.ToDictionary(d => d.Id))
+        {
+            RequiresExplicitSave = true
+        };
+        foreach (var reference in project.Drawings)
+        {
+            var drawing = staged.Drawings[reference.DrawingId];
+            // History can be shared or moved. Never take a write destination from an archive.
+            if (drawings.TryGetValue(drawing.Id, out var current))
+            {
+                drawing.Revision = current.Revision;
+                drawing.UpdatedAtUtc = current.UpdatedAtUtc;
+                reference.RelativePath = Project.Drawings.Single(r => r.DrawingId == drawing.Id).RelativePath;
+                if (NewDrawingIds.Contains(drawing.Id)) staged.NewDrawingIds.Add(drawing.Id);
+            }
+            else
+            {
+                drawing.Revision = 0;
+                reference.RelativePath = $"drawings/{Guid.NewGuid():N}{ProjectStore.DrawingExtension}";
+                staged.NewDrawingIds.Add(drawing.Id);
+            }
+        }
+        return staged;
+    }
 
     public string NextDrawingName()
     {

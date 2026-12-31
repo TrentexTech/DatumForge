@@ -18,6 +18,7 @@ public partial class MainViewModel
         if (copy.Snapshot.Project is { } project)
         {
             var workspace = await _store.RecoverProjectAsync(copy);
+            workspace.RequiresExplicitSave = true;
             if (ProjectTabs.Any(tab => tab.Workspace?.Project.Id == project.Id) ||
                 workspace.Drawings.Keys.Any(IsDrawingOpen))
                 throw new InvalidOperationException("The project or one of its drawings is already open. Save a copy instead.");
