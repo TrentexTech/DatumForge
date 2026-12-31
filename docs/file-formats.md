@@ -28,19 +28,19 @@ Drawing format version 3 expands rectangles from two opposite corners to four or
 
 Drawing format version 4 adds text height and rotation. Text from earlier drawings remains readable and receives a safe default height when next saved.
 
-Drawing format version 5 adds placed [linear dimensions](editing.md#linear-dimensions). The two stored points remain the measurement references. An absent `dimensionAxisDegrees` means aligned. Horizontal uses 0° and vertical uses −90°. A transform can produce another angle. The signed `dimensionOffset` measures distance from the first point along the left normal to the axis and defaults to zero. Earlier dimensions load aligned with zero offset.
+Drawing format version 5 adds placed [linear dimensions](annotations.md#linear-dimensions). The two stored points remain the measurement references. An absent `dimensionAxisDegrees` means aligned. Horizontal uses 0° and vertical uses −90°. A transform can produce another angle. The signed `dimensionOffset` measures distance from the first point along the left normal to the axis and defaults to zero. Earlier dimensions load aligned with zero offset.
 
-Drawing format version 6 adds [radius and diameter dimensions](editing.md#radius-and-diameter-dimensions). A missing `dimensionKind` means linear. For `radius` and `diameter`, the two points are the center and label placement. Both store the measured curve's radius in `radius`. The diameter label displays twice this value. Version 6 did not store source references.
+Drawing format version 6 adds [radius and diameter dimensions](annotations.md#radius-and-diameter-dimensions). A missing `dimensionKind` means linear. For `radius` and `diameter`, the two points are the center and label placement. Both store the measured curve's radius in `radius`. The diameter label displays twice this value. Version 6 did not store source references.
 
-Drawing format version 7 adds [angular dimensions](editing.md#angular-dimensions). For `dimensionKind` set to `angular`, the three points are a point on the starting ray, the vertex and a point on the ending ray. The arc runs counterclockwise from the starting ray to the ending ray, which preserves reflex angles. `radius` sets the arc size.
+Drawing format version 7 adds [angular dimensions](annotations.md#angular-dimensions). For `dimensionKind` set to `angular`, the three points are a point on the starting ray, the vertex and a point on the ending ray. The arc runs counterclockwise from the starting ray to the ending ray, which preserves reflex angles. `radius` sets the arc size.
 
-Drawing format version 8 adds [ellipses](editing.md#ellipse). The two points store the center and the tip of the first axis. Their distance sets the first radius and their direction sets the rotation. `radius` stores the perpendicular radius.
+Drawing format version 8 adds [ellipses](drawing.md#ellipse). The two points store the center and the tip of the first axis. Their distance sets the first radius and their direction sets the rotation. `radius` stores the perpendicular radius.
 
-Drawing format version 9 adds [elliptical arcs](editing.md#elliptical-arc). They use the ellipse center, axis tip and perpendicular radius with two local parameters in radians. `ellipseStart` defaults to zero. `ellipseSweep` is signed and must be nonzero and shorter than one full turn. Positive sweeps run counterclockwise.
+Drawing format version 9 adds [elliptical arcs](drawing.md#elliptical-arc). They use the ellipse center, axis tip and perpendicular radius with two local parameters in radians. `ellipseStart` defaults to zero. `ellipseSweep` is signed and must be nonzero and shorter than one full turn. Positive sweeps run counterclockwise.
 
-Drawing format version 10 adds [splines](editing.md#spline). The `points` list contains at least three distinct fit points. Repeating the first point at the end closes the curve. DatumForge computes the cubic spans using centripetal Catmull–Rom interpolation with one-sided tangents at open ends and periodic tangents on closed curves.
+Drawing format version 10 adds [splines](drawing.md#spline). The `points` list contains at least three distinct fit points. Repeating the first point at the end closes the curve. DatumForge computes the cubic spans using centripetal Catmull–Rom interpolation with one-sided tangents at open ends and periodic tangents on closed curves.
 
-Drawing format version 11 adds [Bézier curves](editing.md#bézier). The `points` list starts with an anchor. Each cubic span adds two control points and an end anchor. Adjacent spans share the anchor between them. The last anchor equals the first on a closed path. A handle may coincide with its anchor. A span with all four points identical is invalid.
+Drawing format version 11 adds [Bézier curves](drawing.md#bézier). The `points` list starts with an anchor. Each cubic span adds two control points and an end anchor. Adjacent spans share the anchor between them. The last anchor equals the first on a closed path. A handle may coincide with its anchor. A span with all four points identical is invalid.
 
 Drawing format version 12 adds a drawing-wide `dimensionStyle` with filled arrowheads, inline linear text, hidden unit suffixes and optional decimal precision. Existing drawings use Classic.
 

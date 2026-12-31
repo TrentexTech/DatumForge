@@ -54,8 +54,8 @@ For entity and selection queries, `offset` starts at zero and `limit` defaults t
 | --- | --- |
 | `drawing.create` | Create and activate an untitled standalone drawing. Returns its `drawingId`. |
 | `drawing.activate` | Switch to a unique open `drawingId`. |
-| `entity.create` | Supply `drawingId` and one complete drawing `command`, such as `LINE 0,0 30,40`, [`ELLIPSE 0,0 40 20 30`](editing.md#ellipse) or [`EA 0,0 40 20 0 180`](editing.md#elliptical-arc). [`BZ 0,0 0,40 60,40 60,0`](editing.md#bézier) creates a cubic Bézier curve from a start point, two handles and an endpoint. [`SPLINE 0,0 20,30 50,10`](editing.md#spline) creates a smooth curve through three fit points. Append `CLOSE` for a closed curve. [`POLYGON 6 0,0 40`](editing.md#polygon) creates a regular hexagon. The returned entity kind is `Polyline`. [Linear dimensions](editing.md#linear-dimensions) take two points and an optional placement or offset. [Radius and diameter dimensions](editing.md#radius-and-diameter-dimensions) take a curve number and optional label point, such as `DRA #001 30,40` or `DDI #002`. [Angular dimensions](editing.md#angular-dimensions) take two lines or three points and an optional arc placement point or radius, such as `DAN #001 #002 30,10` or `DAN3 10,0 0,0 0,10 5`. |
-| `entity.modify` | Supply `drawingId`, `entityId` and one transform, [split](editing.md#split), [trim](editing.md#trim), [extend](editing.md#extend), [offset](editing.md#offset), [explode](editing.md#join-and-explode), erase or [property command](editing.md#entity-properties), such as `MOVE @10,0`, `SPLIT 5,0` or `SET RADIUS 25 * 3`. The selection changes. |
+| `entity.create` | Supply `drawingId` and one complete drawing `command`, such as `LINE 0,0 30,40`, [`ELLIPSE 0,0 40 20 30`](drawing.md#ellipse) or [`EA 0,0 40 20 0 180`](drawing.md#elliptical-arc). [`BZ 0,0 0,40 60,40 60,0`](drawing.md#bézier) creates a cubic Bézier curve from a start point, two handles and an endpoint. [`SPLINE 0,0 20,30 50,10`](drawing.md#spline) creates a smooth curve through three fit points. Append `CLOSE` for a closed curve. [`POLYGON 6 0,0 40`](drawing.md#polygon) creates a regular hexagon. The returned entity kind is `Polyline`. [Linear dimensions](annotations.md#linear-dimensions) take two points and an optional placement or offset. [Radius and diameter dimensions](annotations.md#radius-and-diameter-dimensions) take a curve number and optional label point, such as `DRA #001 30,40` or `DDI #002`. [Angular dimensions](annotations.md#angular-dimensions) take two lines or three points and an optional arc placement point or radius, such as `DAN #001 #002 30,10` or `DAN3 10,0 0,0 0,10 5`. |
+| `entity.modify` | Supply `drawingId`, `entityId` and one transform, [split](paths.md#split), [trim](paths.md#trim), [extend](paths.md#extend), [offset](paths.md#offset), [explode](paths.md#join-and-explode), erase or [property command](selection.md#entity-properties), such as `MOVE @10,0`, `SPLIT 5,0` or `SET RADIUS 25 * 3`. The selection changes. |
 | `layer.create` | Supply `drawingId` and `name`, with optional `color`, `weight` in millimeters and `lineType`. Makes the layer current. |
 | `script.execute` | Supply `drawingId` and a multiline `script`. A successful edit takes one undo step. A failure reports the line and rolls back the transaction. |
 | `viewport.fit` | Fit visible objects in the active `drawingId` to the viewport within the desktop zoom range. |
@@ -63,21 +63,21 @@ For entity and selection queries, `offset` starts at zero and `limit` defaults t
 
 For `SPLIT`, supply one point for an open path or two for a closed path. Both pieces remain in the drawing. Query the drawing again for the new ID and updated object numbers.
 
-For [`TRIM`](editing.md#trim), pass the target ID as `entityId` and pick a point on the portion to remove, for example `TRIM 10,0`. Use `TRIM 10,0 BY #002 #003` to restrict the cutting edges. Trimming a middle portion can insert a new entity immediately after the target. Refresh object numbers before the next edit.
+For [`TRIM`](paths.md#trim), pass the target ID as `entityId` and pick a point on the portion to remove, for example `TRIM 10,0`. Use `TRIM 10,0 BY #002 #003` to restrict the cutting edges. Trimming a middle portion can insert a new entity immediately after the target. Refresh object numbers before the next edit.
 
-For [`EXTEND`](editing.md#extend), pass the line, arc or open polyline ID as `entityId`. Use `EXTEND START` or `EXTEND END` to reach the nearest visible boundary in that direction. Use `EXTEND END TO #002 #003` to limit the search to two objects. The target keeps its ID and drawing number.
+For [`EXTEND`](paths.md#extend), pass the line, arc or open polyline ID as `entityId`. Use `EXTEND START` or `EXTEND END` to reach the nearest visible boundary in that direction. Use `EXTEND END TO #002 #003` to limit the search to two objects. The target keeps its ID and drawing number.
 
-For [Stretch](editing.md#stretch), pass `STRETCH 39,-1 41,21 @10,0` to `entity.modify` to move the chosen object's vertices inside the box 10 units to the right. To stretch connected geometry together, use `script.execute` with `SELECT ALL` followed by the same command.
+For [Stretch](modify.md#stretch), pass `STRETCH 39,-1 41,21 @10,0` to `entity.modify` to move the chosen object's vertices inside the box 10 units to the right. To stretch connected geometry together, use `script.execute` with `SELECT ALL` followed by the same command.
 
-For [Array](editing.md#array), pass an object ID to `entity.modify` with `ARRAY LINEAR 4 @20,0`, `ARRAY RECTANGULAR 4 3 20 10` or `ARRAY CIRCULAR 6 0,0`. Counts include the source. For multiple objects, use `script.execute` with a selection followed by the array command.
+For [Array](modify.md#array), pass an object ID to `entity.modify` with `ARRAY LINEAR 4 @20,0`, `ARRAY RECTANGULAR 4 3 20 10` or `ARRAY CIRCULAR 6 0,0`. Counts include the source. For multiple objects, use `script.execute` with a selection followed by the array command.
 
-For [`OFFSET`](editing.md#offset), pass the source ID as `entityId` to `entity.modify`. For example, `OFFSET 5 20,1` appends a copy 5 units away on the side indicated by `20,1`. The source keeps its ID and the copy receives a new ID on the same layer.
+For [`OFFSET`](paths.md#offset), pass the source ID as `entityId` to `entity.modify`. For example, `OFFSET 5 20,1` appends a copy 5 units away on the side indicated by `20,1`. The source keeps its ID and the copy receives a new ID on the same layer.
 
-For [`FILLET`](editing.md#fillet), use `script.execute`. Use `FILLET #001 5 40,30` to round the vertex nearest `40,30` on a rectangle or polyline. Use `FILLET #001 #002 5 1,1` to join two lines in the corner containing `1,1`. Both examples add a separate tangent arc of radius 5. A single undo restores the original geometry.
+For [`FILLET`](paths.md#fillet), use `script.execute`. Use `FILLET #001 5 40,30` to round the vertex nearest `40,30` on a rectangle or polyline. Use `FILLET #001 #002 5 1,1` to join two lines in the corner containing `1,1`. Both examples add a separate tangent arc of radius 5. A single undo restores the original geometry.
 
-For [`CHAMFER`](editing.md#chamfer), use `script.execute`. Use `CHAMFER #001 5 40,30` to bevel the nearest rectangle or polyline vertex in place. Use `CHAMFER #001 #002 5x3 1,1` to trim or extend two lines and join them with a separate bevel line.
+For [`CHAMFER`](paths.md#chamfer), use `script.execute`. Use `CHAMFER #001 5 40,30` to bevel the nearest rectangle or polyline vertex in place. Use `CHAMFER #001 #002 5x3 1,1` to trim or extend two lines and join them with a separate bevel line.
 
-For [Join and Explode](editing.md#join-and-explode), use `script.execute` with commands such as `JOIN #001 #003 #002` or `EXPLODE #001 #002`. For one polyline, spline, Bézier curve, rectangle, circle, arc or ellipse, `entity.modify` also accepts `EXPLODE` with the source ID in `entityId`. Omit object references from the command in this form. See [Edit compatibility](editing.md#edit-compatibility) for conversions between curves, lines and polylines.
+For [Join and Explode](paths.md#join-and-explode), use `script.execute` with commands such as `JOIN #001 #003 #002` or `EXPLODE #001 #002`. For one polyline, spline, Bézier curve, rectangle, circle, arc or ellipse, `entity.modify` also accepts `EXPLODE` with the source ID in `entityId`. Omit object references from the command in this form. See [Edit compatibility](paths.md#edit-compatibility) for conversions between curves, lines and polylines.
 
 The save permission adds `drawing.save`, which takes the active `drawingId`. Apply or cancel property previews, finish pending commands, close dialogs and wait for saves to finish before changing drawings. If you switch tabs, refresh the active ID before continuing.
 
@@ -94,7 +94,7 @@ With editing enabled, call `drawing.create`. Use the returned ID in a `script.ex
 
 Call `viewport.fit` with the same ID, then `viewport.capture` with no arguments. Use `history.undo` to remove the construction. For a longer example, pass the text of [regular-pentagon.dfscript](../samples/regular-pentagon.dfscript) to `script.execute` in a blank drawing.
 
-Each script has its own names. Keep related construction commands in one script and use entity IDs or current object numbers for subsequent requests. Scripts accept up to 262,144 characters. See the [editing guide](editing.md#drawing-scripts) for syntax and transaction rules.
+Each script has its own names. Keep related construction commands in one script and use entity IDs or current object numbers for subsequent requests. Scripts accept up to 262,144 characters. See the [editing guide](scripts.md#drawing-scripts) for syntax and transaction rules.
 
 ## Connection troubleshooting
 

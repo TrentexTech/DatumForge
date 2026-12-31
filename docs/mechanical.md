@@ -1,5 +1,7 @@
 # Mechanical drafting
 
+[Editing guide](editing.md) · [Dimensions, leaders and text](annotations.md) · [Command bar reference](commands.md)
+
 Choose a tool on the ribbon and review its preview before applying. Select source objects first for operations that depend on existing geometry. The command under the preview can be copied. Applying a tool adds the command to the current drawing's history. Distances use drawing units. Each operation is one undo step.
 
 | Tab | Tools |

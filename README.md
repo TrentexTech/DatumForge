@@ -5,7 +5,7 @@
 
 DatumForge is an open-source, cross-platform desktop CAD application for 2D drawing and mechanical drafting. You can start a line on the ribbon, snap its first point to an existing corner, then type the endpoint in the command bar.
 
-[Windows builds](#windows-builds) · [Run from source](#run-locally) · [Editing guide](docs/editing.md) · [Mechanical drafting](docs/mechanical.md) · [Command reference](docs/editing.md#complete-single-line-commands)
+[Windows builds](#windows-builds) · [Run from source](#run-locally) · [Editing guide](docs/editing.md) · [Mechanical drafting](docs/mechanical.md) · [Command reference](docs/commands.md#complete-single-line-commands)
 
 ![DatumForge showing the sample mounting plate with a six-hole pattern, centerlines and dimensions. The Layers panel is on the left and drawing properties are on the right.](docs/mounting-plate.png)
 
@@ -46,7 +46,7 @@ SELECT LAST
 ARRAY CIRCULAR 6 0,0
 ```
 
-Double-click the middle button to fit the result. The first two circles form the central rings. The third is a Ø5 mm hole, 23 mm from the origin. `SELECT LAST` picks just that hole. The [circular array](docs/editing.md#array) places six holes in total, 60° apart.
+Double-click the middle button to fit the result. The first two circles form the central rings. The third is a Ø5 mm hole, 23 mm from the origin. `SELECT LAST` picks just that hole. The [circular array](docs/modify.md#array) places six holes in total, 60° apart.
 
 Click **Undo** once to remove the entire construction. Try changing `ARRAY CIRCULAR 6` to `ARRAY CIRCULAR 8` and running the block again.
 
@@ -56,10 +56,10 @@ For a longer example, open [regular-pentagon.dfscript](samples/regular-pentagon.
 
 | Task | Where to start |
 | --- | --- |
-| Draw precisely | Combine [object snaps](docs/editing.md#object-snaps), polar tracking and [coordinate entry](docs/editing.md#command-and-coordinate-entry) with lines, arcs, ellipses, splines and Bézier curves. |
-| Edit geometry | Drag [grips](docs/editing.md#interactive-grips), change [properties](docs/editing.md#entity-properties) or use [Modify](docs/editing.md#modify-tools) to trim, extend, offset, round corners and repeat objects. |
+| Draw precisely | Combine [object snaps](docs/precision.md#object-snaps), polar tracking and [coordinate entry](docs/commands.md#command-and-coordinate-entry) to [draw lines, shapes and curves](docs/drawing.md). |
+| Edit geometry | Drag [grips](docs/selection.md#interactive-grips), change [properties](docs/selection.md#entity-properties), [transform objects](docs/modify.md) or [edit paths and corners](docs/paths.md). |
 | Add mechanical features | Use **Insert** for [holes](docs/mechanical.md#holes) with clearance fits, tap sizes and optional callouts, or generate an [external spur gear](docs/mechanical.md#external-spur-gears). |
-| Annotate a part | Add [linked dimensions and leaders](docs/mechanical.md#dimensions-and-leader-placement), center marks, [hatches](docs/mechanical.md#hatching-and-plate-sections) and [mechanical symbols](docs/mechanical.md#mechanical-symbols). |
+| Annotate a part | Place [dimensions, leaders and center marks](docs/annotations.md), [link measurements to geometry](docs/mechanical.md#dimensions-and-leader-placement) or add [hatches](docs/mechanical.md#hatching-and-plate-sections) and [mechanical symbols](docs/mechanical.md#mechanical-symbols). |
 | Lay out a sheet | Use **Drafting** to arrange [scaled views and details](docs/mechanical.md#views-and-detail-scales), project edges, create sections and add a [frame and title block](docs/mechanical.md#sheet-templates). |
 
 ## Project folder
@@ -88,7 +88,7 @@ Each drawing has its own layers, layouts and undo history. **Ctrl+S** from a pro
 
 ## Automation
 
-- [Drawing scripts](docs/editing.md#drawing-scripts) support [expressions](docs/editing.md#variables-and-expressions), [named geometry](docs/editing.md#named-geometry-and-construction-functions) and [validation checks](docs/editing.md#inspection-and-validation). A block pasted into the command bar runs as one undo step and rolls back on error.
+- [Drawing scripts](docs/scripts.md#drawing-scripts) support [expressions](docs/scripts.md#variables-and-expressions), [named geometry](docs/scripts.md#named-geometry-and-construction-functions) and [validation checks](docs/scripts.md#inspection-and-validation). A block pasted into the command bar runs as one undo step and rolls back on error.
 - [Model Context Protocol (MCP)](docs/mcp.md) clients can inspect open drawings when you enable local access. Close any private drawings first. Under **Settings → MCP**, choose **Start local access** for a read-only session. To allow edits or saves, grant each permission separately before starting.
 
 ## Development
