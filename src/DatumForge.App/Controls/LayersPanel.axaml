@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:DatumForge.App.Controls"
              xmlns:vm="using:DatumForge.App.ViewModels"
              x:Class="DatumForge.App.Controls.LayersPanel"
              x:DataType="vm:MainViewModel">
@@ -42,20 +43,18 @@
             <ItemsControl Margin="0,0,12,0" ItemsSource="{Binding Layers}">
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="vm:LayerItemViewModel">
-                        <Border Classes="list-row" Classes.current="{Binding IsActive}">
+                        <Border x:Name="LayerRow" Classes="list-row" Classes.current="{Binding IsActive}">
                             <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
                                 <Button Classes="layer-action layer-target" Classes.current="{Binding IsActive}" Command="{Binding ActivateCommand}"
                                         HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                         AutomationProperties.Name="{Binding Name, StringFormat='Draw on {0}'}"
                                         ToolTip.Tip="{Binding Name, StringFormat='Draw on {0}'}">
-                                    <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="4" RowSpacing="2" Margin="6,4">
+                                    <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="4" RowSpacing="2" Margin="10,4,6,4">
                                         <Border Width="12" Height="12" CornerRadius="2" Background="{Binding Color}"
                                                 BorderThickness="1" BorderBrush="{DynamicResource DfSwatchBorder}" VerticalAlignment="Center" />
                                         <TextBlock Grid.Column="1" Text="{Binding Name}" Classes.current="{Binding IsActive}"
                                                    TextTrimming="CharacterEllipsis" />
-                                        <Path Grid.Column="2" Classes="compact-icon" Data="{StaticResource DfCheck}" IsVisible="{Binding IsActive}"
-                                              Stroke="{DynamicResource DfAccentText}" />
-                                        <WrapPanel Grid.Row="1" Grid.ColumnSpan="3" ToolTip.Tip="{Binding StyleSummary}">
+                                        <WrapPanel Grid.Row="1" Grid.ColumnSpan="2" ToolTip.Tip="{Binding StyleSummary}">
                                             <TextBlock Classes="panel-detail" Text="{Binding LineType}" Margin="0,0,6,0" />
                                             <TextBlock Classes="panel-detail" Text="{Binding LineWeight}" />
                                         </WrapPanel>
@@ -94,6 +93,12 @@
                                               StrokeJoin="Round" StrokeLineCap="Round" />
                                     </Button>
                                 </StackPanel>
+                                <!-- Span both rows when the tools wrap. The row border supplies the first unit of the inset. -->
+                                <Border x:Name="StateMark" Grid.RowSpan="2" Grid.ColumnSpan="2"
+                                        IsVisible="{Binding IsActive}" IsHitTestVisible="False"
+                                        Height="{Binding #LayerRow.Bounds.Height, Converter={x:Static controls:CardStateMark.VerticalLength}}"
+                                        Width="3" CornerRadius="1" Margin="3,0,0,0" Background="{DynamicResource DfAccent}"
+                                        HorizontalAlignment="Left" VerticalAlignment="Center" />
                             </Grid>
                         </Border>
                     </DataTemplate>

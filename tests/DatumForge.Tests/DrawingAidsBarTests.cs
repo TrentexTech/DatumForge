@@ -613,8 +613,7 @@ public sealed partial class DrawingAidsBarTests
             Assert.Equal(properties.Bounds.Width - 24, picker.Bounds.Width);
             Assert.True(tools.Bounds.Top >= target.Bounds.Bottom);
             Assert.True(tools.Bounds.Width <= layers.Bounds.Width - 24);
-            Assert.Contains(target.GetVisualDescendants().OfType<IconPath>(),
-                p => p.IsEffectivelyVisible && p.Data == window.FindResource("DfCheck"));
+            AssertActiveLayerMark(layers, owner.ActiveLayer!);
             Assert.True(editor.Bounds.Height >= 60);
             Assert.True(host.Bounds.Height > scripts.Bounds.Height);
         }
@@ -3278,6 +3277,29 @@ public sealed partial class DrawingAidsBarTests
         Assert.Equal("Roof plan", Viewer().Drawing!.Name);
     });
 
+    private static void AssertActiveLayerMark(LayersPanel panel, LayerItemViewModel? active)
+    {
+        var marks = panel.GetVisualDescendants().OfType<Border>()
+            .Where(b => b.Name == "StateMark" && b.IsEffectivelyVisible);
+        if (active is null)
+        {
+            Assert.Empty(marks);
+            return;
+        }
+
+        var mark = Assert.Single(marks);
+        Assert.Same(active, mark.DataContext);
+        var row = mark.GetVisualAncestors().OfType<Border>().First(b => b.Classes.Contains("list-row"));
+        Assert.Contains("current", row.Classes);
+        Assert.False(mark.IsHitTestVisible);
+        Assert.Same(panel.FindResource(panel.ActualThemeVariant, "DfAccent"), mark.Background);
+        Assert.Equal(3, mark.Width);
+        Assert.Equal(Math.Clamp(row.Bounds.Height * 0.35, 16, 40), mark.Height);
+        Assert.Equal(4, mark.TranslatePoint(default, row)!.Value.X);
+        var center = mark.TranslatePoint(new Rect(mark.Bounds.Size).Center, row)!.Value;
+        Assert.InRange(Math.Abs(center.Y - row.Bounds.Height / 2), 0, 1);
+    }
+
     [Fact]
     public Task LayersPanelTargetsNewGeometryWithoutMovingExistingEntities() => InWorkspace((window, owner, _) =>
     {
@@ -3290,12 +3312,14 @@ public sealed partial class DrawingAidsBarTests
         Click(window, Action("Add layer"));
         var added = owner.Layers[1];
         Assert.True(added.IsActive);
+        AssertActiveLayerMark(panel, added);
         owner.SelectToolCommand.Execute("Line");
         Click(window, viewer);
         window.KeyTextInput("50");
         Click(window, Action("Draw on Layer 0"));
         Assert.True(original.IsActive);
         Assert.False(added.IsActive);
+        AssertActiveLayerMark(panel, original);
         Assert.Equal("50", owner.CoordinateInputText);
         var center = viewer.TranslatePoint(new Rect(viewer.Bounds.Size).Center, window)!.Value;
         window.MouseMove(center + new Vector(100, 0));
@@ -3311,15 +3335,18 @@ public sealed partial class DrawingAidsBarTests
         Click(window, Action("Lock Layer 1"));
         Assert.True(added.IsLocked);
         Assert.True(original.IsActive);
+        AssertActiveLayerMark(panel, original);
         Assert.False(Action("Draw on Layer 1").IsEffectivelyEnabled);
         Click(window, Action("Hide Layer 0"));
         Assert.Null(owner.ActiveLayer);
+        AssertActiveLayerMark(panel, null);
         Assert.Contains(panel.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "None");
         Click(window, viewer);
         Assert.Null(viewer.ReferenceText);
         Assert.Contains("unlocked layer", viewer.ToolHint);
         Click(window, Action("Unlock Layer 1"));
         Assert.True(added.IsActive);
+        AssertActiveLayerMark(panel, added);
         Click(window, Action("Show Layer 0"));
         Assert.True(added.IsActive);
     });

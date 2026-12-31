@@ -104,7 +104,7 @@ Use the shared roles in [ButtonStyles.axaml](../src/DatumForge.App/ButtonStyles.
 
 ### StateMark
 
-`StateMark` is the short accent line that identifies a persistent selection even when the surface color is hard to distinguish. Use the named `Border` in the shared `DfButton` template in [ButtonStyles.axaml](../src/DatumForge.App/ButtonStyles.axaml). It overlays the content and ignores pointer input. Showing it must leave the label and hit area in place.
+`StateMark` is the short accent line that identifies a persistent selection even when the surface color is hard to distinguish. For buttons, use the named `Border` in the shared `DfButton` template in [ButtonStyles.axaml](../src/DatumForge.App/ButtonStyles.axaml). The mark overlays the content and ignores pointer input. Showing it must leave the label and hit area in place.
 
 | Control | When to show the mark |
 | --- | --- |
@@ -113,12 +113,13 @@ Use the shared roles in [ButtonStyles.axaml](../src/DatumForge.App/ButtonStyles.
 | `Button.ribbon-command.current` | While the tool is active. Bind `current` to the tool as described in [Ribbon](#ribbon) and use [RibbonStyles.axaml](../src/DatumForge.App/RibbonStyles.axaml). |
 | `RadioButton.choice` | On the selected card in each group. Choose the [mark orientation](#selection-cards) from the arrangement of the cards. |
 | `RadioButton.choice.tab` | On the checked section of a dialog. Use `Classes="choice tab"` and a shared `GroupName` as in [Sheet output](../src/DatumForge.App/Views/SheetOutputDialog.axaml). Keep labels centered with standard button padding. |
+| [Layers panel](../src/DatumForge.App/Controls/LayersPanel.axaml) | Mark the current drawing layer on the full row. When no layer is editable, show no mark. |
 
 - **Compact buttons and dialog tabs** — Center a fixed 14 × 2 line horizontally, 3 units above the bottom edge. All marks use `DfAccent` and a corner radius of 1.
 - **Left-aligned rows** — Use `ToggleButton.option-row` for choices such as **Endpoint** in Snapping aids. The same mark becomes a 3 × 16 vertical line, centered vertically and inset 4 units from the left.
 - **Interaction** — Keep the mark visible during hover and press while the selection holds. Hover, press and keyboard focus alone never show it. Keep the focus outline distinct.
 
-Use the existing glyph for layer visibility, lock and collapse. Keep the built-in indicators on `CheckBox.option` and `RadioButton.option` and the checkmarks in menus and on the active layer. Workspace tabs and ribbon topics follow their own [tab styles](#tabs).
+Use the existing glyph for layer visibility, lock and collapse. Keep the built-in indicators on `CheckBox.option` and `RadioButton.option` and the checkmarks in menus. Workspace tabs and ribbon topics follow their own [tab styles](#tabs).
 
 #### Selection cards
 
@@ -181,7 +182,8 @@ Use [WorkspaceTabStrip](../src/DatumForge.App/Controls/WorkspaceTabStrip.cs) for
 
 - Use `Border.panel-body` for a flat, square-edged surface. Use `Border.panel` for an inset summary or group such as the sample drawing on Welcome. Use `panel-rule` to separate sections when spacing alone is insufficient.
 - Use `ScrollViewer.panel-scroll` with `StackPanel.panel-sections` for 12-unit insets and section spacing. Use `panel-rows` for 6-unit gaps within a section. Keep scrolling content clear of the scrollbar.
-- Use `panel-caption` for section names, `panel-title` for objects and `panel-detail` for supporting text. In Properties, align labels and values with `Grid.property-row`. Below 220 units, stack values below their labels and layer actions below the name. Preserve the current layer check and full names on demand.
+- Use `panel-caption` for section names, `panel-title` for objects and `panel-detail` for supporting text. In Properties, align labels and values with `Grid.property-row`. Below 220 units, stack values below their labels and layer actions below the name. Keep full names available on demand.
+- In Layers, keep the current row highlighted with a semibold accent name. Center the vertical [StateMark](#statemark) on the full row, including any wrapped actions. Use the stacked card dimensions of 3 units wide, inset 4 units from the left, with a length of 35% of the row height limited to 16–40 units. Align swatches and names across rows without reserving a checkmark column.
 - Keep pending actions in a `panel-footer` outside the scroll area. Keep the Script editor, feedback and drawing target visible together. A long filename must leave the unsaved indicator visible.
 - Check docked panels at 160 units wide, with Script open and after restoring wide panel sizes on a smaller screen. Resizing the window should preserve the user's preferred widths and the Viewer’s minimum width.
 

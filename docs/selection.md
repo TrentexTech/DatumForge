@@ -8,7 +8,7 @@ Work on a [layer](#layers), [select objects](#selection), then reshape them with
 
 Creating a layer, switching the current layer, changing visibility or locking, and applying layer properties each take one **Undo** step. Undo also restores the previous current layer. A new edit clears **Redo**. A script run with **One undo step** keeps its layer and geometry changes together.
 
-The **Layers** panel shows the current layer at the top and highlights its row in green. Click a layer name to draw on it, or click **+** to add a layer and make it current. If the panel is closed, restore it with **View → Layers**.
+The **Layers** panel shows the current layer at the top and highlights its row with a green background and a vertical line on the left. Click a layer name to draw on it, or click **+** to add a layer and make it current. If the panel is closed, restore it with **View → Layers**.
 
 - New geometry goes onto the layer that is current when you finish the operation. Changing the current layer leaves existing objects on their original layers.
 - To reassign existing objects, select them in the viewport, click **Move to layer** at the bottom of **Layers**, then choose a visible, unlocked layer. The number on the button is the selection count. The objects keep their positions and take on the destination layer’s appearance. The current drawing layer stays the same.
