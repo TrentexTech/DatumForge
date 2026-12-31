@@ -1,67 +1,55 @@
 # Roadmap
 
-## Foundation — current
+DatumForge is a pre-release 2D CAD application. For a first drawing, try the [mounting plate](../README.md#try-the-mounting-plate) or browse the [editing guide](editing.md).
 
-- project/drawing formats, history, layouts, layers, workspace shell
-- per-user settings, window state, and recent projects/drawings — complete
-- layout-specific viewport modules with resizing, reordering, removal, and restoration — complete
-- basic viewport rendering and primitive creation
-- live primitive and transform-guide previews — complete
-- [Viewport navigation](editing.md#view-navigation) with zoom to fit, selection and window, per-layout view history and full screen — complete
-- cross-platform build and test automation
+## Implemented
 
-## Editing core
+<a name="foundation--current"></a>
 
-- single and additive selection, [interactive grips](editing.md#interactive-grips), locked-layer-aware erase — complete
-- [Quick selection](editing.md#quick-selection) by type, layer and editability, with inversion and previous selection recall — complete
-- [Tool-first selection](editing.md#modify-tools) for transforms, Stretch, Array, Split, Trim, Extend, Offset, Fillet, Chamfer, Join, Explode and Erase — complete
-- undo/redo transaction journal for create and erase operations — complete
-- move/copy/rotate/scale with two-point viewport input and undo/redo — complete
-- [Stretch](editing.md#stretch) vertices and shared endpoints with crossing selection, a live preview and undo/redo — complete
-- [Array](editing.md#array) for linear, rectangular and circular patterns with live preview and undo/redo — complete
-- [Split](editing.md#split) for open and closed geometry with two-piece previews and undo/redo — complete
-- [Trim](editing.md#trim) to visible intersections or specified cutters, with a live preview and undo/redo — complete
-- [Extend](editing.md#extend) lines, arcs and open polylines to visible or specified boundaries, with a live preview and undo/redo — complete
-- [Offset](editing.md#offset) lines, polylines, rectangles, circles, arcs and ellipses with a live preview and undo/redo — complete
-- [Fillet](editing.md#fillet) a rectangle or polyline corner or join two lines with a tangent arc, live preview and undo/redo — complete
-- [Chamfer](editing.md#chamfer) a rectangle, polyline or pair of lines with one or two distances, live preview and undo/redo — complete
-- [Join and Explode](editing.md#join-and-explode) for straight and curved paths with undo/redo — complete
-- [Polygon](editing.md#polygon) with inscribed, circumscribed and edge construction, live previews and editable vertices — complete
-- [Bézier curves](editing.md#bézier) with draggable handles, exact Split and Trim, joined cubic spans and editable SVG paths — complete
-- [Spline](editing.md#spline) through editable fit points, with smooth closure and SVG round trips — complete
-- [Elliptical arc](editing.md#elliptical-arc) with signed sweeps, native Split and Trim results, editable endpoints and SVG support — complete
-- [Ellipse](editing.md#ellipse) with rotation, editable radii, object snaps and SVG import and export — complete
-- [Linear dimensions](editing.md#linear-dimensions) with aligned, horizontal and vertical measurements, interactive placement and editable offsets — complete
-- [Radius and diameter dimensions](editing.md#radius-and-diameter-dimensions) with curve picking, live label placement and editable leaders — complete
-- [Angular dimensions](editing.md#angular-dimensions) from two lines or three points, with live arc placement and reflex angles — complete
-- command line plus absolute, relative Cartesian, and relative polar point entry — complete
-- shared command engine for interactive and UI-independent drawing input — complete
-- complete single-line commands for geometry, transforms, selection, layers and drawing aids — complete
-- multiline command execution and [drawing scripts](editing.md#drawing-scripts) — complete
-- group script edits into one undo and redo transaction with rollback on error — complete
-- [numeric variables and mathematical expressions](editing.md#variables-and-expressions) in the command bar and scripts — complete
-- [Command history and keyboard shortcuts](editing.md#command-and-coordinate-entry) for focusing the command bar, repeating tools and correcting polylines — complete
-- [named geometry and construction functions](editing.md#named-geometry-and-construction-functions) — complete
-- [entity inspection and validation](editing.md#inspection-and-validation) in commands and scripts — complete
-- [entity properties panel](editing.md#entity-properties), live previews and undoable property edits in commands, scripts and MCP — complete
-- endpoint, midpoint, center, and intersection snaps for straight segments, circles, and arcs — complete
-- orthographic and polar tracking — complete
-- precision geometry and spatial indexing
+### Workspace and files
 
-## Documentation and interchange
+- Work in a standalone drawing or keep [multiple drawings and layouts](editing.md#project-drawings) in one project. Each drawing has its own layers and undo history.
+- Arrange viewport panels, switch layouts and [navigate the drawing](editing.md#view-navigation) with zoom, pan and view history. [User settings](user-data.md) retain shortcuts, typography, recent files and per-layout project views.
+- Save versioned [project and drawing files](file-formats.md). [Import SVG](editing.md#importing-svg) as editable geometry or [export SVG](editing.md#exporting-svg) at 1:1 scale. Keep the native files to preserve links between dimensions and their sources.
 
-- external references with repairable relative paths
-- print layouts, viewports, associative dimensions, styles, and PDF output
-- [SVG export](editing.md#exporting-svg) for all current drawing entities — complete
-- [SVG import](editing.md#importing-svg) as editable geometry with layer styles and single-step undo — complete
-- DXF interchange
-- drawing recovery and history browser
+<a name="editing-core"></a>
 
-## Extensibility and production readiness
+### Drawing and editing
 
-- optional [local MCP server](mcp.md) with read, edit and save permissions — complete
-- plugin API and command discovery
-- large-drawing performance benchmarks
-- accessibility, localization, signing, installers, and crash recovery
+- [Draw geometry](drawing.md) from lines and circular arcs to rotated ellipses, splines and Bézier curves. Combine [object snaps, grid and tracking](precision.md) with typed lengths, angles and [coordinates](commands.md#command-and-coordinate-entry).
+- [Spatial indexing](architecture.md#spatial-queries) reduces the number of objects checked during rendering, snapping and selection. [Precision tests](../CONTRIBUTING.md#development-workflow) cover unit conversions, rounding, repeated transforms and file round trips.
+- [Select, filter and reshape objects](selection.md) with grips and live property previews. [Transform or repeat a selection](modify.md), or [edit paths and corners](paths.md) with Trim, Extend, Offset, Fillet and related tools.
+- [Add dimensions, leaders and text](annotations.md). Choose a dimension style, precision and label height. [Linked dimensions and callouts](mechanical.md#dimensions-and-leader-placement) follow edits to their sources.
 
-Priorities will be tracked in GitHub issues once the public repository is established.
+### Mechanical drafting
+
+- Place [holes](mechanical.md#holes) with clearance fits, tap presets and optional annotations. Generate [spur gears](mechanical.md#external-spur-gears), add [machining symbols](mechanical.md#mechanical-symbols) and hatch closed boundaries.
+- Arrange [scaled views and details](mechanical.md#views-and-detail-scales), project [orthographic edges](mechanical.md#orthographic-views) and create [plate or axial sections](mechanical.md#hatching-and-plate-sections). Linked edges track source edits. Generated section and detail geometry stays independent of later edits to the parent.
+
+### Commands and automation
+
+- The ribbon, [command bar](commands.md) and [drawing scripts](scripts.md) share a [command engine](architecture.md#drawing-commands). Scripts support expressions, named geometry, inspection and validation. Run edits as one undo step with rollback on error or work line by line.
+- Optional [local MCP access](mcp.md) lets a client inspect open drawings. The desktop grants editing and saving separately.
+
+<a name="documentation-and-interchange"></a>
+
+## Partially implemented
+
+| Area | Available today | Remaining work |
+| --- | --- | --- |
+| Recovery and history | [Recovery copies](user-data.md#temporary-drawings) reopen modified untitled drawings after an unexpected exit. [Project history](file-formats.md#project-history) can retain earlier saved revisions. | Recover unsaved edits to existing files and browse saved revisions in the app. |
+| Sheet output | [Sheet Designer](mechanical.md#sheet-templates) draws frames and title blocks at model size. SVG export includes visible, printable layers. | Print layouts with viewports, direct printing and PDF export. |
+| Accessibility | Remappable shortcuts, keyboard navigation and [accessible control labels](ui-design.md#accessibility-and-responsive-layout) support common workflows. | Extend accessibility coverage across the interface. |
+| Distribution | [CI](../.github/workflows/ci.yml) builds and tests on Windows and Ubuntu and packages an unsigned, self-contained [Windows x64 build](../README.md#windows-builds). | Code signing and installers. |
+
+<a name="extensibility-and-production-readiness"></a>
+
+## Planned
+
+The list describes scope without setting release dates or priorities.
+
+- **External references** — Link external drawings and repair relative paths when files move.
+- **DXF interchange** — Exchange drawings with CAD tools that use DXF.
+- **Extensions** — Provide a plugin API and a way to discover the commands plugins register.
+- **Performance benchmarks** — Measure large-drawing performance alongside the existing [viewport regression tests](drawing-qa.md).
+- **Localization** — Make the interface available in additional languages.
