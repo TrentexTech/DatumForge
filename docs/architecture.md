@@ -37,6 +37,8 @@ Only the desktop can grant access. `McpWorkspace` registers the permitted tools 
 
 The PDF writer replays those pictures on Skia PDF canvases. With optional layers enabled, PDFsharp imports the generated runs as vector forms, one optional content group per layer ID, and retains their drawing order. The writer only reads its own in-memory PDF. It replaces the output file after all pages succeed.
 
+Windows direct printing replays the pictures in bounded raster bands up to 600 dpi, using the driver’s paper size, orientation and hardware margin offset. CUPS receives PDF data through standard input with scaling disabled. A change of media starts a separate CUPS job. The output dialog supplies the selected installed queue and copy count.
+
 ## Drawing commands
 
 `DatumForge.Core.Commands.DrawingCommandEngine` owns the current tool, selection, pending points, arc order and edit journal. Each workspace uses one session for the ribbon, shortcuts, command bar and active viewport. A standalone viewport creates its own session. Call the engine from one thread at a time.

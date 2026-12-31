@@ -111,6 +111,23 @@ public sealed partial class SheetOutputTests : IDisposable
     }
 
     [Fact]
+    public async Task PrinterJobsUsePhysicalMediaAndRejectInvalidRequestsBeforeSpooling()
+    {
+        var paper = new PaperSheet { Paper = "Letter" };
+        Assert.Equal((850, 1100), SheetPrinter.PaperHundredths(paper));
+        var custom = paper with { Paper = "Custom", CustomWidth = 160.5, CustomHeight = 330 };
+        Assert.Equal(["-d", "Plotter A", "-n", "3", "-t", "Test sheet", "-o", "media=Custom.160.5x330mm",
+            "-o", "print-scaling=none"], SheetPrinter.CupsArguments(custom, "Plotter A", 3, "Test sheet"));
+        var printer = new SheetPrinter();
+        await Assert.ThrowsAsync<InvalidOperationException>(() => printer.PrintAsync([], "Test", 1, "Empty"));
+        var model = Model();
+        using var scene = SheetScene.Create(paper with { Viewports = [paper.FullViewport(model.Id)] },
+            new Dictionary<Guid, DrawingDocument> { [model.Id] = model });
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => printer.PrintAsync([scene], "Test", 0, "Invalid"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => printer.PrintAsync([scene], "", 1, "Missing"));
+    }
+
+    [Fact]
     public void PaperSizesMarginsAndViewportBoundsArePhysical()
     {
         foreach (var (name, dimensions) in PaperSheet.Sizes)

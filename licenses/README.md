@@ -25,6 +25,7 @@ Paths below start in the NuGet global packages directory.
 
 - `PDFsharp.txt` uses the MIT expression and copyright from `pdfsharp/6.2.4/pdfsharp.nuspec`. The core package assembles optional layers from locally generated vector pages. Keep the MIT release pinned when updating.
 - PDFsharp's transitive `System.Security.Cryptography.Pkcs` dependency is pinned directly to 10.0.16. Its notices match `DotNet-notices.txt` after line ending normalization.
+- `Drawing-notices.txt` comes from `system.drawing.common/10.0.16/THIRD-PARTY-NOTICES.TXT`. Its license matches `DotNet.txt`. The transitive Microsoft.Win32.SystemEvents 10.0.16 notices match `DotNet-notices.txt`.
 
 - `Angle.txt` from `avalonia.angle.windows.natives/2.1.27548.20260419/LICENSE`
 - `CommunityToolkit.txt` from `communitytoolkit.mvvm/8.4.2/License.md`
