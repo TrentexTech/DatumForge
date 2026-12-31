@@ -61,6 +61,7 @@ For a longer example, open [regular-pentagon.dfscript](samples/regular-pentagon.
 | Add mechanical features | Use **Insert** for [holes](docs/mechanical.md#holes) with clearance fits, tap sizes and optional callouts, or generate an [external spur gear](docs/mechanical.md#external-spur-gears). |
 | Annotate a part | Place [dimensions, leaders and center marks](docs/annotations.md), [link measurements to geometry](docs/mechanical.md#dimensions-and-leader-placement) or add [hatches](docs/mechanical.md#hatching-and-plate-sections) and [mechanical symbols](docs/mechanical.md#mechanical-symbols). |
 | Lay out a sheet | Use **Drafting** to arrange [scaled views and details](docs/mechanical.md#views-and-detail-scales), project edges, create sections and add a [frame and title block](docs/mechanical.md#sheet-templates). |
+| Reuse a drawing setup | Choose **File → Save as template** to capture layers, styles, geometry and drafting settings. **New from template** opens the [drawing template library](docs/editing.md#drawing-templates). |
 
 ## Project folder
 

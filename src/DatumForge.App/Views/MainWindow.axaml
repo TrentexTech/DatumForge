@@ -132,17 +132,17 @@
                 Background="Transparent" IsVisible="False" PointerPressed="DismissRibbon_OnPointerPressed" />
         <Border x:Name="RibbonContents" Classes="ribbon-body" ZIndex="2" VerticalAlignment="Top">
             <Grid>
-                <ScrollViewer Classes="ribbon-page" IsVisible="{Binding IsFileRibbonTab}">
+                <ScrollViewer Classes="ribbon-page file" IsVisible="{Binding IsFileRibbonTab}">
                     <StackPanel Classes="ribbon-groups">
                         <HeaderedContentControl Classes="ribbon-group" Header="PROJECTS">
                             <StackPanel>
-                                <Button Classes="ribbon-command" MinWidth="82" Click="NewProject_OnClick" ToolTip.Tip="Create a new project" AutomationProperties.Name="New project">
+                                <Button Classes="ribbon-command" Click="NewProject_OnClick" ToolTip.Tip="Create a new project" AutomationProperties.Name="New project">
                                     <StackPanel>
                                         <Path Classes="ribbon-icon" Data="{StaticResource DfIconNewProject}" />
                                         <TextBlock Classes="ribbon-command-label" Text="New project" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="82" Click="OpenProject_OnClick" ToolTip.Tip="Open an existing project" AutomationProperties.Name="Open project">
+                                <Button Classes="ribbon-command" Click="OpenProject_OnClick" ToolTip.Tip="Open an existing project" AutomationProperties.Name="Open project">
                                     <StackPanel>
                                         <Path Classes="ribbon-icon" Data="M2,20 V4 H10 L13,7 H20 V10 M2,20 L5,10 H22 L19,20 Z" />
                                         <TextBlock Classes="ribbon-command-label" Text="Open project" />
@@ -153,20 +153,20 @@
                         <Border Classes="ribbon-divider" />
                         <HeaderedContentControl Classes="ribbon-group" Header="DRAWINGS">
                             <StackPanel>
-                                <Button Classes="ribbon-command" MinWidth="86" Click="NewDrawing_OnClick"
+                                <Button Classes="ribbon-command" Click="NewDrawing_OnClick"
                                         ToolTip.Tip="Create a project or standalone drawing" AutomationProperties.Name="New drawing">
                                     <StackPanel>
                                         <Path Classes="ribbon-icon" Data="{StaticResource DfIconNewDrawing}" />
                                         <TextBlock Classes="ribbon-command-label" Text="New drawing" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="86" Click="OpenDrawing_OnClick" ToolTip.Tip="Open a drawing without its project" AutomationProperties.Name="Open drawing">
+                                <Button Classes="ribbon-command" Click="OpenDrawing_OnClick" ToolTip.Tip="Open a drawing without its project" AutomationProperties.Name="Open drawing">
                                     <StackPanel>
                                         <Path Classes="ribbon-icon" Data="M4,2 H14 L20,8 V22 H4 Z M14,2 V8 H20 M8,12 H16 M8,16 H14" />
                                         <TextBlock Classes="ribbon-command-label" Text="Open drawing" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="98" Click="ImportDrawing_OnClick" IsEnabled="{Binding HasProject}"
+                                <Button Classes="ribbon-command" Click="ImportDrawing_OnClick" IsEnabled="{Binding HasProject}"
                                         ToolTip.Tip="{Binding ImportDrawingTip}" AutomationProperties.HelpText="{Binding ImportDrawingTip.Description}"
                                         AutomationProperties.Name="Import drawing">
                                     <StackPanel>
@@ -174,7 +174,7 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Import drawing" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="84" Click="ImportSvg_OnClick"
+                                <Button Classes="ribbon-command" Click="ImportSvg_OnClick"
                                         ToolTip.Tip="Import SVG geometry on new layers in the active drawing, or start a temporary drawing"
                                         AutomationProperties.Name="Import SVG">
                                     <StackPanel>
@@ -182,7 +182,7 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Import SVG" />
                                     </StackPanel>
                                 </Button>
-                                <Button Classes="ribbon-command" MinWidth="84" Command="{Binding ExportSvgCommand}"
+                                <Button Classes="ribbon-command" Command="{Binding ExportSvgCommand}"
                                         ToolTip.Tip="Export the active drawing’s visible, printable layers as a full-scale SVG"
                                         AutomationProperties.Name="Export SVG">
                                     <StackPanel>
@@ -193,9 +193,30 @@
                             </StackPanel>
                         </HeaderedContentControl>
                         <Border Classes="ribbon-divider" />
+                        <HeaderedContentControl Classes="ribbon-group" Header="TEMPLATES">
+                            <StackPanel>
+                                <Button x:Name="NewFromTemplate" Classes="ribbon-command" Click="Templates_OnClick"
+                                        ToolTip.Tip="Preview and manage drawing templates or start an independent copy"
+                                        AutomationProperties.Name="New from template">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="{StaticResource DfIconTemplates}" />
+                                        <TextBlock Classes="ribbon-command-label" Text="New from template" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="SaveAsTemplate" Classes="ribbon-command" Click="SaveTemplate_OnClick"
+                                        IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Save as template"
+                                        ToolTip.Tip="Open a drawing to save its model and drafting settings as a template">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="{StaticResource DfIconSave}" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Save as template" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </HeaderedContentControl>
+                        <Border Classes="ribbon-divider" />
                         <HeaderedContentControl Classes="ribbon-group" Header="OUTPUT">
                             <StackPanel>
-                                <Button x:Name="SheetOutputButton" Classes="ribbon-command" MinWidth="100" Click="SheetOutput_OnClick"
+                                <Button x:Name="SheetOutputButton" Classes="ribbon-command" Click="SheetOutput_OnClick"
                                         ToolTip.Tip="Set up paper layouts, preview, export PDF or print an open drawing or project"
                                         AutomationProperties.Name="Sheet output">
                                     <StackPanel>
@@ -1143,15 +1164,22 @@
                         <controls:MountingPlatePreview Grid.Column="1" IsHitTestVisible="False" />
                     </Grid>
                 </Border>
-                <Grid Grid.Row="1" ColumnDefinitions="232,1,*" ColumnSpacing="24" Margin="0,20,0,0">
+                <Grid Grid.Row="1" ColumnDefinitions="232,1,*" ColumnSpacing="24" Margin="0,14,0,0">
                     <ScrollViewer Classes="panel-scroll" HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel Spacing="8">
+                        <StackPanel Spacing="4">
                             <TextBlock Classes="panel-caption" Text="DRAWINGS" Margin="0,2,0,2" />
                             <Button x:Name="WelcomeNewDrawing" Classes="action list-action primary" Click="NewDrawing_OnClick"
                                     AutomationProperties.Name="New standalone drawing">
                                 <StackPanel Orientation="Horizontal" Spacing="12">
                                     <Path Classes="compact-icon" Data="M3,1 H9 L13,5 V15 H3 Z M9,1 V5 H13 M8,7 V13 M5,10 H11" />
                                     <TextBlock Text="New drawing" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="WelcomeTemplates" Classes="action list-action" Click="Templates_OnClick"
+                                    AutomationProperties.Name="New drawing from template">
+                                <StackPanel Orientation="Horizontal" Spacing="12">
+                                    <Path Classes="compact-icon" Data="{StaticResource DfIconTemplates}" Stretch="Uniform" />
+                                    <TextBlock Text="New from template" />
                                 </StackPanel>
                             </Button>
                             <Button x:Name="WelcomeOpenDrawing" Classes="action list-action" Click="OpenDrawing_OnClick"
@@ -1168,7 +1196,7 @@
                                     <TextBlock Text="Import SVG" />
                                 </StackPanel>
                             </Button>
-                            <Border Classes="panel-rule" Margin="0,6" />
+                            <Border Classes="panel-rule" Margin="0,2" />
                             <TextBlock Classes="panel-caption" Text="PROJECTS" Margin="0,0,0,2"
                                        ToolTip.Tip="Keep drawings, layouts and project history together." />
                             <Button x:Name="WelcomeNewProject" Classes="action list-action" Click="NewProject_OnClick"

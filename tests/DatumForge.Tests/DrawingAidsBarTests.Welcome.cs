@@ -70,7 +70,7 @@ public sealed partial class DrawingAidsBarTests
 
             AvaloniaHeadlessPlatform.ForceRenderTimerTick(1);
             Dispatcher.UIThread.RunJobs();
-            foreach (var name in new[] { "NewDrawing", "OpenDrawing", "ImportSvg", "NewProject", "OpenProject" })
+            foreach (var name in new[] { "NewDrawing", "Templates", "OpenDrawing", "ImportSvg", "NewProject", "OpenProject" })
             {
                 var action = window.FindControl<Button>("Welcome" + name)!;
                 Assert.True(action.IsEffectivelyVisible && action.IsEnabled);

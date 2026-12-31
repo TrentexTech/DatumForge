@@ -718,13 +718,47 @@ public partial class MainWindow : Window
 
     private async void NewDrawing_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
-        if (!ViewModel.HasProject)
+        var target = ViewModel.SelectedProjectTab;
+        try
         {
-            ViewModel.NewTemporaryDrawing();
-            return;
+            var template = await ViewModel.ReadTemplateAsync(ViewModel.DefaultTemplate);
+            if (target == ViewModel.SelectedProjectTab && ActiveDialog == null)
+                await StartDrawingAsync(template);
         }
-        var dialog = new NewDrawingDialog(ViewModel);
-        await dialog.ShowDialog(this);
+        catch (Exception ex)
+        {
+            ViewModel.StatusText = $"Could not create drawing: {ex.Message}";
+            if (ActiveDialog == null && target == ViewModel.SelectedProjectTab) await ChooseTemplateAsync();
+        }
+    }
+
+    private async void Templates_OnClick(object? sender, RoutedEventArgs e) => await ChooseTemplateAsync();
+
+    private async Task ChooseTemplateAsync()
+    {
+        var dialog = new DrawingTemplatesDialog(ViewModel);
+        if (await dialog.ShowDialog<bool>(this)) await StartDrawingAsync(dialog.Selection);
+    }
+
+    private async Task StartDrawingAsync(DrawingTemplate? template)
+    {
+        if (ViewModel.HasProject)
+        {
+            if (!await new NewDrawingDialog(ViewModel, template).ShowDialog<bool>(this)) return;
+        }
+        else if (template == null) ViewModel.NewTemporaryDrawing();
+        else ViewModel.CreateFromTemplate(template);
+        if (template?.Drawing.Entities.Count > 0)
+        {
+            UpdateLayout();
+            ViewportModulesHost.Canvas?.Navigate("ZoomAll");
+        }
+    }
+
+    private async void SaveTemplate_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel.SelectedDrawingTab is { } tab)
+            await new SaveDrawingDialog(ViewModel, tab, template: true).ShowDialog(this);
     }
 
     private async void CloseDrawing_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)

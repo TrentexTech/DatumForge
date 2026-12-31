@@ -361,6 +361,8 @@ public partial class MainViewModel : ViewModelBase
             RecentDrawings = [.. UserSettings.RecentDrawings],
             Window = UserSettings.Window,
             PrintPresets = UserSettings.PrintPresets,
+            DrawingTemplates = UserSettings.DrawingTemplates,
+            DefaultDrawingTemplate = UserSettings.DefaultDrawingTemplate,
             ProjectViews = UserSettings.ProjectViews
         };
         await _userSettingsStore.SaveAsync(pending);

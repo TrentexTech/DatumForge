@@ -1,0 +1,57 @@
+<views:ModalDialog xmlns:views="using:DatumForge.App.Views" xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="using:DatumForge.App.Controls"
+        x:Class="DatumForge.App.Views.DrawingTemplatesDialog" Width="860" Height="540"
+        AutomationProperties.Name="Drawing templates" Classes="dialog">
+    <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
+        <views:DialogHeader Icon="{StaticResource DfIconTemplates}">
+            <TextBlock Classes="dialog-title" Text="Drawing templates" />
+        </views:DialogHeader>
+        <Grid Grid.Row="1" ColumnDefinitions="290,*">
+            <Grid Classes="inspector" RowDefinitions="Auto,*,Auto" RowSpacing="10">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Classes="field-label" Text="Library" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" Classes="action" x:Name="BrowseTemplate" Content="Browse…"
+                            ToolTip.Tip="Add a .dftemplate file to this library" Click="Browse_OnClick" />
+                </Grid>
+                <ListBox Grid.Row="1" x:Name="Library" Classes="field" AutomationProperties.Name="Drawing templates"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
+                <StackPanel Grid.Row="2" Spacing="8">
+                    <TextBlock x:Name="DefaultName" Classes="dialog-detail" MaxLines="2"
+                               TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding #DefaultName.Text}" />
+                    <WrapPanel>
+                        <Button Classes="action" x:Name="MakeDefault" Content="Set default" Click="Default_OnClick"
+                                ToolTip.Tip="Use this template for New drawing. Choose Blank drawing to reset." />
+                        <Button Classes="action quiet" x:Name="Forget" Content="Remove" Click="Forget_OnClick"
+                                ToolTip.Tip="Remove a file from the library and keep it on disk" />
+                    </WrapPanel>
+                </StackPanel>
+            </Grid>
+            <Border Grid.Column="1" Classes="preview-pane">
+                <Grid RowDefinitions="Auto,*,Auto">
+                    <Grid Classes="preview-tools" ColumnDefinitions="*,Auto">
+                        <TextBlock x:Name="Summary" Classes="dialog-detail" VerticalAlignment="Center" TextWrapping="Wrap" />
+                        <Button Grid.Column="1" x:Name="Fit" Content="Fit all" Click="Fit_OnClick" />
+                    </Grid>
+                    <controls:DrawingViewport Grid.Row="1" x:Name="PreviewCanvas" NavigationOnly="True"
+                                              AutomationProperties.Name="Template preview" />
+                    <ScrollViewer Grid.Row="2" MaxHeight="158" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Classes="preview-readout" Spacing="6">
+                            <TextBlock x:Name="Description" Classes="dialog-detail" TextWrapping="Wrap" />
+                            <TextBlock x:Name="Layers" Classes="dialog-detail" TextWrapping="Wrap" />
+                            <SelectableTextBlock x:Name="Source" Classes="dialog-detail" TextWrapping="Wrap" />
+                            <TextBlock x:Name="Feedback" Classes="field-error" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+        <Border Grid.Row="2" Classes="dialog-footer">
+            <StackPanel Classes="actions">
+                <Button Content="Cancel" Classes="action quiet" Click="Cancel_OnClick" IsCancel="True" />
+                <Button x:Name="UseTemplate" Classes="action primary" Content="Create drawing" IsEnabled="False"
+                        IsDefault="True" Click="Use_OnClick" />
+            </StackPanel>
+        </Border>
+    </Grid>
+</views:ModalDialog>

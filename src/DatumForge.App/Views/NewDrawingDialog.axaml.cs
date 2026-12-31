@@ -9,19 +9,21 @@ public partial class NewDrawingDialog : ModalDialog
 {
     private readonly MainViewModel? _owner;
     private readonly ProjectWorkspace? _workspace;
+    private readonly DrawingTemplate? _template;
 
     public NewDrawingDialog() : this(null) { }
 
-    public NewDrawingDialog(MainViewModel? owner)
+    public NewDrawingDialog(MainViewModel? owner, DrawingTemplate? template = null)
     {
         InitializeComponent();
         _owner = owner;
+        _template = template;
         _workspace = owner?.SelectedProjectTab?.Workspace;
         ProjectOption.IsEnabled = _workspace is not null;
         ProjectOption.IsChecked = _workspace is not null;
         StandaloneOption.IsChecked = _workspace is null;
         ProjectInfo.Text = _workspace is null ? "Open or create a project to use this option." :
-            $"{_workspace.Project.Name} · {_workspace.Project.Settings.DefaultUnits}";
+            $"{_workspace.Project.Name} · {template?.Drawing.Units ?? _workspace.Project.Settings.DefaultUnits}";
         DrawingName.Text = _workspace?.NextDrawingName();
         StandaloneOption.IsCheckedChanged += (_, _) => ValidateInput();
         DrawingName.TextChanged += (_, _) => ValidateInput();
@@ -48,9 +50,16 @@ public partial class NewDrawingDialog : ModalDialog
     private void Create_OnClick(object? sender, RoutedEventArgs e)
     {
         if (_owner is null) return;
-        if (StandaloneOption.IsChecked == true) _owner.NewTemporaryDrawing();
-        else if (_workspace != _owner.SelectedProjectTab?.Workspace || !_owner.AddDrawing(DrawingName.Text ?? "")) return;
-        Close();
+        if (_workspace != _owner.SelectedProjectTab?.Workspace) return;
+        try
+        {
+            if (_template != null)
+                _owner.CreateFromTemplate(_template, StandaloneOption.IsChecked == true ? null : DrawingName.Text ?? "");
+            else if (StandaloneOption.IsChecked == true) _owner.NewTemporaryDrawing();
+            else if (!_owner.AddDrawing(DrawingName.Text ?? "")) return;
+            Close(true);
+        }
+        catch (Exception ex) { Feedback.Text = ex.Message; }
     }
 
     private void Cancel_OnClick(object? sender, RoutedEventArgs e) => Close();

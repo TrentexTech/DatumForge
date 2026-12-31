@@ -15,6 +15,7 @@ The settings document is versioned JSON and currently stores:
 - the last normal window size, maximized state and whether the ribbon is collapsed.
 - remappable keyboard shortcut assignments.
 - recently opened projects and standalone drawings, including their paths, display names, and last-opened timestamps.
+- paths to [drawing templates](editing.md#drawing-templates) and the default selection. Save as template suggests the `Templates` subfolder of the user data directory. Back up the template files separately from settings.
 - per-project, per-layout viewport pan and zoom positions.
 
 Open **Settings** from the title bar. **Save** keeps your shortcut, workspace and typography preferences for later sessions. **Cancel** discards pending preference changes.

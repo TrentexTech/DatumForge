@@ -24,13 +24,17 @@ public sealed class DrawingTemplateTests : IDisposable
         source.ActiveLayerId = layer.Id;
         var line = new DrawingEntity
         {
-            Kind = EntityKind.Line, LayerId = layer.Id, Points = [new(0, 0), new(1, 2)],
+            Kind = EntityKind.Line,
+            LayerId = layer.Id,
+            Points = [new(0, 0), new(1, 2)],
             View = new DrawingView(Guid.NewGuid(), "Side")
         };
         source.Entities.Add(line);
         source.Entities.Add(new DrawingEntity
         {
-            Kind = EntityKind.Line, LayerId = layer.Id, Points = [new(1, 2), new(1, 4)],
+            Kind = EntityKind.Line,
+            LayerId = layer.Id,
+            Points = [new(1, 2), new(1, 4)],
             Attachment = new(new(line.Id, 1))
         });
         var layout = new LayoutDefinition { GridSpacing = .25, SnapToGrid = false, Zoom = 5, Name = "Other" };

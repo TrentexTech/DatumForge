@@ -12,6 +12,8 @@ public sealed class UserSettings
     public UserPreferences Preferences { get; set; } = new();
     public WindowSettings Window { get; set; } = new();
     public List<PrintPreset> PrintPresets { get; set; } = [];
+    public List<string> DrawingTemplates { get; set; } = [];
+    public string DefaultDrawingTemplate { get; set; } = "";
     public Dictionary<string, string> KeyBindings { get; set; } = KeyBindingDefaults.Create();
     public List<RecentFileEntry> RecentProjects { get; set; } = [];
     public List<RecentFileEntry> RecentDrawings { get; set; } = [];
@@ -61,6 +63,10 @@ public sealed class UserSettings
     public void Normalize()
     {
         Preferences ??= new UserPreferences();
+        DrawingTemplates = (DrawingTemplates ?? []).Where(path => !string.IsNullOrWhiteSpace(path) &&
+            Path.IsPathFullyQualified(path) && path.EndsWith(ProjectStore.TemplateExtension, StringComparison.OrdinalIgnoreCase))
+            .Distinct(OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal).ToList();
+        DefaultDrawingTemplate ??= "";
         PrintPresets = (PrintPresets ?? []).Where(p => p is { IsValid: true })
             .DistinctBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
         Window ??= new WindowSettings();

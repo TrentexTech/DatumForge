@@ -24,6 +24,13 @@
                     </Grid>
                     <TextBlock x:Name="Feedback" Classes="field-error" />
                 </StackPanel>
+                <StackPanel x:Name="TemplateFields" Classes="form-field" IsVisible="False">
+                    <TextBlock Classes="field-label" Text="Description (optional)" />
+                    <TextBox x:Name="Description" Classes="form" AutomationProperties.Name="Template description"
+                             PlaceholderText="When to use this template" MaxLength="512" TextWrapping="Wrap" MaxHeight="86" />
+                    <TextBlock Classes="dialog-detail" Text="Includes all model geometry, even on hidden layers, and the current drafting settings. Paper sheets and history stay in the source." />
+                    <CheckBox x:Name="ReplaceTemplate" IsVisible="False" Content="Replace the existing template" />
+                </StackPanel>
             </StackPanel>
         </ScrollViewer>
         <Border Grid.Row="2" Classes="dialog-footer">

@@ -43,7 +43,8 @@
         <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
         <Setter Property="Focusable" Value="{Binding !!ScrollBarMaximum.X, RelativeSource={RelativeSource Self}}" />
     </Style>
-    <Style Selector="ScrollViewer.view :is(Button).ribbon-command:not(.expand),
+    <Style Selector="ScrollViewer.file :is(Button).ribbon-command,
+                     ScrollViewer.view :is(Button).ribbon-command:not(.expand),
                      ScrollViewer.modify :is(Button).ribbon-command:not(.expand)">
         <Setter Property="Padding" Value="4,5" />
         <Setter Property="MinWidth" Value="44" />
@@ -68,6 +69,9 @@
                 </Grid>
             </ControlTemplate>
         </Setter>
+    </Style>
+    <Style Selector="ScrollViewer.file HeaderedContentControl.ribbon-group">
+        <Setter Property="Margin" Value="5,0" />
     </Style>
     <Style Selector="HeaderedContentControl.ribbon-group > StackPanel">
         <Setter Property="Orientation" Value="Horizontal" />

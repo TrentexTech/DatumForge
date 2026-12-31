@@ -66,7 +66,17 @@ The font lists show families DatumForge can load. If a saved family is unavailab
 
 Choose **New drawing** on the Welcome screen or File ribbon, or click **+** beside **Drawings**. Without an active project, **Untitled 1** opens immediately. Additional standalone drawings are numbered in sequence.
 
-With a project active, choose **Project drawing** and enter a unique name, or choose **Standalone drawing** to work independently. Click **Create drawing** or press **Enter**. Project drawings use the project's default units. Standalone drawings start in millimeters. Both start with an empty **Layer 0** and a **Model** layout.
+With a project active, choose **Project drawing** and enter a unique name, or choose **Standalone drawing** to work independently. Click **Create drawing** or press **Enter**. The default **Blank drawing** starts with an empty **Layer 0** and a **Model** layout. Blank project drawings use the project's default units. Blank standalone drawings start in millimeters.
+
+## Drawing templates
+
+Choose **New from template** on Welcome or the File ribbon. Pick a built-in technical drawing in millimeters or inches, or use **Browse** to add a [`.dftemplate` file](file-formats.md#dftemplate). Review its description, layers and geometry in the preview. With a project active, **Continue** lets you name a project drawing or start a standalone one. Template units and grid settings apply to the new drawing without changing the project's defaults.
+
+To make your own template, set up a drawing and select the layout whose grid, snaps and tracking you want to reuse. Choose **File → Save as template**, enter a file name and optionally a description, then choose **Save template**. Check **Replace the existing template** only when updating an existing file. This captures the current drawing, including unsaved edits, hidden geometry, named views, layers, lettering and dimension style. Remove any private content first. Paper sheets and history stay with the source. Saving a template leaves the original drawing and its save status alone.
+
+Each copy starts unsaved with empty undo history. Use **Ctrl+S** to save the drawing or project. Moving or changing the template later has no effect on existing copies.
+
+In the library, **Set default** changes what **New drawing** and **+** create. Choose **Blank drawing** and **Set default** to reset it. Creating a new project still uses its own defaults for the first drawing. **Remove** forgets a library entry and leaves the file on disk. If your default file is missing, choose another template or browse to its new location.
 
 ## Saving and closing standalone drawings
 
@@ -76,7 +86,7 @@ Click **×** on the tab to close it. Unmodified tabs close immediately. For modi
 
 ## Project drawings
 
-Choose **New project** on Welcome. Enter the project name, first drawing name and parent folder. Check the proposed path and set the units, grid spacing, grid visibility and grid snapping under **Project defaults**. **Create project** makes a [new project folder](../README.md#project-folder). Each new drawing starts with these defaults. Changing one layout leaves the defaults intact.
+Choose **New project** on Welcome. Enter the project name, first drawing name and parent folder. Check the proposed path and set the units, grid spacing, grid visibility and grid snapping under **Project defaults**. **Create project** makes a [new project folder](../README.md#project-folder). Each blank project drawing starts with these defaults. Changing one layout leaves the defaults intact.
 
 Use the drawing tabs above the viewport to switch drawings. Switching clears the current selection and any unfinished point entry. Each drawing keeps its own layers, geometry and undo history. The layout tabs below the viewport belong to the selected drawing. Their **+** adds another view of that drawing. When you switch between open projects, DatumForge remembers the last drawing and layout you used in each.
 
