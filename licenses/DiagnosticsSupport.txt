@@ -1,0 +1,11 @@
+AvaloniaUI.DiagnosticsSupport
+Copyright 2019-2026 © AvaloniaUI OÜ
+
+This package connects an application to Avalonia Developer Tools.
+The package metadata does not specify a license expression or supply a
+license file. Avalonia documents use of this bridge separately from access
+to the Developer Tools application.
+
+Publisher information
+https://docs.avaloniaui.net/tools/faq
+https://www.nuget.org/packages/AvaloniaUI.DiagnosticsSupport/2.2.3
