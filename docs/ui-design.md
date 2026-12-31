@@ -13,7 +13,7 @@ Use this guide when adding or revising Avalonia UI. The illustration shows the i
 | What the user needs | Where it belongs | Layout |
 | --- | --- | --- |
 | Start a command | Ribbon | Group related verbs. Center each icon over a short label. Keep the active topic underlined. |
-| Pick an action or variant | Menu or context menu | Group related actions. Align shortcuts on the right and mark the current choice with a check. |
+| Pick an action or variant | Menu or context menu | Group related actions. Align shortcuts on the right and mark the current choice with a vertical [StateMark](#statemark). |
 | See or change a persistent drawing mode | Status bar, also available on the ribbon | Show the current state in both places. A split button toggles on the main face and opens options on the arrow. |
 | Inspect or edit while drawing | Docked module | One header with module actions, a scrolling body and a stable footer for pending edits. Keep labels and values aligned across rows. |
 | Adjust one nearby setting | Anchored flyout | Short heading, related choices, then custom input if needed. Return focus to the previous task on dismissal. |
@@ -75,7 +75,7 @@ Use [ThemeBrushes.axaml](../src/DatumForge.App/ThemeBrushes.axaml) through `Dyna
 | Window, surrounding bars, panel body, header | `DfWindow`, `DfChrome`, `DfPanel`, `DfHeader` respectively. Use `DfDivider` between regions. |
 | Main text, labels, supporting text | `DfText`, `DfLabel`, `DfSecondary`. Reserve `DfMuted` and `DfCaption` for context. |
 | Ordinary action or input | `DfControl` with `DfBorder` for buttons. `DfInput` with `DfStrongBorder` for editable fields. Inline icon actions can rest on transparent backgrounds. |
-| Current, selected or on | `DfSelected`, `DfSelectedBorder` and `DfAccentText`. Add a check, underline, changed glyph or explicit state label. Use `DfAccent` for [StateMark](#statemark) and the ribbon underline. |
+| Current, selected or on | `DfSelected`, `DfSelectedBorder` and `DfAccentText`. Add a [StateMark](#statemark), changed glyph or explicit state label. Use `DfAccent` for StateMarks and the ribbon underline. |
 | Hover and press | `DfHover` for ordinary hover, `DfSelectedHover` for selected hover. Give press immediate feedback and restore the underlying state on release. |
 | Keyboard focus | Keep a visible focus outline, using `DfFocus` for custom outlines. It must remain distinct on selected and invalid controls. |
 | Primary action | Solid `DfPrimary` through `Button.primary`. Choose at most one per task. |
@@ -114,12 +114,13 @@ Use the shared roles in [ButtonStyles.axaml](../src/DatumForge.App/ButtonStyles.
 | `RadioButton.choice` | On the selected card in each group. Choose the [mark orientation](#selection-cards) from the arrangement of the cards. |
 | `RadioButton.choice.tab` | On the checked section of a dialog. Use `Classes="choice tab"` and a shared `GroupName` as in [Sheet output](../src/DatumForge.App/Views/SheetOutputDialog.axaml). Keep labels centered with standard button padding. |
 | [Layers panel](../src/DatumForge.App/Controls/LayersPanel.axaml) | Mark the current drawing layer on the full row. When no layer is editable, show no mark. |
+| `MenuItem` | Mark the checked choice at the left edge. Use a fixed length for [compact menu rows](#menus-and-context-menus) and an adaptive length for diagram rows. |
 
 - **Compact buttons and dialog tabs** — Center a fixed 14 × 2 line horizontally, 3 units above the bottom edge. All marks use `DfAccent` and a corner radius of 1.
 - **Left-aligned rows** — Use `ToggleButton.option-row` for choices such as **Endpoint** in Snapping aids. The same mark becomes a 3 × 16 vertical line, centered vertically and inset 4 units from the left.
 - **Interaction** — Keep the mark visible during hover and press while the selection holds. Hover, press and keyboard focus alone never show it. Keep the focus outline distinct.
 
-Use the existing glyph for layer visibility, lock and collapse. Keep the built-in indicators on `CheckBox.option` and `RadioButton.option` and the checkmarks in menus. Workspace tabs and ribbon topics follow their own [tab styles](#tabs).
+Use the existing glyph for layer visibility, lock and collapse. Reserve checkmarks for checkboxes. Keep the dot on `RadioButton.option`. Workspace tabs and ribbon topics follow their own [tab styles](#tabs).
 
 #### Selection cards
 
@@ -206,8 +207,9 @@ Use [DialogStyles.axaml](../src/DatumForge.App/DialogStyles.axaml) for app-owned
 
 - Use the shared floating surface with a 12-unit inset. Keep command rows at least 30 high with 12 horizontal padding. Separate groups with a single `DfDivider` line. Use `TextBlock.menu-caption` for a short group name and `TextBlock.flyout-title` for a settings title.
 - Name the action in sentence case. Use `InputGesture` for the available shortcut, aligned separately from the label. Keep disabled actions legible and skip them during keyboard navigation.
-- Use `IsChecked` and the shared vector check for a persistent choice. Hover and arrow keys highlight the row under consideration. Keep the existing check visible until a choice is made. Esc dismisses the menu without applying a choice or cancelling pending input.
-- For a choice that benefits from a diagram, reuse the [ribbon option templates](../src/DatumForge.App/Views/ArcOrderMenu.axaml). Keep the label and explanation together and provide an accessible name for a visual header.
+- Bind the vertical [StateMark](#statemark) to `IsChecked`. Hover and arrow keys highlight the row under consideration while the mark stays with the current choice. Esc dismisses the menu without changing the choice or cancelling pending input.
+- Center the mark vertically, inset 4 units from the left. In **Line weights** and **Zoom**, use a 3 × 16 mark inside the existing padding. Align labels with the other commands and leave no checkmark column. When zoom falls between presets, leave every preset unmarked.
+- For diagram rows such as **Arc point order**, reuse the [ribbon option templates](../src/DatumForge.App/Views/ArcOrderMenu.axaml). Use a 3-unit mark at 35% of the row height, limited to 16–40 units. Keep the label and explanation together and provide an accessible name for a visual header.
 - For a permanent section menu such as Settings, use `ListBox.navigation`. A leading bar marks the open page while the user moves the pointer over other sections.
 
 ## Tooltips
@@ -242,7 +244,7 @@ Set `ToolTip.Tip` to a string for simple help or bind it to a [`CommandTip`](../
 
 ## Lists and tables
 
-Use [ListStyles.axaml](../src/DatumForge.App/ListStyles.axaml) for repeated rows. Use a `list-action` button for a single action such as opening a recent drawing. Use `list-row` for several related controls and mark the current item with a selected surface and a check. Keep its selection visible when hovering over another row.
+Use [ListStyles.axaml](../src/DatumForge.App/ListStyles.axaml) for repeated rows. Use a `list-action` button for a single action such as opening a recent drawing. Use `list-row` for several related controls and mark the current item with a selected surface and a vertical [StateMark](#statemark). Keep its selection visible when hovering over another row.
 
 Use a fixed header above scrolling `table-row` items. Give the header and rows the same column widths and gaps. Separate rows with a single divider and highlight the row under the pointer or containing keyboard focus. Let labels wrap and keep the action columns aligned.
 

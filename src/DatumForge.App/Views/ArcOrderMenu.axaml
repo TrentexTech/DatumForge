@@ -1,4 +1,5 @@
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:controls="using:DatumForge.App.Controls"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ControlTheme x:Key="RibbonOptionMenu" TargetType="MenuFlyoutPresenter">
         <Setter Property="Template">
@@ -99,21 +100,24 @@
         <Setter Property="Padding" Value="12,10" />
         <Setter Property="Template">
             <ControlTemplate>
-                <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                        BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
-                        Padding="{TemplateBinding Padding}">
-                    <Grid ColumnDefinitions="68,*,16" ColumnSpacing="14">
-                        <ContentControl Name="Diagram" Foreground="{TemplateBinding Foreground}" Content="{TemplateBinding Icon}" />
-                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
-                            <ContentPresenter Name="PART_HeaderPresenter" Content="{TemplateBinding Header}"
-                                              FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}" />
-                            <ContentPresenter Content="{TemplateBinding Tag}" Foreground="{DynamicResource DfSecondary}" FontSize="{DynamicResource DfDetailSize}" />
-                        </StackPanel>
-                        <Path Grid.Column="2" Data="{StaticResource DfCheck}" Stroke="{DynamicResource DfAccentText}" StrokeThickness="2"
-                              StrokeLineCap="Round" StrokeJoin="Round" VerticalAlignment="Center"
-                              IsVisible="{TemplateBinding IsChecked}" />
-                    </Grid>
-                </Border>
+                <Grid>
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <Grid ColumnDefinitions="68,*" ColumnSpacing="14">
+                            <ContentControl Name="Diagram" Foreground="{TemplateBinding Foreground}" Content="{TemplateBinding Icon}" />
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                                <ContentPresenter Name="PART_HeaderPresenter" Content="{TemplateBinding Header}"
+                                                  FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}" />
+                                <ContentPresenter Content="{TemplateBinding Tag}" Foreground="{DynamicResource DfSecondary}" FontSize="{DynamicResource DfDetailSize}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border Name="StateMark" IsVisible="{TemplateBinding IsChecked}" IsHitTestVisible="False"
+                            Background="{DynamicResource DfAccent}" CornerRadius="1" Width="3"
+                            Height="{Binding $parent[MenuItem].Bounds.Height, Converter={x:Static controls:CardStateMark.VerticalLength}}"
+                            HorizontalAlignment="Left" VerticalAlignment="Center" Margin="4,0,0,0" />
+                </Grid>
             </ControlTemplate>
         </Setter>
     </ControlTheme>

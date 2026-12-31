@@ -111,11 +111,16 @@
     <Style Selector="MenuItem:disabled /template/ TextBlock#PART_InputGestureText">
         <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
     </Style>
+    <!-- Overlay the mark in the 12-unit inset. The 1-unit border puts the content
+         at 13, so move left 9 and leave the shared icon column at zero width. -->
     <Style Selector="MenuItem:checked /template/ ContentControl#PART_ToggleIconPresenter">
+        <Setter Property="Width" Value="3" />
+        <Setter Property="Height" Value="16" />
+        <Setter Property="Margin" Value="-9,0,6,0" />
+        <Setter Property="IsHitTestVisible" Value="False" />
         <Setter Property="Template">
             <ControlTemplate>
-                <Path Data="{StaticResource DfCheck}" Stroke="{DynamicResource DfAccentText}"
-                      StrokeThickness="2" StrokeLineCap="Round" StrokeJoin="Round" />
+                <Border Name="StateMark" Background="{DynamicResource DfAccent}" CornerRadius="1" IsHitTestVisible="False" />
             </ControlTemplate>
         </Setter>
     </Style>

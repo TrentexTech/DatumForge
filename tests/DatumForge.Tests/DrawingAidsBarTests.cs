@@ -331,6 +331,35 @@ public sealed partial class DrawingAidsBarTests
         Assert.Equal("LINE 0,0", input.Text);
     });
 
+    private static void AssertMenuMarks(IEnumerable<MenuItem> items, bool adaptive = false)
+    {
+        foreach (var item in items)
+        {
+            var marks = item.GetVisualDescendants().OfType<Border>()
+                .Where(b => b.Name == "StateMark" && b.IsEffectivelyVisible);
+            if (!adaptive)
+            {
+                var label = item.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ContentPresenter>()
+                    .Single(p => p.Name == "PART_HeaderPresenter");
+                Assert.Equal(13, label.TranslatePoint(default, item)!.Value.X);
+            }
+            if (!item.IsChecked)
+            {
+                Assert.Empty(marks);
+                continue;
+            }
+            var mark = Assert.Single(marks);
+            Assert.False(mark.IsHitTestVisible);
+            Assert.Same(item.FindResource(item.ActualThemeVariant, "DfAccent"), mark.Background);
+            Assert.Equal(3, mark.Bounds.Width);
+            var length = adaptive ? Math.Clamp(item.Bounds.Height * 0.35, 16, 40) : 16;
+            Assert.InRange(Math.Abs(mark.Bounds.Height - length), 0, 1);
+            Assert.Equal(4, mark.TranslatePoint(default, item)!.Value.X);
+            var center = mark.TranslatePoint(new Rect(mark.Bounds.Size).Center, item)!.Value;
+            Assert.InRange(Math.Abs(center.Y - item.Bounds.Height / 2), 0, 1);
+        }
+    }
+
     [Fact]
     public Task ZoomMenuKeepsCurrentPresetSeparateFromKeyboardFocusAndPendingInput() => InWorkspace((window, owner, bar) =>
     {
@@ -352,13 +381,13 @@ public sealed partial class DrawingAidsBarTests
         Assert.True(zoom.IsFocused);
         Assert.Equal(Key.Z, zoom.InputGesture?.Key);
         Assert.True(preset.IsChecked);
-        Assert.Contains(preset.GetVisualDescendants().OfType<IconPath>(), p => p.IsEffectivelyVisible);
         var separator = menu.Items.OfType<Separator>().First();
         foreach (var theme in new[] { ThemeVariant.Dark, ThemeVariant.Light })
         {
             Application.Current!.RequestedThemeVariant = theme;
             window.UpdateLayout();
             Assert.Same(window.FindResource(theme, "DfFocus"), Face(zoom).BorderBrush);
+            AssertMenuMarks(menu.Items.OfType<MenuItem>());
             Assert.Same(window.FindResource(theme, "DfSelected"), Face(preset).Background);
             Assert.Same(window.FindResource(theme, "DfDivider"), separator.Background);
             Assert.Same(window.FindResource(theme, "DfSecondary"),
@@ -377,6 +406,7 @@ public sealed partial class DrawingAidsBarTests
         Dispatcher.UIThread.RunJobs();
         Assert.Null(zoom.InputGesture);
         Assert.DoesNotContain(menu.Items.OfType<MenuItem>(), item => item.IsChecked);
+        AssertMenuMarks(menu.Items.OfType<MenuItem>());
         Press(window, PhysicalKey.Escape);
         Assert.Equal(anchor, owner.Commands.Anchor);
     });
@@ -3546,6 +3576,7 @@ public sealed partial class DrawingAidsBarTests
         Assert.Equal("3", NumberAt(items[1], "End"));
         Assert.True(items[0].IsChecked);
         Assert.False(items[1].IsChecked);
+        AssertMenuMarks(items, adaptive: true);
         Assert.Same(window.FindResource(window.ActualThemeVariant, "DfSelectedHover"), items[0].Background);
         Assert.Same(window.FindResource(window.ActualThemeVariant, "DfFocus"), items[0].BorderBrush);
         Click(window, items[1]);
@@ -3570,6 +3601,7 @@ public sealed partial class DrawingAidsBarTests
         Dispatcher.UIThread.RunJobs();
         Assert.False(items[0].IsChecked);
         Assert.True(items[1].IsChecked);
+        AssertMenuMarks(items, adaptive: true);
         Click(window, items[0]);
         Assert.Equal(ArcPointOrder.StartEndMid, viewer.ArcOrder);
         Assert.Equal("End  (20,0)", viewer.ReferenceText);

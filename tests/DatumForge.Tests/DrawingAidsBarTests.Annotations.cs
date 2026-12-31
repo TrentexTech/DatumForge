@@ -408,13 +408,18 @@ public sealed partial class DrawingAidsBarTests
         owner.SelectedRibbonTab = "View";
         window.UpdateLayout();
         var menu = window.FindControl<Button>("LineWeightMenu")!;
+        var current = "Screen";
         foreach (var choice in new[] { "Scaled", "Hairline", "Screen" })
         {
             Click(window, menu);
             Dispatcher.UIThread.RunJobs();
-            var item = window.GetVisualDescendants().OfType<MenuItem>().Single(m => m.CommandParameter as string == choice);
+            var rows = ((MenuFlyout)menu.Flyout!).Items.OfType<MenuItem>().ToArray();
+            Assert.Equal(current, rows.Single(m => m.IsChecked).CommandParameter);
+            AssertMenuMarks(rows);
+            var item = rows.Single(m => m.CommandParameter as string == choice);
             Click(window, item);
             Dispatcher.UIThread.RunJobs();
+            current = choice;
             Assert.Equal(choice == "Scaled", owner.SelectedLayout!.ScaleLineWeights);
             Assert.Equal(choice != "Hairline", owner.SelectedLayout.ShowLineWeights);
         }
