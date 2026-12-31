@@ -65,8 +65,14 @@ public sealed partial class DrawingAidsBarTests
         window.UpdateLayout();
         Click(window, window.FindControl<Button>("ViewTools")!);
         Dispatcher.UIThread.RunJobs();
-        var dialog = Assert.Single(window.GetVisualDescendants().OfType<MechanicalDialog>());
-        dialog.FindControl<ListBox>("Operation")!.SelectedItem = "Rescale view";
+        var dialog = Assert.Single(window.GetVisualDescendants().OfType<DrawingViewsDialog>());
+        var search = dialog.FindControl<TextBox>("ToolSearch")!;
+        search.Text = "plate section";
+        Dispatcher.UIThread.RunJobs();
+        Assert.False(dialog.FindControl<Button>("ApplyDraft")!.IsEnabled);
+        search.Text = "rescale";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Rescale view", dialog.FindControl<ListBox>("Operation")!.SelectedItem);
         Dispatcher.UIThread.RunJobs();
         Assert.Equal("Body", dialog.FindControl<ComboBox>("ViewPicker")!.SelectedItem);
         var scale = dialog.FindControl<StackPanel>("Fields")!.Children.Single()
@@ -168,21 +174,16 @@ public sealed partial class DrawingAidsBarTests
         Assert.True(owner.ActiveDrawing.Entities.Last().Hatch!.Associative);
     });
     [Fact]
-    public Task MechanicalSearchFindsAndAppliesAnEnlargedDetail() => InWorkspace((window, owner, _) =>
+    public Task DetailDialogPreviewsAndAppliesAnEnlargedDetail() => InWorkspace((window, owner, _) =>
     {
         owner.RunScript("RECT 0,0 40,20\nSELECT ALL");
-        owner.SelectedRibbonTab = "Annotate";
-        Click(window, window.FindControl<Button>("MechanicalTools")!);
+        owner.SelectedRibbonTab = "Drafting";
+        Click(window, window.FindControl<Button>("DetailTools")!);
         Dispatcher.UIThread.RunJobs();
-        var dialog = Assert.Single(window.GetVisualDescendants().OfType<MechanicalDialog>());
-        var search = dialog.FindControl<TextBox>("ToolSearch")!;
+        var dialog = Assert.Single(window.GetVisualDescendants().OfType<DetailDialog>());
         var apply = dialog.FindControl<Button>("ApplyDraft")!;
-        search.Text = "missing tool";
-        Dispatcher.UIThread.RunJobs();
-        Assert.False(apply.IsEnabled);
-        search.Text = "detail";
-        Dispatcher.UIThread.RunJobs();
-        var operations = dialog.FindControl<ListBox>("Operation")!;
+        var operations = dialog.FindControl<ComboBox>("Mode")!;
+        Assert.Equal(3, operations.ItemCount);
         Assert.Equal("Enlarged detail", operations.SelectedItem);
         Assert.True(apply.IsEnabled);
         Click(window, apply);
@@ -526,14 +527,35 @@ public sealed partial class DrawingAidsBarTests
     });
 
     [Fact]
-    public Task MechanicalPreviewAppliesOneUndoableProjection() => InWorkspace((window, owner, _) =>
+    public Task SectionDialogKeepsCutTypesTogether() => InWorkspace((window, owner, _) =>
     {
         owner.RunScript("RECT 0,0 40,20\nSELECT ALL");
-        owner.SelectedRibbonTab = "Annotate";
-        window.UpdateLayout();
-        Click(window, window.FindControl<Button>("MechanicalTools")!);
+        owner.SelectedRibbonTab = "Drafting";
+        Click(window, window.FindControl<Button>("AxialTool")!);
         Dispatcher.UIThread.RunJobs();
-        var dialog = Assert.Single(window.GetVisualDescendants().OfType<MechanicalDialog>());
+        var dialog = Assert.Single(window.GetVisualDescendants().OfType<SectionDialog>());
+        var mode = dialog.FindControl<ComboBox>("Mode")!;
+        Assert.Equal("Axial section", mode.SelectedItem);
+        Assert.Equal(3, mode.ItemCount);
+        mode.SelectedItem = "Plate section";
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(dialog.FindControl<Button>("ApplyDraft")!.IsEnabled);
+        Click(window, dialog.FindControl<Button>("ApplyDraft")!);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains(owner.ActiveDrawing!.Entities, e => e.Kind == EntityKind.Hatch);
+        owner.Commands.Execute("UNDO");
+        Assert.Single(owner.ActiveDrawing.Entities);
+    });
+
+    [Fact]
+    public Task ProjectionPreviewAppliesOneUndoableProjection() => InWorkspace((window, owner, _) =>
+    {
+        owner.RunScript("RECT 0,0 40,20\nSELECT ALL");
+        owner.SelectedRibbonTab = "Drafting";
+        window.UpdateLayout();
+        Click(window, window.FindControl<Button>("ProjectionTools")!);
+        Dispatcher.UIThread.RunJobs();
+        var dialog = Assert.Single(window.GetVisualDescendants().OfType<ProjectionDialog>());
         Assert.Single(owner.ActiveDrawing!.Entities);
         Assert.Equal(3, dialog.FindControl<DrawingViewport>("PreviewCanvas")!.Drawing!.Entities.Count);
         var gap = dialog.FindControl<StackPanel>("Fields")!.GetVisualDescendants().OfType<TextBox>()

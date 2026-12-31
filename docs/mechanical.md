@@ -46,7 +46,7 @@ Click any member to edit it individually. **Properties → Select view** selects
 
 ### Section and detail markers
 
-Generated sections and details share a marker between the source graphics and destination caption. Pick a letter, boundary, cutting line or caption and choose **Annotate → Mechanical → Relabel marker** (`DRAFT RELABEL C`). Both ends change together. A default view name follows the new letter. A custom name stays intact. `SELECT MARKER` selects the source graphics together for moving. Editing label text manually releases that label.
+Generated sections and details share a marker between the source graphics and destination caption. Pick a letter, boundary, cutting line or caption and choose **Drafting → Relabel** (`DRAFT RELABEL C`). Both ends change together. A default view name follows the new letter. A custom name stays intact. `SELECT MARKER` selects the source graphics together for moving. Editing label text manually releases that label.
 
 To mark an existing view, select the source geometry, then choose **Detail marker** (`DRAFT DETAILMARK Lug B`) or **Section marker** (`DRAFT CUTMARK Side A Horizontal Mid`). A horizontal cut takes a Y coordinate, a vertical cut takes X. These tools add the source symbol and an automatic caption below the destination. They leave the existing destination geometry unchanged.
 
@@ -57,6 +57,8 @@ The tool adds a circle and letter at the source, then selects the enlarged geome
 Dimensions and counted hole labels report the original size. A new linear dimension inherits a view when both ends match visible features in that view. A radial dimension follows its picked curve. Hatches made from boundaries in one view join that view. With overlapping views, add the dimension to the intended view explicitly or set **View scale** in Properties. A sheet's print scale is separate.
 
 ## Orthographic views
+
+Use **Drafting → Project** for projected edges, isometric or oblique views and construction guides. **Refresh** opens the linked-edge refresh preview.
 
 - `DRAFT PROJECT Down 20 50` starts projected edges 20 below the selection, extending 50 farther. Directions are Up, Down, Left and Right.
 - Projected views start at the source scale. After unlocking a projection that missed an edit, select a member of its view or the source view and choose **Refresh projection** (`DRAFT SYNC`). Existing linked edges return to their source coordinates while retaining depth. Dimensions on those edges update in the same undo step.
@@ -85,6 +87,8 @@ Choose a pattern sample, adjust spacing and angle, and click **Create hatch**. T
 **Follow boundaries** is on by default. Editing an outline updates the hatch in the same undo step. Move or copy the hatch together with all its boundaries to keep the links. Moving it separately, losing a boundary or changing a boundary into an unusable shape leaves a detached hatch. Setting **Associative** back to **On** follows the original outlines again if they still exist. A locked hatch layer prevents automatic geometry edits.
 
 ### Plate section
+
+On **Drafting**, choose **Plate**, **Axial** or **Cut line** to open Sections. **Detail**, **Marker** and **Relabel** open Details. Change the operation in the drop-down without leaving the dialog.
 
 `DRAFT SECTION Mid 20 25 3 A` cuts horizontally at mid-height (or enter a Y coordinate). A 20-thick section appears 25 below the selection with hatch spacing 3, cutting arrows and a section label. Select the outline and through cuts only. This assumes a uniform extrusion, so omit stepped recesses, blind holes and thread symbols. The new hatch follows the generated section outlines. Changes to the original view do not regenerate the section.
 

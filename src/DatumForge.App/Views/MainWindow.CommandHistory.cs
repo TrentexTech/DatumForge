@@ -30,13 +30,13 @@ public partial class MainWindow
         var words = text.TrimStart().Split(' ');
         if (words[0].Length == 0) return default;
         var command = words[0].ToUpperInvariant();
-        if (command == "DRAFT" && words.Length > 1 && MechanicalDialog.Usage(words[1]) is { } usage)
+        if (command == "DRAFT" && words.Length > 1 && DraftCatalog.Usage(words[1]) is { } usage)
             return (words.Length == 2 ? $"DRAFT {words[1].ToUpperInvariant()} " : null, usage);
         if (command == "HATCH" && words.Length > 1)
             return (null, "HATCH  spacing  angle  [pattern  originX  originY  On|Off]");
         IEnumerable<string> options;
         if (words.Length == 1) options = CommandWords;
-        else if (command == "DRAFT" && words.Length == 2) options = MechanicalDialog.Codes;
+        else if (command == "DRAFT" && words.Length == 2) options = DraftCatalog.Codes;
         else if (command == "SELECT" && words.Length == 2)
             options = ["TYPE", "LAYER", "VIEW", "ALL", "EDITABLE", "LAST", "NONE", "INVERT", "PREVIOUS", "SIMILAR", "SAME TYPE", "SAME LAYER"];
         else if (command == "SELECT" && words.Length == 3 && words[1].Equals("TYPE", StringComparison.OrdinalIgnoreCase))

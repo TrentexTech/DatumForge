@@ -597,7 +597,7 @@ public partial class MainWindow : Window
         if (await dialog.ShowDialog<ViewManagerDialog.Result?>(this) is not { } result || ViewModel.ActiveDrawing != drawing) return;
         if (result.Action is "Edit" or "Create")
         {
-            await ShowMechanicalAsync(true, result.ViewId, result.Action == "Create");
+            await ShowDraftAsync(new DrawingViewsDialog(ViewModel.Commands, result.ViewId, result.Action == "Create"));
             return;
         }
         ViewModel.ActiveTool = "Select";
@@ -605,13 +605,25 @@ public partial class MainWindow : Window
             ViewportModulesHost.Canvas?.Navigate("ZoomSelection");
     }
 
-    private async void Mechanical_OnClick(object? sender, RoutedEventArgs e) =>
-        await ShowMechanicalAsync(sender == ViewTools, operation: (sender as Button)?.Tag as string);
+    private async void Draft_OnClick(object? sender, RoutedEventArgs e)
+    {
+        if (ViewModel.ActiveDrawing is null) return;
+        var engine = ViewModel.Commands;
+        var code = (sender as Button)?.Tag as string;
+        DraftForm dialog = code switch
+        {
+            "VIEW" => new DrawingViewsDialog(engine),
+            "PROJECT" or "SYNC" or "GUIDES" => new ProjectionDialog(engine, code),
+            "SECTION" or "AXIAL" or "CUTMARK" => new SectionDialog(engine, code),
+            "DETAIL" or "DETAILMARK" or "RELABEL" => new DetailDialog(engine, code),
+            _ => new MechanicalDialog(engine, code)
+        };
+        await ShowDraftAsync(dialog);
+    }
 
-    private async Task ShowMechanicalAsync(bool viewsOnly, Guid? preferred = null, bool create = false, string? operation = null)
+    private async Task ShowDraftAsync(DraftForm dialog)
     {
         if (ViewModel.ActiveDrawing is not { } drawing) return;
-        var dialog = new MechanicalDialog(ViewModel.Commands, viewsOnly, preferred, create, operation);
         if (await dialog.ShowDialog<string?>(this) is { } command && ViewModel.ActiveDrawing == drawing)
         {
             ViewModel.ActiveTool = "Select";

@@ -307,7 +307,7 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Rectangle" />
                                     </StackPanel>
                                 </Button>
-                                <Button x:Name="SpurGearTool" Classes="ribbon-command" MinWidth="72" Click="Mechanical_OnClick"
+                                <Button x:Name="SpurGearTool" Classes="ribbon-command" MinWidth="72" Click="Draft_OnClick"
                                         Tag="GEAR" IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Spur gear"
                                         ToolTip.Tip="Draw an external involute spur gear with an optional bore">
                                     <StackPanel>
@@ -686,7 +686,7 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Hatch" />
                                     </StackPanel>
                                 </Button>
-                                <Button x:Name="MechanicalTools" Classes="ribbon-command" MinWidth="84" Click="Mechanical_OnClick"
+                                <Button x:Name="MechanicalTools" Classes="ribbon-command" MinWidth="84" Click="Draft_OnClick"
                                         IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Mechanical drawing tools"
                                         ToolTip.Tip="Preview and apply mechanical drafting tools to the selection">
                                     <StackPanel>
@@ -703,7 +703,7 @@
                     <StackPanel Classes="ribbon-groups">
                         <HeaderedContentControl Classes="ribbon-group" Header="DRAWING VIEWS">
                             <StackPanel Orientation="Horizontal">
-                                <Button x:Name="ViewTools" Classes="ribbon-command" Click="Mechanical_OnClick"
+                                <Button x:Name="ViewTools" Tag="VIEW" Classes="ribbon-command" Click="Draft_OnClick"
                                         IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Views"
                                         ToolTip.Tip="Create, edit, position or show drawing views">
                                     <StackPanel>
@@ -717,6 +717,85 @@
                                     <StackPanel>
                                         <Path Classes="ribbon-icon" Data="M2,3 H22 V21 H2 Z M2,10 H22 M10,10 V21" />
                                         <TextBlock Classes="ribbon-command-label" Text="Manage" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </HeaderedContentControl>
+                        <Border Classes="ribbon-divider" />
+                        <HeaderedContentControl Classes="ribbon-group" Header="PROJECTION">
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="ProjectionTools" Classes="ribbon-command" Click="Draft_OnClick" Tag="PROJECT"
+                                        IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Project"
+                                        ToolTip.Tip="Create linked edges or an isometric or oblique view">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M2,2 H13 V12 H2 Z M15,2 H22 V12 H15 Z M2,15 H13 V22 H2 Z M3,13 V14 M12,13 V14" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Project" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="SyncProjection" Classes="ribbon-command" Click="Draft_OnClick" Tag="SYNC"
+                                        IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Refresh"
+                                        ToolTip.Tip="Refresh linked projection edges">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M20,9 A8,8 0 0 0 5,7 L3,10 M3,4 V10 H9 M4,15 A8,8 0 0 0 19,17 L21,14 M21,20 V14 H15" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Refresh" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </HeaderedContentControl>
+                        <Border Classes="ribbon-divider" />
+                        <HeaderedContentControl Classes="ribbon-group" Header="SECTIONS">
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="SectionTools" Classes="ribbon-command" Click="Draft_OnClick" Tag="SECTION"
+                                        IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Plate"
+                                        ToolTip.Tip="Cut a plate with through holes">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M2,5 H9 V19 H2 Z M15,5 H22 V19 H15 Z M2,12 L9,5 M2,19 L9,12 M15,12 L22,5 M15,19 L22,12" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Plate" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="AxialTool" Classes="ribbon-command" Click="Draft_OnClick" Tag="AXIAL"
+                                        IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Axial"
+                                        ToolTip.Tip="Create a section through a bore">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M2,3 H22 V9 H12 V7 H2 Z M2,21 H22 V15 H12 V17 H2 Z M2,12 H9 M11,12 H13 M15,12 H22" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Axial" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="SectionMarker" Classes="ribbon-command" Click="Draft_OnClick" Tag="CUTMARK"
+                                        IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Cut line"
+                                        ToolTip.Tip="Mark a cutting plane on an existing view">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M3,20 V7 H21 V20 M1,16 L3,20 L5,16 M19,16 L21,20 L23,16 M7,4 H17 V15 H7 Z" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Cut line" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </HeaderedContentControl>
+                        <Border Classes="ribbon-divider" />
+                        <HeaderedContentControl Classes="ribbon-group" Header="DETAILS">
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="DetailTools" Classes="ribbon-command" Click="Draft_OnClick" Tag="DETAIL"
+                                        IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Detail"
+                                        ToolTip.Tip="Create an enlarged detail">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M2,3 H15 V16 H2 Z M5,9 A4,4 0 1 1 13,9 A4,4 0 1 1 5,9 M12,12 L21,21" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Detail" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="DetailMarker" Classes="ribbon-command" Click="Draft_OnClick" Tag="DETAILMARK"
+                                        IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Marker"
+                                        ToolTip.Tip="Mark an existing detail view">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M2,15 A7,7 0 1 1 16,15 A7,7 0 1 1 2,15 M14,10 L19,3 H22" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Marker" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="RelabelTool" Classes="ribbon-command" Click="Draft_OnClick" Tag="RELABEL"
+                                        IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Relabel"
+                                        ToolTip.Tip="Change a section or detail letter">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M2,12 A10,10 0 1 1 22,12 A10,10 0 1 1 2,12 M8,17 L12,7 L16,17 M10,14 H14" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Relabel" />
                                     </StackPanel>
                                 </Button>
                             </StackPanel>

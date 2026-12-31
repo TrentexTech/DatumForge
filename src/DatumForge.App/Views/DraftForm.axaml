@@ -1,19 +1,20 @@
 <views:ModalDialog xmlns:views="using:DatumForge.App.Views" xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="using:DatumForge.App.Controls"
-        x:Class="DatumForge.App.Views.MechanicalDialog"
-        AutomationProperties.Name="Mechanical drafting" Width="1000" Height="650" MinWidth="760" MinHeight="460"
+        x:Class="DatumForge.App.Views.DraftForm"
+        Width="1000" Height="650" MinWidth="760" MinHeight="460"
         Classes="dialog">
     <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
-        <TextBlock Classes="dialog-title" x:Name="Heading" Text="Mechanical drafting" />
-        <Grid Grid.Row="1" ColumnDefinitions="216,240,*" ColumnSpacing="14">
-            <Grid RowDefinitions="Auto,*" RowSpacing="8">
+        <TextBlock Classes="dialog-title" x:Name="Heading" />
+        <Grid x:Name="Body" Grid.Row="1" ColumnDefinitions="Auto,240,*" ColumnSpacing="14">
+            <Grid x:Name="Browser" Width="216" RowDefinitions="Auto,*" RowSpacing="8">
                 <TextBox x:Name="ToolSearch" Classes="form" PlaceholderText="Find a tool" AutomationProperties.Name="Find a drafting tool" />
                 <ListBox Grid.Row="1" x:Name="Operation" Classes="field" AutomationProperties.Name="Operation"
                          ScrollViewer.HorizontalScrollBarVisibility="Disabled" />
             </Grid>
             <ScrollViewer Grid.Column="1" x:Name="Parameters" Classes="dialog-body">
                 <StackPanel Classes="dialog-sections">
+                    <ComboBox x:Name="Mode" IsVisible="False" Classes="form" AutomationProperties.Name="Operation" />
                     <TextBlock x:Name="ToolName" Classes="panel-title" TextWrapping="Wrap" />
                     <TextBlock x:Name="Hint" Classes="panel-detail" TextWrapping="Wrap" />
                     <StackPanel x:Name="ViewSource" Classes="form-field" IsVisible="False">
@@ -26,7 +27,7 @@
             </ScrollViewer>
             <Grid Grid.Column="2" RowDefinitions="*,Auto,Auto,Auto" RowSpacing="10">
                 <controls:DrawingViewport x:Name="PreviewCanvas" NavigationOnly="True" />
-                <WrapPanel>
+                <WrapPanel Grid.Row="1">
                     <Button x:Name="FocusPreview" Classes="action" Content="Fit selection" Click="Focus_OnClick" />
                     <Button Classes="action" Content="Fit all" Click="Fit_OnClick" />
                 </WrapPanel>
