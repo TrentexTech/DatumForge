@@ -129,7 +129,9 @@ public partial class SettingsWindow : ModalDialog
     private async void Save_OnClick(object? sender, RoutedEventArgs e)
     {
         StopCapturing();
-        if (await ViewModel.SaveAsync()) Close(true);
+        if (!await ViewModel.SaveAsync()) return;
+        AppFonts.Apply(ViewModel.Typography);
+        Close(true);
     }
 
     private void ResetShortcut_OnClick(object? sender, RoutedEventArgs e)

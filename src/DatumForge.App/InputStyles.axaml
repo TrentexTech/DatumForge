@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- Compact workspace fields are the default. Forms use the same states at a larger density. -->
     <Style Selector="TextBox, ComboBox">
-        <Setter Property="FontFamily" Value="{StaticResource DfUiFont}" />
-        <Setter Property="FontSize" Value="{StaticResource DfBodySize}" />
+        <Setter Property="FontFamily" Value="{DynamicResource DfUiFont}" />
+        <Setter Property="FontSize" Value="{DynamicResource DfBodySize}" />
         <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="MinWidth" Value="0" />
         <Setter Property="MinHeight" Value="30" />
@@ -35,7 +35,8 @@
         <Setter Property="TextElement.FontFamily" Value="{StaticResource DfCodeFont}" />
     </Style>
     <Style Selector="TextBox.command-source, TextBlock.command-source">
-        <Setter Property="TextElement.FontFamily" Value="{StaticResource DfCommandFont}" />
+        <Setter Property="TextElement.FontFamily" Value="{DynamicResource DfCommandFont}" />
+        <Setter Property="TextElement.FontSize" Value="{DynamicResource DfCommandSize}" />
     </Style>
     <Style Selector="TextBox[IsReadOnly=True]">
         <Setter Property="Background" Value="{DynamicResource DfPanel}" />
@@ -126,7 +127,7 @@
         <Setter Property="BorderBrush" Value="{DynamicResource DfFocus}" />
     </Style>
     <Style Selector="TextBlock.field-label">
-        <Setter Property="FontSize" Value="{StaticResource DfBodySize}" />
+        <Setter Property="FontSize" Value="{DynamicResource DfBodySize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="Foreground" Value="{DynamicResource DfLabel}" />
     </Style>

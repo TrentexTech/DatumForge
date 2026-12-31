@@ -2,6 +2,7 @@ using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Fonts;
 using DatumForge.Core.Models;
+using DatumForge.Infrastructure.Persistence;
 
 namespace DatumForge.App;
 
@@ -27,6 +28,23 @@ internal static class AppFonts
     }
 
     internal static FontFamily Resolve(string name, string fallback) => Find(name) ?? Bundled[fallback];
+
+    internal static void Apply(TypographyPreferences preferences)
+    {
+        if (Application.Current is not { } app) return;
+        var defaults = new TypographyPreferences();
+        var resources = app.Resources;
+        resources["DfUiFont"] = Resolve(preferences.InterfaceFont, defaults.InterfaceFont);
+        resources["DfCommandFont"] = Resolve(preferences.CommandFont, defaults.CommandFont);
+        resources["DfCommandSize"] = (double)preferences.CommandSize;
+        resources["DfBodySize"] = (double)preferences.InterfaceSize;
+        double Scale(double size) => Math.Round(size * preferences.InterfaceSize / defaults.InterfaceSize);
+        resources["DfCaptionSize"] = Scale(10);
+        resources["DfCompactSize"] = Scale(11);
+        resources["DfDetailSize"] = Scale(12);
+        resources["DfHeadingSize"] = Scale(16);
+        resources["DfTitleSize"] = Scale(20);
+    }
 
     public static AppBuilder WithDatumForgeFonts(this AppBuilder builder) =>
         builder.WithInterFont()

@@ -156,6 +156,38 @@ public sealed partial class DrawingAidsBarTests
     }, settings => settings.Preferences.Typography = new() { Drawing = new("JetBrains Mono") });
 
     [Fact]
+    public Task ConfiguredFontsApplyAtStartupAndUpdateOpenControls() => InWorkspace((window, _, _) =>
+    {
+        Click(window, window.FindControl<ToggleButton>("ScriptToggle")!);
+        var input = window.FindControl<TextBox>("CoordinateInput")!;
+        var editor = window.FindControl<ScriptPanel>("Scripts")!.FindControl<TextBox>("Editor")!;
+        void Check(string ui, int body, string command, int size)
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            Assert.Equal(ui, window.FontFamily.Name);
+            Assert.Equal(body, window.FontSize);
+            foreach (var field in new[] { input, editor })
+            {
+                Assert.Equal(command, field.FontFamily.Name);
+                Assert.Equal(size, field.FontSize);
+            }
+        }
+        Check("JetBrains Mono", 14, "Inter", 18);
+        AppFonts.Apply(new() { InterfaceFont = "Missing Typeface", CommandFont = "Missing Typeface" });
+        Check("Inter", 13, "JetBrains Mono", 13);
+        var installed = FontManager.Current.SystemFonts.FirstOrDefault(f =>
+            FontFamilyName.IsValid(f.Name) && f.Name is not ("Inter" or "JetBrains Mono" or "osifont"));
+        if (installed is null) return;
+        Assert.Contains(installed.Name, AppFonts.Families, StringComparer.OrdinalIgnoreCase);
+        AppFonts.Apply(new() { CommandFont = installed.Name, CommandSize = 17 });
+        Check("Inter", 13, installed.Name, 17);
+    }, settings => settings.Preferences.Typography = new()
+    {
+        InterfaceFont = "JetBrains Mono", InterfaceSize = 14, CommandFont = "Inter", CommandSize = 18
+    });
+
+    [Fact]
     public Task CommandLineAndScriptsUseBundledJetBrainsMono() => InWorkspace((window, _, _) =>
     {
         window.Width = window.MinWidth;

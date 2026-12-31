@@ -96,7 +96,7 @@
                         ToolTip.Tip="Restore all keyboard shortcuts to their defaults" AutomationProperties.Name="Reset all shortcuts">
                     <StackPanel Orientation="Horizontal" Spacing="4">
                         <Path Classes="compact-icon" Data="{StaticResource DfReset}" />
-                        <TextBlock Text="Reset all" FontSize="{StaticResource DfBodySize}" VerticalAlignment="Center" />
+                        <TextBlock Text="Reset all" FontSize="{DynamicResource DfBodySize}" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
             </Grid>
@@ -269,7 +269,7 @@
                         <Path Classes="app-mark" Width="25" Height="28" />
                     </Border>
                     <StackPanel VerticalAlignment="Center" Spacing="3">
-                        <TextBlock Text="DatumForge" FontSize="{StaticResource DfHeadingSize}" FontWeight="SemiBold" />
+                        <TextBlock Text="DatumForge" FontSize="{DynamicResource DfHeadingSize}" FontWeight="SemiBold" />
                         <TextBlock Classes="dialog-detail" Text="Open-source precision drawing workspace" />
                     </StackPanel>
                 </StackPanel>

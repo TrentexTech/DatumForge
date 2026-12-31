@@ -51,7 +51,9 @@ public partial class MainWindow : Window
         };
         DataContextChanged += (_, _) =>
         {
-            if (DataContext is MainViewModel owner) App.ApplyTheme(owner.UserSettings.Preferences.Theme);
+            if (DataContext is not MainViewModel owner) return;
+            App.ApplyTheme(owner.UserSettings.Preferences.Theme);
+            AppFonts.Apply(owner.UserSettings.Preferences.Typography);
         };
         _recoveryTimer.Tick += async (_, _) => await ViewModel.SaveRecoveryCopiesAsync();
         Opened += async (_, _) =>

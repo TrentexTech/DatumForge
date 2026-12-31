@@ -18,6 +18,7 @@
             <x:Double x:Key="DfCompactSize">11</x:Double>
             <x:Double x:Key="DfDetailSize">12</x:Double>
             <x:Double x:Key="DfBodySize">13</x:Double>
+            <x:Double x:Key="DfCommandSize">13</x:Double>
             <x:Double x:Key="DfHeadingSize">16</x:Double>
             <x:Double x:Key="DfTitleSize">20</x:Double>
             <x:Double x:Key="DfCaptionSpacing">0.8</x:Double>
@@ -41,7 +42,7 @@
         <DataTemplate DataType="vm:CommandTip">
             <StackPanel Spacing="4">
                 <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding Description}" FontSize="{StaticResource DfDetailSize}" TextWrapping="Wrap"
+                <TextBlock Text="{Binding Description}" FontSize="{DynamicResource DfDetailSize}" TextWrapping="Wrap"
                            Foreground="{DynamicResource DfSecondary}" />
             </StackPanel>
         </DataTemplate>
@@ -77,8 +78,8 @@
             <Setter Property="CornerRadius" Value="7" />
             <Setter Property="Padding" Value="12,8" />
             <Setter Property="MaxWidth" Value="320" />
-            <Setter Property="FontFamily" Value="{StaticResource DfUiFont}" />
-            <Setter Property="FontSize" Value="{StaticResource DfBodySize}" />
+            <Setter Property="FontFamily" Value="{DynamicResource DfUiFont}" />
+            <Setter Property="FontSize" Value="{DynamicResource DfBodySize}" />
             <Setter Property="FontWeight" Value="Normal" />
             <Setter Property="Foreground" Value="{DynamicResource DfText}" />
             <Setter Property="Template">
@@ -92,8 +93,8 @@
             </Setter>
         </Style>
         <Style Selector="Window">
-            <Setter Property="FontFamily" Value="{StaticResource DfUiFont}" />
-            <Setter Property="FontSize" Value="{StaticResource DfBodySize}" />
+            <Setter Property="FontFamily" Value="{DynamicResource DfUiFont}" />
+            <Setter Property="FontSize" Value="{DynamicResource DfBodySize}" />
             <Setter Property="Background" Value="{DynamicResource DfWindow}" />
             <Setter Property="Foreground" Value="{DynamicResource DfText}" />
         </Style>

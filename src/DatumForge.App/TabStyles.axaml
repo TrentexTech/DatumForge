@@ -31,8 +31,8 @@
         <Setter Property="IsVisible" Value="True" />
     </Style>
     <Style Selector="ListBox.tabs ListBoxItem">
-        <Setter Property="FontFamily" Value="{StaticResource DfUiFont}" />
-        <Setter Property="FontSize" Value="{StaticResource DfBodySize}" />
+        <Setter Property="FontFamily" Value="{DynamicResource DfUiFont}" />
+        <Setter Property="FontSize" Value="{DynamicResource DfBodySize}" />
         <Setter Property="MinHeight" Value="30" />
         <Setter Property="Padding" Value="12,4" />
         <Setter Property="CornerRadius" Value="5" />
@@ -110,7 +110,7 @@
         <Setter Property="BorderThickness" Value="0,0,0,2" />
         <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
         <Setter Property="CornerRadius" Value="0" />
-        <Setter Property="FontSize" Value="{StaticResource DfCompactSize}" />
+        <Setter Property="FontSize" Value="{DynamicResource DfCompactSize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="FocusAdorner">
             <Template>

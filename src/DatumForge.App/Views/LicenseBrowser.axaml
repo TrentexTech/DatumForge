@@ -68,7 +68,7 @@
                 <TextBlock Classes="dialog-title" Text="{Binding Name}" />
                 <TextBlock x:Name="DocumentTitle" Foreground="{DynamicResource DfAccentText}" FontWeight="SemiBold" />
                 <TextBlock Classes="dialog-detail" Text="{Binding Description}" />
-                <SelectableTextBlock Text="{Binding Source}" TextWrapping="Wrap" FontSize="{StaticResource DfDetailSize}"
+                <SelectableTextBlock Text="{Binding Source}" TextWrapping="Wrap" FontSize="{DynamicResource DfDetailSize}"
                                      AutomationProperties.Name="Project website" />
             </StackPanel>
             <TextBox Grid.Row="2" x:Name="DocumentText" Classes="form multiline" IsReadOnly="True" TextWrapping="Wrap"

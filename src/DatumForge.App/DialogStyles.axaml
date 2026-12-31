@@ -24,8 +24,8 @@
     </Style>
     <Style Selector=":is(UserControl).dialog">
         <Setter Property="Foreground" Value="{DynamicResource DfText}" />
-        <Setter Property="FontFamily" Value="{StaticResource DfUiFont}" />
-        <Setter Property="FontSize" Value="{StaticResource DfBodySize}" />
+        <Setter Property="FontFamily" Value="{DynamicResource DfUiFont}" />
+        <Setter Property="FontSize" Value="{DynamicResource DfBodySize}" />
     </Style>
     <!-- Keep actions visible as longer prompts scroll. -->
     <Style Selector=":is(UserControl).dialog.prompt">
@@ -57,19 +57,19 @@
         <Setter Property="Spacing" Value="6" />
     </Style>
     <Style Selector="TextBlock.dialog-title">
-        <Setter Property="FontSize" Value="{StaticResource DfTitleSize}" />
+        <Setter Property="FontSize" Value="{DynamicResource DfTitleSize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="VerticalAlignment" Value="Center" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
     <Style Selector="TextBlock.dialog-caption">
-        <Setter Property="FontSize" Value="{StaticResource DfCaptionSize}" />
+        <Setter Property="FontSize" Value="{DynamicResource DfCaptionSize}" />
         <Setter Property="FontWeight" Value="SemiBold" />
         <Setter Property="LetterSpacing" Value="{StaticResource DfCaptionSpacing}" />
         <Setter Property="Foreground" Value="{DynamicResource DfMuted}" />
     </Style>
     <Style Selector="TextBlock.dialog-detail">
-        <Setter Property="FontSize" Value="{StaticResource DfDetailSize}" />
+        <Setter Property="FontSize" Value="{DynamicResource DfDetailSize}" />
         <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
         <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
