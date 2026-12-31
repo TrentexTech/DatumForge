@@ -39,7 +39,7 @@
                     <TextBlock Classes="panel-caption" Text="DRAWING VIEW" />
                     <TextBlock Classes="panel-detail" Text="{Binding ViewSummary}" TextWrapping="Wrap" />
                     <Button Classes="action" Content="Select view" Command="{Binding SelectViewCommand}"
-                            ToolTip.Tip="Select all visible members. Use Annotate → Views to edit this view." />
+                            ToolTip.Tip="Select all visible members. Use Drafting → Views to edit this view." />
                 </StackPanel>
                 <StackPanel IsVisible="{Binding !!Fields.Length}" Classes="panel-rows">
                     <TextBlock Classes="panel-caption" Text="GEOMETRY" />

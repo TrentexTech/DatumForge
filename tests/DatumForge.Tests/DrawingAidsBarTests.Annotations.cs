@@ -61,7 +61,7 @@ public sealed partial class DrawingAidsBarTests
     public Task ViewPickerPreviewsAndAppliesScaleWithoutSelectingMembersFirst() => InWorkspace((window, owner, _) =>
     {
         owner.RunScript("RECT 0,0 40,20\nSELECT ALL\nDRAFT VIEW Body\nDRAFT CAPTION Auto 3\nSELECT NONE");
-        owner.SelectedRibbonTab = "Annotate";
+        owner.SelectedRibbonTab = "Drafting";
         window.UpdateLayout();
         Click(window, window.FindControl<Button>("ViewTools")!);
         Dispatcher.UIThread.RunJobs();

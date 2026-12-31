@@ -75,6 +75,7 @@ public partial class MainViewModel : ViewModelBase
     public bool IsInsertRibbonTab => SelectedRibbonTab == "Insert";
     public bool IsAnnotateRibbonTab => SelectedRibbonTab == "Annotate";
     public bool IsModifyRibbonTab => SelectedRibbonTab == "Modify";
+    public bool IsDraftingRibbonTab => SelectedRibbonTab == "Drafting";
     public bool IsViewRibbonTab => SelectedRibbonTab == "View";
     public string UnsavedWorkSummary
     {
@@ -236,6 +237,7 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsInsertRibbonTab));
         OnPropertyChanged(nameof(IsAnnotateRibbonTab));
         OnPropertyChanged(nameof(IsModifyRibbonTab));
+        OnPropertyChanged(nameof(IsDraftingRibbonTab));
         OnPropertyChanged(nameof(IsViewRibbonTab));
     }
 
@@ -408,7 +410,7 @@ public partial class MainViewModel : ViewModelBase
     [RelayCommand]
     private void SelectRibbonTab(string? tab)
     {
-        if (tab is "File" or "Insert" or "Annotate" or "Modify" or "View") SelectedRibbonTab = tab;
+        if (tab is "File" or "Insert" or "Annotate" or "Modify" or "Drafting" or "View") SelectedRibbonTab = tab;
     }
 
     public void NotifyViewportChanged()

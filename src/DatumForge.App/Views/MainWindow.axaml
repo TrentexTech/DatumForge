@@ -115,6 +115,8 @@
                             Content="MODIFY" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Modify" />
                     <Button Classes.active="{Binding IsAnnotateRibbonTab}" Classes="ribbon-tab"
                             Content="ANNOTATE" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Annotate" />
+                    <Button Classes.active="{Binding IsDraftingRibbonTab}" Classes="ribbon-tab"
+                            Content="DRAFTING" Command="{Binding SelectRibbonTabCommand}" CommandParameter="Drafting" />
                     <Button Classes.active="{Binding IsViewRibbonTab}" Classes="ribbon-tab"
                             Content="VIEW" Command="{Binding SelectRibbonTabCommand}" CommandParameter="View" />
                 </StackPanel>
@@ -684,20 +686,37 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Hatch" />
                                     </StackPanel>
                                 </Button>
-                                <Button x:Name="ViewTools" Classes="ribbon-command" Click="Mechanical_OnClick"
-                                        IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Drawing views"
-                                        ToolTip.Tip="Create, edit, position or show drawing views">
-                                    <StackPanel>
-                                        <Path Classes="ribbon-icon" Data="M2,2 H13 V10 H2 Z M2,14 H13 V22 H2 Z M17,14 H22 V22 H17 Z M7.5,10 V14 M13,18 H17" />
-                                        <TextBlock Classes="ribbon-command-label" Text="Views" />
-                                    </StackPanel>
-                                </Button>
                                 <Button x:Name="MechanicalTools" Classes="ribbon-command" MinWidth="84" Click="Mechanical_OnClick"
                                         IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Mechanical drawing tools"
                                         ToolTip.Tip="Preview and apply mechanical drafting tools to the selection">
                                     <StackPanel>
                                         <Path Classes="ribbon-icon" Data="M2,2 H13 V10 H2 Z M2,15 H13 V22 H2 Z M17,2 H22 V10 H17 Z M2,12 V13 M13,12 V13 M15,2 H16 M15,10 H16" />
                                         <TextBlock Classes="ribbon-command-label" Text="Mechanical" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </HeaderedContentControl>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <ScrollViewer Classes="ribbon-page" IsVisible="{Binding IsDraftingRibbonTab}">
+                    <StackPanel Classes="ribbon-groups">
+                        <HeaderedContentControl Classes="ribbon-group" Header="DRAWING VIEWS">
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="ViewTools" Classes="ribbon-command" Click="Mechanical_OnClick"
+                                        IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Views"
+                                        ToolTip.Tip="Create, edit, position or show drawing views">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M2,2 H13 V10 H2 Z M2,14 H13 V22 H2 Z M17,14 H22 V22 H17 Z M7.5,10 V14 M13,18 H17" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Views" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="DraftViewManager" Classes="ribbon-command" Click="ViewManager_OnClick"
+                                        IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Manage"
+                                        ToolTip.Tip="Locate, show or edit a drawing view">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M2,3 H22 V21 H2 Z M2,10 H22 M10,10 V21" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Manage" />
                                     </StackPanel>
                                 </Button>
                             </StackPanel>

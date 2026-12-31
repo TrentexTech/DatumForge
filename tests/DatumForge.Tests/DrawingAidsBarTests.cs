@@ -849,6 +849,7 @@ public sealed partial class DrawingAidsBarTests
     public Task RibbonTabsSeparateKeyboardFocusFromActivation() => InWorkspace((window, owner, _) =>
     {
         var topics = window.FindControl<StackPanel>("RibbonTopics")!.Children.OfType<Button>().ToArray();
+        Assert.Equal(["File", "Insert", "Modify", "Annotate", "Drafting", "View"], topics.Select(t => (string)t.CommandParameter!));
         Assert.All(topics, topic => Assert.Equal(31, topic.Bounds.Height));
         topics[0].Focus(NavigationMethod.Tab);
         Press(window, PhysicalKey.ArrowRight);
@@ -2957,7 +2958,7 @@ public sealed partial class DrawingAidsBarTests
     [Fact]
     public Task RibbonIconsAlignWithTheirCommands() => InWorkspace((window, owner, _) =>
     {
-        foreach (var tab in new[] { "File", "Insert", "Modify", "Annotate", "View" })
+        foreach (var tab in new[] { "File", "Insert", "Modify", "Annotate", "Drafting", "View" })
         {
             owner.SelectedRibbonTab = tab;
             window.UpdateLayout();

@@ -12,6 +12,8 @@ Start a standalone drawing, import an SVG, or create a project to keep drawings 
 
 ## Ribbon
 
+Use **Drafting** to create and arrange [drawing views](mechanical.md#views-and-detail-scales). **View** contains workspace navigation and display controls.
+
 Hover over a command or use Tab to focus it for help. Drawing tooltips include your assigned keyboard shortcuts. If a tooltip is open, **Esc** dismisses it and leaves your drawing command in progress.
 
 Click the **up arrow** at the right end of the ribbon to leave just the topic tabs visible. Click a topic to open its tools over the workspace. Switching topics keeps the drawing in place.
