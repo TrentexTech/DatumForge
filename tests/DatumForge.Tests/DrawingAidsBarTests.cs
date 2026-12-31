@@ -2164,6 +2164,49 @@ public sealed partial class DrawingAidsBarTests
         finally { owner.CloseStandaloneDrawing(owner.SelectedDrawingTab!, discard: true); }
     });
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task EscapeInPropertiesCancelsAnyEditBeforeThePendingMove(bool editRadius) => InWorkspace((window, owner, _) =>
+    {
+        var drawing = owner.ActiveDrawing!;
+        var circle = new DrawingEntity
+        {
+            Kind = EntityKind.Circle,
+            LayerId = drawing.Layers[0].Id,
+            Points = [new(0, 0), new(50, 0)],
+            Radius = 50
+        };
+        drawing.Entities.Add(circle);
+        owner.UpdateSelection([circle.Id]);
+        owner.SelectToolCommand.Execute("Move");
+        window.UpdateLayout();
+        var viewport = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        Click(window, viewport);
+        var anchor = owner.Commands.Anchor;
+        Assert.NotNull(anchor);
+
+        var radius = window.GetVisualDescendants().OfType<TextBox>()
+            .Single(box => box.IsEffectivelyVisible && box.DataContext is PropertyInput input && input.Property.Key == "RADIUS");
+        Click(window, radius);
+        if (editRadius)
+        {
+            radius.SelectAll();
+            window.KeyTextInput("72");
+            Assert.True(owner.PropertyEditor!.Pending);
+            Press(window, PhysicalKey.Escape);
+            Assert.Equal("50", radius.Text);
+            Assert.Equal(anchor, owner.Commands.Anchor);
+        }
+
+        Assert.True(radius.IsFocused);
+        Assert.False(owner.PropertyEditor!.Pending);
+        Press(window, PhysicalKey.Escape);
+        Assert.False(owner.Commands.HasPendingInput);
+        Assert.Equal("Move", owner.ActiveTool);
+        Assert.False(owner.Commands.CanUndo);
+    });
+
     [Fact]
     public Task PropertyPanelPreviewsExpressionsAndCommitsOnlyOnApply() => InWorkspace((window, owner, _) =>
     {

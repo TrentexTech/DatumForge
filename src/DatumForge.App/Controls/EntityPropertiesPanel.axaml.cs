@@ -29,7 +29,7 @@ public partial class EntityPropertiesPanel : UserControl
     {
         if (DataContext is not EntityPropertiesViewModel editor || e.Source is ComboBox { IsDropDownOpen: true } ||
             LayerPicker.IsDropDownOpen || TextAnchorPicker.IsDropDownOpen) return;
-        if (e.Key == Key.Escape) editor.Cancel();
+        if (e.Key == Key.Escape && editor.Pending) editor.Cancel();
         else if (e.Key == Key.Enter && (e.Source is TextBox || e.Source is ComboBox && editor.Pending)) editor.Apply();
         else return;
         e.Handled = true;
