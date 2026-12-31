@@ -75,7 +75,7 @@ Use [ThemeBrushes.axaml](../src/DatumForge.App/ThemeBrushes.axaml) through `Dyna
 | Window, surrounding bars, panel body, header | `DfWindow`, `DfChrome`, `DfPanel`, `DfHeader` respectively. Use `DfDivider` between regions. |
 | Main text, labels, supporting text | `DfText`, `DfLabel`, `DfSecondary`. Reserve `DfMuted` and `DfCaption` for context. |
 | Ordinary action or input | `DfControl` with `DfBorder` for buttons. `DfInput` with `DfStrongBorder` for editable fields. Inline icon actions can rest on transparent backgrounds. |
-| Current, selected or on | `DfSelected`, `DfSelectedBorder` and `DfAccentText`. Add a check, underline, changed glyph or explicit state label. Use `DfAccent` for the ribbon underline. |
+| Current, selected or on | `DfSelected`, `DfSelectedBorder` and `DfAccentText`. Add a check, underline, changed glyph or explicit state label. Use `DfAccent` for [StateMark](#statemark) and the ribbon underline. |
 | Hover and press | `DfHover` for ordinary hover, `DfSelectedHover` for selected hover. Give press immediate feedback and restore the underlying state on release. |
 | Keyboard focus | Keep a visible focus outline, using `DfFocus` for custom outlines. It must remain distinct on selected and invalid controls. |
 | Primary action | Solid `DfPrimary` through `Button.primary`. Choose at most one per task. |
@@ -96,11 +96,28 @@ Use the shared roles in [ButtonStyles.axaml](../src/DatumForge.App/ButtonStyles.
 | Icon only | `Classes="compact-action"` | Use `compact-action quiet` for an inline clear or reset icon. |
 | Destructive confirmation | Open a dialog. | `Classes="action danger"` with an explicit verb and no Enter default. |
 
-- Keep add buttons and **Move to layer** neutral. Use `ToggleButton` for an on/off mode. A short line marks checked modes and current presets. Use `option-row` to position it beside a left-aligned label. A changing glyph serves the same purpose for visibility, lock and collapse. Use `RadioButton.choice` for mutually exclusive cards.
+- Keep add buttons and **Move to layer** neutral. Use `ToggleButton` for an on/off mode.
 - Use `CheckBox.option` for an independent two-state setting such as **One undo step**. Use `RadioButton.option` for compact, mutually exclusive choices such as hatch patterns.
 - Join a `split` face to an `expand` options button. Give each a separate command, accessible name and tooltip. Bind the arrow's `active` class to the same mode as the toggle.
 - Use `StackPanel.actions` for a right-aligned form footer. Give each child the `action` class. See [Unsaved changes](../src/DatumForge.App/Views/UnsavedChangesDialog.axaml) for the separate Discard action.
 - Let the shared theme handle hover, press, keyboard focus and disabled appearance. Keep local color and padding overrides off ordinary buttons. For a fixed palette or preset grid, size the cells together so the values fit.
+
+### StateMark
+
+`StateMark` is the short accent line that identifies a persistent selection even when the surface color is hard to distinguish. Use the named `Border` in the shared `DfButton` template in [ButtonStyles.axaml](../src/DatumForge.App/ButtonStyles.axaml). It overlays the content and ignores pointer input. Showing it must leave the label and hit area in place.
+
+| Control | When to show the mark |
+| --- | --- |
+| `ToggleButton` | While a mode such as **Grid** is checked. On a split button, mark only the main face. |
+| `Button.preset.current` | While the preset or filter is current, such as **Projects** in Recent files. |
+| `Button.ribbon-command.current` | While the tool is active. Bind `current` to the tool as described in [Ribbon](#ribbon) and use [RibbonStyles.axaml](../src/DatumForge.App/RibbonStyles.axaml). |
+| `RadioButton.choice.tab` | On the checked section of a dialog. Use `Classes="choice tab"` and a shared `GroupName` as in [Sheet output](../src/DatumForge.App/Views/SheetOutputDialog.axaml). Keep labels centered with standard button padding. |
+
+- **Underline** — Center a 14 × 2 line horizontally, 3 units above the bottom edge. Use `DfAccent` and a corner radius of 1.
+- **Left-aligned rows** — Use `ToggleButton.option-row` for choices such as **Endpoint** in Snapping aids. The same mark becomes a 3 × 16 vertical line, centered vertically and inset 4 units from the left.
+- **Interaction** — Keep the mark visible during hover and press while the selection holds. Hover, press and keyboard focus alone never show it. Keep the focus outline distinct.
+
+Use the existing glyph for layer visibility, lock and collapse. Keep the checkmark on mutually exclusive `RadioButton.choice` cards and the built-in indicators on `CheckBox.option` and `RadioButton.option`. Workspace tabs and ribbon topics follow their own [tab styles](#tabs).
 
 ## Input fields
 
@@ -256,4 +273,5 @@ Give every focusable control an accessible name. Include the current value or co
 - Check that action icons use shared vector geometry. Verify tooltip placement at window edges, keyboard access, disabled explanations and remapped shortcuts.
 - Check the minimum window size (currently 1024 × 680 for the workspace and 760 × 540 for Settings), a narrow module, long names and increased display scaling. Verify that focus, labels, errors and actions stay visible or reachable by scrolling.
 - Exercise keyboard and pointer input, including selected hover, disabled states, invalid input and dismissal during a drawing command.
+- For [StateMark](#statemark), toggle a mode on and off and check that the label stays in place. In a group of dialog tabs, verify that only the selected tab is marked and all labels stay centered. See the [Sheet output tests](../tests/DatumForge.Tests/DrawingAidsBarTests.SheetOutput.cs).
 - For behavior changes, add headless coverage. [SettingsWindowTests](../tests/DatumForge.Tests/SettingsWindowTests.cs) covers live themes and [DrawingAidsBarTests](../tests/DatumForge.Tests/DrawingAidsBarTests.cs) covers shared state, ribbon alignment and dismissal. Record visual checks separately.
