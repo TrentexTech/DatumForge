@@ -1,5 +1,6 @@
 using DatumForge.Core.Models;
 using DatumForge.App.Output;
+using DatumForge.App.ViewModels;
 using SkiaSharp;
 using DatumForge.Infrastructure.Persistence;
 
@@ -108,6 +109,73 @@ public sealed partial class SheetOutputTests : IDisposable
         Assert.Single(drawing.Entities);
         Assert.Single(drawing.Layers);
         Assert.True(scene.Scales.Single() > 0);
+    }
+
+    [Fact]
+    public async Task SheetEditsAreStagedAndLockedViewsStayFixedAcrossPaperChanges()
+    {
+        using var owner = new MainViewModel(_store, new UserSettingsStore(_root.FullName));
+        owner.NewTemporaryDrawing();
+        var editor = new MainViewModel.SheetOutput(owner);
+        editor.AddViewport();
+        editor.UpdateViewport(editor.View with { Locked = true, Rotation = 20 });
+        var fixedView = editor.View;
+        editor.UpdatePaper(editor.Page with { Paper = "A3" });
+        Assert.Equal(fixedView, editor.View);
+        Assert.Throws<InvalidOperationException>(() => editor.UpdateViewport(fixedView with { Scale = 5 }));
+        Assert.Throws<InvalidOperationException>(() => editor.RemoveViewport());
+        Assert.Empty(owner.ActiveDrawing!.Sheets);
+        Assert.False(owner.HasUnsavedWork);
+        editor.Apply();
+        Assert.True(owner.HasUnsavedWork);
+        editor.AddSheet();
+        Assert.Single(owner.ActiveDrawing.Sheets);
+        owner.RequestSavePathAsync = _ => Task.FromResult<string?>(Path.Combine(_root.FullName, "New.dfdraw"));
+        Assert.True(await owner.SaveActiveAsync());
+        var reopened = await _store.LoadDrawingAsync(owner.SelectedDrawingTab!.SourcePath);
+        Assert.True(reopened.Sheets.Single().Viewports[1].Locked);
+    }
+
+    internal sealed class CapturePrinter : ISheetPrinter
+    {
+        public List<string> Pages { get; } = [];
+        public int Copies { get; private set; }
+        public Task<string[]> PrintersAsync() => Task.FromResult<string[]>(["Plotter"]);
+        public Task PrintAsync(IReadOnlyList<SheetScene> pages, string printer, int copies, string title)
+        {
+            Assert.Equal("Plotter", printer);
+            Pages.AddRange(pages.Select(p => p.Sheet.Name));
+            Copies = copies;
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task PrintSelectionPresetsAndWholeProjectExportUseTheSamePageOrder()
+    {
+        var settings = new UserSettingsStore(_root.FullName);
+        using var owner = new MainViewModel(_store, settings);
+        await owner.CreateProjectAsync(_root.FullName, "Sheet test");
+        owner.Commands.Execute("LINE 0,0 10,10");
+        owner.AddDrawing("Part");
+        owner.Commands.Execute("LINE 0,0 20,20");
+        var editor = new MainViewModel.SheetOutput(owner);
+        Assert.Equal(2, editor.Sheets.Count);
+        var preset = new PrintPreset("Shop", "Plotter", PaperColor.Color, 100, 4, false);
+        await editor.SavePresetAsync(preset);
+        await owner.UpdateKeyBindingsAsync(owner.UserSettings.KeyBindings);
+        Assert.Equal(preset, settings.Load().PrintPresets.Single());
+        var printer = new CapturePrinter();
+        var details = new PdfDetails("Project", "", "", false);
+        await editor.OutputAsync([editor.Page], preset, details, null, printer);
+        Assert.Equal(["Part"], printer.Pages);
+        Assert.Equal(4, printer.Copies);
+        var path = Path.Combine(_root.FullName, "Project.pdf");
+        await editor.OutputAsync(editor.Sheets, preset, details, path, printer);
+        using var pdf = PdfSharp.Pdf.IO.PdfReader.Open(path, PdfSharp.Pdf.IO.PdfDocumentOpenMode.Import);
+        Assert.Equal(2, pdf.PageCount);
+        Assert.Single(printer.Pages);
+        Assert.Empty(owner.SelectedProjectTab!.Workspace!.Project.Sheets);
     }
 
     [Fact]
