@@ -607,6 +607,10 @@ public sealed class SettingsWindowTests
         Assert.True(owner.IsArcEndSecond);
         var slider = window.GetVisualDescendants().OfType<Slider>().Single();
         slider.Value = 18;
+        var interval = window.FindControl<TextBox>("RecoverySecondsInput")!;
+        interval.Text = "15";
+        Assert.Equal("15", settings.RecoverySeconds);
+        Assert.Equal(30, owner.UserSettings.Preferences.RecoverySeconds);
         Assert.Equal(18, settings.RecentItemLimit);
         Assert.Equal(10, owner.UserSettings.Preferences.RecentItemLimit);
         Press(window, PhysicalKey.F, RawInputModifiers.Control);
@@ -615,6 +619,7 @@ public sealed class SettingsWindowTests
         Host(window).KeyPressQwerty(PhysicalKey.Escape, RawInputModifiers.None);
         Assert.False(window.IsVisible);
         Assert.True(owner.IsArcEndSecond);
+        Assert.Equal(30, owner.UserSettings.Preferences.RecoverySeconds);
         Assert.Equal(10, owner.UserSettings.Preferences.RecentItemLimit);
     });
 }

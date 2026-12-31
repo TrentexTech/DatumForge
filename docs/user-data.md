@@ -33,6 +33,8 @@ Project files and [project history](file-formats.md#project-history) stay togeth
 
 ## Temporary drawings
 
+Use **Settings → Workspace → Recovery and history** to adjust the recovery interval (5–3600 seconds), automatic history count (1–10000) and storage per document (1–102400 MiB). Changes take effect when you save settings. [History cleanup](file-formats.md#project-history) runs on subsequent document saves and excludes named checkpoints.
+
 Every 30 seconds, DatumForge checks for edits to untitled drawings, saved drawings and projects. It writes changed work to the `Temp` folder next to `settings.json` (on Windows, `%LOCALAPPDATA%\DatumForge\Temp`). Each project copy includes the manifest, layouts and loaded drawings, including new ones. These private files contain paths and drawing data. They stay out of **Recent files**.
 
 After an unexpected exit, **Document Recovery** lists copies by time. Choose a copy and preview its drawings. **Restore** opens unsaved work. If the original is missing or its saved revision changed, use **Save as copy**. For a project, choose a new name and DatumForge creates a matching folder beside the selected path. **Discard** asks for confirmation. **Later** keeps unresolved copies for the next launch.

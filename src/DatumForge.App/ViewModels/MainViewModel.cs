@@ -25,6 +25,7 @@ public partial class MainViewModel : ViewModelBase
         _userSettingsStore = userSettingsStore;
         _recovery = new DrawingRecoveryStore(userSettingsStore.DataDirectoryPath);
         UserSettings = _userSettingsStore.Load();
+        ApplyHistoryLimits();
         ToolTips = BuildToolTips();
         Commands.ArcOrder = ArcOrder;
         Commands.Executed += OnCommandExecuted;
@@ -340,6 +341,12 @@ public partial class MainViewModel : ViewModelBase
 
     public void SaveUserSettings() => _userSettingsStore.Save(UserSettings);
 
+    private void ApplyHistoryLimits()
+    {
+        _store.HistoryLimit = UserSettings.Preferences.HistoryCount;
+        _store.HistoryByteLimit = UserSettings.Preferences.HistoryMiB * 1024L * 1024;
+    }
+
     public Task UpdateKeyBindingsAsync(IReadOnlyDictionary<string, string> keyBindings) =>
         UpdateSettingsAsync(keyBindings, UserSettings.Preferences);
 
@@ -358,6 +365,7 @@ public partial class MainViewModel : ViewModelBase
         await _userSettingsStore.SaveAsync(pending);
         UserSettings.KeyBindings = pending.KeyBindings;
         UserSettings.Preferences = pending.Preferences;
+        ApplyHistoryLimits();
         UserSettings.RecentProjects = pending.RecentProjects;
         UserSettings.RecentDrawings = pending.RecentDrawings;
         RefreshRecentItems();

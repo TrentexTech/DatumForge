@@ -77,6 +77,9 @@ public sealed class UserSettings
         Preferences.Theme = string.Equals(Preferences.Theme, UserPreferences.LightTheme, StringComparison.OrdinalIgnoreCase)
             ? UserPreferences.LightTheme : UserPreferences.DarkTheme;
         Preferences.RecentItemLimit = Math.Clamp(Preferences.RecentItemLimit, 1, 50);
+        Preferences.RecoverySeconds = Math.Clamp(Preferences.RecoverySeconds, 5, 3600);
+        Preferences.HistoryCount = Math.Clamp(Preferences.HistoryCount, 1, 10000);
+        Preferences.HistoryMiB = Math.Clamp(Preferences.HistoryMiB, 1, 102400);
         Preferences.Typography = Preferences.Typography?.Normalized() ?? new();
         if (!Enum.IsDefined(Preferences.ArcOrder)) Preferences.ArcOrder = ArcPointOrder.StartEndMid;
         NormalizeRecents(RecentProjects, Preferences.RecentItemLimit);
@@ -272,6 +275,9 @@ public sealed class UserPreferences
     public string Theme { get; set; } = DarkTheme;
     public TypographyPreferences Typography { get; set; } = new();
     public int RecentItemLimit { get; set; } = 10;
+    public int RecoverySeconds { get; set; } = 30;
+    public int HistoryCount { get; set; } = 100;
+    public int HistoryMiB { get; set; } = 512;
     public ArcPointOrder ArcOrder { get; set; } = ArcPointOrder.StartEndMid;
 }
 

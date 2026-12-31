@@ -95,6 +95,9 @@ public partial class SettingsViewModel : ViewModelBase
         IsLightTheme = mainViewModel.UserSettings.Preferences.Theme == UserPreferences.LightTheme;
         IsArcEndSecond = mainViewModel.IsArcEndSecond;
         RecentItemLimit = mainViewModel.UserSettings.Preferences.RecentItemLimit;
+        RecoverySeconds = mainViewModel.UserSettings.Preferences.RecoverySeconds.ToString();
+        HistoryCount = mainViewModel.UserSettings.Preferences.HistoryCount.ToString();
+        HistoryMiB = mainViewModel.UserSettings.Preferences.HistoryMiB.ToString();
         RefreshShortcuts();
 
         var assembly = typeof(SettingsViewModel).Assembly;
@@ -124,6 +127,12 @@ public partial class SettingsViewModel : ViewModelBase
     public partial TypographyPreferences Typography { get; set; } = new();
     [ObservableProperty] public partial bool IsArcEndSecond { get; set; }
     [ObservableProperty] public partial int RecentItemLimit { get; set; }
+    [ObservableProperty] public partial string RecoverySeconds { get; set; } = "";
+    partial void OnRecoverySecondsChanged(string value) => RefreshShortcuts();
+    [ObservableProperty] public partial string HistoryCount { get; set; } = "";
+    partial void OnHistoryCountChanged(string value) => RefreshShortcuts();
+    [ObservableProperty] public partial string HistoryMiB { get; set; } = "";
+    partial void OnHistoryMiBChanged(string value) => RefreshShortcuts();
     [ObservableProperty] public partial bool HasMatches { get; private set; }
     [ObservableProperty] public partial bool CanReset { get; private set; }
     [ObservableProperty] public partial bool IsSaving { get; private set; }
@@ -138,6 +147,9 @@ public partial class SettingsViewModel : ViewModelBase
         Typography != _mainViewModel.UserSettings.Preferences.Typography ||
         IsArcEndSecond != _mainViewModel.IsArcEndSecond ||
         RecentItemLimit != _mainViewModel.UserSettings.Preferences.RecentItemLimit ||
+        RecoverySeconds != _mainViewModel.UserSettings.Preferences.RecoverySeconds.ToString() ||
+        HistoryCount != _mainViewModel.UserSettings.Preferences.HistoryCount.ToString() ||
+        HistoryMiB != _mainViewModel.UserSettings.Preferences.HistoryMiB.ToString() ||
         Shortcuts.Any(item => item.Gesture != _mainViewModel.UserSettings.KeyBindings.GetValueOrDefault(item.Id, ""));
 
     partial void OnRecentItemLimitChanged(int value) => OnPropertyChanged(nameof(HasChanges));
@@ -183,7 +195,18 @@ public partial class SettingsViewModel : ViewModelBase
             first.HasError = item.HasError = true;
             error ??= $"{item.Gesture} is assigned to both {first.Name} and {item.Name}.";
         }
-        ValidationMessage = error ?? "";
+        ValidationMessage = error ?? ValidateHistorySettings();
+    }
+
+    private string ValidateHistorySettings()
+    {
+        if (!int.TryParse(RecoverySeconds, out var valueRecoverySeconds) || valueRecoverySeconds is < 5 or > 3600)
+            return "Workspace · Recovery interval (seconds) must be 5–3600.";
+        if (!int.TryParse(HistoryCount, out var valueHistoryCount) || valueHistoryCount is < 1 or > 10000)
+            return "Workspace · Maximum revisions must be 1–10000.";
+        if (!int.TryParse(HistoryMiB, out var valueHistoryMiB) || valueHistoryMiB is < 1 or > 102400)
+            return "Workspace · Storage per document (MiB) must be 1–102400.";
+        return "";
     }
 
     public void ResetKeyBindings()
@@ -203,6 +226,9 @@ public partial class SettingsViewModel : ViewModelBase
                 new UserPreferences
                 {
                     Theme = Theme,
+                    RecoverySeconds = int.Parse(RecoverySeconds),
+                    HistoryCount = int.Parse(HistoryCount),
+                    HistoryMiB = int.Parse(HistoryMiB),
                     Typography = Typography,
                     ArcOrder = IsArcEndSecond ? ArcPointOrder.StartEndMid : ArcPointOrder.StartMidEnd,
                     RecentItemLimit = RecentItemLimit

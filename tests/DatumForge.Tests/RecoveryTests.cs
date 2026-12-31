@@ -11,6 +11,31 @@ public sealed class RecoveryTests : IDisposable
     public void Dispose() => _root.Delete(true);
 
     [Fact]
+    public async Task RecoverySettingsValidateBeforeApplyingAndPersist()
+    {
+        using var owner = Open();
+        var editor = new SettingsViewModel(owner);
+        Assert.False(editor.HasChanges);
+        Assert.Equal("30", editor.RecoverySeconds);
+        editor.RecoverySeconds = "0";
+        Assert.False(await editor.SaveAsync());
+        Assert.Equal(30, owner.UserSettings.Preferences.RecoverySeconds);
+        editor.RecoverySeconds = "45";
+        editor.HistoryCount = "2";
+        editor.HistoryMiB = "invalid";
+        Assert.True(editor.HasValidationMessage);
+        editor.HistoryMiB = "128";
+        Assert.True(await editor.SaveAsync());
+        Assert.False(editor.HasChanges);
+        Assert.Equal(2, _store.HistoryLimit);
+        Assert.Equal(128 * 1024 * 1024, _store.HistoryByteLimit);
+        using var reopened = Open();
+        Assert.Equal(45, reopened.UserSettings.Preferences.RecoverySeconds);
+        Assert.Equal(2, reopened.UserSettings.Preferences.HistoryCount);
+        Assert.Equal(128, reopened.UserSettings.Preferences.HistoryMiB);
+    }
+
+    [Fact]
     public async Task CrashRestoresWholeProjectAndExistingDrawingUntilSaved()
     {
         var path = Path.Combine(_root.FullName, "Part.dfdraw");

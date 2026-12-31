@@ -64,6 +64,7 @@ public partial class MainWindow : Window
             ViewModel.RequestSavePathAsync = tab => new SaveDrawingDialog(ViewModel, tab).ShowDialog<string?>(this);
             ViewModel.RequestSvgPathAsync = PickSvgPathAsync;
             ViewModel.UseDesktopLettering();
+            _recoveryTimer.Interval = TimeSpan.FromSeconds(ViewModel.UserSettings.Preferences.RecoverySeconds);
             _recoveryTimer.Start();
             try
             {
@@ -135,6 +136,7 @@ public partial class MainWindow : Window
     {
         var saved = await new SettingsWindow(ViewModel).ShowDialog<bool>(this);
         if (!saved) return;
+        _recoveryTimer.Interval = TimeSpan.FromSeconds(ViewModel.UserSettings.Preferences.RecoverySeconds);
         ApplyKeyBindings();
         ViewModel.StatusText = "Settings saved";
     }

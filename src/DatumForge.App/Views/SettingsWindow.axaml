@@ -208,6 +208,22 @@
                         </StackPanel>
                     </RadioButton>
                 </Grid>
+                <TextBlock Classes="dialog-caption" Text="RECOVERY AND HISTORY" />
+                <Border Classes="dialog-group">
+                    <Grid ColumnDefinitions="*,120" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="8" ColumnSpacing="12">
+                        <TextBlock Grid.Row="0" Text="Recovery interval (seconds)" Classes="field-label" VerticalAlignment="Center" />
+                        <TextBox Grid.Row="0" Grid.Column="1" x:Name="RecoverySecondsInput" Classes="form" AutomationProperties.Name="Recovery interval (seconds)"
+                                 Text="{Binding RecoverySeconds, Mode=TwoWay}" ToolTip.Tip="Enter a whole number from 5 to 3600" />
+                        <TextBlock Grid.Row="1" Text="Maximum revisions" Classes="field-label" VerticalAlignment="Center" />
+                        <TextBox Grid.Row="1" Grid.Column="1" x:Name="HistoryCountInput" Classes="form" AutomationProperties.Name="Maximum revisions"
+                                 Text="{Binding HistoryCount, Mode=TwoWay}" ToolTip.Tip="Enter a whole number from 1 to 10000" />
+                        <TextBlock Grid.Row="2" Text="Storage per document (MiB)" Classes="field-label" VerticalAlignment="Center" />
+                        <TextBox Grid.Row="2" Grid.Column="1" x:Name="HistoryMiBInput" Classes="form" AutomationProperties.Name="Storage per document (MiB)"
+                                 Text="{Binding HistoryMiB, Mode=TwoWay}" ToolTip.Tip="Enter a whole number from 1 to 102400" />
+                        <TextBlock Grid.Row="3" Grid.ColumnSpan="2" Classes="dialog-detail" TextWrapping="Wrap"
+                                   Text="Limits apply per drawing or project. Saving removes the oldest automatic revisions first. Named checkpoints are always kept." />
+                    </Grid>
+                </Border>
                 <TextBlock Classes="dialog-caption" Text="WELCOME SCREEN" />
                 <Border Classes="dialog-group">
                     <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
