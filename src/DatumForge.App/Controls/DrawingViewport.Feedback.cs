@@ -36,7 +36,7 @@ public sealed partial class DrawingViewport
             {
                 _ when _grip is { IsRadius: true } => "Center",
                 _ when _grip is not null => "Reference",
-                "CenterMark" or "Circle" or "Ellipse" or "EllipticalArc" or "DimRadius" or "DimDiameter" => "Center",
+                "Gear" or "CenterMark" or "Circle" or "Ellipse" or "EllipticalArc" or "DimRadius" or "DimDiameter" => "Center",
                 "Polygon" => Engine.Polygon.Mode == PolygonMode.Edge ? "Edge start" : "Center",
                 "DimAngular" when Engine.PickingAngleLine => "First line",
                 "DimAngular" or "DimAngular3P" when Engine.FirstAnglePoint != anchor => "Vertex",
@@ -76,6 +76,12 @@ public sealed partial class DrawingViewport
                     return $"{MeasurementLabel}  …    Angle  {angle.TrimEnd('°')}°";
                 }
                 return $"{CommandText}   ·   {_measurementError}";
+            }
+            if (Engine.IsPlacingGear)
+            {
+                if (_constructionError is not null) return _constructionError;
+                if (_anchor is null) return HasGearInput ? $"Center  {CommandText}" : Engine.GearPrompt;
+                return PendingGear is { } gear ? $"First tooth  {gear.Degrees:0.##}°" : Engine.GearPrompt;
             }
             if (_target is not { Point: var point }) return null;
             if (ActiveTool == "Stretch" && _pathError is not null) return _pathError;
@@ -324,7 +330,7 @@ public sealed partial class DrawingViewport
         {
             _ when ActiveTool == "Arc" && _arcStart is not null => $"    ·    {Engine.ArcPointPrompt}",
             null => "",
-            _ when _grip is not null && _measurementError is not null => "    ·    Esc to cancel",
+            _ when (Engine.IsPlacingGear || _grip is not null) && _measurementError is not null => "    ·    Esc to cancel",
             _ when HasMeasurementPair => $"    ·    {MeasurementPrompt()}",
             _ when _measurementError is not null => "    ·    Esc to clear",
             _ when EditingMeasurement => "    ·    Enter to set",
@@ -366,22 +372,31 @@ public sealed partial class DrawingViewport
             else if (!CoversMarker(leftOrRight)) box = leftOrRight;
             else box = aboveOrBelow.WithX(leftOrRight.X);
         }
-        // Slide the readout past the translated outline when an edge forces it back over the preview.
-        if (Engine.TranslationSourceBounds is { } bounds && _anchor is not null &&
+        // Keep the outline visible while picking its center or aiming a tooth.
+        if (PendingGear is { } gear)
+        {
+            var center = ToScreen(gear.Center);
+            AvoidPreview(new Rect(center, center).Inflate(gear.TipRadius * EffectiveZoom + 12), box.Center, center);
+        }
+        else if (Engine.TranslationSourceBounds is { } bounds && _anchor is not null &&
             _measurementError is null && _target is { } target && point == ToScreen(target.Point))
         {
             var delta = point - origin;
             var preview = new Rect(ToScreen(new(bounds.Left, bounds.Top)) + delta,
                 ToScreen(new(bounds.Right, bounds.Bottom)) + delta).Inflate(18);
-            if (preview.Contains(point) && preview.Intersects(box))
-            {
-                var vertical = box.WithY(point.Y < origin.Y ? preview.Top - height : preview.Bottom);
-                var horizontal = box.WithX(point.X < origin.X ? preview.Left - width : preview.Right);
-                var available = new Rect(Bounds.Size).Deflate(5);
-                if (available.Contains(vertical) && !CoversMarker(vertical)) box = vertical;
-                else if (available.Contains(horizontal) && !CoversMarker(horizontal)) box = horizontal;
-            }
+            if (preview.Contains(point)) AvoidPreview(preview, point, origin);
         }
+
+        void AvoidPreview(Rect preview, Point cursor, Point referencePoint)
+        {
+            if (!preview.Intersects(box)) return;
+            var vertical = box.WithY(cursor.Y < referencePoint.Y ? preview.Top - height : preview.Bottom);
+            var horizontal = box.WithX(cursor.X < referencePoint.X ? preview.Left - width : preview.Right);
+            var available = new Rect(Bounds.Size).Deflate(5);
+            if (available.Contains(vertical) && !CoversMarker(vertical)) box = vertical;
+            else if (available.Contains(horizontal) && !CoversMarker(horizontal)) box = horizontal;
+        }
+
         var background = ReadoutResource<IBrush>("DfOverlay", Brushes.Black);
         var border = ReadoutResource<IBrush>("DfStrongBorder", Brushes.Gray);
         context.DrawRectangle(background, new Pen(border), box, 5, 5);

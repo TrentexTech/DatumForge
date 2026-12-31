@@ -477,6 +477,7 @@ public sealed partial class DrawingAidsBarTests
         Input("Bore Ø (0 for none)").Text = "44";
         Dispatcher.UIThread.RunJobs();
         Assert.False(apply.IsEnabled);
+        Assert.False(dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PlaceGear").IsEnabled);
         Assert.Contains("bore", feedback.Text);
         Input("Bore Ø (0 for none)").Text = "10";
         Input("Module").Text = "2,5";
@@ -504,6 +505,149 @@ public sealed partial class DrawingAidsBarTests
         Assert.Equal(entities[1].Points, owner.ActiveDrawing.Entities[1].Points);
         owner.Commands.Execute("UNDO");
         Assert.Empty(owner.ActiveDrawing.Entities);
+    });
+
+    private static DrawingViewport StartGearPlacement(Window window)
+    {
+        var owner = (DatumForge.App.ViewModels.MainViewModel)window.DataContext!;
+        owner.SelectedRibbonTab = "Insert";
+        Click(window, window.FindControl<Button>("SpurGearTool")!);
+        Dispatcher.UIThread.RunJobs();
+        var dialog = Assert.Single(window.GetVisualDescendants().OfType<GearGeneratorDialog>());
+        TextBox Input(string name) => dialog.FindControl<StackPanel>("Fields")!.GetVisualDescendants()
+            .OfType<TextBox>().Single(t => Avalonia.Automation.AutomationProperties.GetName(t) == name);
+        Input("Module").Text = "8";
+        Input("Bore Ø (0 for none)").Text = "30";
+        Input("Rotation (°)").Text = "15";
+        Dispatcher.UIThread.RunJobs();
+        Click(window, dialog.GetVisualDescendants().OfType<Button>().Single(b => b.Name == "PlaceGear"));
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Gear", owner.ActiveTool);
+        var canvas = window.GetVisualDescendants().OfType<DrawingViewport>().Single(v => v.IsEffectivelyVisible);
+        Assert.True(canvas.IsFocused);
+        return canvas;
+    }
+
+    [Fact]
+    public Task SpurGearFollowsGridAndAimsFirstToothBeforeOneUndoablePlacement() => InWorkspace((window, owner, _) =>
+    {
+        var canvas = StartGearPlacement(window);
+        var origin = canvas.TranslatePoint(new Rect(canvas.Bounds.Size).Center, window)!.Value;
+        var pick = origin + new Vector(-77, 27);
+        window.MouseMove(pick);
+        Assert.Equal("Grid", canvas.SnapModeText);
+        var gear = canvas.PendingGear!.Value;
+        Assert.Equal(new CadPoint(-75, -25), gear.Center);
+        Assert.Equal(15, gear.Degrees);
+        window.MouseDown(pick, MouseButton.Left);
+        window.MouseUp(pick, MouseButton.Left);
+        Assert.Equal(gear.Center, owner.Commands.Anchor);
+        var aim = origin + new Vector(52, -101);
+        window.MouseMove(aim);
+        Assert.Equal(45, canvas.PendingGear!.Value.Degrees, 8);
+        Assert.Empty(owner.ActiveDrawing!.Entities);
+        Assert.False(owner.SelectedDrawingTab!.IsDirty);
+
+        // The bore and tooth profile are already painted in the main window.
+        window.UpdateLayout();
+        using var capture = window.CaptureRenderedFrame();
+        using var stream = new MemoryStream();
+        capture!.Save(stream, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
+        using var image = SkiaSharp.SKBitmap.Decode(stream.ToArray());
+        foreach (var radius in new[] { 15, 104 })
+            Assert.Contains(Enumerable.Range(-2, 5), dx =>
+            {
+                var pixel = image.GetPixel((int)origin.X - 75 - radius + dx, (int)origin.Y + 25);
+                return pixel.Green > 135 && pixel.Green > pixel.Red + 40;
+            });
+
+        window.MouseDown(aim, MouseButton.Left);
+        window.MouseUp(aim, MouseButton.Left);
+        Assert.Null(canvas.PendingGear);
+        Assert.Equal("Select", owner.ActiveTool);
+        Assert.Equal(2, owner.Commands.Selection.Count);
+        Assert.Equal(gear.Center, owner.ActiveDrawing.Entities[1].Points[0]);
+        Assert.Equal(15, owner.ActiveDrawing.Entities[1].Radius);
+        owner.UndoCommand.Execute(null);
+        Assert.Empty(owner.ActiveDrawing.Entities);
+        var input = window.FindControl<TextBox>("CoordinateInput")!;
+        input.Focus();
+        Press(window, PhysicalKey.ArrowUp);
+        Assert.Equal("DRAFT GEAR 24 8 20 30 -75 -25 45", input.Text);
+    });
+
+    [Fact]
+    public Task SpurGearAcceptsCanvasCoordinatesAndLiveTypedRotation() => InWorkspace((window, owner, _) =>
+    {
+        var canvas = StartGearPlacement(window);
+        window.KeyTextInput("12.5,-78");
+        Press(window, PhysicalKey.Backspace);
+        Assert.Equal(new CadPoint(12.5, -7), canvas.PendingGear!.Value.Center);
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal(new CadPoint(12.5, -7), owner.Commands.Anchor);
+        Assert.Empty(owner.CoordinateInputText);
+        window.KeyTextInput("-22.5");
+        Assert.Equal(-22.5, canvas.PendingGear!.Value.Degrees);
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal(new CadPoint(12.5, -7), owner.ActiveDrawing!.Entities[1].Points[0]);
+        Assert.Empty(owner.CoordinateInputText);
+        Assert.Null(canvas.PendingGear);
+    });
+
+    [Fact]
+    public Task SpurGearUsesObjectSnapAndCancelsEitherStepWithoutChangingGeometry() => InWorkspace((window, owner, _) =>
+    {
+        owner.RunScript("C 33,17 40");
+        var canvas = StartGearPlacement(window);
+        var origin = canvas.TranslatePoint(new Rect(canvas.Bounds.Size).Center, window)!.Value;
+        var pick = origin + new Vector(35, -19);
+        window.MouseMove(pick);
+        Assert.Equal("Center", canvas.SnapModeText);
+        Assert.Equal(new CadPoint(33, 17), canvas.PendingGear!.Value.Center);
+        window.MouseDown(pick, MouseButton.Left);
+        window.MouseUp(pick, MouseButton.Left);
+        Assert.Equal(new CadPoint(33, 17), owner.Commands.Anchor);
+        owner.SelectedLayout!.SnapToGrid = false;
+        owner.SelectedLayout.PolarTracking = true;
+        window.MouseMove(origin + new Vector(133, -110));
+        Assert.Equal("Polar", canvas.SnapModeText);
+        Assert.Equal(45, canvas.PendingGear!.Value.Degrees, 8);
+        window.KeyTextInput("35");
+        Press(window, PhysicalKey.Escape);
+        Assert.Null(canvas.PendingGear);
+        Assert.Empty(owner.CoordinateInputText);
+        Assert.Equal("Select", owner.ActiveTool);
+        StartGearPlacement(window);
+        Press(window, PhysicalKey.Escape);
+        Assert.False(owner.Commands.HasPendingInput);
+        Assert.Single(owner.ActiveDrawing!.Entities);
+    });
+
+    [Fact]
+    public Task SpurGearCommandBarAcceptsExactCenterAndEnterKeepsInitialAngle() => InWorkspace((window, owner, _) =>
+    {
+        var canvas = StartGearPlacement(window);
+        var input = window.FindControl<TextBox>("CoordinateInput")!;
+        input.Focus();
+        window.KeyTextInput("37,11");
+        Assert.Equal(new CadPoint(37, 11), canvas.PendingGear!.Value.Center);
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal(new CadPoint(37, 11), owner.Commands.Anchor);
+        Press(window, PhysicalKey.Enter);
+        Assert.Equal(2, owner.ActiveDrawing!.Entities.Count);
+        Press(window, PhysicalKey.ArrowUp);
+        Assert.Equal("DRAFT GEAR 24 8 20 30 37 11 15", input.Text);
+        StartGearPlacement(window);
+        input.Focus();
+        window.KeyTextInput("10,25");
+        Press(window, PhysicalKey.Enter);
+        window.KeyTextInput("@10,10");
+        Assert.Equal(45, canvas.PendingGear!.Value.Degrees, 8);
+        Press(window, PhysicalKey.Enter);
+        Press(window, PhysicalKey.ArrowUp);
+        Assert.Equal("DRAFT GEAR 24 8 20 30 10 25 45", input.Text);
+        Press(window, PhysicalKey.ArrowUp);
+        Assert.Equal("DRAFT GEAR 24 8 20 30 37 11 15", input.Text);
     });
 
     [Fact]

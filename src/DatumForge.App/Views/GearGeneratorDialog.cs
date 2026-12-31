@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using DatumForge.Core.Commands;
@@ -6,9 +7,33 @@ namespace DatumForge.App.Views;
 
 internal sealed class GearGeneratorDialog : DraftForm
 {
-    internal GearGeneratorDialog(DrawingCommandEngine engine) : base(engine, "Gear Generator", DraftCatalog.Gear)
+    internal bool PlaceInViewport { get; private set; }
+
+    internal GearGeneratorDialog(DrawingCommandEngine engine, bool canPlace) : base(engine, "Gear Generator", DraftCatalog.Gear)
     {
-        ApplyDraft.Content = "Create gear";
+        ApplyDraft.Content = "Create at X,Y";
+        ToolTip.SetTip(ApplyDraft, "Use the center and rotation entered here.");
+        if (canPlace)
+        {
+            ApplyDraft.IsDefault = false;
+            ApplyDraft.Classes.Remove("primary");
+            var place = new Button
+            {
+                Name = "PlaceGear",
+                Content = "Place in drawing",
+                Classes = { "action", "primary" },
+                IsDefault = true
+            };
+            ToolTip.SetTip(place, "Pick the center and aim the first tooth in the drawing.");
+            place.Bind(IsEnabledProperty, ApplyDraft.GetObservable(IsEnabledProperty));
+            place.Click += (_, _) =>
+            {
+                if (ValidatedCommand() is not { } command) return;
+                PlaceInViewport = true;
+                Close(command);
+            };
+            Actions.Children.Add(place);
+        }
         FocusPreview.Content = "Fit gear";
         PreviewCanvas.AddHandler(PointerPressedEvent, (_, e) =>
         {

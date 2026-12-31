@@ -313,6 +313,7 @@
                         <HeaderedContentControl Classes="ribbon-group" Header="MECHANICAL">
                             <StackPanel Orientation="Horizontal">
                                 <Button x:Name="SpurGearTool" Classes="ribbon-command" MinWidth="72" Click="Draft_OnClick"
+                                        Classes.current="{Binding ActiveTool, Converter={x:Static converters:ObjectConverters.Equal}, ConverterParameter=Gear}"
                                         Tag="GEAR" IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Spur gear"
                                         ToolTip.Tip="Draw an external involute spur gear with an optional bore">
                                     <StackPanel>

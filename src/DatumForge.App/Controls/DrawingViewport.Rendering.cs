@@ -78,6 +78,7 @@ public sealed partial class DrawingViewport
             if (_gripPreview is { } change && MayBeVisible(change, TransformPreviewPen.Thickness))
                 DrawEntity(context, change, TransformPreviewPen, change.Kind == EntityKind.Bezier);
         }
+        else if (Engine.IsPlacingGear) DrawGearPreview(context);
         else if (Engine.PreviewText(CommandText) is { } lettering)
             DrawTextEntity(context, SelectionColor, lettering);
         else if (_target?.DimensionSource is { } source)

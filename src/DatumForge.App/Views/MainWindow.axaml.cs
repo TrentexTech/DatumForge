@@ -58,6 +58,7 @@ public partial class MainWindow : Window
         _recoveryTimer.Tick += async (_, _) => await ViewModel.SaveRecoveryCopiesAsync();
         Opened += async (_, _) =>
         {
+            ViewModel.Commands.Executed += RememberPlacement;
             RestoreWindowSettings();
             ApplyKeyBindings();
             ViewModel.RequestSavePathAsync = tab => new SaveDrawingDialog(ViewModel, tab).ShowDialog<string?>(this);
@@ -70,6 +71,7 @@ public partial class MainWindow : Window
         {
             McpSession.Stop();
             _recoveryTimer.Stop();
+            ViewModel.Commands.Executed -= RememberPlacement;
             ViewModel.Dispose();
         };
         SizeChanged += (_, _) => CaptureNormalWindowSize();
@@ -463,9 +465,11 @@ public partial class MainWindow : Window
 
         if (ViewModel.Commands.HasPendingInput)
         {
-            ViewModel.Commands.Cancel();
+            var tool = ViewModel.ActiveTool;
+            if (ViewModel.Commands.IsPlacingGear) ViewModel.ActiveTool = "Select";
+            else ViewModel.Commands.Cancel();
             ViewModel.CoordinateInputText = string.Empty;
-            ViewModel.StatusText = $"Cancelled {ViewModel.ActiveTool} operation";
+            ViewModel.StatusText = $"Cancelled {tool} operation";
             e.Handled = true;
             return;
         }
@@ -520,6 +524,11 @@ public partial class MainWindow : Window
 
     private void CoordinateSubmit_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => SubmitCoordinate();
 
+    private void RememberPlacement(CommandResult result)
+    {
+        if (result.ReplayCommand is { } command) CurrentHistory?.Remember(command);
+    }
+
     private void SubmitCoordinate()
     {
         var input = ViewModel.CoordinateInputText;
@@ -539,7 +548,7 @@ public partial class MainWindow : Window
         var result = ViewportModulesHost.SubmitCoordinate(input) ?? ViewModel.Commands.Execute(input);
         CommandError.Text = result.Success ? null : result.Message;
         if (!result.Success) return;
-        history?.Remember(input);
+        if (result.ReplayCommand is null && !ViewModel.Commands.IsPlacingGear) history?.Remember(input);
         ViewModel.CoordinateInputText = string.Empty;
         // A coordinate submitted here keeps keyboard entry and history in this field.
         CoordinateInput.Focus();
@@ -618,7 +627,7 @@ public partial class MainWindow : Window
             "DETAIL" or "DETAILMARK" or "RELABEL" => new DetailDialog(engine, code),
             "COUNTERBORE" => new HoleFeaturesDialog(engine),
             "DATUM" => new MechanicalSymbolsDialog(engine),
-            "GEAR" => new GearGeneratorDialog(engine),
+            "GEAR" => new GearGeneratorDialog(engine, ViewportModulesHost.Canvas is { IsEffectivelyVisible: true }),
             "SHEET" or "ROW" => new SheetDesignerDialog(engine, code),
             "TOLERANCE" => new AnnotationEditDialog(engine),
             _ => throw new InvalidOperationException($"Unknown drafting tool '{code}'.")
@@ -632,6 +641,13 @@ public partial class MainWindow : Window
         if (await dialog.ShowDialog<string?>(this) is { } command && ViewModel.ActiveDrawing == drawing)
         {
             ViewModel.ActiveTool = "Select";
+            if (dialog is GearGeneratorDialog { PlaceInViewport: true })
+            {
+                ViewModel.CoordinateInputText = string.Empty;
+                CommandError.Text = null;
+                if (ViewModel.Commands.BeginGearPlacement(command).Success) ViewportModulesHost.Canvas?.Focus();
+                return;
+            }
             if (dialog.SourceViewId is { } id) ViewModel.Commands.SelectView(id);
             if (ViewModel.Commands.Execute(command).Success) CurrentHistory?.Remember(command);
         }

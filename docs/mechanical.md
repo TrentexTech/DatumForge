@@ -13,7 +13,16 @@ In Drawing views, search by tool name or command. The smaller dialogs use a drop
 
 ## External spur gears
 
-Choose **Insert → Spur gear** to open the Gear Generator. Change the tooth count and module to see the pitch, base, tip and root diameters update. Use **Fit all** to see existing geometry, then click the preview to place the center or type exact X and Y coordinates. Use **Fit gear** to inspect the gear. **Create gear** adds it to the drawing.
+Choose **Insert → Spur gear** to open the Gear Generator. Change the tooth count and module to see the pitch, base, tip and root diameters update. Use **Fit gear** to inspect the teeth or **Fit all** to see existing geometry.
+
+Choose **Place in drawing** to work in the main viewport.
+
+1. Move the outline and optional bore to the center you want. Click a snap point, type a coordinate such as `40,-8` and press **Enter**, or press **Enter** alone to use the dialog center.
+2. Aim the highlighted first tooth and click, or type an angle in degrees and press **Enter**. Positive angles turn counterclockwise from +X. Press **Enter** alone to keep the dialog rotation.
+
+Grid and object snaps apply to both picks. Orthographic and polar tracking can guide the rotation. You can type on the canvas or in the command bar. The command bar also accepts a direction point relative to the center, such as `@10,10` for 45°. **Esc** cancels either step.
+
+For immediate placement, set the center by clicking the dialog preview or editing X and Y, enter the rotation, then choose **Create at X,Y**. This option also works when the Viewer is hidden.
 
 Run `DRAFT GEAR 24 2 20 10 40 -8 3` to draw a 24-tooth gear with module 2, a 20° pressure angle and a Ø10 bore at (40, −8). The first tooth points 3° counterclockwise from positive X. The command selects the closed profile and the separate bore circle together. Use **Move** to position them as a pair or **Undo** to remove both.
 

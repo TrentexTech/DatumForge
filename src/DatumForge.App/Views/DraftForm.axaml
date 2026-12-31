@@ -35,7 +35,7 @@
                 <TextBlock Grid.Row="3" x:Name="Feedback" TextWrapping="Wrap" Classes="panel-detail" />
             </Grid>
         </Grid>
-        <StackPanel Grid.Row="2" Classes="actions">
+        <StackPanel x:Name="Actions" Grid.Row="2" Classes="actions">
             <Button Content="Cancel" Classes="action" Click="Cancel_OnClick" IsCancel="True" />
             <Button x:Name="ApplyDraft" Content="Apply" Classes="action primary" Click="Apply_OnClick" IsDefault="True" />
         </StackPanel>

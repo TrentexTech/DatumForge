@@ -124,7 +124,7 @@ public sealed partial class DrawingViewport : Control
         CommandTextProperty.Changed.AddClassHandler<DrawingViewport>((control, _) =>
         {
             if (control.IsAwaitingTextEntry) control.InvalidateVisual();
-            if (control.MeasurementLabel is null && control._hotGrip is null) return;
+            if (control.MeasurementLabel is null && control._hotGrip is null && !control.Engine.IsPlacingGear) return;
             control.RefreshPointerFeedback();
             control.InvalidateVisual();
         });
@@ -224,7 +224,7 @@ public sealed partial class DrawingViewport : Control
         }
 
         if (!properties.IsLeftButtonPressed) return;
-        if (EditingMeasurement)
+        if (EditingMeasurement || HasGearInput)
         {
             var result = SubmitCoordinate(CommandText);
             if (PickingSide && result.Success) ProcessInputPoint(ToWorld(pointer.Position));
@@ -249,7 +249,7 @@ public sealed partial class DrawingViewport : Control
         base.OnPointerEntered(e);
         _pointerModifiers = e.KeyModifiers;
         // Resume keyboard entry without a click that would place the next point.
-        if (MeasurementLabel is not null && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Visual focused
+        if ((MeasurementLabel is not null || Engine.IsPlacingGear) && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is Visual focused
             && (focused.FindAncestorOfType<DrawingAidsBar>() is not null
                 || focused.FindAncestorOfType<LayersPanel>() is not null || focused.Classes.Contains("drawing-aid")))
             Focus();
@@ -446,6 +446,12 @@ public sealed partial class DrawingViewport : Control
             EndGrip();
             return true;
         }
+        if (Engine.IsPlacingGear)
+        {
+            SetCurrentValue(CommandTextProperty, string.Empty);
+            ProcessResult(Engine.Execute(DrawingCommand.Select));
+            return true;
+        }
         if (EditingMeasurement)
         {
             ClearMeasurement();
@@ -501,6 +507,11 @@ public sealed partial class DrawingViewport : Control
 
     private void ChangeActiveTool(string? previousTool)
     {
+        if (previousTool == "Gear")
+        {
+            _gearPath = null;
+            SetCurrentValue(CommandTextProperty, string.Empty);
+        }
         _toolBadge = CreateToolBadge(ActiveTool);
         ResetInteraction(previousTool);
         if (CommandEngine is null)
@@ -580,6 +591,9 @@ public sealed partial class DrawingViewport : Control
             _rectanglePointer = _anchor is null ? null : raw ?? _rectanglePointer;
         if (EditingMeasurement && !PickingSide && Drawing is not null && _lastPanPosition is null)
             _target = PreviewMeasurement(CommandText!, raw, out _measurementError);
+        else if (HasGearInput && _lastPanPosition is null &&
+            CoordinateParser.TryResolve(CommandText, _anchor ?? Engine.PreviewGear(null)?.Center, out var typed, out _))
+            _target = new(typed, "Typed");
         if (_target is null && raw is { } point && Drawing is not null && _lastPanPosition is null)
         {
             if (_selectionDrag is { } drag && _lastPointerPosition is { } current)

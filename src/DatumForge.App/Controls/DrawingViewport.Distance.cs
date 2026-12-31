@@ -48,7 +48,7 @@ public sealed partial class DrawingViewport
         "Bezier" => "Distance",
         "Line" or "Polyline" or "Mirror" => "Length",
         "Dimension" or "DimHorizontal" or "DimVertical" or "Move" or "Copy" or "Stretch" => "Distance",
-        "Rotate" => "Rotation",
+        "Rotate" or "Gear" => "Rotation",
         "Scale" when Engine.UsesPickedPivot => "Factor",
         _ => null
     });
@@ -62,13 +62,20 @@ public sealed partial class DrawingViewport
     private bool IsMeasurementText(string? text, string? tool = null) =>
         DrawingCommandEngine.IsMeasurementText(text, (tool ?? ActiveTool) is "Rectangle" or "Chamfer");
 
+    private bool HasGearInput => Engine.IsPlacingGear && !string.IsNullOrWhiteSpace(CommandText);
     private bool EditingMeasurement => MeasurementLabel is not null && IsMeasurementText(CommandText);
 
     protected override void OnTextInput(TextInputEventArgs e)
     {
         base.OnTextInput(e);
-        if (e.Handled || _zoomWindow || MeasurementLabel is null || string.IsNullOrEmpty(e.Text) || _lastPanPosition is not null)
+        if (e.Handled || _zoomWindow || string.IsNullOrEmpty(e.Text) || _lastPanPosition is not null) return;
+        if (Engine.IsPlacingGear && _anchor is null && e.Text.AsSpan().IndexOfAnyExcept("0123456789.+-,@<eE°") < 0)
+        {
+            SetCurrentValue(CommandTextProperty, CommandText + e.Text);
+            e.Handled = true;
             return;
+        }
+        if (MeasurementLabel is null) return;
 
         // Decimal keys can produce a comma on localized keyboards. The command
         // bar still treats a comma as the separator in an X,Y coordinate pair.
@@ -94,7 +101,12 @@ public sealed partial class DrawingViewport
             return true;
         }
 
-        if (!EditingMeasurement) return false;
+        if (!EditingMeasurement && !HasGearInput)
+        {
+            if (!Engine.IsPlacingGear || e.Key != Key.Enter) return false;
+            SubmitCoordinate("");
+            return true;
+        }
         switch (e.Key)
         {
             case Key.Back:

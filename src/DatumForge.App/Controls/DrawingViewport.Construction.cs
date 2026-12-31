@@ -17,7 +17,10 @@ public sealed partial class DrawingViewport
         var context = Engine.CanMeasure && !DrawingCommands.TrySplit(input, out _, out _)
             ? MeasurementInput(_lastPointerPosition is { } mouse ? ToWorld(mouse) : null, out _)
             : default;
-        return ProcessResult(Engine.Execute(input, context));
+        var placingGear = Engine.IsPlacingGear;
+        var result = Engine.Execute(input, context);
+        if (placingGear && result.Success) SetCurrentValue(CommandTextProperty, string.Empty);
+        return ProcessResult(result);
     }
 
     private void ProcessInputPoint(CadPoint point) => ProcessResult(Engine.SubmitPoint(point));

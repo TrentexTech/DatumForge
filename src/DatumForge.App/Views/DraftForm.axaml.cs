@@ -255,7 +255,12 @@ public partial class DraftForm : ModalDialog
     private void Cancel_OnClick(object? sender, RoutedEventArgs e) => Close();
     private void Apply_OnClick(object? sender, RoutedEventArgs e)
     {
+        if (ValidatedCommand() is { } command) Close(command);
+    }
+
+    private protected string? ValidatedCommand()
+    {
         Refresh();
-        if (_command is not null) Close(_command);
+        return _command;
     }
 }
