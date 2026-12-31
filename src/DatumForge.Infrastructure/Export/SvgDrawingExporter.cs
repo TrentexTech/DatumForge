@@ -27,6 +27,11 @@ public sealed partial class SvgDrawingExporter
 
     public static XDocument Create(DrawingDocument drawing) => new SvgDrawingExporter(drawing.Units).Build(drawing);
 
+    public static XDocument Create(DrawingDocument drawing, Func<string, double> measureTextInEms) =>
+        new SvgDrawingExporter(drawing.Units) { _measure = measureTextInEms }.Build(drawing);
+
+    private Func<string, double>? _measure;
+
     private static bool Printable(DrawingLayer layer) => layer.IsVisible && layer.IsPrintable && layer.Opacity > 0;
 
     public static bool HasPrintableGeometry(DrawingDocument drawing)

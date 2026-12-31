@@ -9,7 +9,7 @@ public sealed partial class SvgDrawingExporter
     // Without a desktop font provider, reserve a conservative extent. Never force it onto the glyphs.
     private double AnnotationWidthInEms(string line) =>
         _annotationWidths.TryGetValue(line, out var width) && width > 0 && double.IsFinite(width)
-            ? width : line.Length;
+            ? width : _measure?.Invoke(line) ?? line.Length;
 
     private XElement Text(CadPoint origin, string content, double height, double rotation,
         TextPlacement? placement = null, TextJustification? annotationAnchor = null)
@@ -47,7 +47,7 @@ public sealed partial class SvgDrawingExporter
             var width = annotationAnchor is not null ? AnnotationWidthInEms(line) * height :
                 placement?.WidthInEms * height ??
                 (_textWidths.TryGetValue(line, out var ems) && ems > 0 && double.IsFinite(ems)
-                    ? ems * height : TextGeometry.Width(line, height));
+                    ? ems * height : _measure?.Invoke(line) * height ?? TextGeometry.Width(line, height));
             var run = lines.Length == 1 ? text : new XElement(Svg + "tspan");
             run.SetAttributeValue("x", N(origin.X + TextGeometry.DistanceFromLeft(alignment, width)));
             run.SetAttributeValue("y", N(-origin.Y - baseline));

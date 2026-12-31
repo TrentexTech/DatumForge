@@ -68,23 +68,29 @@ public sealed partial class DrawingCommandEngine
         });
         Box(0, 0, width, height);
         Box(inset, inset, width - 2 * inset, height - 2 * inset);
-        var x = width - inset - 180;
-        result.Add(Edge(P(x, inset), P(x, inset + block)));
-        result.Add(Edge(P(x, inset + block), P(x + 180, inset + block)));
-        result.Add(Edge(P(x, inset + 16), P(x + 180, inset + 16)));
-        Cell(0, 16, 110, "TITLE", args[4]);
-        Cell(110, 16, 50, "DRAWING NO.", args[3]);
-        Cell(160, 16, 20, "REV", args[6]);
-        Cell(0, 0, 90, "MATERIAL", args[5]);
-        Cell(90, 0, 35, "SCALE", $"1:{Size(scale)}");
-        Cell(125, 0, 25, "UNITS", DimensionGeometry.UnitSymbol(Drawing.Units));
+        result.AddRange(TitleBlock(P(width - inset - 180, inset), mm, paper, args[4], args[3], args[6],
+            args[5], $"1:{Size(scale)}", DimensionGeometry.UnitSymbol(Drawing.Units)));
+        return [.. result];
+    }
+
+    public DrawingEntity[] TitleBlock(CadPoint origin, double mm, string paper, string title, string number,
+        string revision, string material, string scale, string units)
+    {
+        CadPoint P(double x, double y) => new(origin.X + x * mm, origin.Y + y * mm);
+        List<DrawingEntity> result = [Edge(P(0, 0), P(0, 32)), Edge(P(0, 32), P(180, 32)), Edge(P(0, 16), P(180, 16))];
+        Cell(0, 16, 110, "TITLE", title);
+        Cell(110, 16, 50, "DRAWING NO.", number);
+        Cell(160, 16, 20, "REV", revision);
+        Cell(0, 0, 90, "MATERIAL", material);
+        Cell(90, 0, 35, "SCALE", scale);
+        Cell(125, 0, 25, "UNITS", units);
         Cell(150, 0, 30, "SHEET", paper);
         return [.. result];
 
         void Cell(double offset, double row, double span, string name, string text)
         {
-            var start = x + offset;
-            var y = inset + row;
+            var start = offset;
+            var y = row;
             if (offset > 0) result.Add(Edge(P(start, y), P(start, y + 16)));
             if (string.IsNullOrWhiteSpace(text)) throw new ExpressionError($"Enter a value for {name}.");
             var ems = MeasurePlacement(text, TextJustification.Center, TextVerticalAlignment.Middle).WidthInEms;

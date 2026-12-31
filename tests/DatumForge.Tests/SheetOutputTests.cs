@@ -1,4 +1,6 @@
 using DatumForge.Core.Models;
+using DatumForge.App.Output;
+using SkiaSharp;
 using DatumForge.Infrastructure.Persistence;
 
 namespace DatumForge.Tests;
@@ -8,6 +10,56 @@ public sealed partial class SheetOutputTests : IDisposable
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("DatumForge.Sheets.");
     private readonly ProjectStore _store = new();
     public void Dispose() => _root.Delete(true);
+
+    private static DrawingDocument Model()
+    {
+        var drawing = ProjectStore.NewStandaloneDrawing();
+        drawing.Name = "Flange";
+        var layer = drawing.Layers.Single();
+        layer.Color = "#D02040";
+        layer.LineWeightMm = 1;
+        drawing.Entities.Add(new DrawingEntity { Kind = EntityKind.Line, LayerId = layer.Id, Points = [new(-100, 0), new(100, 0)] });
+        return drawing;
+    }
+
+    [Fact]
+    public void RenderClipsRotatesAndKeepsPhysicalWeightsIndependentOfModelScale()
+    {
+        var model = Model();
+        var drawings = new Dictionary<Guid, DrawingDocument> { [model.Id] = model };
+        var page = new PaperSheet();
+        var view = page.FullViewport(model.Id) with { X = 20, Y = 20, Width = 60, Height = 60, Scale = 2 };
+        var second = view with { X = 100, Rotation = 90, Scale = .5 };
+        var sheet = page with { Viewports = [view, second] };
+        using var scene = SheetScene.Create(sheet, drawings, PaperColor.Color);
+        using var image = scene.Raster(4);
+        Assert.Equal(SKColors.White, image.GetPixel(79, 200));
+        Assert.Equal(SKColor.Parse("#D02040"), image.GetPixel(120, 200));
+        Assert.Equal(SKColors.White, image.GetPixel(320, 200));
+        Assert.Equal(4, Enumerable.Range(180, 40).Count(y => image.GetPixel(120, y) != SKColors.White));
+        Assert.Equal(4, Enumerable.Range(500, 40).Count(x => image.GetPixel(x, 120) != SKColors.White));
+        using var gray = SheetScene.Create(sheet, drawings, PaperColor.Grayscale);
+        using var sample = gray.Raster(2);
+        var pixel = sample.GetPixel(100, 100);
+        Assert.Equal(pixel.Red, pixel.Green);
+        Assert.InRange(pixel.Blue, (byte)1, (byte)254);
+        using var hidden = SheetScene.Create(page with { Viewports = [view with { HiddenLayers = [model.Layers[0].Id] }] }, drawings);
+        Assert.Empty(hidden.Runs);
+        Assert.True(model.Layers[0].IsVisible);
+    }
+
+    [Fact]
+    public void SheetDesignerTitleBlockDoesNotEditTheDrawing()
+    {
+        var drawing = Model();
+        var paper = new PaperSheet { TitleBlock = true };
+        var sheet = paper with { Viewports = [paper.FullViewport(drawing.Id)] };
+        using var scene = SheetScene.Create(sheet, new Dictionary<Guid, DrawingDocument> { [drawing.Id] = drawing });
+        Assert.Equal("Sheet frame", scene.Runs.Last().Name);
+        Assert.Single(drawing.Entities);
+        Assert.Single(drawing.Layers);
+        Assert.True(scene.Scales.Single() > 0);
+    }
 
     [Fact]
     public void PaperSizesMarginsAndViewportBoundsArePhysical()

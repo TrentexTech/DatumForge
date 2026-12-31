@@ -31,6 +31,10 @@ The desktop owns the [MCP session](mcp.md). `LocalMcpHost` runs the [C# SDK](htt
 
 Only the desktop can grant access. `McpWorkspace` registers the permitted tools for one session, serializes calls and rechecks the grant lifetime and drawing identity on the UI thread. Stopping access cancels the listener and pending requests. Read commands use an isolated command session over the current document so pending interactive input stays intact. Edits use the desktop's script transactions, journal and save workflow. The viewport capture renders the active `DrawingViewport` into a PNG.
 
+## Paper output
+
+`App/Output/SheetScene` consumes the in-memory primitives produced by `SvgDrawingExporter` for each viewport. It applies the model unit conversion, viewport rotation, clipping and paper scale. Skia pictures preserve consecutive layer runs in paint order. Pen widths use physical millimetres independently of viewport magnification. Sheet frames use the Sheet Designer title block generator on a separate temporary drawing. Only the preview draws the margin and viewport guides.
+
 ## Drawing commands
 
 `DatumForge.Core.Commands.DrawingCommandEngine` owns the current tool, selection, pending points, arc order and edit journal. Each workspace uses one session for the ribbon, shortcuts, command bar and active viewport. A standalone viewport creates its own session. Call the engine from one thread at a time.
