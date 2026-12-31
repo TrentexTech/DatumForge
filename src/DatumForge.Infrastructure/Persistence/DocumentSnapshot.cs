@@ -17,7 +17,8 @@ public sealed record DocumentSnapshot(ProjectDocument? Project, List<DrawingDocu
             throw new InvalidDataException("Missing or duplicate drawings.");
         foreach (var drawing in Drawings)
         {
-            if (drawing.FormatVersion > DrawingDocument.ExtendedPrecisionFormatVersion ||
+            PaperSheet.ValidateAll(drawing.Sheets);
+            if (drawing.FormatVersion > DrawingDocument.SheetFormatVersion ||
                 drawing.Layers is not { Count: > 0 } || drawing.Layers.Any(layer => layer is null) ||
                 drawing.Entities is null || drawing.Entities.Any(entity => entity?.Points is null))
                 throw new InvalidDataException("Invalid drawing snapshot.");
@@ -29,7 +30,8 @@ public sealed record DocumentSnapshot(ProjectDocument? Project, List<DrawingDocu
             return;
         }
 
-        if (Project.FormatVersion > ProjectDocument.CurrentFormatVersion || Project.Settings is null ||
+        PaperSheet.ValidateAll(Project.Sheets);
+        if (Project.FormatVersion > ProjectDocument.SheetFormatVersion || Project.Settings is null ||
             Project.Layouts is null || Project.Layouts.Any(layout => layout is null) ||
             Project.Drawings is null || Project.Drawings.Any(r => r is null) ||
             Project.Drawings.Select(r => r.DrawingId).Distinct().Count() != Project.Drawings.Count ||

@@ -12,6 +12,7 @@ public sealed partial class ProjectStore
     {
         var copy = Clone(new(null, [source])).Drawings.Single();
         copy.Id = Guid.NewGuid();
+        copy.Sheets = PaperSheet.Remap(copy.Sheets, new Dictionary<Guid, Guid> { [source.Id] = copy.Id });
         copy.ProjectId = null;
         copy.Revision = 0;
         return copy;
@@ -93,11 +94,13 @@ public sealed partial class ProjectStore
         project.Revision = 0;
         var manifest = name + ProjectExtension;
         var drawings = new Dictionary<Guid, DrawingDocument>();
+        var ids = new Dictionary<Guid, Guid>();
         foreach (var drawing in snapshot.Drawings)
         {
             var reference = project.Drawings.Single(r => r.DrawingId == drawing.Id);
             drawing.ProjectId = project.Id;
             drawing.Id = Guid.NewGuid();
+            ids.Add(reference.DrawingId, drawing.Id);
             drawing.Revision = 0;
             foreach (var layout in project.Layouts.Where(l => l.ActiveDrawingId == reference.DrawingId))
                 layout.ActiveDrawingId = drawing.Id;
@@ -106,6 +109,8 @@ public sealed partial class ProjectStore
             drawings.Add(drawing.Id, drawing);
         }
 
+        project.Sheets = PaperSheet.Remap(project.Sheets, ids);
+        foreach (var drawing in drawings.Values) drawing.Sheets = PaperSheet.Remap(drawing.Sheets, ids);
         var workspace = new ProjectWorkspace(Path.Combine(staging, manifest), project, drawings);
         Directory.CreateDirectory(staging);
         try

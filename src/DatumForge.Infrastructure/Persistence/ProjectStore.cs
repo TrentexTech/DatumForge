@@ -81,7 +81,8 @@ public sealed partial class ProjectStore
     public async Task<ProjectWorkspace> LoadProjectAsync(string projectFilePath, CancellationToken cancellationToken = default)
     {
         var project = await ReadAsync<ProjectDocument>(projectFilePath, cancellationToken);
-        ValidateVersion(project.FormatVersion, ProjectDocument.CurrentFormatVersion, "project");
+        ValidateVersion(project.FormatVersion, ProjectDocument.SheetFormatVersion, "project");
+        PaperSheet.ValidateAll(project.Sheets);
         foreach (var layout in project.Layouts) layout.NormalizeViewportModules();
         var root = Path.GetDirectoryName(Path.GetFullPath(projectFilePath))!;
         var drawings = new Dictionary<Guid, DrawingDocument>();
@@ -106,7 +107,8 @@ public sealed partial class ProjectStore
     public async Task<DrawingDocument> LoadDrawingAsync(string drawingFilePath, CancellationToken cancellationToken = default)
     {
         var drawing = await ReadAsync<DrawingDocument>(drawingFilePath, cancellationToken);
-        ValidateVersion(drawing.FormatVersion, DrawingDocument.ExtendedPrecisionFormatVersion, "drawing");
+        ValidateVersion(drawing.FormatVersion, DrawingDocument.SheetFormatVersion, "drawing");
+        PaperSheet.ValidateAll(drawing.Sheets);
         ValidateHatches(drawing);
         return drawing;
     }
@@ -193,6 +195,7 @@ public sealed partial class ProjectStore
         var snapshot = new DrawingDocument
         {
             Id = drawing.Id,
+            Sheets = drawing.Sheets,
             Name = name,
             Units = drawing.Units,
             LetteringFont = drawing.LetteringFont,

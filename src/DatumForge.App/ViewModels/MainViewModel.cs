@@ -360,6 +360,7 @@ public partial class MainViewModel : ViewModelBase
             RecentProjects = [.. UserSettings.RecentProjects],
             RecentDrawings = [.. UserSettings.RecentDrawings],
             Window = UserSettings.Window,
+            PrintPresets = UserSettings.PrintPresets,
             ProjectViews = UserSettings.ProjectViews
         };
         await _userSettingsStore.SaveAsync(pending);

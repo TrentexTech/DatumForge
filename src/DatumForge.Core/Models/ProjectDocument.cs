@@ -23,7 +23,13 @@ public enum ObjectSnapMode
 public sealed class ProjectDocument
 {
     public const int CurrentFormatVersion = 1;
-    public int FormatVersion { get; set; } = CurrentFormatVersion;
+    public const int SheetFormatVersion = 2;
+    public List<PaperSheet> Sheets { get; set; } = [];
+    public int FormatVersion
+    {
+        get => Sheets is { Count: > 0 } ? Math.Max(field, SheetFormatVersion) : field;
+        set;
+    } = CurrentFormatVersion;
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Name { get; set; } = "Untitled Project";
     public ProjectSettings Settings { get; set; } = new();

@@ -58,9 +58,9 @@ public sealed partial class PrecisionTests
             Assert.Equal(19, recovered.FormatVersion);
             Assert.Equal(Drawing.DimensionStyle, recovered.DimensionStyle);
             var path = Path.Combine(directory.FullName, "Future.dfdraw");
-            await File.WriteAllTextAsync(path, """{"formatVersion":20,"dimensionStyle":{"precision":12}}""");
+            await File.WriteAllTextAsync(path, """{"formatVersion":21,"dimensionStyle":{"precision":12}}""");
             var error = await Assert.ThrowsAsync<InvalidDataException>(() => new ProjectStore().LoadDrawingAsync(path));
-            Assert.Contains("supports up to 19", error.Message);
+            Assert.Contains("supports up to 20", error.Message);
         }
         finally { directory.Delete(true); }
     }

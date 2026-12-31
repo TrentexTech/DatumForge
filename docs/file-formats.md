@@ -20,6 +20,8 @@ The optional `activeLayerId` identifies the layer for new geometry. If the ID is
 
 ## Compatibility and history
 
+Paper layouts use the `sheets` list in project format 2 or standalone drawing format 20. Documents without sheets can still use the earlier versions. A sheet stores its paper, orientation, margins and optional title block. Each viewport references a drawing ID and optionally a named view ID. Position and size use millimetres from the upper left. Rotation is counterclockwise in degrees, the center uses model units, and scale is paper length divided by real length (zero fits automatically). Hidden layer IDs and viewport locks belong to that viewport. Printer presets live in user settings.
+
 Each document has a numeric `formatVersion`. The application reads its current or older versions and rejects newer versions to avoid silent data loss. Newly introduced optional layout fields use safe defaults when loading files created before those fields existed.
 
 Drawing format version 2 adds the three-point `arc` entity kind. Version-1 drawings remain readable and are upgraded when next saved.
