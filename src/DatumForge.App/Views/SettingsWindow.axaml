@@ -72,6 +72,12 @@
                             <TextBlock Text="MCP" VerticalAlignment="Center" />
                         </StackPanel>
                     </ListBoxItem>
+                    <ListBoxItem x:Name="LicensesPage" AutomationProperties.Name="Licenses">
+                        <StackPanel Orientation="Horizontal" Spacing="4">
+                            <Path Data="M4,2 H12 L16,6 V18 H4 Z M12,2 V6 H16 M7,10 H13 M7,14 H11" />
+                            <TextBlock Text="Licenses" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </ListBoxItem>
                     <ListBoxItem x:Name="AboutPage" AutomationProperties.Name="About">
                         <StackPanel Orientation="Horizontal" Spacing="4">
                             <Path Data="M2,10 A8,8 0 1 1 18,10 A8,8 0 1 1 2,10 Z M10,6 V6.2 M9,9 H10 V14 M8.5,14 H11.5" />
@@ -253,6 +259,8 @@
             </StackPanel>
         </ScrollViewer>
 
+        <views:LicenseBrowser Grid.Column="1" x:Name="Licenses" IsVisible="{Binding IsSelected, ElementName=LicensesPage}" />
+
         <ScrollViewer Grid.Column="1" Classes="dialog-body" IsVisible="{Binding IsSelected, ElementName=AboutPage}">
             <StackPanel Classes="dialog-page">
                 <TextBlock Classes="dialog-title" Text="About" />
@@ -297,7 +305,10 @@
                             MinWidth="94" HorizontalAlignment="Right" Click="Cancel_OnClick" IsCancel="True">
                         <Button.IsVisible>
                             <MultiBinding Converter="{x:Static BoolConverters.And}">
-                                <Binding ElementName="McpPage" Path="IsSelected" />
+                                <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                                    <Binding ElementName="McpPage" Path="IsSelected" />
+                                    <Binding ElementName="LicensesPage" Path="IsSelected" />
+                                </MultiBinding>
                                 <Binding Path="!HasChanges" />
                             </MultiBinding>
                         </Button.IsVisible>

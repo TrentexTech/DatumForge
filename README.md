@@ -130,4 +130,6 @@ See the [architecture](docs/architecture.md), [UI design guide](docs/ui-design.m
 
 ## License
 
+Open **Settings → Licenses** to search the application, libraries and bundled fonts by name or license. Select a resource to read or copy its terms offline. **View notices** opens additional third-party notices when supplied. The [license sources](licenses/README.md) identify the upstream files and package versions.
+
 DatumForge is available under the [MIT License](LICENSE). AutoCAD is a trademark of Autodesk, Inc.; DatumForge is independent and is not affiliated with or endorsed by Autodesk.

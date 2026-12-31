@@ -5,6 +5,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using DatumForge.App.ViewModels;
 using DatumForge.App.Views;
@@ -308,6 +309,101 @@ public sealed class SettingsWindowTests
         Assert.False(settings.HasChanges);
         Assert.True(close.IsEffectivelyVisible);
         Assert.False(save.IsVisible);
+    });
+
+    [Fact]
+    public Task LicensesFilterOpenCopyAndReturnWithoutEditingPreferences() => InSettings((window, _, settings) =>
+    {
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        Click(window, window.FindControl<ListBoxItem>("LicensesPage")!);
+        var browser = window.FindControl<LicenseBrowser>("Licenses")!;
+        var search = browser.FindControl<TextBox>("LicenseSearch")!;
+        var close = window.FindControl<Button>("CloseMcpSettings")!;
+        var list = browser.FindControl<ItemsControl>("ResourcesList")!;
+        Assert.True(browser.IsEffectivelyVisible);
+        Assert.True(close.IsEffectivelyVisible);
+        Assert.Equal(LicenseEntry.All.Count, list.ItemCount);
+        Press(window, PhysicalKey.F, RawInputModifiers.Control);
+        Assert.True(search.IsFocused);
+        Host(window).KeyTextInput("oFl");
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        var button = Assert.Single(list.GetVisualDescendants().OfType<Button>());
+        Assert.Contains("Inter", AutomationProperties.GetName(button));
+        Click(window, button);
+        var text = browser.FindControl<TextBox>("DocumentText")!;
+        Assert.True(text.IsEffectivelyVisible);
+        Assert.True(text.IsReadOnly);
+        Assert.Contains("SIL OPEN FONT LICENSE", text.Text);
+        Assert.False(browser.FindControl<Button>("SwitchDocument")!.IsVisible);
+        var copy = browser.FindControl<Button>("CopyText")!;
+        Click(window, copy);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal("Copied", copy.Content);
+        Click(window, browser.FindControl<Button>("BackToList")!);
+        Assert.True(button.IsFocused);
+        Assert.Equal("oFl", search.Text);
+        Assert.False(settings.HasChanges);
+        search.Text = "no such license";
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Assert.True(browser.FindControl<TextBlock>("NoMatches")!.IsEffectivelyVisible);
+        Click(window, browser.FindControl<Button>("ClearFilter")!);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(LicenseEntry.All.Count, list.ItemCount);
+        Assert.True(search.IsFocused);
+        settings.RecentItemLimit++;
+        Assert.False(close.IsVisible);
+        Assert.True(window.FindControl<Button>("SaveSettings")!.IsEffectivelyVisible);
+        Assert.Contains(window.GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && b.Content as string == "Cancel");
+    });
+
+    [Theory]
+    [InlineData(true, 1.25)]
+    [InlineData(false, 1.5)]
+    public Task LicensesShowScrollableNoticesAtMinimumSize(bool light, double scale) => InSettings((window, _, settings) =>
+    {
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        Application.Current!.RequestedThemeVariant = light ? ThemeVariant.Light : ThemeVariant.Dark;
+        Host(window).SetRenderScaling(scale);
+        Click(window, window.FindControl<ListBoxItem>("LicensesPage")!);
+        var browser = window.FindControl<LicenseBrowser>("Licenses")!;
+        var search = browser.FindControl<TextBox>("LicenseSearch")!;
+        var scroll = browser.FindControl<ScrollViewer>("ResultsScroll")!;
+        Assert.True(scroll.Extent.Height > scroll.Viewport.Height);
+        Assert.True(scroll.Extent.Width <= scroll.Viewport.Width);
+        scroll.ScrollToEnd();
+        window.UpdateLayout();
+        var list = browser.FindControl<ItemsControl>("ResourcesList")!;
+        var last = list.GetVisualDescendants().OfType<Button>().Last();
+        Assert.True(last.TranslatePoint(new Rect(last.Bounds.Size).BottomRight, scroll)!.Value.Y <= scroll.Bounds.Height + 1);
+        search.Text = "SkiaSharp";
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        Click(window, Assert.Single(list.GetVisualDescendants().OfType<Button>()));
+        var toggle = browser.FindControl<Button>("SwitchDocument")!;
+        var text = browser.FindControl<TextBox>("DocumentText")!;
+        Assert.True(toggle.IsEffectivelyVisible);
+        Assert.Contains("Xamarin", text.Text);
+        Click(window, toggle);
+        Assert.Contains("THIRD-PARTY SOFTWARE NOTICES", text.Text);
+        Assert.Contains("HarfBuzz", text.Text);
+        Assert.True(text.Bounds.Height > 100);
+        var reader = text.GetVisualDescendants().OfType<ScrollViewer>().First();
+        Assert.True(reader.Extent.Height > reader.Viewport.Height);
+        reader.ScrollToEnd();
+        window.UpdateLayout();
+        Assert.True(reader.Offset.Y > 0);
+        Click(window, toggle);
+        Assert.Equal(0, reader.Offset.Y);
+        Assert.Contains("Xamarin", text.Text);
+        Press(window, PhysicalKey.F, RawInputModifiers.Control);
+        Assert.True(search.IsFocused);
+        Assert.Equal("SkiaSharp", search.SelectedText);
+        Assert.False(settings.HasChanges);
+        Assert.Empty(settings.SearchText);
     });
 
     [Fact]

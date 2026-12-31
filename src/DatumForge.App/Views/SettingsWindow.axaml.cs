@@ -94,9 +94,13 @@ public partial class SettingsWindow : ModalDialog
         {
             if (e.Key == Key.F && e.KeyModifiers == KeyModifiers.Control)
             {
-                ShortcutsPage.IsSelected = true;
-                SearchBox.Focus();
-                SearchBox.SelectAll();
+                if (LicensesPage.IsSelected) Licenses.FocusSearch();
+                else
+                {
+                    ShortcutsPage.IsSelected = true;
+                    SearchBox.Focus();
+                    SearchBox.SelectAll();
+                }
                 e.Handled = true;
             }
             return;

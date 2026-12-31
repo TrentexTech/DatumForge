@@ -1,0 +1,79 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:DatumForge.App.ViewModels"
+             x:Class="DatumForge.App.Views.LicenseBrowser">
+    <Grid>
+        <Grid x:Name="Catalog" Classes="dialog-page" RowDefinitions="Auto,Auto,*">
+            <TextBlock Classes="dialog-title" Text="Licenses and notices" />
+            <TextBox Grid.Row="1" x:Name="LicenseSearch" Classes="form" TextChanged="Search_OnTextChanged"
+                     PlaceholderText="Search by resource or license" AutomationProperties.Name="Search licenses">
+                <TextBox.InnerLeftContent>
+                    <Path Classes="compact-icon" Data="{StaticResource DfSearch}" Margin="11,0,0,0" Stroke="{DynamicResource DfMuted}" />
+                </TextBox.InnerLeftContent>
+                <TextBox.InnerRightContent>
+                    <Button Classes="compact-action quiet" Margin="0,0,4,0" x:Name="ClearFilter" Click="ClearFilter_OnClick"
+                            IsVisible="False" AutomationProperties.Name="Clear license search" ToolTip.Tip="Clear search">
+                        <Path Classes="compact-icon" Data="{StaticResource DfClose}" />
+                    </Button>
+                </TextBox.InnerRightContent>
+            </TextBox>
+            <Border Grid.Row="2" Classes="panel" ClipToBounds="True">
+                <Grid RowDefinitions="Auto,*">
+                    <Border Classes="panel-header" Padding="16,0,12,0">
+                        <Grid Classes="table-columns" ColumnDefinitions="*,127,116,20">
+                            <TextBlock Classes="dialog-caption" Text="RESOURCE" />
+                            <TextBlock Grid.Column="1" Classes="dialog-caption" Text="VERSION" />
+                            <TextBlock Grid.Column="2" Classes="dialog-caption" Text="LICENSE" />
+                        </Grid>
+                    </Border>
+                    <ScrollViewer x:Name="ResultsScroll" Grid.Row="1" Classes="panel-scroll">
+                        <ItemsControl x:Name="ResourcesList" AutomationProperties.Name="Licensed resources">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:LicenseEntry">
+                                    <Border Classes="table-row" Padding="0">
+                                        <Button Classes="action quiet list-action" Click="Open_OnClick" Padding="15,10,11,10"
+                                                AutomationProperties.Name="{Binding AccessibleName}">
+                                            <Grid Classes="table-columns" ColumnDefinitions="*,127,116,20">
+                                                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                                                <TextBlock Grid.Column="1" Text="{Binding Version}" Classes="dialog-detail" />
+                                                <TextBlock Grid.Column="2" Text="{Binding License}" Foreground="{DynamicResource DfAccentText}" />
+                                                <Path Grid.Column="3" Classes="compact-icon" Data="{StaticResource DfChevronRight}" />
+                                            </Grid>
+                                        </Button>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                    <TextBlock Grid.Row="1" x:Name="NoMatches" IsVisible="False" Text="No matching licenses"
+                               Classes="dialog-detail" VerticalAlignment="Center" HorizontalAlignment="Center" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Grid x:Name="Reader" Classes="dialog-page" RowDefinitions="Auto,Auto,*" IsVisible="False"
+              DataContext="{x:Null}" x:DataType="vm:LicenseEntry">
+            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                <Button x:Name="BackToList" Classes="action quiet" Click="Back_OnClick" HorizontalAlignment="Left">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Path Classes="compact-icon" Data="{StaticResource DfChevronLeft}" />
+                        <TextBlock Text="All licenses" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="1" x:Name="SwitchDocument" Classes="action" Click="Switch_OnClick"
+                        IsVisible="{Binding HasNotices}" Content="View notices" />
+                <Button Grid.Column="2" x:Name="CopyText" Classes="action" Click="Copy_OnClick" Content="Copy text" />
+            </Grid>
+            <StackPanel Grid.Row="1" Spacing="5">
+                <TextBlock Classes="dialog-title" Text="{Binding Name}" />
+                <TextBlock x:Name="DocumentTitle" Foreground="{DynamicResource DfAccentText}" FontWeight="SemiBold" />
+                <TextBlock Classes="dialog-detail" Text="{Binding Description}" />
+                <SelectableTextBlock Text="{Binding Source}" TextWrapping="Wrap" FontSize="{StaticResource DfDetailSize}"
+                                     AutomationProperties.Name="Project website" />
+            </StackPanel>
+            <TextBox Grid.Row="2" x:Name="DocumentText" Classes="form multiline" IsReadOnly="True" TextWrapping="Wrap"
+                     AcceptsReturn="True" VerticalContentAlignment="Top" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                     AutomationProperties.Name="License and notice text" />
+        </Grid>
+    </Grid>
+</UserControl>
