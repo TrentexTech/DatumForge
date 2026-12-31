@@ -80,6 +80,8 @@ Pump/
 
 Each drawing has its own layers, layouts and undo history. **Ctrl+S** from a project drawing saves the whole project. Use [File → Import drawing](docs/editing.md#importing-a-standalone-drawing) to copy a standalone drawing into the project.
 
+Open [File → Version History](docs/file-formats.md#project-history) to compare saved revisions with current work, create a named checkpoint or open an independent copy. **Settings → Workspace** controls recovery timing and history limits.
+
 **Keep the manifest and drawings together.** The `.dfproj` file references each drawing by relative path. Both [file formats](docs/file-formats.md) use versioned JSON. When sharing a folder, check whether you want to include previous revisions from `.datumforge/history`. [Preferences, shortcuts and recent files](docs/user-data.md) stay on your computer.
 
 ### SVG interchange

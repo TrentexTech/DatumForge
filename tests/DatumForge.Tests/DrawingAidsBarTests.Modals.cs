@@ -18,6 +18,81 @@ namespace DatumForge.Tests;
 public sealed partial class DrawingAidsBarTests
 {
     [Fact]
+    public async Task VersionHistoryRibbonPreviewsComparesCheckpointsAndRestores()
+    {
+        using var session = HeadlessUnitTestSession.StartNew(typeof(DrawingAidsBarTests));
+        await session.Dispatch<bool>(async () =>
+        {
+            var directory = Directory.CreateTempSubdirectory("DatumForge.HistoryDialog.");
+            var store = new ProjectStore();
+            using var owner = new MainViewModel(store, new UserSettingsStore(directory.FullName));
+            var window = new MainWindow { DataContext = owner };
+            window.Show();
+            try
+            {
+                async Task Until(Func<bool> ready)
+                {
+                    for (var i = 0; i < 250 && !ready(); i++) await Task.Delay(20);
+                    Assert.True(ready(), window.ActiveDialog?.FindControl<TextBlock>("Feedback")?.Text ?? owner.StatusText);
+                }
+
+                await owner.CreateProjectAsync(directory.FullName, "History");
+                owner.AddLayerCommand.Execute(null);
+                Assert.True(await owner.SaveActiveAsync());
+                window.Width = window.MinWidth;
+                window.Height = window.MinHeight;
+                window.UpdateLayout();
+                Click(window, window.FindControl<Button>("VersionHistoryButton")!);
+                var dialog = Assert.IsType<VersionHistoryDialog>(window.ActiveDialog);
+                var restore = dialog.FindControl<Button>("Restore")!;
+                var revisions = dialog.FindControl<ListBox>("Revisions")!;
+                await Until(() => restore.IsEnabled);
+                Assert.Equal(2, revisions.ItemCount);
+                var name = dialog.FindControl<TextBox>("CheckpointName")!;
+                var create = dialog.FindControl<Button>("Create")!;
+                create.BringIntoView();
+                Dispatcher.UIThread.RunJobs();
+                Click(window, create);
+                Assert.Contains("name", dialog.FindControl<TextBlock>("Feedback")!.Text);
+                name.Text = "Review";
+                Click(window, create);
+                await Until(() => revisions.ItemCount == 3 && restore.IsEffectivelyEnabled);
+                revisions.SelectedIndex = 2;
+                await Until(() => restore.IsEnabled);
+                Click(window, dialog.FindControl<ToggleButton>("Compare")!);
+                foreach (var theme in new[] { ThemeVariant.Light, ThemeVariant.Dark })
+                {
+                    Application.Current!.RequestedThemeVariant = theme;
+                    window.UpdateLayout();
+                    var previews = dialog.GetVisualDescendants().OfType<DrawingViewport>().ToArray();
+                    Assert.Equal(2, previews.Length);
+                    Assert.All(previews, preview => Assert.True(preview.NavigationOnly && preview.Bounds.Width > 250));
+                    Assert.Single(previews[0].Drawing!.Layers);
+                    Assert.Equal(2, previews[1].Drawing!.Layers.Count);
+                }
+                Assert.Equal(2, owner.Layers.Count);
+                Click(window, restore);
+                Assert.Equal("Confirm restore", restore.Content);
+                Click(window, restore);
+                await Until(() => window.ActiveDialog == null);
+                Assert.Single(owner.Layers);
+                Assert.True(owner.HasUnsavedWork);
+                var path = owner.SelectedProjectTab!.Workspace!.ProjectFilePath;
+                Assert.Equal(2, (await store.LoadProjectAsync(path)).Drawings.Values.Single().Layers.Count);
+                return true;
+            }
+            finally
+            {
+                window.ActiveDialog?.Close();
+                window.Close();
+                if (window.ActiveDialog is UnsavedChangesDialog prompt) prompt.Close(UnsavedChangesChoice.Discard);
+                owner.Dispose();
+                directory.Delete(true);
+            }
+        }, CancellationToken.None);
+    }
+
+    [Fact]
     public Task RecoveryPreviewRequiresConfirmationAndRestoresOnlyTheChosenDrawing() => InWorkspace((window, owner, _) =>
     {
         window.Width = window.MinWidth;

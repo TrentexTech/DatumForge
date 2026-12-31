@@ -14,6 +14,7 @@ public partial class MainViewModel
         private readonly int _version;
         private readonly string _path;
         private readonly Guid _id;
+        private SavedVersion? _latest;
         public DocumentSnapshot Current { get; }
         public Guid DrawingId => _drawing.Document.Id;
         public bool IsProject => Current.Project != null;
@@ -41,8 +42,31 @@ public partial class MainViewModel
                 throw new InvalidOperationException("The active work changed. Reopen Version History.");
         }
 
-        public Task<IReadOnlyList<SavedVersion>> ListAsync() => _owner._store.ListVersionsAsync(_path, _id, IsProject);
-        public Task<DocumentSnapshot> LoadAsync(SavedVersion version) => _owner._store.LoadVersionAsync(_path, version);
+        public async Task<IReadOnlyList<SavedVersion>> ListAsync(bool includeLatest = false)
+        {
+            var versions = await _owner._store.ListVersionsAsync(_path, _id, IsProject);
+            if (!includeLatest) return versions;
+            var path = IsProject ? _path : _drawing.SourcePath;
+            if (!File.Exists(path)) return versions;
+            var revision = Current.Project?.Revision ?? Current.Drawings.Single().Revision;
+            var time = Current.Project?.UpdatedAtUtc ?? Current.Drawings.Single().UpdatedAtUtc;
+            var bytes = new FileInfo(path).Length;
+            if (IsProject) bytes += _tab.Drawings.Where(t => !t.IsStandalone && File.Exists(t.SourcePath))
+                .Sum(t => new FileInfo(t.SourcePath).Length);
+            _latest = new(new(IsProject ? "project" : "drawing", _id, revision, time, ""), bytes);
+            return versions.Append(_latest).OrderByDescending(v => v.Entry.CreatedAtUtc).ToArray();
+        }
+
+        public async Task<DocumentSnapshot> LoadAsync(SavedVersion version)
+        {
+            if (version != _latest) return await _owner._store.LoadVersionAsync(_path, version);
+            var snapshot = IsProject ? DocumentSnapshot.Capture(await _owner._store.LoadProjectAsync(_path))
+                : new DocumentSnapshot(null, [await _owner._store.LoadDrawingAsync(_drawing.SourcePath)]);
+            snapshot.Validate();
+            if ((snapshot.Project?.Id ?? snapshot.Drawings.Single().Id) != _id)
+                throw new InvalidDataException("The saved file has changed identity.");
+            return snapshot;
+        }
 
         public Task CheckpointAsync(string name, string? description)
         {

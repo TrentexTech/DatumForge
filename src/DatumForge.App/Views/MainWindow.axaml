@@ -192,6 +192,19 @@
                                 </Button>
                             </StackPanel>
                         </HeaderedContentControl>
+                        <Border Classes="ribbon-divider" />
+                        <HeaderedContentControl Classes="ribbon-group" Header="HISTORY">
+                            <StackPanel>
+                                <Button x:Name="VersionHistoryButton" Classes="ribbon-command" MinWidth="104" Click="History_OnClick"
+                                        ToolTip.Tip="Preview saved revisions or create a checkpoint for a saved drawing or project"
+                                        AutomationProperties.Name="Version History">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="{StaticResource DfIconHistory}" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Version History" />
+                                    </StackPanel>
+                                </Button>
+                            </StackPanel>
+                        </HeaderedContentControl>
                     </StackPanel>
                 </ScrollViewer>
 

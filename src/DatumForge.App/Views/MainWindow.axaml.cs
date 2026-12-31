@@ -573,6 +573,12 @@ public partial class MainWindow : Window
     private async void NewProject_OnClick(object? sender, RoutedEventArgs e) =>
         await new NewProjectDialog(ViewModel).ShowDialog(this);
 
+    private async void History_OnClick(object? sender, RoutedEventArgs e)
+    {
+        try { await new VersionHistoryDialog(ViewModel).ShowDialog(this); }
+        catch (Exception ex) { ViewModel.StatusText = ex.Message; }
+    }
+
     private async void OpenProject_OnClick(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
     {
         var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions

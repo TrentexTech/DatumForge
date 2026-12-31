@@ -70,6 +70,10 @@ The optional dimension flag `isReference` (SVG `data-reference`) adds REF to the
 
 ### Project history
 
+Choose **File → Version History** with a saved drawing or project open. For projects, switch between **Whole project** and **Active drawing**. Select a timestamped revision to preview it. **Compare with current** shows two read-only views. Each lets you choose a drawing and pan, zoom or fit its contents. **Open as copy** opens a new untitled drawing or asks for a new project folder name. **Restore** asks for confirmation before replacing the open content.
+
+To keep a milestone, enter a name and optional description and choose **Create checkpoint**. This captures your current work, including unsaved edits, regardless of which revision you are previewing.
+
 When `settings.createHistoryOnSave` is enabled (the default), a project save copies the previous version of each existing file before replacing it. The manifest goes into `.datumforge/history/project/` and the drawings go into `.datumforge/history/drawing/`. A newly created file has no previous revision to copy.
 
 Standalone saves also archive the previous drawing in `.datumforge/history/drawing/` next to the file. The first save has no previous version. Keep this folder private when sharing a directory.

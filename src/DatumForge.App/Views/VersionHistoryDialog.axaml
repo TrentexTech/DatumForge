@@ -1,0 +1,56 @@
+<views:ModalDialog xmlns:views="using:DatumForge.App.Views" xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Class="DatumForge.App.Views.VersionHistoryDialog"
+        AutomationProperties.Name="Version History" Width="1100" Height="640" Classes="dialog">
+    <Grid Classes="dialog-layout" RowDefinitions="Auto,*,Auto">
+        <views:DialogHeader Icon="{StaticResource DfIconHistory}">
+            <TextBlock Classes="dialog-title" Text="Version History" />
+        </views:DialogHeader>
+        <Grid Grid.Row="1" ColumnDefinitions="312,*">
+            <ScrollViewer Classes="dialog-body inspector">
+                <StackPanel Classes="dialog-sections">
+                    <ComboBox x:Name="Scope" Classes="form" AutomationProperties.Name="History scope" />
+                    <TextBlock x:Name="DocumentName" Classes="panel-title" TextWrapping="Wrap" />
+                    <ListBox x:Name="Revisions" Classes="field" AutomationProperties.Name="Saved revisions" MaxHeight="215"
+                             ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate x:DataType="x:String"><TextBlock Text="{Binding}" TextWrapping="Wrap" /></DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock x:Name="Details" Classes="panel-detail" TextWrapping="Wrap" />
+                    <StackPanel Spacing="8">
+                        <TextBlock Text="Protect current work" Classes="field-label" />
+                        <TextBox x:Name="CheckpointName" Classes="form" PlaceholderText="Checkpoint name" MaxLength="100"
+                                 AutomationProperties.Name="Checkpoint name" />
+                        <TextBox x:Name="Description" Classes="form" PlaceholderText="Description (optional)" MaxLength="500"
+                                 AutomationProperties.Name="Checkpoint description" TextWrapping="Wrap" MaxHeight="80" />
+                        <Button x:Name="Create" Classes="action" Content="Create checkpoint" Click="Create_OnClick" />
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+            <Grid Grid.Column="1" RowDefinitions="*,Auto">
+                <Grid x:Name="Panes" ColumnDefinitions="*,0">
+                    <Grid RowDefinitions="Auto,*">
+                        <TextBlock Text="Selected revision" Classes="field-label" Margin="12,8" />
+                        <views:SnapshotPreview x:Name="SavedPreview" Grid.Row="1" />
+                    </Grid>
+                    <Grid Grid.Column="1" RowDefinitions="Auto,*" x:Name="CurrentPane" IsVisible="False">
+                        <TextBlock Text="Current work" Classes="field-label" Margin="12,8" />
+                        <views:SnapshotPreview x:Name="CurrentPreview" Grid.Row="1" />
+                    </Grid>
+                </Grid>
+                <TextBlock Grid.Row="1" x:Name="Feedback" Classes="caution" TextWrapping="Wrap" Margin="12,8"
+                           AutomationProperties.LiveSetting="Polite" />
+            </Grid>
+        </Grid>
+        <Border Grid.Row="2" Classes="dialog-footer">
+            <Grid ColumnDefinitions="*,Auto">
+                <ToggleButton x:Name="Compare" Content="Compare with current" Classes="action" HorizontalAlignment="Left" />
+                <StackPanel Grid.Column="1" Classes="actions">
+                    <Button Content="Close" Classes="action quiet" Click="Close_OnClick" IsCancel="True" />
+                    <Button x:Name="OpenCopy" Content="Open as copy" Classes="action" Click="Copy_OnClick" />
+                    <Button x:Name="Restore" Content="Restore" Classes="action primary" Click="Restore_OnClick" />
+                </StackPanel>
+            </Grid>
+        </Border>
+    </Grid>
+</views:ModalDialog>
