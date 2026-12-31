@@ -12,6 +12,7 @@ public sealed partial class ProjectStore
     {
         var copy = Clone(new(null, [source])).Drawings.Single();
         copy.Id = Guid.NewGuid();
+        if (copy.ModelLayout is { } layout) layout.ActiveDrawingId = copy.Id;
         copy.Sheets = PaperSheet.Remap(copy.Sheets, new Dictionary<Guid, Guid> { [source.Id] = copy.Id });
         copy.ProjectId = null;
         copy.Revision = 0;

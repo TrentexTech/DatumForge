@@ -1,6 +1,12 @@
 # DatumForge file formats
 
-DatumForge currently writes two UTF-8 JSON formats.
+DatumForge stores projects, drawings and drawing templates as UTF-8 JSON.
+
+## `.dftemplate`
+
+Version 1 contains `formatVersion`, `description` and a self-contained `drawing`. The file name identifies the template in the library. The drawing holds the model geometry, named views, layers, units, lettering, dimension style and a fresh Model layout with the selected layout's drafting settings. Paper sheets, project membership, revision history, pan, zoom and panel arrangements stay out of the template.
+
+Each instance gets a new drawing ID and layout ID. Layer, entity and view IDs are local to the copy so references stay intact. The instance stores no link back to its template. Project instances keep their Model layout in the project manifest.
 
 ## `.dfproj`
 
@@ -19,6 +25,8 @@ An arc stores three ordered points, starting at one endpoint, passing through a 
 The optional `activeLayerId` identifies the layer for new geometry. If the ID is missing, unknown, hidden or locked, DatumForge uses the first visible, unlocked layer in drawing order. If no layer qualifies, the drawing has no current layer until one becomes editable.
 
 ## Compatibility and history
+
+Drawing format 21 adds an optional `modelLayout` to preserve the drafting settings of standalone drawings created from templates. Its `activeDrawingId` belongs to that drawing. Drawings without this field continue to use their existing format versions.
 
 Paper layouts use the `sheets` list in project format 2 or standalone drawing format 20. Documents without sheets can still use the earlier versions. A sheet stores its paper, orientation, margins and optional title block. Each viewport references a drawing ID and optionally a named view ID. Position and size use millimetres from the upper left. Rotation is counterclockwise in degrees, the center uses model units, and scale is paper length divided by real length (zero fits automatically). Hidden layer IDs and viewport locks belong to that viewport. Printer presets live in user settings.
 

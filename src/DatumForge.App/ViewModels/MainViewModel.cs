@@ -215,7 +215,7 @@ public partial class MainViewModel : ViewModelBase
             if (value.IsStandalone)
             {
                 WarningMessage = DrawingAssociationInspector.Assess(value.Document, project?.Id).Message;
-                Layouts.Add(value.LastLayout ?? new LayoutDefinition { ActiveDrawingId = value.Document.Id });
+                Layouts.Add(value.Document.ModelLayout ?? value.LastLayout ?? new LayoutDefinition { ActiveDrawingId = value.Document.Id });
             }
             else if (project is not null)
                 foreach (var layout in project.Layouts.Where(layout => layout.ActiveDrawingId == value.Document.Id))

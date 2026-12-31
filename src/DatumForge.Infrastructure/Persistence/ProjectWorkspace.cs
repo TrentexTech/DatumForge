@@ -91,20 +91,16 @@ public sealed class ProjectWorkspace(string projectFilePath, ProjectDocument pro
         for (var suffix = 2; taken.Contains(name); suffix++) name = $"{stem} ({suffix})";
         if (DrawingNameError(name) is { } error) throw new InvalidDataException(error);
 
-        // Layer and entity IDs are local to the drawing. Keep their relationships intact.
-        return RegisterDrawing(new DrawingDocument
-        {
-            Name = name,
-            Units = source.Units,
-            LetteringFont = source.LetteringFont,
-            DimensionStyle = source.DimensionStyle,
-            Layers = source.Layers.ConvertAll(layer => layer.Clone()),
-            ActiveLayerId = source.ActiveLayerId,
-            Entities = source.Entities.ConvertAll(entity => entity.Clone())
-        });
+        return RegisterDrawing(DrawingTemplate.CopyModel(source, name));
     }
 
-    private static void ValidateImport(DrawingDocument source)
+    public DrawingDocument AddFromTemplate(string name, DrawingTemplate template)
+    {
+        if (DrawingNameError(name) is { } error) throw new ArgumentException(error, nameof(name));
+        return RegisterDrawing(template.Instantiate(name.Trim()));
+    }
+
+    internal static void ValidateImport(DrawingDocument source)
     {
         if (source.ProjectId is not null)
             throw new InvalidDataException("This drawing already belongs to a project. Choose a standalone drawing.");
@@ -123,7 +119,8 @@ public sealed class ProjectWorkspace(string projectFilePath, ProjectDocument pro
     {
         drawing.ProjectId = Project.Id;
         Project.Drawings.Add(new DrawingReference { DrawingId = drawing.Id, Name = drawing.Name, RelativePath = AvailablePath(drawing) });
-        Project.Layouts.Add(Project.Settings.CreateModelLayout(drawing.Id));
+        Project.Layouts.Add(drawing.ModelLayout ?? Project.Settings.CreateModelLayout(drawing.Id));
+        drawing.ModelLayout = null;
         drawings.Add(drawing.Id, drawing);
         NewDrawingIds.Add(drawing.Id);
         return drawing;

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace DatumForge.Core.Models;
 
 public enum DrawingUnits { Millimeters, Centimeters, Meters, Inches, Feet }
@@ -22,10 +24,14 @@ public sealed partial class DrawingDocument
     public const int CurrentFormatVersion = 18;
     public const int ExtendedPrecisionFormatVersion = 19;
     public const int SheetFormatVersion = 20;
+    public const int ModelLayoutFormatVersion = 21;
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public LayoutDefinition? ModelLayout { get; set; }
     public List<PaperSheet> Sheets { get; set; } = [];
     public int FormatVersion
     {
-        get => Sheets is { Count: > 0 } ? Math.Max(field, SheetFormatVersion)
+        get => ModelLayout != null ? Math.Max(field, ModelLayoutFormatVersion)
+            : Sheets is { Count: > 0 } ? Math.Max(field, SheetFormatVersion)
             : DimensionStyle.Precision > 6 ? Math.Max(field, ExtendedPrecisionFormatVersion) : field;
         set;
     } = CurrentFormatVersion;

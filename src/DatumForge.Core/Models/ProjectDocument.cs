@@ -99,6 +99,19 @@ public sealed class LayoutDefinition
     public CadPoint Pan { get; set; }
     public List<ViewportModuleDefinition> ViewportModules { get; set; } = ViewportModuleDefinition.CreateDefault();
 
+    // Take drafting settings from the selected layout without copying workspace state.
+    public LayoutDefinition CopyForModel(Guid drawingId)
+    {
+        var copy = (LayoutDefinition)MemberwiseClone();
+        copy.Id = Guid.NewGuid();
+        copy.Name = "Model";
+        copy.ActiveDrawingId = drawingId;
+        copy.Zoom = 1;
+        copy.Pan = default;
+        copy.ViewportModules = ViewportModuleDefinition.CreateDefault();
+        return copy;
+    }
+
     public void NormalizeViewportModules()
     {
         if (ViewportModules is null)

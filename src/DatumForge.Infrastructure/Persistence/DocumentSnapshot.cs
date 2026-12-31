@@ -18,7 +18,8 @@ public sealed record DocumentSnapshot(ProjectDocument? Project, List<DrawingDocu
         foreach (var drawing in Drawings)
         {
             PaperSheet.ValidateAll(drawing.Sheets);
-            if (drawing.FormatVersion > DrawingDocument.SheetFormatVersion ||
+            ProjectStore.ValidateModelLayout(drawing);
+            if (drawing.FormatVersion > DrawingDocument.ModelLayoutFormatVersion ||
                 drawing.Layers is not { Count: > 0 } || drawing.Layers.Any(layer => layer is null) ||
                 drawing.Entities is null || drawing.Entities.Any(entity => entity?.Points is null))
                 throw new InvalidDataException("Invalid drawing snapshot.");

@@ -132,7 +132,7 @@ public partial class MainViewModel
                 {
                     RecoveryKey = _drawing.RecoveryKey,
                     IsRestored = true,
-                    LastLayout = _drawing.LastLayout
+                    LastLayout = document.ModelLayout ?? _drawing.LastLayout
                 };
                 _owner.Commands.ClearHistory(DrawingId);
                 _tab.Drawings[_tab.Drawings.IndexOf(_drawing)] = replacement;

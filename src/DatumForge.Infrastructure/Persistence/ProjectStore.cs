@@ -106,8 +106,11 @@ public sealed partial class ProjectStore
 
     public async Task<DrawingDocument> LoadDrawingAsync(string drawingFilePath, CancellationToken cancellationToken = default)
     {
+        if (IsTemplatePath(drawingFilePath))
+            throw new InvalidDataException("Choose New from template to use a drawing template.");
         var drawing = await ReadAsync<DrawingDocument>(drawingFilePath, cancellationToken);
-        ValidateVersion(drawing.FormatVersion, DrawingDocument.SheetFormatVersion, "drawing");
+        ValidateVersion(drawing.FormatVersion, DrawingDocument.ModelLayoutFormatVersion, "drawing");
+        ValidateModelLayout(drawing);
         PaperSheet.ValidateAll(drawing.Sheets);
         ValidateHatches(drawing);
         return drawing;
@@ -195,6 +198,7 @@ public sealed partial class ProjectStore
         var snapshot = new DrawingDocument
         {
             Id = drawing.Id,
+            ModelLayout = drawing.ModelLayout,
             Sheets = drawing.Sheets,
             Name = name,
             Units = drawing.Units,
@@ -214,6 +218,8 @@ public sealed partial class ProjectStore
 
     public async Task SaveDrawingAsync(string drawingFilePath, DrawingDocument drawing, CancellationToken cancellationToken = default)
     {
+        if (IsTemplatePath(drawingFilePath))
+            throw new ArgumentException("Choose Save as template to write a drawing template.", nameof(drawingFilePath));
         ArgumentException.ThrowIfNullOrWhiteSpace(drawingFilePath);
         ArgumentNullException.ThrowIfNull(drawing);
         if (File.Exists(drawingFilePath))
