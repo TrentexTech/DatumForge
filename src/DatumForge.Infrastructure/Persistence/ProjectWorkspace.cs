@@ -29,13 +29,15 @@ public sealed class ProjectWorkspace(string projectFilePath, ProjectDocument pro
         return NameTaken(name) ? "This project already has a drawing with that name." : null;
     }
 
-    public DrawingDocument AddDrawing(string name)
+    public DrawingDocument AddDrawing(string name, DrawingLettering? lettering = null)
     {
         if (DrawingNameError(name) is { } error) throw new ArgumentException(error, nameof(name));
         return RegisterDrawing(new DrawingDocument
         {
             Name = name.Trim(),
             Units = Project.Settings.DefaultUnits,
+            LetteringFont = lettering?.Family ?? FontFamilyName.DrawingDefault,
+            DimensionStyle = lettering?.Style ?? DimensionStyle.Classic,
             Layers = [new DrawingLayer()]
         });
     }
@@ -55,6 +57,7 @@ public sealed class ProjectWorkspace(string projectFilePath, ProjectDocument pro
         {
             Name = name,
             Units = source.Units,
+            LetteringFont = source.LetteringFont,
             DimensionStyle = source.DimensionStyle,
             Layers = source.Layers.ConvertAll(layer => layer.Clone()),
             ActiveLayerId = source.ActiveLayerId,

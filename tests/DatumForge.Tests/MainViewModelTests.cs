@@ -9,6 +9,49 @@ public sealed class MainViewModelTests : IDisposable
     private readonly string _directory = Path.Combine(Path.GetTempPath(), $"DatumForge.ViewModelTests.{Guid.NewGuid():N}");
 
     [Fact]
+    public async Task SavedTypographyOnlySeedsNewDrawingsAndSurvivesFirstSave()
+    {
+        var store = new ProjectStore();
+        var settings = new UserSettingsStore(Path.Combine(_directory, "settings"));
+        using var owner = new MainViewModel(store, settings);
+        owner.NewTemporaryDrawing();
+        var before = owner.ActiveDrawing!;
+        var preferences = new TypographyPreferences
+        {
+            InterfaceFont = "Local Sans", InterfaceSize = 14, CommandFont = "Inter", CommandSize = 16,
+            Drawing = new("JetBrains Mono", 5)
+        };
+        var dialog = new SettingsViewModel(owner) { Typography = preferences };
+        Assert.True(dialog.HasChanges);
+        Assert.Equal(new TypographyPreferences(), owner.UserSettings.Preferences.Typography);
+        Assert.True(await dialog.SaveAsync());
+        Assert.False(dialog.HasChanges);
+        Assert.Equal(preferences, settings.Load().Preferences.Typography);
+        Assert.Equal("osifont", before.LetteringFont);
+        Assert.Equal(3.5, before.DimensionStyle.LabelHeightMm);
+
+        static void Check(DrawingDocument drawing)
+        {
+            Assert.Equal("JetBrains Mono", drawing.LetteringFont);
+            Assert.Equal(5, drawing.DimensionStyle.LabelHeightMm);
+        }
+        owner.NewTemporaryDrawing();
+        Check(owner.ActiveDrawing!);
+        var path = Path.Combine(_directory, "Drawing.dfdraw");
+        await store.SaveNewDrawingAsync(path, owner.ActiveDrawing!);
+        var reopened = await store.LoadDrawingAsync(path);
+        Check(reopened);
+        await owner.CreateStandaloneDrawingAsync(Path.Combine(_directory, "Standalone.dfdraw"));
+        Check(owner.ActiveDrawing!);
+        await owner.CreateProjectInNewFolderAsync(_directory, "Workshop", "Base", new ProjectSettings());
+        Check(owner.ActiveDrawing!);
+        Check((await store.LoadProjectAsync(owner.SelectedProjectTab!.Workspace!.ProjectFilePath)).Drawings.Single().Value);
+        Assert.True(owner.AddDrawing("Part"));
+        Check(owner.ActiveDrawing!);
+        Check(owner.SelectedProjectTab.Workspace.ImportDrawing(reopened));
+    }
+
+    [Fact]
     public async Task RecentFilesWriteFailureDoesNotReportProjectCreationAsFailed()
     {
         Directory.CreateDirectory(_directory);

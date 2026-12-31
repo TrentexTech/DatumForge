@@ -91,6 +91,7 @@ public partial class SettingsViewModel : ViewModelBase
                 if (e.PropertyName == nameof(ShortcutItemViewModel.Gesture)) RefreshShortcuts();
             };
         Categories = [AllCategories, .. Shortcuts.Select(item => item.Category).Distinct()];
+        Typography = mainViewModel.UserSettings.Preferences.Typography;
         IsLightTheme = mainViewModel.UserSettings.Preferences.Theme == UserPreferences.LightTheme;
         IsArcEndSecond = mainViewModel.IsArcEndSecond;
         RecentItemLimit = mainViewModel.UserSettings.Preferences.RecentItemLimit;
@@ -119,6 +120,8 @@ public partial class SettingsViewModel : ViewModelBase
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Theme), nameof(HasChanges))]
     public partial bool IsLightTheme { get; set; }
     public string Theme => IsLightTheme ? UserPreferences.LightTheme : UserPreferences.DarkTheme;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasChanges))]
+    public partial TypographyPreferences Typography { get; set; } = new();
     [ObservableProperty] public partial bool IsArcEndSecond { get; set; }
     [ObservableProperty] public partial int RecentItemLimit { get; set; }
     [ObservableProperty] public partial bool HasMatches { get; private set; }
@@ -132,6 +135,7 @@ public partial class SettingsViewModel : ViewModelBase
     public bool HasValidationMessage => ValidationMessage.Length > 0;
     public bool HasSearch => !string.IsNullOrEmpty(SearchText);
     public bool HasChanges => Theme != _mainViewModel.UserSettings.Preferences.Theme ||
+        Typography != _mainViewModel.UserSettings.Preferences.Typography ||
         IsArcEndSecond != _mainViewModel.IsArcEndSecond ||
         RecentItemLimit != _mainViewModel.UserSettings.Preferences.RecentItemLimit ||
         Shortcuts.Any(item => item.Gesture != _mainViewModel.UserSettings.KeyBindings.GetValueOrDefault(item.Id, ""));
@@ -199,6 +203,7 @@ public partial class SettingsViewModel : ViewModelBase
                 new UserPreferences
                 {
                     Theme = Theme,
+                    Typography = Typography,
                     ArcOrder = IsArcEndSecond ? ArcPointOrder.StartEndMid : ArcPointOrder.StartMidEnd,
                     RecentItemLimit = RecentItemLimit
                 });

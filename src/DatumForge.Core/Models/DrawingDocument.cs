@@ -30,6 +30,11 @@ public sealed partial class DrawingDocument
     public Guid? ProjectId { get; set; }
     public string Name { get; set; } = "Drawing 1";
     public DrawingUnits Units { get; set; } = DrawingUnits.Millimeters;
+    public string LetteringFont
+    {
+        get;
+        init => field = FontFamilyName.Normalize(value, FontFamilyName.DrawingDefault);
+    } = FontFamilyName.DrawingDefault;
     private DimensionStyle _dimensionStyle = DimensionStyle.Classic;
     public DimensionStyle DimensionStyle
     {

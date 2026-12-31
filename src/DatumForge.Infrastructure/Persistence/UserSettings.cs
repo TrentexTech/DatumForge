@@ -77,6 +77,7 @@ public sealed class UserSettings
         Preferences.Theme = string.Equals(Preferences.Theme, UserPreferences.LightTheme, StringComparison.OrdinalIgnoreCase)
             ? UserPreferences.LightTheme : UserPreferences.DarkTheme;
         Preferences.RecentItemLimit = Math.Clamp(Preferences.RecentItemLimit, 1, 50);
+        Preferences.Typography = Preferences.Typography?.Normalized() ?? new();
         if (!Enum.IsDefined(Preferences.ArcOrder)) Preferences.ArcOrder = ArcPointOrder.StartEndMid;
         NormalizeRecents(RecentProjects, Preferences.RecentItemLimit);
         NormalizeRecents(RecentDrawings, Preferences.RecentItemLimit);
@@ -269,6 +270,7 @@ public sealed class UserPreferences
     public const string DarkTheme = "Dark";
     public const string LightTheme = "Light";
     public string Theme { get; set; } = DarkTheme;
+    public TypographyPreferences Typography { get; set; } = new();
     public int RecentItemLimit { get; set; } = 10;
     public ArcPointOrder ArcOrder { get; set; } = ArcPointOrder.StartEndMid;
 }

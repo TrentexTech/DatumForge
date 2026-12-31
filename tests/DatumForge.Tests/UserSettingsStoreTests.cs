@@ -21,6 +21,29 @@ public sealed class UserSettingsStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task TypographyNormalizesEachSettingWithoutLosingUnavailableFamilies()
+    {
+        var store = new UserSettingsStore(_directory);
+        var settings = new UserSettings();
+        settings.Preferences.Typography = new()
+        {
+            InterfaceFont = "  Local Sans  ",
+            InterfaceSize = 99,
+            CommandFont = "file:///untrusted.ttf#Example",
+            CommandSize = 18,
+            Drawing = new("A, B", 0)
+        };
+        await store.SaveAsync(settings);
+        Assert.Equal(new TypographyPreferences { InterfaceFont = "Local Sans", CommandSize = 18 },
+            store.Load().Preferences.Typography);
+        await File.WriteAllTextAsync(store.SettingsFilePath, """{"preferences":{"theme":"Light","typography":null}}""");
+        var loaded = store.Load();
+        Assert.Equal(new TypographyPreferences(), loaded.Preferences.Typography);
+        Assert.Equal("Light", loaded.Preferences.Theme);
+        Assert.Null(store.RecoveryNotice);
+    }
+
+    [Fact]
     public async Task RoundTripPreservesPreferencesWindowAndRecents()
     {
         var store = new UserSettingsStore(_directory);

@@ -239,12 +239,14 @@ public partial class MainViewModel : ViewModelBase
         RefreshLayoutState();
     }
 
+    private DrawingLettering NewLettering => UserSettings.Preferences.Typography.Drawing;
+
     public async Task CreateProjectAsync(string directory, string name) =>
-        await OpenWorkspaceAsync(await _store.CreateAsync(directory, name), $"Created {name}");
+        await OpenWorkspaceAsync(await _store.CreateAsync(directory, name, lettering: NewLettering), $"Created {name}");
 
     public async Task CreateProjectInNewFolderAsync(string parent, string name, string firstDrawingName, ProjectSettings settings)
     {
-        var workspace = await _store.CreateInNewFolderAsync(parent, name, firstDrawingName, settings);
+        var workspace = await _store.CreateInNewFolderAsync(parent, name, firstDrawingName, settings, lettering: NewLettering);
         await OpenWorkspaceAsync(workspace, $"Created {workspace.Project.Name}");
     }
 
@@ -293,7 +295,7 @@ public partial class MainViewModel : ViewModelBase
     {
         var fullPath = Path.GetFullPath(path);
         if (NewDrawingPathError(fullPath) is { } error) throw new IOException(error);
-        var drawing = await _store.CreateStandaloneDrawingAsync(fullPath);
+        var drawing = await _store.CreateStandaloneDrawingAsync(fullPath, lettering: NewLettering);
         SelectStandaloneWorkspace();
         await ShowStandaloneDrawingAsync(drawing, fullPath);
     }
@@ -477,7 +479,7 @@ public partial class MainViewModel : ViewModelBase
             return false;
         }
 
-        ShowNewProjectDrawing(workspace, workspace.AddDrawing(name), "Added");
+        ShowNewProjectDrawing(workspace, workspace.AddDrawing(name, NewLettering), "Added");
         return true;
     }
 

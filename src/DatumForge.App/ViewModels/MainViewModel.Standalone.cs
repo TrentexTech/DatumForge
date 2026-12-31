@@ -13,8 +13,7 @@ public partial class MainViewModel : IDisposable
 
     public void NewTemporaryDrawing()
     {
-        var layer = new DrawingLayer();
-        AddTemporaryTab(new DrawingDocument { Name = "", Layers = [layer], ActiveLayerId = layer.Id });
+        AddTemporaryTab(ProjectStore.NewStandaloneDrawing(NewLettering));
         StatusText = $"Created {ActiveDrawing!.Name} · Save to choose a file";
     }
 

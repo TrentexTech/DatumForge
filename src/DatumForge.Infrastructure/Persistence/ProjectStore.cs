@@ -17,8 +17,9 @@ public sealed class ProjectStore
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
     };
 
-    public Task<ProjectWorkspace> CreateAsync(string directory, string name, CancellationToken cancellationToken = default)
-        => CreateCoreAsync(directory, name, "Drawing 1", new ProjectSettings(), cancellationToken);
+    public Task<ProjectWorkspace> CreateAsync(string directory, string name, CancellationToken cancellationToken = default,
+        DrawingLettering? lettering = null)
+        => CreateCoreAsync(directory, name, "Drawing 1", new ProjectSettings(), lettering, cancellationToken);
 
     public static string? ProjectNameError(string? name)
     {
@@ -31,7 +32,7 @@ public sealed class ProjectStore
     }
 
     public async Task<ProjectWorkspace> CreateInNewFolderAsync(string parent, string name, string firstDrawingName,
-        ProjectSettings settings, CancellationToken cancellationToken = default)
+        ProjectSettings settings, CancellationToken cancellationToken = default, DrawingLettering? lettering = null)
     {
         name = name.Trim();
         if (ProjectNameError(name) is { } error) throw new ArgumentException(error, nameof(name));
@@ -46,7 +47,7 @@ public sealed class ProjectStore
         Directory.CreateDirectory(staging);
         try
         {
-            var workspace = await CreateCoreAsync(destination, name, firstDrawingName, settings, cancellationToken, staging);
+            var workspace = await CreateCoreAsync(destination, name, firstDrawingName, settings, lettering, cancellationToken, staging);
             cancellationToken.ThrowIfCancellationRequested();
             Directory.Move(staging, destination);
             return workspace;
@@ -59,7 +60,7 @@ public sealed class ProjectStore
     }
 
     private static async Task<ProjectWorkspace> CreateCoreAsync(string directory, string name, string firstDrawingName,
-        ProjectSettings settings, CancellationToken cancellationToken, string? staging = null)
+        ProjectSettings settings, DrawingLettering? lettering, CancellationToken cancellationToken, string? staging = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
@@ -70,7 +71,7 @@ public sealed class ProjectStore
         var projectPath = Path.Combine(directory, $"{SafeFileName(name)}{ProjectExtension}");
         if (Path.Exists(projectPath)) throw new IOException("A project file already exists at this location.");
         var workspace = new ProjectWorkspace(projectPath, project, []);
-        var drawing = workspace.AddDrawing(firstDrawingName);
+        var drawing = workspace.AddDrawing(firstDrawingName, lettering);
         var root = staging ?? directory;
         await SaveDrawingCoreAsync(root, workspace, drawing, false, cancellationToken);
         await SaveProjectCoreAsync(Path.Combine(root, Path.GetFileName(projectPath)), project, false, cancellationToken, overwrite: false);
@@ -158,12 +159,25 @@ public sealed class ProjectStore
         return IsDeviceName(name) ? "Choose a different file name." : null;
     }
 
-    public async Task<DrawingDocument> CreateStandaloneDrawingAsync(string path, CancellationToken cancellationToken = default)
+    public async Task<DrawingDocument> CreateStandaloneDrawingAsync(string path, CancellationToken cancellationToken = default,
+        DrawingLettering? lettering = null)
     {
-        var layer = new DrawingLayer();
-        var drawing = new DrawingDocument { Layers = [layer], ActiveLayerId = layer.Id };
+        var drawing = NewStandaloneDrawing(lettering);
         await SaveNewDrawingAsync(path, drawing, cancellationToken);
         return drawing;
+    }
+
+    public static DrawingDocument NewStandaloneDrawing(DrawingLettering? lettering = null)
+    {
+        var layer = new DrawingLayer();
+        return new DrawingDocument
+        {
+            Name = "",
+            LetteringFont = lettering?.Family ?? FontFamilyName.DrawingDefault,
+            DimensionStyle = lettering?.Style ?? DimensionStyle.Classic,
+            Layers = [layer],
+            ActiveLayerId = layer.Id
+        };
     }
 
     public async Task SaveNewDrawingAsync(string path, DrawingDocument drawing, CancellationToken cancellationToken = default)
@@ -179,6 +193,7 @@ public sealed class ProjectStore
             Id = drawing.Id,
             Name = name,
             Units = drawing.Units,
+            LetteringFont = drawing.LetteringFont,
             DimensionStyle = drawing.DimensionStyle,
             Layers = drawing.Layers,
             ActiveLayerId = drawing.ActiveLayerId,
