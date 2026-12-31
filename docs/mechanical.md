@@ -129,12 +129,16 @@ Open **Insert → Holes**. On a blank drawing you can leave **Through hole** sel
 
 | Hole type | What to enter |
 | --- | --- |
-| Through hole | The diameter of the straight opening. |
+| Through hole | Choose a **Screw size** and **Clearance fit**, or enter the opening diameter directly. |
 | Counterbore | The smaller opening, then the wider recess diameter and depth to its flat bottom. |
 | Countersink | The smaller opening, then the widest diameter at the surface and the full angle between the two slopes. |
 | Tapped hole | Choose a **Metric size** and **Pitch (mm)**. The drill diameter updates automatically. Pitch is the distance between adjacent threads. |
 
 The small cross-sections explain the shapes. The drawing shows a top view and a size note. Depth and angle appear in the note.
+
+For a **clearance hole**, choose **Through hole** and select **M6** under **Screw size**. The **Normal** fit gives a 6.6 mm opening. Choose **Close** for 6.4 mm or **Loose** for 7 mm. The preview and size note show the actual opening in drawing units. Changing the screw size keeps the chosen fit. Typing an opening diameter switches back to **Custom**.
+
+The 51 screw sizes from M1 to M150 follow [ISO 273](https://www.iso.org/standard/4183.html). **Close**, **Normal** and **Loose** correspond to the fine, medium and coarse clearance series. For a counterbore or countersink, these settings size only the straight opening. Enter the recess or mouth dimensions separately. With **Use existing circles**, the dialog compares the selected openings with the suggested clearance and keeps their original diameters.
 
 For a new **Tapped hole**, choose **M6** under **Metric size**. The first pitch is coarse (1 mm with a 5 mm drill). Select **0.75 · Fine** under **Pitch (mm)** to change the drill to 5.2 mm and the note to `M6 × 0.75 THRU`. The preview and the placed hole show the drilled opening, thread arc and note.
 

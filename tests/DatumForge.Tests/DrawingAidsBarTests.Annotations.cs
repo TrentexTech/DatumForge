@@ -793,6 +793,119 @@ public sealed partial class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task HoleFeaturesPreviewAllMetricClearanceFits() => InWorkspace((window, owner, _) =>
+    {
+        var dialog = OpenHoles(window);
+        var sizes = dialog.FindControl<ComboBox>("ScrewSize")!;
+        var fit = dialog.FindControl<ComboBox>("ClearanceFit")!;
+        var preview = dialog.FindControl<DrawingViewport>("PreviewCanvas")!;
+        Assert.Equal("Custom", sizes.SelectedItem);
+        Assert.False(fit.IsEnabled);
+        Assert.Equal(51, MetricClearance.Sizes.Count);
+        double previous = 0;
+        foreach (var size in MetricClearance.Sizes)
+        {
+            Assert.True(previous < size.Screw && size.Screw < size.Close && size.Close < size.Normal && size.Normal < size.Loose);
+            previous = size.Screw;
+            sizes.SelectedItem = size.Name;
+            Assert.True(fit.IsEnabled);
+            foreach (var choice in Enum.GetValues<HoleFit>())
+            {
+                fit.SelectedItem = choice;
+                var entities = preview.Drawing!.Entities;
+                Assert.Equal(size.Diameter(choice) / 2, entities[0].Radius);
+                Assert.Equal(FormattableString.Invariant($"Ø{size.Diameter(choice)} THRU"), entities[^1].Text);
+                Assert.True(dialog.FindControl<Button>("ApplyDraft")!.IsEnabled);
+            }
+        }
+        Assert.Empty(owner.ActiveDrawing!.Entities);
+    });
+
+    [Fact]
+    public Task HoleFeaturesClearanceUpdatesOpeningNoteAndPlacement() => InWorkspace((window, owner, _) =>
+    {
+        var dialog = OpenHoles(window);
+        var sizes = dialog.FindControl<ComboBox>("ScrewSize")!;
+        var fit = dialog.FindControl<ComboBox>("ClearanceFit")!;
+        var opening = dialog.FindControl<TextBox>("Opening")!;
+        var note = dialog.FindControl<TextBlock>("Note")!;
+        sizes.SelectedItem = "M6";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(HoleFit.Normal, fit.SelectedItem);
+        Assert.Equal(6.6, double.Parse(opening.Text!));
+        Assert.Equal("Ø6.6 THRU", note.Text);
+        fit.SelectedItem = HoleFit.Close;
+        Assert.Equal(6.4, double.Parse(opening.Text!));
+        fit.SelectedItem = HoleFit.Loose;
+        Assert.Equal("Ø7 THRU", note.Text);
+        sizes.SelectedItem = "M8";
+        Assert.Equal("Ø10 THRU", note.Text);
+        Click(window, dialog.FindControl<RadioButton>("Counterbore")!);
+        Assert.Equal("Ø10 THRU  ⌴ Ø14 ↧6", note.Text);
+        Click(window, dialog.FindControl<RadioButton>("Countersink")!);
+        Assert.Equal("Ø10 THRU  ⌵ Ø16 × 90°", note.Text);
+        Click(window, dialog.FindControl<RadioButton>("TappedHole")!);
+        Assert.False(sizes.IsEffectivelyVisible);
+        Assert.Equal("M10 × 1.5 THRU", note.Text);
+        Click(window, dialog.FindControl<RadioButton>("Through")!);
+        Assert.Equal("Ø10 THRU", note.Text);
+        sizes.SelectedItem = "M6";
+        fit.SelectedItem = HoleFit.Normal;
+        Click(window, dialog.FindControl<Button>("ApplyDraft")!);
+        Dispatcher.UIThread.RunJobs();
+        window.KeyTextInput("12,8");
+        Press(window, PhysicalKey.Enter);
+        var entities = owner.ActiveDrawing!.Entities;
+        Assert.Equal(new CadPoint(12, 8), entities[0].Points[0]);
+        Assert.Equal(3.3, entities[0].Radius);
+        Assert.Equal("Ø6.6 THRU", entities[^1].Text);
+        owner.UndoCommand.Execute(null);
+        Assert.Empty(owner.ActiveDrawing.Entities);
+    });
+
+    [Fact]
+    public Task HoleFeaturesConvertClearanceToDrawingUnitsAndKeepManualOverrides() => InWorkspace((window, owner, _) =>
+    {
+        owner.ActiveDrawing!.Units = DrawingUnits.Inches;
+        var dialog = OpenHoles(window);
+        var sizes = dialog.FindControl<ComboBox>("ScrewSize")!;
+        var opening = dialog.FindControl<TextBox>("Opening")!;
+        sizes.SelectedItem = "M2.5";
+        Assert.Equal(2.9 / 25.4, double.Parse(opening.Text!), tolerance: 1e-12);
+        opening.Text = "0.125";
+        Assert.Equal("Custom", sizes.SelectedItem);
+        Assert.False(dialog.FindControl<ComboBox>("ClearanceFit")!.IsEnabled);
+        Assert.Equal("Ø0.125 THRU", dialog.FindControl<TextBlock>("Note")!.Text);
+        sizes.SelectedItem = "M12";
+        Click(window, dialog.FindControl<Button>("CreateAt")!);
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(13.5 / 25.4 / 2, owner.ActiveDrawing.Entities[0].Radius, tolerance: 1e-12);
+    });
+
+    [Fact]
+    public Task HoleFeaturesCompareClearanceWithoutResizingExistingCircles() => InWorkspace((window, owner, _) =>
+    {
+        owner.RunScript("C 0,0 3.5\nSELECT ALL");
+        var dialog = OpenHoles(window);
+        Click(window, dialog.FindControl<RadioButton>("Through")!);
+        dialog.FindControl<ComboBox>("ScrewSize")!.SelectedItem = "M6";
+        var feedback = dialog.FindControl<TextBlock>("Feedback")!;
+        Assert.Contains("suggested clearance for M6", feedback.Text);
+        Assert.True(dialog.FindControl<TextBox>("Opening")!.IsReadOnly);
+        Assert.Equal("Ø7 THRU", dialog.FindControl<TextBlock>("Note")!.Text);
+        var fit = dialog.FindControl<ComboBox>("ClearanceFit")!;
+        fit.SelectedItem = HoleFit.Loose;
+        Assert.DoesNotContain("suggested clearance", feedback.Text);
+        fit.SelectedItem = HoleFit.Close;
+        Assert.Contains("suggested clearance", feedback.Text);
+        Click(window, dialog.FindControl<Button>("ApplyDraft")!);
+        Dispatcher.UIThread.RunJobs();
+        var entities = owner.ActiveDrawing!.Entities;
+        Assert.Equal(3.5, Assert.Single(entities, e => e.Kind == EntityKind.Circle).Radius);
+        Assert.Equal("Ø7 THRU", entities[^1].Text);
+    });
+
+    [Fact]
     public Task HoleFeaturesAllMetricPresetsProduceValidPreviews() => InWorkspace((window, owner, _) =>
     {
         var dialog = OpenHoles(window);

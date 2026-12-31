@@ -66,6 +66,18 @@
                         <RadioButton x:Name="Existing" Content="Use existing circles" GroupName="HoleSource" />
                     </StackPanel>
                     <TextBlock x:Name="Hint" Classes="dialog-detail" />
+                    <Grid x:Name="ClearanceFields" ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <StackPanel Classes="form-field">
+                            <TextBlock Classes="field-label" Text="Screw size" />
+                            <ComboBox x:Name="ScrewSize" Classes="form" MaxDropDownHeight="300"
+                                      AutomationProperties.Name="Metric screw size" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Classes="form-field">
+                            <TextBlock Classes="field-label" Text="Clearance fit" />
+                            <ComboBox x:Name="ClearanceFit" Classes="form" AutomationProperties.Name="Clearance fit"
+                                      ToolTip.Tip="Choose a screw size to use ISO 273 clearance diameters." />
+                        </StackPanel>
+                    </Grid>
                     <Grid x:Name="SizeFields" ColumnDefinitions="*,*" ColumnSpacing="10">
                         <StackPanel x:Name="ThreadField" Classes="form-field">
                             <TextBlock Classes="field-label" Text="Metric size" />

@@ -66,7 +66,7 @@ internal static class DraftCatalog
 
     internal static readonly DraftTool[] Holes =
     [
-        new("Through hole", "THROUGH", "A straight opening all the way through the part. The drawing shows a circle, a center mark and a size note.", Side),
+        new("Through hole", "THROUGH", "Choose a screw size and fit for an ISO 273 clearance hole, or use Custom to enter the opening diameter.", Side),
         new("Counterbore", "COUNTERBORE", "The smaller opening goes all the way through. The wider recess has a flat bottom. Measure depth from the top surface.",
             new("Recess diameter", "14"), new("Recess depth", "6"), Side),
         new("Countersink", "COUNTERSINK", "The smaller opening widens into a cone at the top. The mouth is its widest part. Enter the full angle between the sloping sides.",

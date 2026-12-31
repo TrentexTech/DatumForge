@@ -33,7 +33,9 @@ public partial class HoleFeaturesDialog : ModalDialog
     private string? _otherOpening;
     private string? _tapOpening;
     private bool IsTap => _type?.Code == "TAP";
-    private MetricThread? Preset => IsTap ? (ThreadPitch.SelectedItem as PitchChoice)?.Thread : null;
+    private MetricThread? ThreadPreset => IsTap ? (ThreadPitch.SelectedItem as PitchChoice)?.Thread : null;
+    private double? ClearanceDiameter => !IsTap && ScrewSize.SelectedIndex > 0 && ClearanceFit.SelectedItem is HoleFit fit
+        ? MetricClearance.Sizes[ScrewSize.SelectedIndex - 1].Diameter(fit) : null;
     private bool _changing;
     private bool _manualView;
     private Guid[] _focus = [];
@@ -62,10 +64,16 @@ public partial class HoleFeaturesDialog : ModalDialog
         Side.SelectedIndex = 0;
         Opening.Text = Length("8");
         CenterX.Text = CenterY.Text = "0";
+        ScrewSize.ItemsSource = MetricClearance.Sizes.Select(s => s.Name).Prepend("Custom").ToArray();
+        ScrewSize.SelectedIndex = 0;
+        ClearanceFit.ItemsSource = Enum.GetValues<HoleFit>();
+        ClearanceFit.SelectedItem = HoleFit.Normal;
+        ScrewSize.SelectionChanged += (_, _) => UpdatePreset();
+        ClearanceFit.SelectionChanged += (_, _) => UpdatePreset();
         ThreadSize.ItemsSource = MetricThread.Coarse.Select(t => t.Name).Prepend("Custom").ToArray();
         ThreadSize.SelectedIndex = 0;
-        ThreadSize.SelectionChanged += (_, _) => UpdateThread(changeSize: true);
-        ThreadPitch.SelectionChanged += (_, _) => UpdateThread(changeSize: false);
+        ThreadSize.SelectionChanged += (_, _) => UpdatePreset(changeThreadSize: true);
+        ThreadPitch.SelectionChanged += (_, _) => UpdatePreset();
         CenterXLabel.Text = $"Center X ({_unit})";
         CenterYLabel.Text = $"Center Y ({_unit})";
         PreviewCanvas.Layout = new() { ShowGrid = false };
@@ -76,8 +84,10 @@ public partial class HoleFeaturesDialog : ModalDialog
             box.TextChanging += (_, _) =>
             {
                 if (_changing) return;
-                if (Preset != null && (box == Opening || box == Diameter || box == Detail))
+                if (ThreadPreset != null && (box == Opening || box == Diameter || box == Detail))
                     ThreadSize.SelectedIndex = 0;
+                else if (box == Opening && ClearanceDiameter != null)
+                    ScrewSize.SelectedIndex = 0;
                 else Refresh();
             };
         Side.SelectionChanged += (_, _) => Refresh();
@@ -100,11 +110,11 @@ public partial class HoleFeaturesDialog : ModalDialog
 
     private string Length(double millimeters) => (millimeters / _drawing.Units.MillimetersPerUnit()).ToString("G12");
 
-    private void UpdateThread(bool changeSize)
+    private void UpdatePreset(bool changeThreadSize = false)
     {
         if (_changing) return;
         _changing = true;
-        if (changeSize) SetPitchChoices();
+        if (changeThreadSize) SetPitchChoices();
         ApplyPreset();
         _changing = false;
         Refresh();
@@ -126,10 +136,14 @@ public partial class HoleFeaturesDialog : ModalDialog
 
     private void ApplyPreset()
     {
-        if (Preset is not { } thread) return;
-        Diameter.Text = thread.Diameter.ToString();
-        Detail.Text = thread.Pitch.ToString();
-        Opening.Text = Length(thread.Drill);
+        if (ThreadPreset is { } thread)
+        {
+            Diameter.Text = thread.Diameter.ToString();
+            Detail.Text = thread.Pitch.ToString();
+            Opening.Text = Length(thread.Drill);
+        }
+        else if (ClearanceDiameter is { } clearance)
+            Opening.Text = Length(clearance);
     }
 
     private void ChangeType(DraftTool tool)
@@ -153,10 +167,10 @@ public partial class HoleFeaturesDialog : ModalDialog
                 SetPitchChoices();
             }
         }
+        ClearanceFields.IsVisible = !IsTap;
         ThreadField.IsVisible = IsTap;
         Grid.SetColumn(OpeningField, IsTap ? 1 : 0);
         Grid.SetColumnSpan(OpeningField, IsTap ? 1 : 2);
-        Hint.Text = tool.Hint;
         FeatureFields.IsVisible = tool.Code != "THROUGH";
         if (FeatureFields.IsVisible)
         {
@@ -219,12 +233,18 @@ public partial class HoleFeaturesDialog : ModalDialog
         if (_changing || _type == null) return null;
         var selected = UseExisting ? Circles.SelectedItems!.Cast<CircleRow>().ToArray() : [];
         var ids = selected.Select(r => r.Circle.Id).ToHashSet();
-        ThreadPitch.IsVisible = Preset != null;
-        Detail.IsVisible = Preset == null;
-        SizeFields.IsVisible = IsTap || !UseExisting;
-        OpeningField.IsVisible = !UseExisting || Preset != null;
+        Hint.Text = UseExisting && _type.Code == "THROUGH"
+            ? "Choose a screw size and fit to compare the clearance with the selected openings. The circles keep their diameters."
+            : _type.Hint;
+        ThreadPitch.IsVisible = ThreadPreset != null;
+        Detail.IsVisible = ThreadPreset == null;
+        var suggested = ThreadPreset?.Drill ?? ClearanceDiameter;
+        ClearanceFit.IsEnabled = ScrewSize.SelectedIndex > 0;
+        SizeFields.IsVisible = IsTap || !UseExisting || suggested != null;
+        OpeningField.IsVisible = !UseExisting || suggested != null;
         Opening.IsReadOnly = UseExisting;
-        OpeningLabel.Text = !IsTap ? $"Opening diameter ({_unit})" :
+        OpeningLabel.Text = !IsTap && UseExisting ? $"Suggested clearance Ø ({_unit})" :
+            !IsTap ? $"Opening diameter ({_unit})" :
             UseExisting ? $"Suggested drill ({_unit})" : $"Tap drill Ø ({_unit})";
         AutomationProperties.SetName(Opening, OpeningLabel.Text);
         CenterFields.IsVisible = !UseExisting;
@@ -270,13 +290,15 @@ public partial class HoleFeaturesDialog : ModalDialog
         Note.Text = result.Success ? preview.Entities[^1].Text : "";
         ApplyDraft.IsEnabled = CreateAt.IsEnabled = result.Success;
         var needsPick = UseExisting && ids.Count == 0;
-        var mismatch = Preset is { } thread && selected.Any(row =>
-            Math.Abs(row.Size * _drawing.Units.MillimetersPerUnit() - thread.Drill) > 1e-6);
+        var mismatch = suggested is { } expected && selected.Any(row =>
+            Math.Abs(row.Size * _drawing.Units.MillimetersPerUnit() - expected) > 1e-6);
+        var suggestion = IsTap ? $"drill for {ThreadSize.SelectedItem} × {Detail.Text}" :
+            $"clearance for {ScrewSize.SelectedItem} ({ClearanceFit.SelectedItem})";
         Feedback.Classes.Set("warning", result.Success && mismatch);
         Feedback.Classes.Set("problem", !result.Success && !needsPick);
         Feedback.Text = needsPick ? "Choose the circles that represent the openings. You can apply one note to several equal holes." :
             !result.Success ? result.Message :
-            mismatch ? $"The suggested drill for {ThreadSize.SelectedItem} × {Detail.Text} is Ø{Opening.Text} {_unit}. Applying keeps the existing Ø{selected[0].Size:G6} {_unit} opening." :
+            mismatch ? $"The suggested {suggestion} is Ø{Opening.Text} {_unit}. Applying keeps the existing Ø{selected[0].Size:G6} {_unit} opening." :
             UseExisting ? $"Keep {ids.Count} existing {(ids.Count == 1 ? "circle" : "circles")} and add the details shown in blue." :
             PlaceOnCanvas ? "Choose Place in drawing to snap the center, or Create at X,Y to use the coordinates shown." : "Create the hole at the entered center.";
         return result.Success ? new(ids.ToArray(), command, PlaceOnCanvas) : null;
