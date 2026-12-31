@@ -12,9 +12,9 @@
         <Grid Grid.Row="1" ColumnDefinitions="362,*">
             <Grid Classes="inspector" RowDefinitions="Auto,*" RowSpacing="12">
                 <Grid ColumnDefinitions="*,1.25*,*" ColumnSpacing="6">
-                    <RadioButton x:Name="PaperTab" Classes="choice" Content="Paper" IsChecked="True" GroupName="OutputTabs" />
-                    <RadioButton Grid.Column="1" x:Name="ViewTab" Classes="choice" Content="Viewports" GroupName="OutputTabs" />
-                    <RadioButton Grid.Column="2" x:Name="OutputTab" Classes="choice" Content="Output" GroupName="OutputTabs" />
+                    <RadioButton x:Name="PaperTab" Classes="choice tab" Content="Paper" IsChecked="True" GroupName="OutputTabs" />
+                    <RadioButton Grid.Column="1" x:Name="ViewTab" Classes="choice tab" Content="Viewports" GroupName="OutputTabs" />
+                    <RadioButton Grid.Column="2" x:Name="OutputTab" Classes="choice tab" Content="Output" GroupName="OutputTabs" />
                 </Grid>
                 <ScrollViewer Grid.Row="1" x:Name="Inspector" Classes="dialog-body">
                     <StackPanel Margin="0,0,12,0">

@@ -4,6 +4,7 @@ using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using DatumForge.App.ViewModels;
 using DatumForge.App.Views;
 using DatumForge.Infrastructure.Persistence;
@@ -12,6 +13,21 @@ namespace DatumForge.Tests;
 
 public sealed partial class DrawingAidsBarTests
 {
+    private static void AssertSheetTabs(SheetOutputDialog dialog, string selected)
+    {
+        foreach (var name in new[] { "PaperTab", "ViewTab", "OutputTab" })
+        {
+            var tab = dialog.FindControl<RadioButton>(name)!;
+            var mark = tab.GetVisualDescendants().OfType<Border>().Single(b => b.Name == "StateMark");
+            Assert.Equal(name == selected, mark.IsVisible);
+            Assert.True(tab.Bounds.Height <= 36);
+            var label = tab.GetVisualDescendants().OfType<TextBlock>().Single();
+            var center = label.TranslatePoint(new Rect(label.Bounds.Size).Center, tab)!.Value;
+            Assert.InRange(Math.Abs(center.X - tab.Bounds.Width / 2), 0, 1);
+            Assert.InRange(Math.Abs(center.Y - tab.Bounds.Height / 2), 0, 1);
+        }
+    }
+
     [Fact]
     public Task SheetOutputRibbonShowsScaledPaperAndCancelsWithoutModelEdits() => InWorkspace((window, owner, _) =>
     {
@@ -34,6 +50,7 @@ public sealed partial class DrawingAidsBarTests
             Assert.True(preview.Bounds.Width > 400);
             Assert.Equal(297d / 210, preview.Bounds.Width / preview.Bounds.Height, 2);
             var export = dialog.FindControl<Button>("Export")!;
+            AssertSheetTabs(dialog, "PaperTab");
             CaptureOutput(window, theme == ThemeVariant.Dark ? "paper" : "light");
             Assert.True(export.TranslatePoint(new Point(export.Bounds.Width, export.Bounds.Height), window)!.Value.Y <= window.ClientSize.Height);
         }
@@ -97,6 +114,7 @@ public sealed partial class DrawingAidsBarTests
                 }
                 await WaitForOutput();
                 Assert.True(File.Exists(path), dialog.FindControl<TextBlock>("Status")!.Text);
+                AssertSheetTabs(dialog, "ViewTab");
                 CaptureOutput(window, "views");
                 Click(window, dialog.FindControl<RadioButton>("OutputTab")!);
                 dialog.FindControl<ComboBox>("Printer")!.SelectedIndex = 0;
@@ -105,6 +123,7 @@ public sealed partial class DrawingAidsBarTests
                 Click(window, print);
                 Assert.Equal("Confirm print", print.Content);
                 Assert.Empty(printer.Pages);
+                AssertSheetTabs(dialog, "OutputTab");
                 CaptureOutput(window, "output");
                 Click(window, print);
                 await WaitForOutput();

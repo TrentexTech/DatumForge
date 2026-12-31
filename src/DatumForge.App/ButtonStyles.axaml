@@ -110,11 +110,13 @@
     </Style>
 
     <Style Selector="RadioButton.choice">
-        <Setter Property="Padding" Value="16" />
         <Setter Property="Background" Value="{DynamicResource DfPanel}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />
         <Setter Property="Foreground" Value="{DynamicResource DfSecondary}" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="RadioButton.choice:not(.tab)">
+        <Setter Property="Padding" Value="16" />
         <Setter Property="Template">
             <ControlTemplate>
                 <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
@@ -217,6 +219,7 @@
         <Setter Property="Foreground" Value="{DynamicResource DfAccentText}" />
     </Style>
     <Style Selector="ToggleButton:not(.layer-action):not(.collapse):checked /template/ Border#StateMark,
+                     RadioButton.choice.tab:checked /template/ Border#StateMark,
                      Button.preset.current /template/ Border#StateMark">
         <Setter Property="IsVisible" Value="True" />
     </Style>
