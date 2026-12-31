@@ -29,6 +29,7 @@ public sealed class LicenseEntryTests
     [Theory]
     [InlineData("DatumForge", "MIT", "TrentexTech")]
     [InlineData("Inter", "SIL OFL 1.1", "SIL OPEN FONT LICENSE Version 1.1")]
+    [InlineData("JetBrains Mono", "SIL OFL 1.1", "The JetBrains Mono Project Authors")]
     [InlineData("Avalonia", "MIT", "AvaloniaUI")]
     [InlineData("ModelContextProtocol.Core", "Apache-2.0 / MIT", "licensing transition")]
     [InlineData("ANGLE", "BSD-3-Clause", "ANGLE Project Authors")]

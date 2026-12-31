@@ -23,7 +23,7 @@
                             IsEnabled="{Binding HasDrawing}" Click="Run_OnClick" ToolTip.Tip="Run from the beginning (Ctrl+Enter)" />
                 </Grid>
             </Border>
-            <TextBox Grid.Row="1" Margin="12,6" x:Name="Editor" AutomationProperties.Name="Drawing script" Classes="multiline code"
+            <TextBox Grid.Row="1" Margin="12,6" x:Name="Editor" AutomationProperties.Name="Drawing script" Classes="multiline command-source"
                      TextWrapping="NoWrap" ScrollViewer.HorizontalScrollBarVisibility="Auto"
                      PlaceholderText="POINT O = (0,0)&#10;CIRCLE Rim = O 65&#10;LINE O INTERSECTION(Rim,XAXIS,LEFT)" />
             <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12" Margin="12,0,12,6">

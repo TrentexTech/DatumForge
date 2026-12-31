@@ -90,7 +90,13 @@ public partial class MainWindow
             {
                 var item = new MenuItem
                 {
-                    Header = new TextBlock { Text = entry, MaxWidth = 440, TextTrimming = TextTrimming.CharacterEllipsis }
+                    Header = new TextBlock
+                    {
+                        Classes = { "command-source" },
+                        Text = entry,
+                        MaxWidth = 440,
+                        TextTrimming = TextTrimming.CharacterEllipsis
+                    }
                 };
                 item.Click += (_, _) => Dispatcher.UIThread.Post(() =>
                 {

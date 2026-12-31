@@ -34,6 +34,9 @@
     <Style Selector="TextBox.code, TextBlock.code">
         <Setter Property="TextElement.FontFamily" Value="{StaticResource DfCodeFont}" />
     </Style>
+    <Style Selector="TextBox.command-source, TextBlock.command-source">
+        <Setter Property="TextElement.FontFamily" Value="{StaticResource DfCommandFont}" />
+    </Style>
     <Style Selector="TextBox[IsReadOnly=True]">
         <Setter Property="Background" Value="{DynamicResource DfPanel}" />
         <Setter Property="BorderBrush" Value="{DynamicResource DfBorder}" />

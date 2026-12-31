@@ -1071,7 +1071,7 @@
                              Grid.Column="1"
                              Text="{Binding CoordinateInputText}"
                              PlaceholderText="Command (e.g. LINE 0,0 100,50), coordinate, distance, length&lt;angle, width×height, or text"
-                             Classes="multiline" MaxHeight="90" AutomationProperties.Name="Command or coordinate"
+                             Classes="multiline command-source" MaxHeight="90" AutomationProperties.Name="Command or coordinate"
                              controls:Field.Error="{Binding #CommandError.Text}"
                              ToolTip.Tip="{Binding ToolTips[CommandBar]}" />
                     <TextBlock x:Name="CommandHint" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4"

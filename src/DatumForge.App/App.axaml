@@ -12,6 +12,7 @@
                 <ResourceInclude Source="ThemeBrushes.axaml" />
             </ResourceDictionary.MergedDictionaries>
             <FontFamily x:Key="DfUiFont">fonts:Inter#Inter</FontFamily>
+            <FontFamily x:Key="DfCommandFont">avares://DatumForge.App/Assets/Fonts#JetBrains Mono</FontFamily>
             <FontFamily x:Key="DfCodeFont">Cascadia Mono, Consolas, DejaVu Sans Mono, monospace</FontFamily>
             <x:Double x:Key="DfCaptionSize">10</x:Double>
             <x:Double x:Key="DfCompactSize">11</x:Double>

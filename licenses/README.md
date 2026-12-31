@@ -5,6 +5,7 @@ These files are embedded in DatumForge for offline reading. The application uses
 ## Upstream files
 
 - [Inter](https://github.com/rsms/inter/blob/0a5106e0b/LICENSE.txt)
+- [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono/blob/v2.304/OFL.txt)
 - [Avalonia](https://github.com/AvaloniaUI/Avalonia/blob/2d79ba55fae1b1e71c69f93a668080c9029e6a31/licence.md)
 - [Mcp](https://github.com/modelcontextprotocol/csharp-sdk/blob/4e4544d127659e0966aeaa404c12932cc0e1572f/LICENSE)
 - [Tmds](https://github.com/tmds/Tmds.DBus/blob/b4a7fed0b878f74cb54f7cca84d2889af4e596ba/COPYING)
@@ -13,6 +14,8 @@ These files are embedded in DatumForge for offline reading. The application uses
 - [MicroCom](https://github.com/kekekeks/MicroCom/blob/76785efcafd91b5902fd19dd11145f6dd655b7b4/LICENSE)
 
 Inter 3.019 is the typeface inside Avalonia.Fonts.Inter 12.1.4. The font has its own license. The MCP file includes the upstream project's licensing transition notice and both software licenses.
+
+[JetBrains Mono Regular](../src/DatumForge.App/Assets/Fonts/JetBrainsMono-Regular.ttf) is the unmodified [v2.304 TrueType file](https://github.com/JetBrains/JetBrainsMono/blob/v2.304/fonts/ttf/JetBrainsMono-Regular.ttf) used for commands and drawing scripts. Its SHA-256 is `a0bf60ef0f83c5ed4d7a75d45838548b1f6873372dfac88f71804491898d138f`.
 
 ## NuGet files
 

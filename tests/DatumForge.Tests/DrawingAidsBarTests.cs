@@ -117,6 +117,30 @@ public sealed partial class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task CommandLineAndScriptsUseBundledJetBrainsMono() => InWorkspace((window, _, _) =>
+    {
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        Dispatcher.UIThread.RunJobs();
+        Click(window, window.FindControl<ToggleButton>("ScriptToggle")!);
+        var command = window.FindControl<TextBox>("CoordinateInput")!;
+        var script = window.FindControl<ScriptPanel>("Scripts")!.FindControl<TextBox>("Editor")!;
+        foreach (var editor in new[] { command, script })
+        {
+            Assert.True(editor.IsEffectivelyVisible);
+            Assert.Equal(new Uri("avares://DatumForge.App/Assets/Fonts"), editor.FontFamily.Key?.Source);
+            var face = new Typeface(editor.FontFamily, editor.FontStyle, editor.FontWeight);
+            Assert.Equal("JetBrains Mono", face.GlyphTypeface.FamilyName);
+            Assert.Equal(FontWeight.Normal, face.GlyphTypeface.Weight);
+            double Width(string text) => new FormattedText(text, System.Globalization.CultureInfo.InvariantCulture,
+                FlowDirection.LeftToRight, face, editor.FontSize, Brushes.Black).WidthIncludingTrailingWhitespace;
+            Assert.Equal(Width("iiii"), Width("WWWW"));
+            Assert.Equal(Width("0000"), Width("1,-."));
+        }
+        Assert.Equal("Inter", window.FontFamily.Name);
+    });
+
+    [Fact]
     public Task CommandFieldKeepsInvalidInputAndFocusVisibleInBothThemes() => InWorkspace((window, _, _) =>
     {
         var input = window.FindControl<TextBox>("CoordinateInput")!;
@@ -2529,6 +2553,7 @@ public sealed partial class DrawingAidsBarTests
         Dispatcher.UIThread.RunJobs();
         var item = window.GetVisualDescendants().OfType<MenuItem>()
             .Single(i => i.Header is TextBlock { Text: "circle 5,5 R2" });
+        Assert.Equal(input.FontFamily, Assert.IsType<TextBlock>(item.Header).FontFamily);
         Click(window, item);
         Dispatcher.UIThread.RunJobs();
         Assert.Equal("circle 5,5 R2", input.Text);

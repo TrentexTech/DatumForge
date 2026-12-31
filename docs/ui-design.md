@@ -41,7 +41,7 @@ Use Avalonia device-independent units. These are starting sizes for single-line 
 
 ### Typography
 
-Use the [shared type resources](../src/DatumForge.App/App.axaml). Use `DfUiFont` (Inter) for interface text and `DfCodeFont` for source text and aligned coordinate readouts. Inherit the body defaults where possible.
+Use the [shared type resources](../src/DatumForge.App/App.axaml). Use `DfUiFont` (Inter) for interface text. Apply the `command-source` class to the command line, history entries and script editor to use `DfCommandFont` (bundled JetBrains Mono Regular). Keep `DfCodeFont` for configuration text and aligned coordinate readouts. Inherit the body defaults where possible.
 
 `DfUiFont` and the [application default](../src/DatumForge.App/AppFonts.cs) both use `fonts:Inter#Inter` to select the bundled collection. Viewport lettering and annotations use that default for both measurement and rendering. Keep the desktop and headless builders on `WithDatumForgeFonts()` so they resolve the same faces.
 
