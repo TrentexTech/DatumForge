@@ -1,6 +1,15 @@
 # Mechanical drafting
 
-Select the source objects and open **Annotate → Mechanical**. Search by name or command, choose a tool in the list and check the preview. The command under the preview can be copied. Applying a tool adds the command to the current drawing's history. Distances use drawing units. Each operation is one undo step.
+Choose a tool on the ribbon and review its preview before applying. Select source objects first for operations that depend on existing geometry. The command under the preview can be copied. Applying a tool adds the command to the current drawing's history. Distances use drawing units. Each operation is one undo step.
+
+| Tab | Tools |
+| --- | --- |
+| Insert | Spur gear, Holes, Guides |
+| Annotate | Edit (dimensions and leaders), Hatch, Symbols |
+| Drafting | Views, Manage, Project, Pictorial, Refresh, Plate, Axial, Cut line, Detail, Marker, Relabel, Designer, Add row |
+| View | Views opens the View Manager, also available through Drafting → Manage |
+
+In Drawing views, search by tool name or command. The smaller dialogs use a drop-down to switch between related operations. All existing `DRAFT` commands remain available in the command bar and scripts.
 
 ## External spur gears
 
@@ -110,6 +119,8 @@ Select a single line and open **Annotate → Symbols** for `DRAFT DATUM A Left` 
 
 ## Dimensions and leader placement
 
+Choose **Annotate → Dimensions → Edit** to preview a tolerance, reference flag, spacing change, link or detachment on the selection.
+
 Set **Properties → Reference** to **On** or use `DRAFT REFERENCE On` for informational dimensions. The REF suffix follows the live measurement and any tolerance. Turning it off leaves both intact. Search for `Dimension REF` in the object browser to review them together.
 
 Snap a note arrow to a unique vertex, circle center or rim to keep the tip attached as the source moves. The landing stays in place. Select equal circles before **Leader** to create a counted callout that follows the nearest rim and updates its diameter. If a hole is erased or sizes diverge, the callout freezes at its last value. Check for **Free** leaders in **View → Objects**. To reconnect, select the leader and all matching circles and choose **Link**. Counterbore, countersink and tap notes have attached arrows and retain their literal machining specifications.
@@ -128,6 +139,8 @@ The viewport keeps labels at their annotation positions, even when they overlap 
 In **Snapping aids → Tracking**, choose an isometric plane to enable Ortho for that plane. Top uses the two 30° slopes. Left and Right use vertical and one slope. Object snaps still take priority. Switch back to horizontal and vertical for regular Ortho.
 
 ## Pictorial views
+
+Choose **Drafting → Pictorial** to open Projection with the isometric and oblique settings selected.
 
 `DRAFT ISO Top 150 0 20` projects a copy around the selection center, shifts it by X and Y, and adds 20 of depth. Choose Top, Left, Right or Cabinet (half-depth at 45°). Use zero depth for a flat face. Circles and arcs project to editable ellipses and elliptical arcs.
 

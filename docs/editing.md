@@ -12,7 +12,7 @@ Start a standalone drawing, import an SVG, or create a project to keep drawings 
 
 ## Ribbon
 
-Use **Drafting** to create and arrange [drawing views](mechanical.md#views-and-detail-scales). **View** contains workspace navigation and display controls.
+Use **Drafting** to create and arrange [drawing views](mechanical.md#views-and-detail-scales), project geometry, generate sections and details or open the [Sheet Designer](mechanical.md#sheet-templates). **View** contains workspace navigation and display controls.
 
 Hover over a command or use Tab to focus it for help. Drawing tooltips include your assigned keyboard shortcuts. If a tooltip is open, **Esc** dismisses it and leaves your drawing command in progress.
 

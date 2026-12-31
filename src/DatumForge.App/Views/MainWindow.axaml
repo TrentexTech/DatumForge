@@ -657,6 +657,14 @@
                                         <TextBlock Classes="ribbon-command-label" Text="Style" />
                                     </StackPanel>
                                 </Button>
+                                <Button x:Name="EditAnnotations" Classes="ribbon-command" Click="Draft_OnClick" Tag="TOLERANCE"
+                                        IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Edit annotations"
+                                        ToolTip.Tip="Edit tolerances, reference dimensions, spacing and annotation links">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M2,5 H15 M2,11 H10 M2,17 H6 M8,21 L9,16 L19,6 L22,9 L12,19 Z M17,8 L20,11" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Edit" />
+                                    </StackPanel>
+                                </Button>
                             </StackPanel>
                         </HeaderedContentControl>
                         <Border Classes="ribbon-divider" />
@@ -702,7 +710,7 @@
                             </StackPanel>
                         </HeaderedContentControl>
                         <Border Classes="ribbon-divider" />
-                        <HeaderedContentControl Classes="ribbon-group" Header="DRAFTING">
+                        <HeaderedContentControl Classes="ribbon-group" Header="DETAILING">
                             <StackPanel Orientation="Horizontal">
                                 <Button x:Name="HatchTool" Classes="ribbon-command" Click="Hatch_OnClick"
                                         IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Hatch"
@@ -718,14 +726,6 @@
                                     <StackPanel>
                                         <Path Classes="ribbon-icon" Data="M5,2 H19 V13 H5 Z M9,11 L12,4 L15,11 M10,9 H14 M12,13 V17 L9,22 H15 L12,17 M2,22 H22" />
                                         <TextBlock Classes="ribbon-command-label" Text="Symbols" />
-                                    </StackPanel>
-                                </Button>
-                                <Button x:Name="MechanicalTools" Classes="ribbon-command" Click="Draft_OnClick"
-                                        IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Mechanical drawing tools"
-                                        ToolTip.Tip="Preview and apply mechanical drafting tools to the selection">
-                                    <StackPanel>
-                                        <Path Classes="ribbon-icon" Data="M2,2 H13 V10 H2 Z M2,15 H13 V22 H2 Z M17,2 H22 V10 H17 Z M2,12 V13 M13,12 V13 M15,2 H16 M15,10 H16" />
-                                        <TextBlock Classes="ribbon-command-label" Text="More" />
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
@@ -764,6 +764,14 @@
                                     <StackPanel>
                                         <Path Classes="ribbon-icon" Data="M2,2 H13 V12 H2 Z M15,2 H22 V12 H15 Z M2,15 H13 V22 H2 Z M3,13 V14 M12,13 V14" />
                                         <TextBlock Classes="ribbon-command-label" Text="Project" />
+                                    </StackPanel>
+                                </Button>
+                                <Button x:Name="PictorialView" Classes="ribbon-command" Click="Draft_OnClick" Tag="ISO"
+                                        IsEnabled="{Binding HasDrawing}" AutomationProperties.Name="Pictorial"
+                                        ToolTip.Tip="Create an isometric or oblique view">
+                                    <StackPanel>
+                                        <Path Classes="ribbon-icon" Data="M2,7 L12,2 L22,7 V17 L12,22 L2,17 Z M2,7 L12,12 L22,7 M12,12 V22" />
+                                        <TextBlock Classes="ribbon-command-label" Text="Pictorial" />
                                     </StackPanel>
                                 </Button>
                                 <Button x:Name="SyncProjection" Classes="ribbon-command" Click="Draft_OnClick" Tag="SYNC"

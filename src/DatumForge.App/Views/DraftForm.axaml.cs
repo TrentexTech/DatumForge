@@ -43,7 +43,7 @@ public partial class DraftForm : ModalDialog
         PreviewCanvas.SizeChanged += (_, _) => Fit();
         PreviewCanvas.AddHandler(PointerWheelChangedEvent, (_, _) => _manual = true, RoutingStrategies.Tunnel);
         PreviewCanvas.AddHandler(PointerPressedEvent, (_, _) => _manual = true, RoutingStrategies.Tunnel);
-        if (tools == DraftCatalog.Views || tools == DraftCatalog.Remaining)
+        if (tools == DraftCatalog.Views)
         {
             Operation.SelectionChanged += (_, _) => ShowInputs();
             ToolSearch.TextChanged += (_, _) => FilterTools();
@@ -89,6 +89,7 @@ public partial class DraftForm : ModalDialog
             Hint.Text = "Try another name or command.";
             ApplyDraft.IsEnabled = false;
             PreviewCanvas.Drawing = null;
+            FocusPreview.IsEnabled = false;
             Feedback.Text = CommandPreview.Text = _command = null;
             return;
         }
@@ -226,7 +227,7 @@ public partial class DraftForm : ModalDialog
                 entity.LayerId = accent.Id;
         PreviewCanvas.Drawing = preview;
         _focus = session.Selection.ToArray();
-        FocusPreview.IsEnabled = _focus.Length > 0;
+        FocusPreview.IsEnabled = result.Success && _focus.Length > 0;
         if (!_manual) Fit();
     }
 

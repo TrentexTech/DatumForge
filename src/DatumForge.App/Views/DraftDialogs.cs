@@ -27,5 +27,5 @@ internal sealed class HoleFeaturesDialog(DrawingCommandEngine engine)
 internal sealed class MechanicalSymbolsDialog(DrawingCommandEngine engine)
     : DraftForm(engine, "Mechanical symbols", DraftCatalog.Symbols);
 
-internal sealed class MechanicalDialog(DrawingCommandEngine engine, string? operation)
-    : DraftForm(engine, "Mechanical drafting", DraftCatalog.Remaining, operation);
+internal sealed class AnnotationEditDialog(DrawingCommandEngine engine)
+    : DraftForm(engine, "Edit annotations", DraftCatalog.Annotations);

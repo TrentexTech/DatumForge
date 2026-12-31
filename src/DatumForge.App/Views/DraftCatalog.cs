@@ -5,6 +5,7 @@ internal sealed record DraftField(string Name, string Value, params string[] Cho
     internal string? Section { get; init; }
     internal bool BesidePrevious { get; init; }
 }
+
 internal sealed record DraftTool(string Name, string Code, string Hint, params DraftField[] Fields);
 
 internal static class DraftCatalog
@@ -101,21 +102,27 @@ internal static class DraftCatalog
             new("Field name", "SCALES"), new("Value", "Detail B 3:1"), new("Height or Auto", "Auto")),
     ];
 
-    internal static readonly DraftTool[] Remaining =
+    internal static readonly DraftTool[] Annotations =
+    [
+        new("Tolerance or fit", "TOLERANCE", "Replace the selected dimension labels with a live measurement and suffix. Use Clear to reset.",
+            new DraftField("Tolerance or fit", "±0.02")),
+        new("Reference dimension", "REFERENCE", "Mark dimensions as informational with REF. Their live measurements and tolerances are preserved.",
+            new DraftField("Reference", "On", "On", "Off")),
+        new("Space annotations", "SPACE", "Select horizontal or vertical dimensions and leaders. Positive places dimensions above or right, negative below or left.",
+            new("Side", "Positive", "Positive", "Negative"), new("Spacing", "10")),
+        new("Link dimensions and leaders", "LINK", "Select annotations to find visible sources in their view. Include specific geometry to resolve ambiguity."),
+        new("Detach references", "UNLINK", "Select linked dimensions, leaders or projected edges to freeze their current geometry."),
+    ];
+
+    // Hatch has its own interactive picker. Keep its DRAFT syntax available to command completion.
+    private static readonly DraftTool[] Hatch =
     [
         new("Hatch", "HATCH", "Select closed boundaries together. Nested loops leave openings.",
             new("Spacing", "3"), new("Angle (°)", "45")),
-        new("Link dimensions and leaders", "LINK", "Select annotations to find visible sources in their view. Include specific geometry to resolve ambiguity."),
-        new("Detach references", "UNLINK", "Select linked dimensions, leaders or projected edges to freeze their current geometry."),
-        new("Reference dimension", "REFERENCE", "Mark dimensions as informational with REF. Their live measurements and tolerances are preserved.",
-            new DraftField("Reference", "On", "On", "Off")),
-        new("Tolerance or fit", "TOLERANCE", "Replace the selected dimension labels with a live measurement and suffix. Use Clear to reset.",
-            new DraftField("Tolerance or fit", "±0.02")),
-        new("Space annotations", "SPACE", "Select horizontal or vertical dimensions and leaders. Positive places dimensions above or right, negative below or left.",
-            new("Side", "Positive", "Positive", "Negative"), new("Spacing", "10")),
     ];
 
-    private static readonly DraftTool[] All = [.. Views, .. Projection, .. Sections, .. Details, .. Holes, .. Symbols, .. Gear, .. Sheet, .. Remaining];
+    private static readonly DraftTool[] All =
+        [.. Views, .. Projection, .. Sections, .. Details, .. Holes, .. Symbols, .. Gear, .. Sheet, .. Annotations, .. Hatch];
     internal static IEnumerable<string> Codes => All.Select(t => t.Code);
 
     internal static string? Usage(string code)

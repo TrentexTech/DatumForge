@@ -613,14 +613,15 @@ public partial class MainWindow : Window
         DraftForm dialog = code switch
         {
             "VIEW" => new DrawingViewsDialog(engine),
-            "PROJECT" or "SYNC" or "GUIDES" => new ProjectionDialog(engine, code),
+            "PROJECT" or "ISO" or "SYNC" or "GUIDES" => new ProjectionDialog(engine, code),
             "SECTION" or "AXIAL" or "CUTMARK" => new SectionDialog(engine, code),
             "DETAIL" or "DETAILMARK" or "RELABEL" => new DetailDialog(engine, code),
             "COUNTERBORE" => new HoleFeaturesDialog(engine),
             "DATUM" => new MechanicalSymbolsDialog(engine),
             "GEAR" => new GearGeneratorDialog(engine),
             "SHEET" or "ROW" => new SheetDesignerDialog(engine, code),
-            _ => new MechanicalDialog(engine, code)
+            "TOLERANCE" => new AnnotationEditDialog(engine),
+            _ => throw new InvalidOperationException($"Unknown drafting tool '{code}'.")
         };
         await ShowDraftAsync(dialog);
     }

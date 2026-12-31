@@ -6,7 +6,8 @@ namespace DatumForge.Core.Commands;
 
 public sealed partial class DrawingCommandEngine
 {
-    private const string DraftUsage = "Choose a tool in Annotate → Mechanical or use DRAFT with GEAR, PROJECT, GUIDES, DETAIL, AXIAL, HATCH, SECTION, VIEW, CAPTION, ALIGN, UNGROUP, COUNTERBORE, COUNTERSINK, TAP, DATUM, FINISH, LINK, UNLINK, TOLERANCE, SPACE, ISO, SHEET or ROW.";
+    private const string DraftUsage = "Use DRAFT followed by a tool name, for example DRAFT GEAR 24 2. " +
+        "Find tools on the Drafting, Insert and Annotate tabs.";
 
     private static double DraftNumber(string value, bool positive = false)
     {

@@ -614,6 +614,66 @@ public sealed partial class DrawingAidsBarTests
     });
 
     [Fact]
+    public Task AnnotationEditorAppliesReferenceInOneStep() => InWorkspace((window, owner, _) =>
+    {
+        owner.RunScript("DHO 0,0 40,0 5\nSELECT ALL");
+        owner.SelectedRibbonTab = "Annotate";
+        Click(window, window.FindControl<Button>("EditAnnotations")!);
+        Dispatcher.UIThread.RunJobs();
+        var dialog = Assert.Single(window.GetVisualDescendants().OfType<AnnotationEditDialog>());
+        var mode = dialog.FindControl<ComboBox>("Mode")!;
+        Assert.Equal(5, mode.ItemCount);
+        mode.SelectedItem = "Reference dimension";
+        Dispatcher.UIThread.RunJobs();
+        Assert.Single(owner.ActiveDrawing!.Entities);
+        Assert.True(dialog.FindControl<Button>("ApplyDraft")!.IsEnabled);
+        Click(window, dialog.FindControl<Button>("ApplyDraft")!);
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(Assert.Single(owner.ActiveDrawing.Entities).IsReference);
+        owner.Commands.Execute("UNDO");
+        Assert.False(Assert.Single(owner.ActiveDrawing.Entities).IsReference);
+    });
+
+    [Fact]
+    public Task DraftShortcutsOpenTheirOwnOperationsWithoutChangingTheDrawing() => InWorkspace((window, owner, _) =>
+    {
+        foreach (var (tab, codes) in new[]
+        {
+            ("Insert", "GEAR COUNTERBORE GUIDES"),
+            ("Annotate", "TOLERANCE DATUM"),
+            ("Drafting", "VIEW PROJECT ISO SYNC SECTION AXIAL CUTMARK DETAIL DETAILMARK RELABEL SHEET ROW")
+        })
+        {
+            owner.SelectedRibbonTab = tab;
+            window.UpdateLayout();
+            foreach (var code in codes.Split(' '))
+            {
+                var button = Assert.Single(window.FindControl<Border>("RibbonContents")!
+                    .GetVisualDescendants().OfType<Button>(), b => b.IsEffectivelyVisible && b.Tag as string == code);
+                Click(window, button);
+                Dispatcher.UIThread.RunJobs();
+                var dialog = Assert.Single(window.GetVisualDescendants().OfType<DraftForm>());
+                Assert.StartsWith($"DRAFT {code} ", dialog.FindControl<SelectableTextBlock>("CommandPreview")!.Text);
+                dialog.Close();
+                Dispatcher.UIThread.RunJobs();
+            }
+        }
+        Assert.Empty(owner.ActiveDrawing!.Entities);
+        Assert.False(owner.Commands.CanUndo);
+    });
+
+    [Fact]
+    public void DraftCompletionPreservesAllOperationsAcrossDialogs()
+    {
+        const string operations = "PROJECT GEAR DETAIL DETAILMARK CUTMARK RELABEL SYNC AXIAL VIEW ADDVIEW REMOVEVIEW " +
+            "RENAMEVIEW PLACEVIEW SCALEVIEW CALIBRATEVIEW ROTATEVIEW HIDEVIEW SHOWVIEW ALIGN CAPTION UNGROUP ROW " +
+            "GUIDES HATCH SECTION COUNTERBORE COUNTERSINK TAP DATUM FINISH LINK UNLINK REFERENCE TOLERANCE SPACE ISO SHEET";
+        Assert.Equal(operations.Split(' ').Order(), DraftCatalog.Codes.Order());
+        foreach (var code in DraftCatalog.Codes)
+            Assert.StartsWith($"DRAFT {code} ", DraftCatalog.Usage(code.ToLowerInvariant()));
+    }
+
+    [Fact]
     public Task SectionDialogKeepsCutTypesTogether() => InWorkspace((window, owner, _) =>
     {
         owner.RunScript("RECT 0,0 40,20\nSELECT ALL");
