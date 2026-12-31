@@ -1,4 +1,3 @@
-using System.Globalization;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
@@ -557,12 +556,7 @@ public sealed partial class DrawingViewport
     private static string TextContent(DrawingEntity entity) =>
         string.IsNullOrWhiteSpace(entity.Text) ? "Text" : entity.Text;
 
-    internal static FormattedText FormatLettering(string content, double size, IBrush brush) =>
-        new(content, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, AppFonts.Lettering, size, brush);
-
-    // Measure at a fixed size so font rounding cannot move the label as the viewport zooms.
-    internal static double MeasureLetteringInEms(string line) =>
-        FormatLettering(line, 100, Brushes.Black).WidthIncludingTrailingWhitespace / 100;
+    internal DrawingTextMetrics Lettering { get; private set; } = new();
 
     // Imported and legacy text may lack the line box saved by the Text tool.
     private readonly Dictionary<string, TextPlacement> _letteringMetrics = new(StringComparer.Ordinal);
@@ -572,7 +566,7 @@ public sealed partial class DrawingViewport
         if (entity.TextPlacement is { } saved) return saved;
         var content = TextContent(entity);
         if (_letteringMetrics.TryGetValue(content, out var cached)) return cached;
-        var text = FormatLettering(content, 100, Brushes.Black);
+        var text = Lettering.Format(content, 100, Brushes.Black);
         var metrics = new TextPlacement(TextJustification.Left, TextVerticalAlignment.Bottom,
             text.WidthIncludingTrailingWhitespace / 100, text.Height / 100);
         if (_letteringMetrics.Count >= 512) _letteringMetrics.Clear();
@@ -590,7 +584,7 @@ public sealed partial class DrawingViewport
         var insertion = ToScreen(entity.Points[0]);
         if (fontSize < MinVisibleFontSize || !MayShowText(insertion, content, fontSize)) return;
 
-        var text = FormatLettering(content, fontSize, brush);
+        var text = Lettering.Format(content, fontSize, brush);
         // Existing drawings may have been measured with a different font. Match the saved
         // advance used for alignment, hit testing and SVG textLength without rewriting the model.
         var width = text.WidthIncludingTrailingWhitespace;
@@ -745,7 +739,7 @@ public sealed partial class DrawingViewport
     {
         if (!_annotationMetrics.TryGetValue(label, out var ems))
         {
-            ems = AnnotationLabel.Measure(label, 1, MeasureLetteringInEms);
+            ems = AnnotationLabel.Measure(label, 1, Lettering.MeasureInEms);
             if (_annotationMetrics.Count >= 512) _annotationMetrics.Clear();
             if (label.Length <= 256) _annotationMetrics[label] = ems;
         }
@@ -754,11 +748,11 @@ public sealed partial class DrawingViewport
 
     private FormattedText AnnotationText(string label, IBrush brush, double size)
     {
-        if (brush is not ISolidColorBrush solid || label.Length > 256) return FormatLettering(label, size, brush);
+        if (brush is not ISolidColorBrush solid || label.Length > 256) return Lettering.Format(label, size, brush);
         var key = (label, size, solid.Color, solid.Opacity);
         if (_annotationCache.TryGetValue(key, out var cached)) return cached;
         if (_annotationCache.Count >= 512) _annotationCache.Clear();
-        return _annotationCache[key] = FormatLettering(label, size, new ImmutableSolidColorBrush(solid.Color, solid.Opacity));
+        return _annotationCache[key] = Lettering.Format(label, size, new ImmutableSolidColorBrush(solid.Color, solid.Opacity));
     }
 
     private CadSelectionBounds? LabelBounds(DrawingEntity entity, AnnotationPath path, double height)

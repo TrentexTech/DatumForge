@@ -248,6 +248,7 @@ public partial class MechanicalDialog : ModalDialog
         {
             Units = drawing.Units,
             DimensionStyle = drawing.DimensionStyle,
+            LetteringFont = drawing.LetteringFont,
             ActiveLayerId = drawing.ActiveLayerId,
             Layers = drawing.Layers.Select(l => l.Clone()).ToList(),
             Entities = drawing.Entities.Where(e => IsViewTool(tool.Code) || tool.Code is "SHEET" or "SPACE" or "DETAIL" or "AXIAL" or "ROW" or "LINK"

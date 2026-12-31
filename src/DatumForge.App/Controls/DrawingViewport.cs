@@ -518,9 +518,14 @@ public sealed partial class DrawingViewport : Control
     private void RefreshDrawing()
     {
         ResetInteraction();
+        Lettering = new(Drawing?.LetteringFont ?? FontFamilyName.DrawingDefault);
+        _letteringMetrics.Clear();
+        _annotationMetrics.Clear();
+        _annotationCache.Clear();
         if (CommandEngine is null)
         {
             _localEngine.SetDrawing(Drawing);
+            if (Application.Current is not null) Lettering.ApplyTo(_localEngine);
             _localEngine.Layout = Layout;
             if (DrawingCommands.TryResolveTool(ActiveTool, out var command)) _localEngine.Execute(command);
         }

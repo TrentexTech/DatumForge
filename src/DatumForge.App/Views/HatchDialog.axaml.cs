@@ -35,6 +35,7 @@ public partial class HatchDialog : ModalDialog
             Units = drawing.Units,
             ActiveLayerId = drawing.ActiveLayerId,
             DimensionStyle = drawing.DimensionStyle,
+            LetteringFont = drawing.LetteringFont,
             Layers = drawing.Layers.Select(l => l.Clone()).ToList(),
             Entities = drawing.Entities.Select(e => e.Clone()).ToList()
         };

@@ -19,7 +19,7 @@ DatumForge.Tests → App + Core + Infrastructure
 
 User typography preferences seed new drawings. Each drawing carries its own `letteringFont` family name and dimension style. Missing family names default to osifont. Earlier readers can open these drawings but may discard the family name on save.
 
-`SvgDrawingExporter` in Infrastructure writes [SVG](editing.md#exporting-svg) from model coordinates. The desktop supplies the viewport's osifont measurements for lettering and annotations before the background write. Other callers can use `Create(drawing)` without a UI and get the model’s estimated text widths. The exporter uses Core’s geometry validation, dimension measurements and line patterns.
+`SvgDrawingExporter` in Infrastructure writes [SVG](editing.md#exporting-svg) from model coordinates. The desktop measures text and annotations in the drawing's font before the background write. Other callers can use `Create(drawing)` without a UI and get the model’s estimated text widths. The exporter uses Core’s geometry validation, dimension measurements and line patterns.
 
 `SvgDrawingImporter` reads [local SVG files](editing.md#importing-svg) into a separate drawing with XML resource resolution disabled. It applies the [SVG viewport transform](https://www.w3.org/TR/SVG2/coords.html#ComputingAViewportsTransform) and converts [endpoint arcs](https://www.w3.org/TR/SVG2/implnote.html#ArcConversionEndpointToCenter) into native arcs or sampled polylines. The desktop checks that the target is still active before `ImportGeometry` assigns fresh IDs and adds layers and entities in a single journal entry.
 

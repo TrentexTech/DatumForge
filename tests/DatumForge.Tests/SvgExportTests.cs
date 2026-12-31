@@ -3,6 +3,7 @@ using System.Xml.Linq;
 using DatumForge.Core.Commands;
 using DatumForge.Core.Models;
 using DatumForge.Infrastructure.Export;
+using DatumForge.Infrastructure.Import;
 
 namespace DatumForge.Tests;
 
@@ -182,6 +183,29 @@ public sealed class SvgExportTests
         Assert.Single(root.Descendants(Svg + "path"));
         var points = root.Descendants(Svg + "polyline").Single().Attribute("points")!.Value;
         Assert.Contains("0,-5 3,0", points);
+    }
+
+    [Fact]
+    public async Task DrawingFontSurvivesSvgSnapshotAndNativeImport()
+    {
+        var layer = new DrawingLayer();
+        var drawing = new DrawingDocument
+        {
+            LetteringFont = "Local Sans",
+            Layers = [layer],
+            Entities = [new() { Kind = EntityKind.Text, LayerId = layer.Id, Points = [default], Text = "Plate" }]
+        };
+        var file = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid()}.svg");
+        try
+        {
+            await SvgDrawingExporter.SaveAsync(file, drawing);
+            var root = XDocument.Load(file).Root!;
+            Assert.Equal("\"Local Sans\", osifont, Inter, sans-serif", (string?)root.Attribute("font-family"));
+            Assert.Equal("Local Sans", SvgDrawingImporter.Parse(root.ToString()).Drawing.LetteringFont);
+            root.SetAttributeValue("data-lettering-font", "file:///tmp/font.ttf#Bad");
+            Assert.Equal("osifont", SvgDrawingImporter.Parse(root.ToString()).Drawing.LetteringFont);
+        }
+        finally { File.Delete(file); }
     }
 
     [Fact]

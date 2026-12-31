@@ -14,6 +14,7 @@ public sealed partial class DrawingEditJournal
             Id = drawing.Id,
             Units = drawing.Units,
             DimensionStyle = drawing.DimensionStyle,
+            LetteringFont = drawing.LetteringFont,
             ActiveLayerId = drawing.ActiveLayerId,
             Layers = drawing.Layers.Select(layer => layer.Clone()).ToList(),
             Entities = drawing.Entities.Select(entity => entity.Clone()).ToList()

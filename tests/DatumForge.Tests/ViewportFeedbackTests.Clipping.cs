@@ -1,6 +1,5 @@
 using Avalonia;
 using Avalonia.Headless;
-using DatumForge.App.Controls;
 using DatumForge.Core.Models;
 
 namespace DatumForge.Tests;
@@ -318,7 +317,7 @@ public sealed partial class ViewportFeedbackTests
         drawing.Units = DrawingUnits.Millimeters;
         drawing.DimensionStyle = DimensionStyle.Technical;
         // Natural text width, 2 mm of padding and two 2.5 mm arrows.
-        var span = DrawingViewport.MeasureLetteringInEms("Note") * 3.5 + 2 + 5 + margin;
+        var span = viewport.Lettering.MeasureInEms("Note") * 3.5 + 2 + 5 + margin;
         drawing.Entities.Add(new DrawingEntity
         {
             LayerId = drawing.Layers[0].Id,
@@ -361,7 +360,7 @@ public sealed partial class ViewportFeedbackTests
                 }
             });
 
-            var width = DrawingViewport.MeasureLetteringInEms("Note") * 3.5;
+            var width = viewport.Lettering.MeasureInEms("Note") * 3.5;
             foreach (var zoom in new[] { 10000, 1000, 250 })
             {
                 viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = zoom, Pan = new(.002, -.003) };
@@ -439,6 +438,31 @@ public sealed partial class ViewportFeedbackTests
         viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 0.9 };
         using var hidden = CapturePixels(window);
         Assert.Empty(viewport.PaintedLabels);
+    });
+
+    [Fact]
+    public Task DrawingFontSwitchInvalidatesCachedLabelWidths() => InViewport((window, viewport) =>
+    {
+        viewport.Layout = new LayoutDefinition { ShowGrid = false, Zoom = 10 };
+        double LabelWidth(string family)
+        {
+            var layer = new DrawingLayer();
+            viewport.Drawing = new DrawingDocument
+            {
+                LetteringFont = family,
+                Layers = [layer],
+                Entities = [new DrawingEntity
+                {
+                    LayerId = layer.Id, Kind = EntityKind.Leader, Points = [new(-15, 0), new(-8, 3)], Text = "iiiiii"
+                }]
+            };
+            using var frame = CapturePixels(window);
+            return Assert.Single(viewport.PaintedLabels).Bounds.Width;
+        }
+        var original = LabelWidth("osifont");
+        Assert.True(LabelWidth("JetBrains Mono") > original);
+        Assert.Equal(original, LabelWidth("Missing DatumForge Font"));
+        Assert.Equal("Missing DatumForge Font", viewport.Drawing!.LetteringFont);
     });
 
     [Fact]

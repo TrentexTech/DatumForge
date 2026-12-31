@@ -68,6 +68,7 @@ public partial class ViewManagerDialog : ModalDialog
         {
             Units = drawing.Units,
             DimensionStyle = drawing.DimensionStyle,
+            LetteringFont = drawing.LetteringFont,
             Layers = layers,
             Entities = members
         };

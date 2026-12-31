@@ -164,9 +164,9 @@ public sealed partial class ViewportFeedbackTests
         IReadOnlyCollection<Guid>? selection = null;
         viewport.SelectionChanged += (_, args) => selection = args.EntityIds;
         // Probe the last glyph and the whitespace beyond the narrow line using the actual font.
-        var width = DrawingViewport.MeasureLetteringInEms(wide.Text) * wide.TextHeight;
+        var width = viewport.Lettering.MeasureInEms(wide.Text) * wide.TextHeight;
         var widePixels = width * viewport.Layout.Zoom;
-        var narrowPixels = DrawingViewport.MeasureLetteringInEms(narrow.Text) * narrow.TextHeight * viewport.Layout.Zoom;
+        var narrowPixels = viewport.Lettering.MeasureInEms(narrow.Text) * narrow.TextHeight * viewport.Layout.Zoom;
         var lastLetter = angle == 0 ? new Point(300 + widePixels - 5, 180) : new Point(280, 200 - widePixels + 5);
         Click(window, lastLetter);
         Assert.Equal(wide.Id, Assert.Single(selection!));

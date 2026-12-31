@@ -104,13 +104,12 @@ public sealed partial class DrawingAidsBarTests
         Assert.StartsWith("Inter", new Typeface(window.FontFamily).GlyphTypeface.FamilyName);
         var face = new Typeface("fonts:Drawing#osifont");
         Assert.Equal("osifont", face.GlyphTypeface.FamilyName);
-        Assert.Equal("osifont", AppFonts.Lettering.GlyphTypeface.FamilyName);
+        Assert.Equal("osifont", new DrawingTextMetrics().Face.GlyphTypeface.FamilyName);
         const string sample = "4 × Ø10 mm Wi ";
         var reference = new FormattedText(sample, System.Globalization.CultureInfo.InvariantCulture,
             FlowDirection.LeftToRight, face, 100, Brushes.Black);
         var width = reference.WidthIncludingTrailingWhitespace / 100;
-        Assert.Equal(width, DrawingViewport.MeasureLetteringInEms(sample));
-        Assert.Equal(width, owner.MeasureSvgTextInEms!(sample));
+        Assert.Equal(width, new DrawingTextMetrics().MeasureInEms(sample));
         Assert.Equal(width, owner.Commands.MeasureTextInEms!(sample));
         Assert.Equal(reference.Height / 100, owner.Commands.LineHeightInEms);
     });
@@ -126,14 +125,35 @@ public sealed partial class DrawingAidsBarTests
             if (corrupt) File.WriteAllText(path, "Invalid font");
             FontManager.Current.RemoveFontCollection(new Uri("fonts:Drawing"));
             AppFonts.RegisterLettering(FontManager.Current, path);
-            Assert.StartsWith("Inter", AppFonts.Lettering.GlyphTypeface.FamilyName);
-            Assert.True(DrawingViewport.MeasureLetteringInEms("Ø10") > 0);
+            var metrics = new DrawingTextMetrics();
+            Assert.StartsWith("Inter", metrics.Face.GlyphTypeface.FamilyName);
+            Assert.True(metrics.MeasureInEms("Ø10") > 0);
         }
         finally
         {
             if (corrupt) File.Delete(path);
         }
     });
+
+    [Fact]
+    public Task DrawingFontTracksActiveTabWhenCreatingAndMeasuringText() => InWorkspace((window, owner, _) =>
+    {
+        var first = owner.SelectedDrawingTab!;
+        var width = owner.Commands.MeasureTextInEms!("WWW");
+        owner.NewTemporaryDrawing();
+        window.UpdateLayout();
+        var viewport = window.GetVisualDescendants().OfType<DrawingViewport>()
+            .First(v => v.Drawing == owner.ActiveDrawing);
+        Assert.Equal("JetBrains Mono", viewport.Lettering.Face.GlyphTypeface.FamilyName);
+        Assert.Equal(owner.Commands.MeasureTextInEms("iii"), owner.Commands.MeasureTextInEms("WWW"));
+        Assert.NotEqual(width, owner.Commands.MeasureTextInEms("WWW"));
+        owner.RunScript("TEXT 0,0 WWW");
+        var placement = Assert.Single(owner.ActiveDrawing!.Entities).TextPlacement!;
+        Assert.Equal(viewport.Lettering.MeasureInEms("WWW"), placement.WidthInEms);
+        Assert.Equal(owner.Commands.LineHeightInEms, placement.HeightInEms);
+        owner.SelectedDrawingTab = first;
+        Assert.Equal(width, owner.Commands.MeasureTextInEms("WWW"));
+    }, settings => settings.Preferences.Typography = new() { Drawing = new("JetBrains Mono") });
 
     [Fact]
     public Task CommandLineAndScriptsUseBundledJetBrainsMono() => InWorkspace((window, _, _) =>
@@ -3074,7 +3094,7 @@ public sealed partial class DrawingAidsBarTests
     {
         var export = window.GetVisualDescendants().OfType<Button>()
             .Single(button => AutomationProperties.GetName(button) == "Export SVG");
-        Assert.True(owner.MeasureSvgTextInEms!("WWW") > owner.MeasureSvgTextInEms("iii"));
+        Assert.True(owner.Commands.MeasureTextInEms!("WWW") > owner.Commands.MeasureTextInEms("iii"));
         Assert.True(export.IsEffectivelyVisible);
         Assert.True(export.IsEffectivelyEnabled);
         owner.SelectedProjectTab = owner.ProjectTabs[0];

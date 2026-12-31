@@ -46,6 +46,7 @@ public sealed partial class SvgDrawingExporter
         {
             Name = drawing.Name,
             Units = drawing.Units,
+            LetteringFont = drawing.LetteringFont,
             DimensionStyle = drawing.DimensionStyle,
             Layers = drawing.Layers.Select(layer => layer.Clone()).ToList(),
             Entities = drawing.Entities.Select(entity => entity.Clone()).ToList()
@@ -94,9 +95,17 @@ public sealed partial class SvgDrawingExporter
 
     private XDocument Build(DrawingDocument drawing)
     {
+        var fonts = drawing.LetteringFont switch
+        {
+            FontFamilyName.DrawingDefault => "osifont, Inter, sans-serif",
+            "Inter" => "Inter, sans-serif",
+            var family => $"\"{family}\", osifont, Inter, sans-serif"
+        };
         var root = new XElement(Svg + "svg", new XAttribute("fill", "none"), new XAttribute("stroke-linejoin", "round"),
             new XAttribute("data-datumforge-units", _units),
-            new XAttribute("font-family", "osifont, Inter, sans-serif"), new XElement(Svg + "title", drawing.Name));
+            new XAttribute("font-family", fonts), new XElement(Svg + "title", drawing.Name));
+        if (drawing.LetteringFont != FontFamilyName.DrawingDefault)
+            root.SetAttributeValue("data-lettering-font", drawing.LetteringFont);
         _style = drawing.DimensionStyle;
         root.SetAttributeValue("data-label-height-mm", N(_style.LabelHeightMm));
         if (_style.FilledArrows) root.SetAttributeValue("data-filled-arrows", "true");

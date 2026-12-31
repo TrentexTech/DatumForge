@@ -3,7 +3,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
@@ -61,9 +60,7 @@ public partial class MainWindow : Window
             ApplyKeyBindings();
             ViewModel.RequestSavePathAsync = tab => new SaveDrawingDialog(ViewModel, tab).ShowDialog<string?>(this);
             ViewModel.RequestSvgPathAsync = PickSvgPathAsync;
-            ViewModel.MeasureSvgTextInEms = DrawingViewport.MeasureLetteringInEms;
-            ViewModel.Commands.MeasureTextInEms = DrawingViewport.MeasureLetteringInEms;
-            ViewModel.Commands.LineHeightInEms = DrawingViewport.FormatLettering("Mg", 100, Brushes.Black).Height / 100;
+            ViewModel.UseDesktopLettering();
             _recoveryTimer.Start();
             await ViewModel.RecoverTemporaryDrawingsAsync();
         };

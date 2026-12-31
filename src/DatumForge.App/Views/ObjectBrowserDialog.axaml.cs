@@ -69,6 +69,7 @@ public partial class ObjectBrowserDialog : ModalDialog
         {
             Units = _drawing.Units,
             DimensionStyle = _drawing.DimensionStyle,
+            LetteringFont = _drawing.LetteringFont,
             Layers = _drawing.Layers.Select(l => l.Clone()).ToList(),
             Entities = _rows.Values.Select(r => r.Entity.Clone()).ToList()
         };

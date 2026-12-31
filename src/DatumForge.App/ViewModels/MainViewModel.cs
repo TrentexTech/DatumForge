@@ -101,7 +101,13 @@ public partial class MainViewModel : ViewModelBase
     public string SaveToolTip => BuildShortcutToolTip("Save", KeyBindingDefaults.Save);
 
     public Func<string, Task<string?>>? RequestSvgPathAsync { get; set; }
-    internal Func<string, double>? MeasureSvgTextInEms { get; set; }
+    private bool _desktopLettering;
+    internal void UseDesktopLettering()
+    {
+        _desktopLettering = true;
+        var metrics = new DrawingTextMetrics(ActiveDrawing?.LetteringFont ?? FontFamilyName.DrawingDefault);
+        metrics.ApplyTo(Commands);
+    }
 
     public async Task<bool> ImportSvgAsync(string path)
     {
@@ -120,6 +126,7 @@ public partial class MainViewModel : ViewModelBase
                 {
                     Name = result.Drawing.Name,
                     Units = result.Drawing.Units,
+                    LetteringFont = result.Drawing.LetteringFont,
                     DimensionStyle = result.Drawing.DimensionStyle,
                     Layers = [new DrawingLayer()]
                 });
@@ -163,7 +170,7 @@ public partial class MainViewModel : ViewModelBase
                 StatusText = "SVG export cancelled.";
                 return;
             }
-            await SvgDrawingExporter.SaveAsync(path, drawing, MeasureSvgTextInEms);
+            await SvgDrawingExporter.SaveAsync(path, drawing, Commands.MeasureTextInEms);
             StatusText = $"Exported {drawing.Name} to {Path.GetFileName(path)}";
         }
         catch (Exception exception) { StatusText = $"Could not export SVG: {exception.Message}"; }
@@ -185,6 +192,7 @@ public partial class MainViewModel : ViewModelBase
     partial void OnSelectedDrawingTabChanged(DrawingTabViewModel? value)
     {
         Commands.SetDrawing(value?.Document);
+        if (_desktopLettering) UseDesktopLettering();
         InspectionReport = null;
         ResetSelection();
         NotifyToolChanged();

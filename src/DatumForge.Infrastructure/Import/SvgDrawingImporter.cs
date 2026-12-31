@@ -11,7 +11,7 @@ public sealed record SvgImportResult(DrawingDocument Drawing, IReadOnlyList<stri
 public sealed partial class SvgDrawingImporter
 {
     private const int MaxPoints = 500_000;
-    private readonly DrawingDocument _drawing = new();
+    private readonly DrawingDocument _drawing;
     private readonly HashSet<string> _warnings = [];
     private bool _native;
     private bool _legacy;
@@ -22,7 +22,17 @@ public sealed partial class SvgDrawingImporter
     private readonly Dictionary<string, XElement> _definitions = new(StringComparer.Ordinal);
     private readonly HashSet<XElement> _expanding = [];
 
-    private SvgDrawingImporter() { }
+    private SvgDrawingImporter(XElement root)
+    {
+        _native = Enum.TryParse<DrawingUnits>((string?)root.Attribute("data-datumforge-units"), out var units)
+            && Enum.IsDefined(units);
+        _drawing = new DrawingDocument
+        {
+            Units = _native ? units : DrawingUnits.Millimeters,
+            LetteringFont = _native && root.Attribute("data-lettering-font") is { } family
+                ? family.Value : FontFamilyName.DrawingDefault
+        };
+    }
 
     public static Task<SvgImportResult> ReadAsync(string path, DrawingUnits? target = null) => Task.Run(() =>
     {
@@ -56,15 +66,15 @@ public sealed partial class SvgDrawingImporter
             var root = XDocument.Load(reader, LoadOptions.SetLineInfo | LoadOptions.PreserveWhitespace).Root;
             if (root is null || root.Name.LocalName != "svg" || root.Name.NamespaceName is not ("" or "http://www.w3.org/2000/svg"))
                 throw new InvalidDataException("Choose an SVG drawing.");
-            return new SvgDrawingImporter().Build(root, target);
+            return new SvgDrawingImporter(root).Build(root, target);
         }
         catch (XmlException ex) { throw new InvalidDataException($"Invalid SVG XML at line {ex.LineNumber}.", ex); }
     }
 
     private SvgImportResult Build(XElement root, DrawingUnits? target)
     {
-        var native = Enum.TryParse<DrawingUnits>((string?)root.Attribute("data-datumforge-units"), out var units)
-            && Enum.IsDefined(units);
+        var native = _native;
+        var units = _drawing.Units;
         // Earlier DatumForge files carry layer IDs but no explicit model unit.
         _legacy = !native && root.Elements().Any(e => e.Attribute("data-layer-id") is not null);
         _native = native || _legacy;
@@ -77,7 +87,7 @@ public sealed partial class SvgDrawingImporter
                     System.Globalization.CultureInfo.InvariantCulture, out var height) && height is >= 1 and <= 25
                     ? height : DimensionStyle.Classic.LabelHeightMm
             };
-        _drawing.Units = target ?? (native ? units : DrawingUnits.Millimeters);
+        if (target is not null) _drawing.Units = target.Value;
         _drawing.Name = (string?)root.Element(root.Name.Namespace + "title") ?? "SVG";
         if (root.Descendants().Any(e => e.Name.LocalName == "use"))
             foreach (var e in root.Descendants())

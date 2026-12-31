@@ -1,7 +1,6 @@
 using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Input;
-using DatumForge.App.Controls;
 using DatumForge.Core.Commands;
 using DatumForge.Core.Models;
 using DatumForge.Infrastructure.Export;
@@ -80,7 +79,7 @@ public sealed partial class ViewportFeedbackTests
             var (sin, cos) = Math.SinCos(degrees * Math.PI / 180);
             CadPoint Local(double x, double y) => new(start.X + x * cos - y * sin, start.Y + x * sin + y * cos);
             Assert.NotNull(entity.Text);
-            var width = DrawingViewport.MeasureLetteringInEms(entity.Text) * entity.TextHeight;
+            var width = view.Viewport.Lettering.MeasureInEms(entity.Text) * entity.TextHeight;
             var hit = Local(width - 1, 2);
             var miss = Local(width + 1, 2);
             var below = Local(width / 2, -1);
