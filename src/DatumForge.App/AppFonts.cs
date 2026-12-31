@@ -15,19 +15,46 @@ internal static class AppFonts
         [FontFamilyName.DrawingDefault] = new("fonts:Drawing#osifont, fonts:Inter#Inter")
     };
 
-    internal static IEnumerable<string> Families => Bundled.Keys.Concat(
-        FontManager.Current.SystemFonts.Select(font => font.Name).Where(FontFamilyName.IsValid))
-        .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase);
-
-    internal static FontFamily? Find(string name)
+    // A failed lookup can add a name to SystemFonts with a null glyph typeface.
+    // Probe the collection directly so the application's default cannot mask a miss.
+    private static bool CanLoad(FontFamily family)
     {
-        if (Bundled.TryGetValue(name, out var family)) return family;
-        // Only accept an installed family. Never parse document or settings text as a font URI.
-        return FontManager.Current.SystemFonts.FirstOrDefault(font =>
-            string.Equals(font.Name, name, StringComparison.OrdinalIgnoreCase));
+        var manager = FontManager.Current;
+        try
+        {
+            if (family.Key is null)
+                return manager.SystemFonts.TryGetGlyphTypeface(family.Name, FontStyle.Normal, FontWeight.Normal,
+                    FontStretch.Normal, out var systemFace) && systemFace.GlyphCount > 0;
+
+            if (!manager.TryGetGlyphTypeface(new Typeface(family), out var face) || face.GlyphCount == 0)
+                return false;
+            // An absent osifont file may still resolve to the secondary Inter face.
+            return !family.FamilyNames.HasFallbacks ||
+                face.FamilyName.Equals(family.FamilyNames.PrimaryFamilyName, StringComparison.OrdinalIgnoreCase);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+        {
+            System.Diagnostics.Trace.TraceWarning("Cannot load font {0}: {1}", family.Name, ex.Message);
+            return false;
+        }
     }
 
-    internal static FontFamily Resolve(string name, string fallback) => Find(name) ?? Bundled[fallback];
+    private static IEnumerable<FontFamily> Installed => FontManager.Current.SystemFonts
+        .Where(font => FontFamilyName.IsValid(font.Name) && !Bundled.ContainsKey(font.Name));
+
+    internal static IEnumerable<string> Families => Bundled.Values.Concat(Installed)
+        .Where(CanLoad).Select(font => font.FamilyNames.PrimaryFamilyName)
+        .Distinct(StringComparer.OrdinalIgnoreCase).Order(StringComparer.CurrentCultureIgnoreCase);
+
+    internal static FontFamily Resolve(string name, string fallback)
+    {
+        // Never parse document or settings text as a font URI. Probe only the requested family here.
+        var family = Bundled.GetValueOrDefault(name) ?? Installed.FirstOrDefault(font =>
+            string.Equals(font.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (family is not null && CanLoad(family)) return family;
+        var preferred = Bundled[fallback];
+        return !ReferenceEquals(preferred, family) && CanLoad(preferred) ? preferred : Bundled["Inter"];
+    }
 
     internal static void Apply(TypographyPreferences preferences)
     {

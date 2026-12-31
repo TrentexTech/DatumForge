@@ -125,6 +125,7 @@ public sealed partial class DrawingAidsBarTests
             if (corrupt) File.WriteAllText(path, "Invalid font");
             FontManager.Current.RemoveFontCollection(new Uri("fonts:Drawing"));
             AppFonts.RegisterLettering(FontManager.Current, path);
+            Assert.Equal("JetBrains Mono", AppFonts.Resolve("osifont", "JetBrains Mono").Name);
             var metrics = new DrawingTextMetrics();
             Assert.StartsWith("Inter", metrics.Face.GlyphTypeface.FamilyName);
             Assert.True(metrics.MeasureInEms("Ø10") > 0);
@@ -156,6 +157,23 @@ public sealed partial class DrawingAidsBarTests
     }, settings => settings.Preferences.Typography = new() { Drawing = new("JetBrains Mono") });
 
     [Fact]
+    public Task FailedSystemFontLookupCannotBecomeAnAvailableFont() => InWorkspace((window, _, _) =>
+    {
+        const string missing = "DatumForge Unavailable Mono";
+        var fonts = FontManager.Current.SystemFonts;
+        // Avalonia can publish a family name even when it caches a failed lookup.
+        Assert.False(fonts.TryGetGlyphTypeface(missing, FontStyle.Normal, FontWeight.Normal, FontStretch.Normal, out _));
+        Assert.DoesNotContain(missing, AppFonts.Families);
+        AppFonts.Apply(new() { InterfaceFont = missing, CommandFont = missing });
+        window.UpdateLayout();
+        Assert.Equal("Inter", window.FontFamily.Name);
+        Assert.Equal("JetBrains Mono", window.FindControl<TextBox>("CoordinateInput")!.FontFamily.Name);
+        var metrics = new DrawingTextMetrics(missing);
+        Assert.Equal("osifont", metrics.Face.GlyphTypeface.FamilyName);
+        Assert.True(metrics.MeasureInEms("Ø10") > 0);
+    });
+
+    [Fact]
     public Task ConfiguredFontsApplyAtStartupAndUpdateOpenControls() => InWorkspace((window, _, _) =>
     {
         Click(window, window.FindControl<ToggleButton>("ScriptToggle")!);
@@ -176,12 +194,21 @@ public sealed partial class DrawingAidsBarTests
         Check("JetBrains Mono", 14, "Inter", 18);
         AppFonts.Apply(new() { InterfaceFont = "Missing Typeface", CommandFont = "Missing Typeface" });
         Check("Inter", 13, "JetBrains Mono", 13);
-        var installed = FontManager.Current.SystemFonts.FirstOrDefault(f =>
-            FontFamilyName.IsValid(f.Name) && f.Name is not ("Inter" or "JetBrains Mono" or "osifont"));
+        var fonts = FontManager.Current.SystemFonts;
+        var candidates = fonts.ToArray();
+        var offered = AppFonts.Families.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        string? installed = null;
+        foreach (var font in candidates)
+        {
+            if (!FontFamilyName.IsValid(font.Name) || font.Name is "Inter" or "JetBrains Mono" or "osifont") continue;
+            var usable = fonts.TryGetGlyphTypeface(font.Name, FontStyle.Normal, FontWeight.Normal, FontStretch.Normal,
+                out var face) && face.GlyphCount > 0;
+            Assert.True(usable == offered.Contains(font.Name), font.Name);
+            if (usable) installed ??= font.Name;
+        }
         if (installed is null) return;
-        Assert.Contains(installed.Name, AppFonts.Families, StringComparer.OrdinalIgnoreCase);
-        AppFonts.Apply(new() { CommandFont = installed.Name, CommandSize = 17 });
-        Check("Inter", 13, installed.Name, 17);
+        AppFonts.Apply(new() { CommandFont = installed, CommandSize = 17 });
+        Check("Inter", 13, installed, 17);
     }, settings => settings.Preferences.Typography = new()
     {
         InterfaceFont = "JetBrains Mono",

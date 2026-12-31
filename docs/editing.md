@@ -36,7 +36,9 @@ Open **Settings → Typography** to choose a bundled or installed font for each 
 | Commands and scripts | JetBrains Mono, 13 | Command entry, history and script editor, from 10 to 24 device-independent pixels. |
 | New drawings | osifont, 3.5 mm | The family applies to text, dimensions and leaders. Label height sets the initial size of dimensions and leaders. The Text tool has its own height. |
 
-The drawing sample is enlarged for readability. Each new drawing keeps its own lettering family and label height. To change the label height in an existing drawing, use **Annotate → Style**. Installed fonts are referenced by name. When a family is missing, DatumForge displays the bundled default and keeps the saved name.
+The drawing sample is enlarged for readability. Each new drawing keeps its own lettering family and label height. To change the label height in an existing drawing, use **Annotate → Style**.
+
+The font lists show families DatumForge can load. If a saved family is unavailable, its name stays visible in that row and the preview identifies the fallback. The interface falls back to Inter, commands to JetBrains Mono and drawings to osifont. If the preferred fallback is also unavailable, DatumForge uses Inter. Restoring the missing font and restarting the app brings the saved choice back.
 
 ## Creating a drawing
 

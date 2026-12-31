@@ -146,6 +146,29 @@ public sealed class SettingsWindowTests
     }, new() { InterfaceFont = "Unavailable Typeface" });
 
     [Fact]
+    public Task MissingDrawingFontShowsActualFallbackAndStillAllowsReset() => InSettings((dialog, _, settings) =>
+    {
+        FontManager.Current.RemoveFontCollection(new Uri("fonts:Drawing"));
+        Click(dialog, dialog.FindControl<ListBoxItem>("TypographyPage")!);
+        var rows = dialog.FindControl<ItemsControl>("FontSettings")!;
+        var pickers = rows.GetVisualDescendants().OfType<ComboBox>().ToArray();
+        Assert.DoesNotContain("osifont", pickers[0].Items);
+        Assert.DoesNotContain("osifont", pickers[4].Items);
+        Assert.Equal("JetBrains Mono", pickers[4].SelectedItem);
+        var reset = rows.GetVisualDescendants().OfType<Button>().Single(b =>
+            AutomationProperties.GetName(b)?.StartsWith("Reset new drawings") == true);
+        Click(dialog, reset);
+        Assert.Equal("osifont", pickers[4].SelectedItem);
+        Assert.Equal("osifont", settings.Typography.Drawing.Family);
+        var drawing = Assert.IsType<FontSettingViewModel>(pickers[4].DataContext);
+        Assert.True(drawing.Missing);
+        Assert.Equal("Inter", drawing.PreviewFont.Name);
+        Assert.Contains("Using Inter", drawing.FallbackMessage);
+        pickers[4].SelectedItem = "Inter";
+        Assert.False(drawing.Missing);
+    }, new() { Drawing = new("JetBrains Mono") });
+
+    [Fact]
     public async Task TypographyAppliesOnlyAfterSuccessfulSave()
     {
         using var session = HeadlessUnitTestSession.StartNew(typeof(DrawingAidsBarTests));

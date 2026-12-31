@@ -15,7 +15,7 @@ internal sealed partial class FontSettingViewModel(
     public string FamilyLabel => $"{title} font";
     public string SizeName => $"{title} {sizeLabel.ToLowerInvariant()}";
     public string ResetLabel => $"Reset {title.ToLowerInvariant()} to {defaultFamily}, {defaultSize}";
-    public IReadOnlyList<string> Families { get; } = families.Contains(family) ? families : [family, .. families];
+    public IReadOnlyList<string> Families { get; private set; } = families.Contains(family) ? families : [family, .. families];
     public IReadOnlyList<double> Sizes { get; } = sizes.Append(size).Distinct().Order().ToArray();
 
     public string Family
@@ -24,8 +24,10 @@ internal sealed partial class FontSettingViewModel(
         set
         {
             if (string.IsNullOrEmpty(value) || !SetProperty(ref field, value)) return;
+            PreviewFont = AppFonts.Resolve(value, defaultFamily);
             OnPropertyChanged(nameof(PreviewFont));
             OnPropertyChanged(nameof(Missing));
+            OnPropertyChanged(nameof(FallbackMessage));
             Changed();
         }
     } = family;
@@ -42,9 +44,9 @@ internal sealed partial class FontSettingViewModel(
     } = size;
 
     public bool IsCustom => Family != defaultFamily || Size != defaultSize;
-    public bool Missing => !families.Contains(Family, StringComparer.OrdinalIgnoreCase);
-    public string FallbackMessage => $"Font unavailable on this computer. Using {defaultFamily}.";
-    public FontFamily PreviewFont => AppFonts.Resolve(Family, defaultFamily);
+    public bool Missing => !PreviewFont.FamilyNames.PrimaryFamilyName.Equals(Family, StringComparison.OrdinalIgnoreCase);
+    public string FallbackMessage => $"Font unavailable on this computer. Using {PreviewFont.FamilyNames.PrimaryFamilyName}.";
+    public FontFamily PreviewFont { get; private set; } = AppFonts.Resolve(family, defaultFamily);
     // Keep every physical height distinguishable in a small on-screen sample.
     public double PreviewSize => drawing ? 11 + 4 * Math.Sqrt(Size) : Size;
 
@@ -57,6 +59,12 @@ internal sealed partial class FontSettingViewModel(
     [RelayCommand]
     private void Reset()
     {
+        // A replaceable default can be missing. Keep its name visible alongside the fallback hint.
+        if (!Families.Contains(defaultFamily))
+        {
+            Families = [defaultFamily, .. families];
+            OnPropertyChanged(nameof(Families));
+        }
         Family = defaultFamily;
         Size = defaultSize;
     }
