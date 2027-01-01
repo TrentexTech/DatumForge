@@ -147,6 +147,7 @@ The shared style binds the length to the card's current bounds through [CardStat
 | Bounded range | Use a `Slider` with a visible current value and keyboard steps that match the allowed increment. |
 
 - Give every field an accessible name. Keep the label visible when the placeholder disappears. Show a mixed value with a placeholder so editing starts with an empty value.
+- Clicking a label or empty space releases field focus without applying or discarding a draft. In the workspace, return focus to the visible drawing canvas so numeric entry can continue without placing a point. Keep focus inside an open dialog or flyout.
 - Use `DfInput` and `DfStrongBorder` at rest. Focus uses a 2-unit `DfFocus` outline on text boxes and dropdowns without moving the text. Keep disabled values legible. Use `DfPanel` for read-only values.
 - Bind `controls:Field.Error` and a nearby `TextBlock.field-error` to the same correction. [Field](../src/DatumForge.App/Controls/Field.cs) exposes it as accessible help and marks only the affected control. Keep the error surface visible under the focus outline. Clear the message when corrected or cancelled.
 - Preserve the entered value on failure. Select the failing line in a script. Keep long feedback readable without pushing the editor or its actions offscreen.

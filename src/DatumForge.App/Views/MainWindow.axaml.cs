@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using CommunityToolkit.Mvvm.Input;
 using DatumForge.App.ViewModels;
 using DatumForge.App.Controls;
@@ -24,6 +25,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        PointerPressed += ReleaseFieldFocus;
         RequestSvgImportPathAsync = PickSvgImportPathAsync;
         RibbonTopics.AddHandler(Button.ClickEvent, RibbonTopic_OnClick);
         RibbonContents.AddHandler(Button.ClickEvent, RibbonTool_OnClick, handledEventsToo: true);
@@ -96,6 +98,24 @@ public partial class MainWindow : Window
     internal Mcp.LocalMcpSession McpSession { get; } = new();
     internal ModalDialog? ActiveDialog => ModalCard.Child as ModalDialog;
     private IInputElement? _previousFocus;
+
+    private void ReleaseFieldFocus(object? sender, PointerPressedEventArgs e)
+    {
+        // Only handle unused background presses. A canvas press can itself open and focus a note editor.
+        if (e.GetCurrentPoint(this).Properties.PointerUpdateKind != PointerUpdateKind.LeftButtonPressed ||
+            FocusManager?.GetFocusedElement() is not Control focused ||
+            !IsValueField(focused) ||
+            e.Source is not InputElement source ||
+            source.GetSelfAndVisualAncestors().OfType<InputElement>().Any(element => element.Focusable)) return;
+
+        if (ActiveDialog is { } dialog) dialog.Focus();
+        else if (ViewportModulesHost.Canvas is { IsEffectivelyVisible: true } canvas) canvas.Focus();
+        else FocusManager.Focus(null);
+    }
+
+    private static bool IsValueField(Control control) =>
+        control is TextBox or ComboBox or Slider ||
+        control.FindAncestorOfType<ListBox>(includeSelf: true)?.Classes.Contains("field") == true;
 
     internal void ShowModal(ModalDialog dialog)
     {

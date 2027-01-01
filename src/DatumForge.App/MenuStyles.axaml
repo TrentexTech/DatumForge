@@ -12,6 +12,11 @@
         <Setter Property="FontWeight" Value="Normal" />
         <Setter Property="Padding" Value="12" />
     </Style>
+    <!-- A click on empty space leaves the field but keeps keyboard input inside the flyout. -->
+    <Style Selector="FlyoutPresenter">
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="IsTabStop" Value="False" />
+    </Style>
     <!-- Fluent puts its own inset on the items presenter and ignores the menu's padding. -->
     <Style Selector="MenuFlyoutPresenter:not(:disabled) /template/ Border#LayoutRoot">
         <Setter Property="Padding" Value="{Binding $parent[MenuFlyoutPresenter].Padding}" />
